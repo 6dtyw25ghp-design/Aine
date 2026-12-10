@@ -2,7 +2,8 @@
 <html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Áine</title>
 <meta name="description" content="Tus finanzas y tu calendario laboral, en tu móvil.">
 <meta name="theme-color" content="#000000">
@@ -13,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Áine">
-<script>try{var d=JSON.parse(localStorage.getItem('aine-data-v1')||localStorage.getItem('argent-data-v1')||'{}');var t=d.settings&&d.settings.theme;var dark=t!=='light'&&(t!=='system'||matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}</script>
+<script src="theme-boot.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -22,6 +23,10 @@
 <nav id="tabbar" aria-label="Pestañas"></nav>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<div id="announcer" class="sr-only" role="status"></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+<noscript><p style="padding:24px;font-family:sans-serif">Áine necesita JavaScript para funcionar.</p></noscript>
+<script src="boot.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
