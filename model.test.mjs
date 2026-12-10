@@ -1110,3 +1110,48 @@ test('auditoría 5.10: sin cero negativo en importes ni horas', () => {
   assert.equal(fmtHours(-0.5), '−0:01 h');
   assert.equal(fmtHours(0), '0 h');
 });
+
+test('copia real de Argent: settings como tabla de una fila y campos propios', () => {
+  const st = importBackup(JSON.stringify({
+    version: 2,
+    accounts: [
+      { id: 1, name: 'Efectivo', kind: 'efectivo', openingCents: 0, openingDate: null },
+      { id: 2, name: 'Banco', kind: 'banco', openingCents: 111515, openingDate: '2026-12-10' }],
+    movements: [
+      { id: 11, date: '2026-11-30', kind: 'ingreso', amountCents: 143238, accountId: 2, toAccountId: null, category: 'Nómina', note: 'Nómina', boteEntryId: null, recurringId: null, recurringPeriod: null },
+      { id: 12, date: '2026-12-05', kind: 'gasto', amountCents: 32735, accountId: 2, toAccountId: null, category: 'Transporte', note: 'Coche', boteEntryId: null, recurringId: 1, recurringPeriod: '2026-12' }],
+    bote: [{ id: 1, date: '2026-12-07', amountCents: 5890, note: '', method: 'efectivo', status: 'cobrado', movementId: null }],
+    horas: [{ id: 1, date: '2026-12-08', minutes: -60, concept: 'Hora debida del martes', note: '' }],
+    shifts: [
+      { id: 1, date: '2026-12-07', kind: 'seguido', autoFromBote: 0, planned: 0, start1: '17:00', end1: '01:00', start2: '', end2: '', breakMinutes: 0, note: '' },
+      { id: 2, date: '2026-12-12', kind: 'seguido', autoFromBote: 0, planned: 1, start1: '09:00', end1: '17:00', start2: '', end2: '', breakMinutes: 0, note: '' },
+      { id: 3, date: '2027-01-04', kind: 'vacaciones', autoFromBote: 0, planned: 0, start1: '', end1: '', start2: '', end2: '', breakMinutes: 0, note: 'Vacaciones 2027' }],
+    recurring: [{ id: 1, name: 'Coche', amountCents: 32735, kind: 'gasto', dayOfMonth: 5, accountId: 2, category: 'Transporte', endsOn: null, createdAt: 1796908775580 }],
+    scheduled: [{ id: 1, name: 'Taller', date: '2026-12-31', amountCents: 12113, kind: 'gasto', accountId: 2, category: '', paidMovementId: null }],
+    categories: [{ id: 1, name: 'Transporte', kind: 'gasto' }, { id: 2, name: 'Nómina', kind: 'ingreso' }],
+    settings: [{ id: 1, refMinutesPerDay: 480, salaryNetCents: null, boteCountsAsIncome: 1, vacationDaysYear: 49 }],
+  }));
+  assert.equal(accountBalance(st, bankAccount(st)), 111515);
+  assert.equal(st.bote[0].amountCents, 5890);
+  assert.equal(hoursBankMinutes(st), -60);
+  assert.equal(vacUsedCount(st, 2027), 1);
+  assert.equal(st.settings.workdayMinutes, 480);
+  assert.equal(st.settings.vacationDays, 49);
+  assert.equal(st.settings.boteIncome, true);
+  assert.equal(st.settings.salaryCents, null);
+  assert.equal(st.shifts.find(s => s.date === '2026-12-12').type, 'previsto');
+  assert.deepEqual(st.recurring[0].paidPeriods, { '2026-12': '12' });
+  assert.deepEqual(assertInvariants(st), []);
+  // La forma tabla no afloja la validación: solo una fila objeto vale.
+  for (const settings of [[], [{}, {}], ['x'], [null], 'x', 3])
+    assert.throws(() => importBackup(JSON.stringify({
+      accounts: [{ name: 'Banco' }], settings })), /«settings» no es un objeto/);
+  const off = importBackup(JSON.stringify({
+    accounts: [{ name: 'Banco' }],
+    settings: [{ refMinutesPerDay: 420, salaryNetCents: 145000, boteCountsAsIncome: 0, vacationDaysYear: 30 }],
+  }));
+  assert.equal(off.settings.workdayMinutes, 420);
+  assert.equal(off.settings.salaryCents, 145000);
+  assert.equal(off.settings.boteIncome, false);
+  assert.equal(off.settings.vacationDays, 30);
+});

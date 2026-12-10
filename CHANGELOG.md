@@ -1,5 +1,12 @@
 # Áine — cambios
 
+## Importación de la copia real de Argent (aine-v31, 2026-12-11)
+
+- La exportación real de Argent trae `settings` como tabla de una sola fila (`[{...}]`), no como objeto: el importador acepta esa forma exacta sin aflojar la validación (lista vacía, varias filas o filas no-objeto se siguen rechazando enteras).
+- Campos propios de Argent reconocidos tal cual: `refMinutesPerDay`, `salaryNetCents`, `boteCountsAsIncome` (1/0) y `vacationDaysYear`; colección `horas`; cuentas con `kind`; turnos con `kind` seguido/partido/vacaciones, `planned` y `start1/end1`; movimientos enlazados con `boteEntryId`/`recurringId`+`recurringPeriod`; pagos fijos con `endsOn` y `createdAt` en epoch ms.
+- Verificado importando la copia real de Adri: Banco 1.115,15 €, bote 2026 11.232,80 € en 190 días, bolsa −1 h, vacaciones 2027 49 días, previstos 12–13 dic sin confirmar e invariantes en verde.
+- Caché `aine-v31`; 93/93 tests en verde en ambas copias y desde el zip limpio.
+
 ## Legibilidad fina y documentación (aine-v30, 2026-12-11)
 
 - Textos secundarios +1 px: tira de semana (letra 13 px, meta 12 px), «sin fijar», detalles de fila, leyenda, etiquetas de mini-estadísticas y gráficas, ayudas de campo y contadores. Sin tocar cifras ni bloques de Inicio, que sigue cabiendo de un vistazo, y sin solapes nuevos.

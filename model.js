@@ -1149,7 +1149,7 @@ export function importBackup(jsonText) {
     'bote','bote_entries','boteEntries','tips','shifts','turnos','days','dias',
     'recurring','recurring_payments','recurringPayments','pagos_fijos',
     'scheduled','scheduled_payments','scheduledPayments','pagos_programados',
-    'hora','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso'];
+    'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso'];
   const KNOWN = [...COLLECTIONS, 'categories','categorias','settings'];
   // Una colección presente que no es una lista no se descarta en silencio
   // (eso perdería datos al importar): la copia se rechaza entera.
@@ -1160,8 +1160,13 @@ export function importBackup(jsonText) {
     if (k in src && src[k] !== undefined && src[k] !== null &&
         typeof src[k] !== 'object')
       throw new Error(`La copia está dañada: «${k}» no es una lista. No se ha importado nada.`);
+  // Argent exporta settings como tabla de una sola fila: [{...}]. Se acepta
+  // esa forma exacta (una fila objeto) y el objeto propio de Áine; cualquier
+  // otra cosa sigue siendo copia dañada.
   if ('settings' in src && src.settings !== undefined && src.settings !== null &&
-      (typeof src.settings !== 'object' || Array.isArray(src.settings)))
+      !((typeof src.settings === 'object' && !Array.isArray(src.settings)) ||
+        (Array.isArray(src.settings) && src.settings.length === 1 &&
+         src.settings[0] && typeof src.settings[0] === 'object' && !Array.isArray(src.settings[0]))))
     throw new Error('La copia está dañada: «settings» no es un objeto. No se ha importado nada.');
   const DATA_KEYS = [...COLLECTIONS.filter(k => !k.startsWith('categories_')), 'categories', 'categorias'];
   if (!DATA_KEYS.some(k => Array.isArray(src[k]) && src[k].length))
@@ -1224,7 +1229,7 @@ export function importBackup(jsonText) {
   const accounts = pick(src, ['accounts', 'cuentas']);
   // Una fila sin ningún campo de cuenta ({}) no es una cuenta reconocible:
   // no se inventa una «Cuenta 1» que haga pasar el archivo por copia válida.
-  const ACCOUNT_FIELDS = ['id', 'name', 'nombre', 'type', 'tipo', 'openingCents', 'opening_cents',
+  const ACCOUNT_FIELDS = ['id', 'name', 'nombre', 'type', 'tipo', 'kind', 'openingCents', 'opening_cents',
     'openingEuros', 'opening_euros', 'openingDate', 'opening_date',
     'openingBaselineCents', 'opening_baseline_cents'];
   const meaningfulAccounts = accounts.filter(a => a && typeof a === 'object' && !Array.isArray(a) &&
@@ -1236,7 +1241,7 @@ export function importBackup(jsonText) {
       return {
         id: idOf(a.id),
         name: str(a.name || a.nombre, LIMITS.MAX_NAME_CHARS) || `Cuenta ${i + 1}`,
-        type: ({ efectivo: 'efectivo', cash: 'efectivo', banco: 'banco', bank: 'banco', tarjeta: 'tarjeta', card: 'tarjeta', otra: 'otra', other: 'otra' })[normalizeText(a.type || a.tipo).trim()]
+        type: ({ efectivo: 'efectivo', cash: 'efectivo', banco: 'banco', bank: 'banco', tarjeta: 'tarjeta', card: 'tarjeta', otra: 'otra', other: 'otra' })[normalizeText(a.type || a.tipo || a.kind).trim()]
           || (normalizeText(a.name || a.nombre).includes('efectivo') ? 'efectivo' : 'banco'),
         openingCents: clampCents(intOr(a.openingCents ?? a.opening_cents ??
           (openingEuros !== undefined && openingEuros !== null
@@ -1265,6 +1270,23 @@ export function importBackup(jsonText) {
     if (candidates.length <= 1) return accountId(raw);
     return bestOf(candidates, score).id;
   };
+  // Argent enlaza movimientos con campos sueltos (boteEntryId,
+  // recurringId+recurringPeriod) en vez de link:{...}. Un solo enlace
+  // reconocible se reconstruye; si vinieran varios contradictorios, ninguno.
+  const movementLink = m => {
+    const explicit = linkOf(m.link);
+    if (explicit) return explicit;
+    const links = [];
+    const boteId = m.boteEntryId ?? m.bote_entry_id;
+    if (boteId != null) links.push(linkOf({ type: 'bote', id: boteId }));
+    const recurringId = m.recurringId ?? m.recurring_id;
+    if (recurringId != null)
+      links.push(linkOf({ type: 'recurring', id: recurringId, period: m.recurringPeriod ?? m.recurring_period }));
+    const scheduledId = m.scheduledId ?? m.scheduled_id ?? m.scheduledPaymentId ?? m.scheduled_payment_id;
+    if (scheduledId != null) links.push(linkOf({ type: 'scheduled', id: scheduledId }));
+    const valid = links.filter(Boolean);
+    return valid.length === 1 && links.length === 1 ? valid[0] : null;
+  };
   st.movements = pick(src, ['movements', 'money_movements', 'moneyMovements', 'movimientos'])
     .filter(m => m && dateOf(m.date || m.fecha))
     .map(m => ({
@@ -1272,12 +1294,12 @@ export function importBackup(jsonText) {
       // Sin tipo explícito, una pata de bote es un ingreso (Argent a veces
       // no trae kind); con tipo explícito manda el tipo, aunque descuadre.
       kind: (m.kind || m.tipo) ? kindOf(m.kind || m.tipo)
-        : (linkOf(m.link)?.type === 'bote' ||
+        : (movementLink(m)?.type === 'bote' ||
            normalizeText(m.category || m.categoria) === 'bote') ? 'ingreso' : 'gasto',
       amountCents: Math.abs(centsOf(m)), accountId: accountId(m.accountId ?? m.account_id),
       _rawAccountId: m.accountId ?? m.account_id,
       category: str(m.category || m.categoria, LIMITS.MAX_NAME_CHARS) || 'Otros', note: str(m.note || m.nota || m.name),
-      link: linkOf(m.link),
+      link: movementLink(m),
     }));
   dedupe(st.movements);
   const movementIds = new Set(st.movements.map(m => m.id));
@@ -1417,22 +1439,23 @@ export function importBackup(jsonText) {
     } else if (b.method === 'tarjeta') { b.cashCents = 0; b.cardCents = b.amountCents; }
     else { b.cashCents = b.amountCents; b.cardCents = 0; }
   }
-  const typeMap = { trabajado: 'trabajado', libre: 'libre', descanso: 'libre', vacaciones: 'vacaciones', vacacion: 'vacaciones', baja: 'baja', enfermo: 'baja', festivo: 'festivo', previsto: 'previsto', planned: 'previsto', worked: 'trabajado', off: 'libre', holiday: 'festivo', public_holiday: 'festivo', vacation: 'vacaciones', pto: 'vacaciones' };
+  const typeMap = { seguido: 'trabajado', partido: 'trabajado', trabajado: 'trabajado', libre: 'libre', descanso: 'libre', vacaciones: 'vacaciones', vacacion: 'vacaciones', baja: 'baja', enfermo: 'baja', festivo: 'festivo', previsto: 'previsto', planned: 'previsto', worked: 'trabajado', off: 'libre', holiday: 'festivo', public_holiday: 'festivo', vacation: 'vacaciones', pto: 'vacaciones' };
   st.shifts = pick(src, ['shifts', 'turnos', 'days', 'dias'])
     .filter(s2 => s2 && dateOf(s2.date || s2.fecha))
     .map(s2 => ({
       id: idOf(s2.id), date: dateOf(s2.date || s2.fecha),
-      type: typeMap[normalizeText(s2.type || s2.tipo)] || 'trabajado',
-      start: isTimeStr(s2.start || s2.inicio || s2.start_time) ? (s2.start || s2.inicio || s2.start_time) : null,
-      end: isTimeStr(s2.end || s2.fin || s2.end_time) ? (s2.end || s2.fin || s2.end_time) : null,
-      shiftMode: normalizeText(s2.shiftMode || s2.shift_mode || s2.modo) === 'partido' ||
+      type: (s2.planned === true || s2.planned === 1 || s2.planned === '1') ? 'previsto'
+        : typeMap[normalizeText(s2.type || s2.tipo || s2.kind)] || 'trabajado',
+      start: isTimeStr(s2.start || s2.start1 || s2.inicio || s2.start_time) ? (s2.start || s2.start1 || s2.inicio || s2.start_time) : null,
+      end: isTimeStr(s2.end || s2.end1 || s2.fin || s2.end_time) ? (s2.end || s2.end1 || s2.fin || s2.end_time) : null,
+      shiftMode: normalizeText(s2.shiftMode || s2.shift_mode || s2.modo || s2.kind) === 'partido' ||
         (!(s2.shiftMode || s2.shift_mode || s2.modo) && (s2.start2 || s2.inicio2 || s2.end2 || s2.fin2)) ? 'partido' : 'seguido',
       start2: isTimeStr(s2.start2 || s2.inicio2) ? (s2.start2 || s2.inicio2) : null,
       end2: isTimeStr(s2.end2 || s2.fin2) ? (s2.end2 || s2.fin2) : null,
       breakMinutes: Math.min(LIMITS.MAX_BREAK_MINUTES, Math.max(0, intOr(s2.breakMinutes ?? s2.break_minutes ?? s2.descanso_minutos, 0))),
-      note: str(s2.note || s2.nota), auto: !!s2.auto,
+      note: str(s2.note || s2.nota), auto: !!(s2.auto || s2.autoFromBote || s2.auto_from_bote),
       convertedFromPrevisto: !!s2.convertedFromPrevisto, confirmedFromPrevisto: !!s2.confirmedFromPrevisto,
-      previousType: (typeMap[normalizeText(s2.type || s2.tipo)] === 'trabajado' &&
+      previousType: (typeMap[normalizeText(s2.type || s2.tipo || s2.kind)] === 'trabajado' &&
         typeMap[normalizeText(s2.previousType || s2.previous_type)] !== 'trabajado')
         ? (typeMap[normalizeText(s2.previousType || s2.previous_type)] || null) : null,
     }));
@@ -1469,7 +1492,7 @@ export function importBackup(jsonText) {
       const paidPeriods = {};
       if (pp && typeof pp === 'object' && !Array.isArray(pp)) for (const [per, mid] of Object.entries(pp)) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(per)) continue;
-        const due = recurringDueDate({ day, endDate: dateOf(r.endDate || r.end_date) }, per);
+        const due = recurringDueDate({ day, endDate: dateOf(r.endDate || r.end_date || r.endsOn || r.ends_on) }, per);
         const chosen = movementRef(mid, mv =>
           (mv.date === due ? 60 : mv.date.startsWith(per) ? 30 : -30) +
           (mv.amountCents === amountCents ? 40 : 0) + (mv.kind === kind ? 30 : -30) +
@@ -1484,8 +1507,13 @@ export function importBackup(jsonText) {
         kind, kindExplicit: !!(r.kind || r.tipo),
         accountId: accountId(r.accountId ?? r.account_id), _rawAccountId: r.accountId ?? r.account_id,
         category,
-        createdAt: dateOf(r.createdAt || r.created_at),
-        endDate: dateOf(r.endDate || r.end_date),
+        createdAt: dateOf(r.createdAt || r.created_at) || (() => {
+          const ts = numericValue(r.createdAt ?? r.created_at);
+          if (ts === null || ts <= 0) return null;
+          const d = new Date(ts < 1e11 ? ts * 1000 : ts); // Argent: epoch ms
+          return Number.isFinite(d.getTime()) ? todayStr(d) : null;
+        })(),
+        endDate: dateOf(r.endDate || r.end_date || r.endsOn || r.ends_on),
         everyMonths: normalizeEveryMonths(r.everyMonths ?? r.every_months ?? r.frequencyMonths ?? r.intervalMonths),
         anchorPeriod: isPeriodStr(r.anchorPeriod || r.anchor_period || r.startPeriod || r.firstPeriod)
           ? (r.anchorPeriod || r.anchor_period || r.startPeriod || r.firstPeriod) : null,
@@ -1573,7 +1601,7 @@ export function importBackup(jsonText) {
       (normalizeText(a.name).trim().length > 2 && text.includes(normalizeText(a.name).trim()) ? 30 : 0) +
       (text.includes(a.type) ? 20 : 0));
   }
-  st.hora = pick(src, ['hora', 'hora_movements', 'horaMovements', 'bolsa'])
+  st.hora = pick(src, ['hora', 'horas', 'hora_movements', 'horaMovements', 'bolsa'])
     .filter(h => h && dateOf(h.date || h.fecha))
     .map(h => ({
       id: idOf(h.id), date: dateOf(h.date || h.fecha),
@@ -1595,7 +1623,8 @@ export function importBackup(jsonText) {
       st.categories = normalizeCategories({ gasto: src.categories_gasto, ingreso: src.categories_ingreso });
     } else st.categories = normalizeCategories(rawCats);
   }
-  const s = src.settings && typeof src.settings === 'object' ? src.settings : {};
+  const s = Array.isArray(src.settings) ? src.settings[0]
+    : src.settings && typeof src.settings === 'object' ? src.settings : {};
   // Festivos locales: solo fechas reales con nombre; nombre vacío = suprime
   // el festivo de ese día (se conserva a propósito).
   const localHolidays = {};
@@ -1609,15 +1638,15 @@ export function importBackup(jsonText) {
   }
   const vacMode = normalizeText(s.vacationCountMode ?? s.vacation_count_mode);
   st.settings = {
-    workdayMinutes: Math.min(LIMITS.MAX_WORKDAY_MINUTES, Math.max(1, intOr(s.workdayMinutes ?? s.workday_minutes, PROFILE.workdayMinutes))),
+    workdayMinutes: Math.min(LIMITS.MAX_WORKDAY_MINUTES, Math.max(1, intOr(s.workdayMinutes ?? s.workday_minutes ?? s.refMinutesPerDay ?? s.ref_minutes_per_day, PROFILE.workdayMinutes))),
     vacationDays: Math.min(LIMITS.MAX_VACATION_DAYS, Math.max(0, intOr(s.vacationDays ?? s.vacation_days ?? s.vacationDaysYear, PROFILE.vacationDays))),
     vacationCountMode: ['laborables', 'laborable', 'habiles', 'working'].includes(vacMode) ? 'laborables' : 'naturales',
     municipality: str(s.municipality ?? s.municipio, LIMITS.MAX_NAME_CHARS),
     localHolidays,
     theme: ['dark','light','system'].includes(s.theme) ? s.theme : 'dark',
     vibration: s.vibration !== false,
-    boteIncome: (s.boteIncome ?? s.bote_counts_as_income ?? true) !== false,
-    salaryCents: (() => { const v = numericValue(s.salaryCents ?? s.salary_cents);
+    boteIncome: ![false, 0, '0', 'false'].includes((v => typeof v === 'string' ? normalizeText(v).trim() : v)(s.boteIncome ?? s.bote_counts_as_income ?? s.boteCountsAsIncome ?? true)),
+    salaryCents: (() => { const v = numericValue(s.salaryCents ?? s.salary_cents ?? s.salaryNetCents ?? s.salary_net_cents);
       return v === null ? null : Math.min(LIMITS.MAX_CENTS, Math.max(0, Math.round(v))); })(),
   };
   // Reconciliación: duplicados por enlace fuera, pendiente sin patas, referencias colgantes limpias.
@@ -1853,7 +1882,7 @@ export function normalizeState(raw) {
                    'turnos', 'days', 'dias', 'recurring', 'recurring_payments',
                    'recurringPayments', 'pagos_fijos', 'scheduled', 'scheduled_payments',
                    'scheduledPayments', 'pagos_programados', 'hora', 'hora_movements',
-                   'horaMovements', 'bolsa'])
+                   'horaMovements', 'bolsa', 'horas'])
     if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION) return raw;
   try {
     const st = importBackup(JSON.stringify(raw));

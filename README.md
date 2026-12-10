@@ -17,7 +17,7 @@ sin servidor, sin cuentas y sin coste de alojamiento.
 - `manifest.webmanifest` + `sw.js` + iconos — PWA instalable. El service worker
   es atómico y versionado: la versión nueva entra entera o no entra, y la app
   avisa («Nueva versión · Actualizar») para actualizar cuando tú decidas.
-- `tests/model.test.mjs` y `tests/ui.test.mjs` — pruebas automáticas (92).
+- `tests/model.test.mjs` y `tests/ui.test.mjs` — pruebas automáticas (93).
 - `CHANGELOG.md` — qué se ha hecho, qué está parcial y qué no, con motivos.
 
 ## Probar en local
