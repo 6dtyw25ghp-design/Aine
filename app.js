@@ -7,12 +7,16 @@ const PREF_KEY = 'aine-prefs-v1';
 const LEGACY_STORE_KEY = 'argent-data-v1';
 const LEGACY_PREF_KEY = 'argent-prefs-v1';
 
-let state;
-try { state = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem(LEGACY_STORE_KEY)) || M.emptyState(); }
-catch { state = M.emptyState(); }
-if (!state.accounts) state = M.emptyState();
-let prefs = {};
-try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || localStorage.getItem(LEGACY_PREF_KEY)) || {}; } catch { prefs = {}; }
+const loadJSON = (...keys) => {
+  for (const k of keys) {
+    try { const raw = localStorage.getItem(k); if (raw) return JSON.parse(raw); } catch { /* prueba la siguiente clave */ }
+  }
+  return null;
+};
+let state = M.normalizeState(loadJSON(STORE_KEY, LEGACY_STORE_KEY));
+let prefs = loadJSON(PREF_KEY, LEGACY_PREF_KEY) || {};
+if (!['hoy','calendario','finanzas','ajustes'].includes(prefs.tab)) prefs.tab = 'hoy';
+if (!['mes','semana'].includes(prefs.calView)) prefs.calView = 'mes';
 let tab = prefs.tab || 'hoy';
 let calView = prefs.calView || 'mes';
 let calMonth = M.todayStr().slice(0, 7);
@@ -20,8 +24,18 @@ let finMonth = M.todayStr().slice(0, 7);
 let chartSel = null;
 let undoStack = [];
 
-const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
-const savePrefs = () => localStorage.setItem(PREF_KEY, JSON.stringify({ tab, calView, calcOpen: prefs.calcOpen }));
+let saveWarned = false;
+const save = () => {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    localStorage.removeItem(LEGACY_STORE_KEY);
+    return true;
+  } catch {
+    if (!saveWarned) { saveWarned = true; setTimeout(() => toast('No se ha podido guardar: almacenamiento lleno o no disponible.'), 0); }
+    return false;
+  }
+};
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ tab, calView, calcOpen: prefs.calcOpen })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
 const vibrate = () => { if (state.settings.vibration && navigator.vibrate) navigator.vibrate(10); };
 const today = () => M.todayStr();
 const fmtDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) =>
@@ -40,7 +54,18 @@ const ICON_PATHS = {
   check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
   euro: '<path d="M17.5 6.2A7 7 0 1 0 17.5 17.8"/><path d="M4 10h8M4 14h7"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  moon: '<path d="M19.5 15.5A8 8 0 1 1 8.5 4.5a6.6 6.6 0 0 0 11 11Z"/>',
+  bolt: '<path d="M13 2.5 4.5 13.5H11L9.8 21.5 18.5 10H12z"/>',
+  arrowDown: '<path d="M12 4v13M6 12l6 6 6-6"/>',
+  arrowUp: '<path d="M12 20V7M6 12l6-6 6 6"/>',
+  transfer: '<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5 7 16l3.5 3.5"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6V4h5v2M6.5 6.5l.8 13h9.4l.8-13"/><path d="M10 10.5v5M14 10.5v5"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
+  chevL: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
+  chevR: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  backspace: '<path d="M9 5.5h10a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 18.5H9L3.5 12z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M4.5 19.5h15"/>',
+  upload: '<path d="M12 15V4M7 8.5l5-5 5 5"/><path d="M4.5 19.5h15"/>',
+  trisquel: '<path d="M12 12c0-2.2 1.8-4 4-4a4 4 0 1 1-4 4Z"/><path d="M12 12c1.9 1.1 2.5 3.5 1.4 5.4a4 4 0 1 1-1.4-5.4Z"/><path d="M12 12c-1.9 1.1-4.3.5-5.4-1.4a4 4 0 1 1 5.4 1.4Z"/>',
 };
 const icon = name => `<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[name] || ''}</svg>`;
 
@@ -48,30 +73,53 @@ function applyTheme() {
   const pref = state.settings.theme || 'dark';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0b0b0d' : '#f2f2f7';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f2f2f7';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 function toast(msg, undo) {
   const root = $('#toast-root');
   root.innerHTML = `<div class="toast"><span style="flex:1">${esc(msg)}</span>${undo ? '<button id="toast-undo">Deshacer</button>' : ''}</div>`;
+  const node = root.firstChild;
   if (undo) $('#toast-undo').onclick = () => { undo(); root.innerHTML = ''; render(); };
-  setTimeout(() => { if (root.firstChild) root.innerHTML = ''; }, 5200);
+  setTimeout(() => { if (root.firstChild === node) root.innerHTML = ''; }, 5200);
 }
 function snapshot() { return JSON.stringify(state); }
 function withUndo(msg, fn) {
   const before = snapshot();
-  fn(); save(); vibrate(); render();
+  fn();
+  if (!save()) { state = JSON.parse(before); render(); return; }
+  vibrate(); render();
   toast(msg, () => { state = JSON.parse(before); save(); });
 }
 
 // ---------- Hojas ----------
 let sheetCleanup = null;
-function openSheet(html, onMount) {
+function openSheet(html, onMount, opts = {}) {
   closeSheet();
   const root = $('#sheet-root');
-  root.innerHTML = `<div class="scrim"></div><section class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</section>`;
+  let body = html, head = '';
+  const m = html.match(/^\s*<h2>([\s\S]*?)<\/h2>/);
+  if (m && !opts.context) {
+    body = html.slice(m[0].length);
+    head = `<div class="sheet-head"><h2>${m[1]}</h2>
+      <button type="button" class="sheet-close" data-sheet-close aria-label="Cerrar">${icon('x')}</button></div>`;
+  }
+  document.body.classList.add('sheet-open');
+  root.innerHTML = `<div class="scrim"></div><section class="sheet${opts.context ? ' context' : ''}" role="dialog" aria-modal="true" aria-label="${esc(m && !opts.context ? m[1].replace(/<[^>]+>/g, '') : 'Menú')}"><div class="grab"></div>${head}${body}</section>`;
   $('.scrim', root).onclick = closeSheet;
+  const closeBtn = $('[data-sheet-close]', root);
+  if (closeBtn) closeBtn.onclick = () => closeSheet();
+  // Pie con divisor: envuelve el botón principal final si va suelto en la hoja.
+  const sheetEl = $('.sheet', root);
+  const primaries = [...sheetEl.children].filter(el => el.classList?.contains('btn') && !el.classList.contains('secondary') && !el.classList.contains('danger'));
+  const lastBtn = primaries[primaries.length - 1];
+  if (lastBtn && !opts.context) {
+    const foot = document.createElement('div');
+    foot.className = 'sheet-foot';
+    lastBtn.replaceWith(foot); foot.appendChild(lastBtn);
+    lastBtn.style.marginTop = '0';
+  }
   const prevFocus = document.activeElement;
   const first = $('.sheet input, .sheet select, .sheet button', root);
   setTimeout(() => first?.focus({ preventScroll: true }), 60);
@@ -79,16 +127,24 @@ function openSheet(html, onMount) {
   const onPop = () => closeSheet(true);
   addEventListener('popstate', onPop);
   sheetCleanup = () => { removeEventListener('popstate', onPop); prevFocus?.focus?.({ preventScroll: true }); };
-  onMount?.($('.sheet', root));
+  sheetEl.querySelectorAll('.btn').forEach(b => b.addEventListener('click', ev => {
+    if (b.dataset.busy) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+    b.dataset.busy = '1'; setTimeout(() => delete b.dataset.busy, 600);
+  }, true));
+  onMount?.(sheetEl);
 }
 function closeSheet(fromPop = false) {
   const root = $('#sheet-root');
   if (!root.innerHTML) return;
   root.innerHTML = '';
+  document.body.classList.remove('sheet-open');
   sheetCleanup?.(); sheetCleanup = null;
   if (!fromPop && history.state?.aineSheet) history.back();
 }
-const field = (label, inner) => `<div class="field"><label>${label}</label>${inner}</div>`;
+const field = (label, inner) => {
+  const id = inner.match(/id="([^"]+)"/)?.[1];
+  return `<div class="field"><label${id ? ` for="${id}"` : ''}>${label}</label>${inner}</div>`;
+};
 const accountOptions = sel => state.accounts.map(a =>
   `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
 const categoryOptions = sel => state.categories.map(c =>
@@ -109,12 +165,15 @@ function renderTabbar() {
     `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${t.id}" data-index="${i}" aria-label="${t.label}"${i === activeIdx ? ' aria-current="page"' : ''}>
        <span class="ico">${icon(t.ico)}</span><span>${t.label}</span></button>`).join('')}</div>`;
   const pill = $('.pill-bg', bar);
+  const pillW = () => Math.min(bar.clientWidth / TABS.length - 14, 72);
   const place = idx => {
-    const w = bar.clientWidth / TABS.length;
-    pill.style.width = `${Math.max(0, w - 12)}px`;
-    pill.style.transform = `translateX(${idx * w + 6}px)`;
+    const w = bar.clientWidth / TABS.length, pw = Math.max(0, pillW());
+    pill.style.width = `${pw}px`;
+    pill.style.transform = `translateX(${idx * w + (w - pw) / 2 + 6}px)`;
   };
-  requestAnimationFrame(() => place(activeIdx));
+  pill.style.transition = 'none';
+  place(activeIdx);
+  requestAnimationFrame(() => requestAnimationFrame(() => { pill.style.transition = ''; }));
 
   let dragging = false, moved = false, startX = 0, curIdx = activeIdx;
   let downTab = null, downIdx = activeIdx, pointerId = null, suppressClickUntil = 0;
@@ -146,12 +205,16 @@ function renderTabbar() {
     if (!moved) return;
     e.preventDefault();
     const rect = bar.getBoundingClientRect();
-    const w = rect.width / TABS.length;
+    const w = rect.width / TABS.length, pw = Math.max(0, Math.min(w - 14, 72));
     const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
-    pill.style.width = `${Math.max(0, w - 12)}px`;
-    pill.style.transform = `translateX(${Math.min(Math.max(x - w / 2, 6), rect.width - w + 6)}px)`;
+    pill.style.width = `${pw}px`;
+    const px = Math.min(Math.max(x - pw / 2, (w - pw) / 2), rect.width - w + (w - pw) / 2);
+    pill.style.transform = `translateX(${px}px) scale(1.05)`;
     curIdx = indexAt(e.clientX);
-    bar.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', i === curIdx));
+    bar.querySelectorAll('.tab').forEach((el, i) => {
+      el.classList.toggle('active', i === curIdx);
+      el.classList.toggle('focused', i === curIdx && TABS[i].id === 'anadir');
+    });
   };
   const finish = e => {
     if (!dragging || e.pointerId !== pointerId) return;
@@ -193,12 +256,13 @@ function bindLongPress(el, fn) {
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
 function swipeRow(inner, actions) {
-  return `<div class="swipe"><div class="actions">${actions}</div><div class="content">${inner}</div></div>`;
+  const safe = actions.replace(/<button/g, '<button tabindex="-1" aria-hidden="true"');
+  return `<div class="swipe"><div class="actions" aria-hidden="true">${safe}</div><div class="content">${inner}</div></div>`;
 }
 function bindSwipes(root) {
   root.querySelectorAll('.swipe').forEach(wrap => {
     const content = $('.content', wrap);
-    const width = wrap.querySelectorAll('.actions button').length * 84;
+    const width = wrap.querySelectorAll('.actions button').length * 76;
     let sx = 0, sy = 0, dx = 0, active = false, horizontal = false;
     content.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; dx = 0; active = true; horizontal = false; });
     content.addEventListener('pointermove', e => {
@@ -214,7 +278,13 @@ function bindSwipes(root) {
     const end = () => {
       if (!active) return;
       active = false; wrap.classList.remove('dragging');
-      content.style.transform = `translateX(${dx < -width / 2 ? -width : 0}px)`;
+      const open = dx < -width / 2;
+      content.style.transform = `translateX(${open ? -width : 0}px)`;
+      wrap.querySelector('.actions')?.setAttribute('aria-hidden', String(!open));
+      wrap.querySelectorAll('.actions button').forEach(b => {
+        b.tabIndex = open ? 0 : -1;
+        if (open) b.removeAttribute('aria-hidden'); else b.setAttribute('aria-hidden', 'true');
+      });
       if (horizontal && dx !== 0) {
         const swallow = ev => { ev.preventDefault(); ev.stopPropagation(); };
         content.addEventListener('click', swallow, { capture: true, once: true });
@@ -227,6 +297,14 @@ function bindSwipes(root) {
 document.addEventListener('contextmenu', e => {
   if (!e.target.closest('input,textarea')) e.preventDefault();
 });
+
+// ---------- Cabecera ----------
+const TAB_TITLES = { hoy: 'Tu dinero', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
+function header(title, { dateLine = '', hoy = false, search = true } = {}) {
+  return `<header class="top"><div>${dateLine ? `<p class="date-line">${esc(dateLine)}</p>` : ''}
+    <h1${hoy ? ' class="hoy-title"' : ''}>${esc(title)}</h1></div>
+    ${search ? `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>` : ''}</header>`;
+}
 
 // ---------- Hoy ----------
 function pendingItems() {
@@ -270,68 +348,104 @@ function renderHoy() {
   const year = M.yearStats(state, Number(t.slice(0, 4)));
   const todayShift = state.shifts.find(s => s.date === t);
   const isFree = todayShift && todayShift.type !== 'trabajado' && todayShift.type !== 'previsto';
+  const dateLine = capFirst(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const bank = M.hoursBankMinutes(state);
+  const dayClosed = state.bote.some(b => b.date === t) || todayShift?.type === 'trabajado';
+  const balances = state.accounts.map(a => ({ a, bal: M.accountBalance(state, a) }));
+  const posTotal = balances.reduce((sum, x) => sum + Math.max(0, x.bal), 0);
+  const splitColors = ['var(--chart1)', 'var(--chart2)', 'var(--chart3)', 'var(--chart4)'];
+  const [yy, mm, dd] = t.split('-').map(Number);
+  const dim = M.daysInMonth(yy, mm);
+  const monthPct = Math.round(dd / dim * 100);
+  const onlyBote = ms.entra > 0 && ms.entra === ms.bote.totalCents;
+  const flowMax = Math.max(1, ms.entra, ms.sale);
+  const cmpText = cmp.pct !== null
+    ? `${cmp.pct >= 0 ? '+' : '−'}${Math.abs(cmp.pct)} % frente al mes anterior a día ${cmp.day} (${M.fmtEUR(cmp.prevSpan.totalCents)})`
+    : 'Sin comparación con el mes anterior todavía';
 
   if (!state.onboarded) {
-    return `
-    <header class="top"><div><h1>Áine</h1><div class="sub">${capFirst(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }))}</div></div>
-      <button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button></header>
-    ${onboardingCard()}`;
+    return `${header('Áine', { dateLine, hoy: true })}${onboardingCard()}`;
   }
+  const flowBlock = `
+    <div class="flow-row"><span class="flabel">Entra</span><span class="fvalue">${fmtSignedEUR(ms.entra, '+')}</span></div>
+    <div class="flow-bar"><i style="width:${Math.round(ms.entra / flowMax * 100)}%;background:var(--chart1)"></i></div>
+    <div class="flow-row"><span class="flabel">Sale</span><span class="fvalue">${fmtSignedEUR(ms.sale, '−')}</span></div>
+    <div class="flow-bar"><i style="width:${Math.round(ms.sale / flowMax * 100)}%;background:var(--chart3)"></i></div>
+    <div class="flow-row"><span class="flabel">Queda</span><span class="fvalue" style="font-size:18px;font-weight:800">${M.fmtEUR(ms.queda)}</span></div>
+    <div class="month-progress"><i style="width:${monthPct}%"></i></div>
+    <div class="muted small" style="margin-top:6px">Día ${dd}/${dim} · ${monthPct} % del mes</div>`;
+  const boteBlock = `
+    <div class="muted small">Bote de ${new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(t + 'T12:00:00'))}</div>
+    <div class="bote-big">${M.fmtEUR(ms.bote.totalCents)}</div>
+    <div class="muted small" style="margin-top:4px">${ms.bote.days} días · ${yy}: ${M.fmtEUR(year.totalCents)}</div>
+    <div class="muted small" style="margin-top:2px">${cmpText}</div>
+    ${isFree ? '' : `<button class="btn secondary silver-text small-btn" style="margin-top:14px" data-action="bote-hoy">+ Bote de hoy</button>`}`;
   return `
-  <header class="top"><div><h1>Tu dinero</h1><div class="sub">${capFirst(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }))}</div></div>
-    <button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button></header>
-  <section class="card">
-    <h3>Tienes en total</h3>
+  ${header('Tu dinero', { dateLine, hoy: true })}
+  <section class="card compact">
+    <div class="wealth-head"><span class="label">Tienes en total</span>
+      <button class="go" data-action="goto" data-tab="finanzas">Finanzas ›</button></div>
     <div class="big">${M.fmtEUR(f.total)}</div>
-    <div class="accounts">
-      ${state.accounts.map(a => `<button class="account" data-action="adjust" data-id="${esc(a.id)}">
-        <div class="name">${esc(a.name)}${a.confirmed ? '' : ' · sin fijar'}</div>
-        <div class="bal">${M.fmtEUR(M.accountBalance(state, a))}</div><span class="chev" aria-hidden="true">›</span></button>`).join('')}
-    </div>
-    <div style="margin-top:16px">
-      <div class="muted small">Puedes gastar hasta fin de mes</div>
-      <div style="font-size:28px;font-weight:750">${M.fmtEUR(f.puedesGastar)}</div>
-      <div class="muted small">${M.fmtEUR(f.perDay)} al día · cierre previsto ${M.fmtEUR(f.cierre)}</div>
+    ${posTotal > 0 && balances.length > 1 ? `<div class="split-bar" aria-hidden="true">${balances.map((x, i) =>
+      `<i style="width:${Math.max(0, x.bal) / posTotal * 100}%;background:${splitColors[i % splitColors.length]}"></i>`).join('')}</div>` : ''}
+    ${balances.map((x, i) => `<button class="balance-row" data-action="adjust" data-id="${esc(x.a.id)}">
+      <span class="dot8" style="background:${splitColors[i % splitColors.length]}"></span>
+      <span class="bname">${esc(x.a.name)}</span>
+      ${x.a.confirmed ? '' : '<span class="unfixed">sin fijar</span>'}
+      <span class="bamount">${M.fmtEUR(x.bal)}</span></button>`).join('')}
+    <div class="spend-block">
+      <div class="spend-line">Puedes gastar <strong>${M.fmtEUR(f.puedesGastar)}</strong> hasta fin de mes · ${M.fmtEUR(f.perDay)}/día contando hoy</div>
+      <div class="close-line">Cierre previsto: ~${M.fmtEUR(f.cierre)}</div>
       <details class="calc" ${prefs.calcOpen ? 'open' : ''} id="calc-details">
-        <summary>Cómo se calcula</summary>
-        <p class="muted small">Tu total (${M.fmtEUR(f.total)}) menos los pagos pendientes de este mes
-        (${M.fmtEUR(f.pendingCents)}, incluidos los vencidos y los de hoy). El cierre suma el bote
-        estimado de tus turnos previstos (${M.fmtEUR(f.projectedBote)}). No cuenta ninguna nómina futura:
-        cada mes cobras diferente.</p>
+        <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
+        <p class="muted small" style="margin:4px 0 0;line-height:1.55">Tu total (${M.fmtEUR(f.total)}) menos los pagos
+        pendientes de este mes (${M.fmtEUR(f.pendingCents)}, incluidos los vencidos y los de hoy) da lo que puedes gastar.
+        El cierre suma el bote estimado de tus turnos previstos (${M.fmtEUR(f.projectedBote)}).
+        Sin contar la nómina: cada mes cobras una cantidad distinta.</p>
       </details>
     </div>
-    ${isFree ? '' : `<button class="btn" style="margin-top:8px" data-action="bote-hoy">+ Bote de hoy</button>`}
   </section>
-  ${pend.length ? `<section class="card"><h2>Pendientes</h2>${pend.map((p, i) =>
-    `<button class="row" data-action="pending" data-i="${i}"><span class="pill warn">!</span>
-     <span class="grow title">${esc(p.text)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</section>` : ''}
-  <section class="card"><h2>Tu semana</h2>
+  ${pend.length ? `<section class="card" style="padding:16px 10px">
+    <div class="pending-head" style="padding:0 10px"><h2>Pendientes</h2>
+      <span class="count">${pend.length} sin resolver</span></div>
+    ${pend.slice(0, 5).map((p, i) =>
+    `<button class="row" data-action="pending" data-i="${i}"><span class="dot8" style="background:var(--danger)"></span>
+     <span class="grow"><span class="title">${esc(p.text)}</span><br>
+     <span class="detail">${capFirst(fmtDate(p.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
+     <span class="chev" aria-hidden="true">›</span></button>`).join('')}</section>` : ''}
+  <section class="card compact"><div class="pending-head"><h2>Tu semana</h2>
+      <span class="count">${fmtDate(monday, { day: 'numeric', month: 'short' })} – ${fmtDate(M.addDays(monday, 6), { day: 'numeric', month: 'short' })}</span></div>
     <div class="week-strip">${week.map(d => dayCell(d, true)).join('')}</div>
-    <div class="row" style="border:0"><span class="grow muted">Bolsa de horas</span>
-      <span class="amount">${M.fmtHours(M.hoursBankMinutes(state))}</span></div>
+    <div class="week-foot">
+      <span class="bolsa">Bolsa <strong>${M.fmtHours(bank)}</strong>${bank < 0 ? ' · debes tiempo' : bank > 0 ? ' · te deben tiempo' : ' · estás a cero'}</span>
+      ${dayClosed
+        ? `<button class="btn secondary" data-action="open-day">Abrir el día</button>`
+        : `<button class="btn" data-action="close-day">Cerrar el día</button>`}
+    </div>
   </section>
   <section class="card"><h2>Lo próximo</h2>
-    <button class="row" data-action="goto" data-tab="finanzas"><span class="grow">
-      <span class="title">Próximo pago</span><br><span class="detail">${nextPay ? `${esc(nextPay.name)} · ${fmtDate(nextPay.date)}` : 'Sin pagos pendientes'}</span></span>
-      <span class="amount">${nextPay ? '−' + M.fmtEUR(nextPay.amountCents) : ''}</span><span class="chev" aria-hidden="true">›</span></button>
-    <button class="row" data-action="goto" data-tab="calendario"><span class="grow">
-      <span class="title">Próximo turno</span><br><span class="detail">${nextShift ? `${fmtDate(nextShift.date)}${nextShift.start ? ` · ${nextShift.start}–${nextShift.end}` : ''}${nextShift.type === 'previsto' ? ' · previsto' : ''}` : 'Sin turnos apuntados'}</span></span>
+    <button class="next-row" data-action="goto" data-tab="finanzas">
+      <span class="nicon">${icon('clock')}</span>
+      <span class="grow" style="flex:1;min-width:0"><span class="title" style="font-size:14px;font-weight:600">${nextPay ? esc(nextPay.name) : 'Sin pagos pendientes'}</span><br>
+      <span class="detail" style="color:var(--dim);font-size:12px">${nextPay ? `Pago · ${capFirst(fmtDate(nextPay.date, { weekday: 'long', day: 'numeric', month: 'long' }))}` : 'Nada a la vista'}</span></span>
+      <span class="amount" style="font-size:16px">${nextPay ? '−' + M.fmtEUR(nextPay.amountCents) : ''}</span></button>
+    <button class="next-row" data-action="goto" data-tab="calendario">
+      <span class="nicon">${icon('calendar')}</span>
+      <span class="grow" style="flex:1;min-width:0"><span class="title" style="font-size:14px;font-weight:600">${nextShift ? (nextShift.type === 'previsto' ? 'Turno previsto' : 'Turno') : 'Sin turnos apuntados'}</span><br>
+      <span class="detail" style="color:var(--dim);font-size:12px">${nextShift ? `${capFirst(fmtDate(nextShift.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${nextShift.start ? ` · ${nextShift.start}–${nextShift.end}` : ''}` : 'Apunta el próximo desde Añadir'}</span></span>
       <span class="chev" aria-hidden="true">›</span></button>
   </section>
-  <section class="card"><h2>El mes · ${capFirst(monthName(t.slice(0, 7)))}</h2>
-    <div class="grid2">
-      <div class="stat"><div class="label">Entra</div><div class="value">${fmtSignedEUR(ms.entra, '+')}</div></div>
-      <div class="stat"><div class="label">Sale</div><div class="value">${fmtSignedEUR(ms.sale, '−')}</div></div>
-      <div class="stat"><div class="label">Queda</div><div class="value">${M.fmtEUR(ms.queda)}</div></div>
-      <div class="stat"><div class="label">Bote del mes</div><div class="value">${M.fmtEUR(ms.bote.totalCents)}</div>
-        <div class="muted small">${ms.bote.days} días${cmp.pct !== null ? ` · ${cmp.pct >= 0 ? '+' : ''}${cmp.pct} % vs mes anterior a día ${cmp.day}` : ''}</div></div>
-    </div>
-    <p class="muted small" style="margin:12px 0 0">Bote de ${t.slice(0, 4)}: <strong style="color:var(--text)">${M.fmtEUR(year.totalCents)}</strong> en ${year.days} días.</p>
-  </section>`;
+  ${onlyBote
+    ? `<section class="card"><h2>El mes · ${monthName(t.slice(0, 7))}</h2>${flowBlock}
+        <div style="border-top:1px solid var(--hairline);margin-top:16px;padding-top:14px">${boteBlock}</div></section>`
+    : `<div class="grid2-cards">
+        <section class="card"><h2 style="font-size:16px">El mes</h2>${flowBlock}</section>
+        <section class="card"><h2 style="font-size:16px">Bote</h2>${boteBlock}</section>
+      </div>`}`;
 }
 function onboardingCard() {
   return `<section class="card welcome">
-    <div class="welcome-mark" aria-hidden="true">${icon('moon')}</div>
+    <div class="welcome-mark" aria-hidden="true">${icon('trisquel')}</div>
     <p class="welcome-kicker">Finanzas y calendario laboral</p>
     <h2>Bienvenido a Áine</h2>
     <p class="muted">Tu dinero, tu bote, tus turnos y tu bolsa de horas, guardados solo en este dispositivo.
@@ -369,22 +483,43 @@ function dayCell(date, strip = false) {
   const bote = state.bote.find(b => b.date === date);
   const isToday = date === today();
   const out = !strip && M.monthKey(date) !== calMonth;
-  const meta = [];
-  if (sh?.start) meta.push(`${Math.round(M.shiftMinutes(sh) / 60 * 10) / 10} h`.replace('.', ','));
-  if (bote && bote.status !== 'pendiente') meta.push(M.fmtEURCell(bote.amountCents));
-  else if (bote) meta.push('pend.');
-  else if (type === 'libre') meta.push('Libre');
-  else if (type === 'vacaciones') meta.push('Vacac.');
-  else if (type === 'previsto') meta.push('Prev.');
+  let mark = '';
+  if (sh?.start) mark = `${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h`;
+  else if (type === 'libre') mark = 'Libre';
+  else if (type === 'vacaciones') mark = 'Vacac.';
+  else if (type === 'baja') mark = 'Baja';
+  else if (type === 'festivo') mark = 'Festivo';
+  else if (type === 'previsto') mark = 'Prev.';
+  else if (type === 'trabajado') mark = 'Trab.';
+  const amount = bote
+    ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEUR(bote.amountCents))
+    : '';
   const weekdayLetter = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][new Date(date + 'T12:00:00').getDay()];
   return `<button class="day ${type || ''} ${isToday ? 'today' : ''} ${out ? 'out' : ''}" data-action="day" data-date="${date}"
     aria-label="${fmtDate(date)}${type ? ', ' + TYPE_LABEL[type] : ''}${isToday ? ', hoy' : ''}">
     ${strip ? `<span class="weekday-letter" aria-hidden="true">${weekdayLetter}</span>` : ''}
     <span class="num">${Number(date.slice(8, 10))}</span>
-    ${meta.map(m => `<span class="meta">${esc(m)}</span>`).join('')}</button>`;
+    ${strip
+      ? (amount || mark ? `<span class="meta amt">${esc(amount || mark)}</span>` : '<span class="meta dot-only">·</span>')
+      : `${mark ? `<span class="meta">${esc(mark)}</span>` : ''}
+         ${amount ? `<span class="meta amt">${esc(amount)}</span>` : (mark ? '' : '<span class="meta dot-only">·</span>')}`}
+  </button>`;
 }
 
 // ---------- Calendario ----------
+const LEGEND = [
+  ['trabajado', 'Trabajado', 'var(--p-trab)'], ['previsto', 'Previsto', 'var(--p-prev)'],
+  ['libre', 'Día libre', 'var(--p-libre)'], ['vacaciones', 'Vacaciones', 'var(--p-vac)'],
+  ['baja', 'Baja', 'var(--p-baja)'], ['festivo', 'Festivo', 'var(--p-fest)'],
+];
+function monthNav(actionPrefix, period, isCurrent) {
+  return `<div class="month-nav${actionPrefix === 'fin-' ? ' standalone' : ''}">
+    <button class="nav-btn" data-action="${actionPrefix}month" data-d="-1" aria-label="Mes anterior">${icon('chevL')}</button>
+    <button class="title" data-action="${actionPrefix}month-jump">${monthName(period)} <span class="chev" aria-hidden="true">›</span></button>
+    <button class="nav-btn" data-action="${actionPrefix}month" data-d="1" aria-label="Mes siguiente">${icon('chevR')}</button>
+    <button class="today-btn ${isCurrent ? '' : 'away'}" data-action="${actionPrefix}today">Hoy</button>
+  </div>`;
+}
 function renderCalendario() {
   const [y, m] = calMonth.split('-').map(Number);
   const first = `${calMonth}-01`;
@@ -396,106 +531,144 @@ function renderCalendario() {
   const vacYear = state.shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y + 1))) && !state.shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y))) ? y + 1 : y;
   const vacUsed = state.shifts.filter(s => s.type === 'vacaciones' && s.date.startsWith(String(vacYear))).length;
   const festivos = Object.entries(M.HOLIDAYS_2027).filter(([d]) => d.startsWith(calMonth));
+  const monthBote = M.boteInRange(state, first, `${calMonth}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`);
+  const workedDays = state.shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(calMonth)).length;
+  const year = M.yearStats(state, y);
+  const sel = chartSel && chartSel.startsWith(String(y)) ? chartSel : (isCurrent ? calMonth : null);
+  const selMonth = year.months.find(x => x.period === sel);
+  const weeks = isCurrent ? weekBars() : null;
+  const wdNames = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+  const cmp = M.sameSpanComparison(state);
+  const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
 
-  let body = '';
+  let main = '';
   if (calView === 'mes') {
-    body = `<div class="weekdays">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<span>${d}</span>`).join('')}</div>
+    main = `<section class="card" style="padding:16px">
+      ${monthNav('', calMonth, isCurrent)}
+      <div class="weekdays">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<span>${d}</span>`).join('')}</div>
       <div class="cal" id="cal-grid">${cells.map(d => dayCell(d)).join('')}</div>
       <div class="legend">
-        <span><i class="dot" style="background:var(--red)"></i>Trabajado</span>
-        <span><i class="dot" style="background:var(--green)"></i>Libre</span>
-        <span><i class="dot" style="background:var(--blue)"></i>Vacaciones</span>
-        <span><i class="dot" style="background:var(--purple)"></i>Baja</span>
-        <span><i class="dot" style="background:var(--amber)"></i>Festivo</span>
-        <span><i class="dot" style="background:var(--neutral);border:1px dashed var(--muted)"></i>Previsto</span>
+        ${LEGEND.map(([key, label, bg]) => `<span><i class="dot ${key === 'previsto' ? 'previsto' : ''}" style="background:${bg}"></i>${label}</span>`).join('')}
         <span><i class="dot today-dot"></i>Hoy</span>
       </div>
-      ${festivos.length ? `<div style="margin-top:12px">${festivos.map(([d, n]) =>
-        `<div class="row"><span class="pill warn">Festivo</span><span class="grow">${esc(n)}</span><span class="muted">${fmtDate(d)}</span></div>`).join('')}</div>` : ''}`;
+    </section>`;
   } else {
     const monday = M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7));
-    const base = calMonth === today().slice(0, 7) ? monday : M.addDays(first, -startOffset);
-    body = Array.from({ length: 7 }, (_, i) => {
+    const base = isCurrent ? monday : M.addDays(first, -startOffset);
+    const rows = Array.from({ length: 7 }, (_, i) => {
       const d = M.addDays(base, i);
       const type = dayType(d);
       const sh = state.shifts.find(s => s.date === d);
       const bote = state.bote.find(b => b.date === d);
       const impact = sh ? M.shiftImpact(state, sh) : 0;
       const mini = sh?.start ? miniLine(sh) : '';
-      return `<button class="week-row ${type || ''} ${d === today() ? 'today' : ''} ${!sh?.start ? 'compact' : ''}" data-action="day" data-date="${d}">
-        <span style="flex:1;min-width:0"><strong>${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric' }))}</strong>${d === today() ? ' · hoy' : ''}
-        <br><span class="small">${sh?.start ? `${TYPE_LABEL[type]} ${sh.start}–${sh.end} · ${Math.round(M.shiftMinutes(sh) / 60 * 10) / 10} h`.replace('.', ',') : (type ? TYPE_LABEL[type] : 'Sin apuntar')}${M.HOLIDAYS_2027[d] ? ' · ' + esc(M.HOLIDAYS_2027[d]) : ''}</span>${mini}</span>
-        <span class="right">${bote && bote.status !== 'pendiente' ? `<span class="amount">${M.fmtEUR(bote.amountCents)}</span><br>` : ''}
-        ${sh?.type === 'trabajado' && sh.start ? `<span class="small">${M.fmtHours(impact)}<br>bolsa</span>` : ''}</span></button>`;
+      return `<button class="week-row ${type || ''} ${d === today() ? 'today' : ''}" data-action="day" data-date="${d}">
+        <span class="wr-main"><span class="wr-title">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric' }))}</span>${d === today() ? ' · hoy' : ''}
+        <br><span class="wr-detail">${sh?.start ? `${TYPE_LABEL[type]} ${sh.start}–${sh.end} · ${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : (type ? TYPE_LABEL[type] : 'Sin apuntar')}${M.HOLIDAYS_2027[d] ? ' · ' + esc(M.HOLIDAYS_2027[d]) : ''}</span>${mini}</span>
+        <span class="wr-side">${bote && bote.status !== 'pendiente' ? `<span class="amount" style="font-size:16px">${M.fmtEUR(bote.amountCents)}</span><br>` : ''}
+        ${sh?.type === 'trabajado' && sh.start ? `<span class="wr-impact">${M.fmtHours(impact)}</span><br><span class="wr-impact-label">bolsa</span>` : ''}</span></button>`;
     }).join('');
+    const weekBote = M.boteInRange(state, base, M.addDays(base, 6));
+    main = `<section class="card" style="padding:16px">${monthNav('', calMonth, isCurrent)}${rows}
+      <div class="week-foot"><span class="bolsa">Semana: <strong>${M.fmtEUR(weekBote.totalCents)}</strong> de bote en ${weekBote.days} días</span></div>
+      <button class="btn secondary silver-text" style="min-height:48px;margin-top:12px" data-action="copy-week" data-base="${base}">Copiar semana a la siguiente</button>
+    </section>`;
   }
 
-  const year = M.yearStats(state, y);
-  const sel = chartSel && chartSel.startsWith(String(y)) ? chartSel : (isCurrent ? calMonth : null);
-  const selMonth = year.months.find(x => x.period === sel);
-  const weeks = isCurrent ? weekBars() : null;
-  const wdNames = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+  const monthShifts = state.shifts.filter(s => s.date.startsWith(calMonth)).sort((a, b) => a.date.localeCompare(b.date));
+  const monthBotes = state.bote.filter(b => b.date.startsWith(calMonth)).sort((a, b) => a.date.localeCompare(b.date));
+  const horaRows = [...state.hora].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 24);
+  const fold = (title, count, rowsHtml, emptyText) => `<details class="fold">
+    <summary>${title}<span class="fold-count">${count}</span><span class="chev" aria-hidden="true">›</span></summary>
+    <div class="fold-body">${rowsHtml || `<div class="fold-empty">${emptyText}</div>`}</div></details>`;
 
   return `
-  <header class="top"><div><h1>Calendario</h1><div class="sub">Tu calendario laboral</div></div>
-    <button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button></header>
+  ${header('Calendario')}
   <div class="segmented">
     <button data-action="calview" data-v="mes" class="${calView === 'mes' ? 'active' : ''}">Mes</button>
     <button data-action="calview" data-v="semana" class="${calView === 'semana' ? 'active' : ''}">Semana</button>
   </div>
+  ${main}
+  ${festivos.length ? `<section class="card list-card">
+    <h2 style="padding:12px 12px 0">Festivos de Benidorm</h2>
+    ${festivos.map(([d, n]) => `<button class="row" data-action="day" data-date="${d}">
+      <span class="dot8" style="background:var(--p-fest-d)"></span>
+      <span class="grow"><span class="title lg">${esc(n)}</span><br>
+      <span class="detail lg">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
+      <span class="chev" aria-hidden="true">›</span></button>`).join('')}
+  </section>` : ''}
+  <div class="mini-stats">
+    <section class="card"><div class="label">Trabajados</div><div class="value">${workedDays}</div>
+      <div class="muted small">en ${new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(first + 'T12:00:00'))}</div></section>
+    <section class="card"><div class="label">Bote del mes</div><div class="value">${M.fmtEUR(monthBote.totalCents)}</div>
+      <div class="muted small">${monthBote.days} días</div></section>
+    <section class="card"><div class="label">Vacaciones ${vacYear}</div><div class="value">${vacUsed}/${state.settings.vacationDays}</div>
+      <div class="muted small">días usados</div></section>
+  </div>
+  <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${year.days} días${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día trabajado` : ''}.</p>
   <section class="card">
-    <div class="month-nav">
-      <button class="nav-btn" data-action="month" data-d="-1" aria-label="Mes anterior">‹</button>
-      <button class="title" data-action="month-jump">${capFirst(monthName(calMonth))}</button>
-      <button class="nav-btn" data-action="month" data-d="1" aria-label="Mes siguiente">›</button>
-      <button class="today-btn ${isCurrent ? '' : 'away'}" data-action="today">Hoy</button>
-    </div>
-    ${body}
-  </section>
-  <section class="card">
-    <h3>Tu bolsa de horas · saldo a ${fmtDate(today())}</h3>
-    <div style="font-size:34px;font-weight:750">${M.fmtHours(bank)}</div>
-    <p class="muted small" style="margin:6px 0 0">${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'La empresa te debe tiempo.' : 'Estás a cero.'}
-    Vacaciones en ${vacYear}: ${vacUsed} de ${state.settings.vacationDays} días usados.</p>
-    <div class="btn-row" style="margin-top:12px">
-      <button class="btn secondary" data-action="hora-adjust">Ajustar bolsa</button>
-      <button class="btn secondary" data-action="vac-range">Vacaciones por rango</button>
-    </div>
-  </section>
-  <section class="card"><h2>El bote por meses</h2>
-    <div class="muted small">${y}: ${M.fmtEUR(year.totalCents)}</div>
+    <div class="chart-head"><h2>El bote por meses</h2><span class="chart-total">${y} · ${M.fmtEUR(year.totalCents)}</span></div>
     <div class="bars">${year.months.map(mo => {
-      const max = Math.max(1, ...year.months.map(x => x.totalCents));
-      const h = Math.max(3, Math.round(mo.totalCents / max * 100));
+      const h = Math.max(2, Math.round(mo.totalCents / chartMax * 100));
+      const cls = mo.period === sel ? 'selected' : mo.period === today().slice(0, 7) ? 'current' : '';
       return `<button class="bar-col ${mo.period === sel ? 'selected' : ''}" data-action="chart-month" data-period="${mo.period}" aria-label="${esc(monthName(mo.period))}: ${M.fmtEUR(mo.totalCents)}">
-        <span class="bar ${mo.period === today().slice(0, 7) ? 'current' : ''}" style="height:${h}%"></span>
+        <span class="bar-track"><span class="bar ${cls}" style="height:${h}%"></span></span>
         <span class="lab">${new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(new Date(mo.period + '-15T12:00:00')).replace('.', '')}</span></button>`;
     }).join('')}</div>
-    <p class="small" style="margin:10px 0 0">${selMonth
-      ? `<strong>${capFirst(monthName(selMonth.period))}</strong>: ${selMonth.days ? `${M.fmtEUR(selMonth.totalCents)} en ${selMonth.days} días · media ${M.fmtEUR(Math.round(selMonth.totalCents / selMonth.days))}` : 'sin bote apuntado.'}`
+    <p class="chart-foot">${selMonth
+      ? `<strong>${capFirst(monthName(selMonth.period))}</strong>: ${selMonth.days ? `${M.fmtEUR(selMonth.totalCents)} en ${selMonth.days} días · media ${M.fmtEUR(Math.round(selMonth.totalCents / selMonth.days))}` : 'sin bote apuntado.'}${selMonth.period === today().slice(0, 7) && cmp.pct !== null ? ` Comparación justa, mismo tramo: ${cmp.pct >= 0 ? '+' : '−'}${Math.abs(cmp.pct)} % frente al mes anterior a día ${cmp.day}.` : ''}`
       : 'Toca un mes para verlo.'}</p>
   </section>
-  ${weeks ? `<section class="card"><h2>El bote por semanas</h2>
-    <div class="muted small">Mes en curso</div>
-    <div class="bars">${weeks.map(w => {
+  ${weeks ? `<section class="card">
+    <div class="chart-head"><h2>El bote por semanas</h2><span class="chart-total">${capFirst(monthName(today().slice(0, 7)))}</span></div>
+    <div class="bars weeks">${weeks.map(w => {
       const max = Math.max(1, ...weeks.map(x => x.totalCents));
-      return `<div class="bar-col"><span class="small muted">${w.totalCents ? M.fmtEURCell(w.totalCents) : ''}</span>
-        <span class="bar ${w.current ? 'current' : ''}" style="height:${Math.max(3, Math.round(w.totalCents / max * 100))}%"></span>
+      return `<div class="bar-col"><span class="bar-value">${w.totalCents ? M.fmtEURCell(w.totalCents) : '·'}</span>
+        <span class="bar-track"><span class="bar ${w.current ? 'current' : ''}" style="height:${Math.max(2, Math.round(w.totalCents / max * 100))}%"></span></span>
         <span class="lab">${w.label}</span></div>`;
     }).join('')}</div></section>` : ''}
   <section class="card"><h2>El año en cifras</h2>
     ${year.days ? `<div class="grid2">
-      <div class="stat"><div class="label">Total de ${y}</div><div class="value">${M.fmtEUR(year.totalCents)}</div></div>
-      <div class="stat"><div class="label">Media por día trabajado</div><div class="value">${M.fmtEUR(Math.round(year.avgCents))}</div>
+      <div class="stat"><div class="label">Total de ${y}</div><div class="value xl">${M.fmtEUR(year.totalCents)}</div></div>
+      <div class="stat"><div class="label">Media por día trabajado</div><div class="value xl">${M.fmtEUR(Math.round(year.avgCents))}</div>
         <div class="muted small">${year.days} días con bote</div></div>
-      <div class="stat"><div class="label">Mejor día</div><div class="value">${M.fmtEUR(year.best.amountCents)}</div>
-        <button class="muted small" data-action="day" data-date="${year.best.date}" style="padding:0;min-height:44px">${capFirst(fmtDate(year.best.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ver el día</button></div>
+      <div class="stat"><div class="label">Mejor día</div><div class="value xl">${M.fmtEUR(year.best.amountCents)}</div>
+        <button class="muted small" data-action="day" data-date="${year.best.date}" style="padding:0;min-height:44px;text-align:left">${capFirst(fmtDate(year.best.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ver el día</button></div>
       <div class="stat"><div class="label">Tu mejor día de la semana</div>
-        <div class="value">${year.bestWeekday ? capFirst(wdNames[year.bestWeekday.weekday]) : '—'}</div>
+        <div class="value xl">${year.bestWeekday ? capFirst(wdNames[year.bestWeekday.weekday]) : '—'}</div>
         <div class="muted small">${year.bestWeekday ? `media de ${M.fmtEUR(Math.round(year.bestWeekday.avg))} en ${year.bestWeekday.days} días` : ''}</div></div>
-    </div>` : `<div class="empty"><div class="glyph">${icon('calendar')}</div><p>Sin bote en ${y} todavía.</p>
+    </div>` : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('calendar')}</span></div>
+      <p class="empty-title">Sin bote en ${y} todavía</p><p>Apunta el primer bote y aquí verás tu año.</p>
       <button class="btn" data-action="bote-hoy">Apuntar bote</button></div>`}
-  </section>`;
+  </section>
+  <section class="card bolsa-card">
+    <div class="bolsa-head"><h2>Bolsa de horas</h2><div class="bolsa-saldo">${M.fmtHours(bank)}</div></div>
+    <div class="bolsa-lines">
+      ${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'La empresa te debe tiempo.' : 'Estás a cero.'}<br>
+      Saldo a ${fmtDate(today())} · jornada de referencia ${(state.settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.<br>
+      Vacaciones en ${vacYear}: ${vacUsed} de ${state.settings.vacationDays} días usados.
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>
+      <button class="btn secondary small-btn" data-action="vac-range">Vacaciones por rango</button>
+    </div>
+  </section>
+  ${fold('Turnos', `${monthShifts.length} en el mes`, monthShifts.map(sh =>
+    `<button class="row" data-action="day" data-date="${sh.date}">
+      <span class="dot8" style="background:var(--p-${{ trabajado: 'trab', libre: 'libre', vacaciones: 'vac', baja: 'baja', festivo: 'fest', previsto: 'prev' }[sh.type] || 'prev'}-d)"></span>
+      <span class="grow"><span class="title lg">${TYPE_LABEL[sh.type]}</span><br>
+      <span class="detail lg">${capFirst(fmtDate(sh.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${sh.start ? ` · ${sh.start}–${sh.end}` : ''}</span></span>
+      <span class="chev" aria-hidden="true">›</span></button>`).join(''), 'Sin turnos este mes.')}
+  ${fold('Bote', `${monthBotes.length} en el mes`, monthBotes.map(b =>
+    `<button class="row" data-action="day" data-date="${b.date}">
+      <span class="grow"><span class="title lg">${capFirst(fmtDate(b.date, { weekday: 'long', day: 'numeric' }))}</span><br>
+      <span class="detail lg">${b.status === 'pendiente' ? 'Pendiente de cobrar' : 'Cobrado · en Efectivo'}</span></span>
+      <span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`).join(''), 'Sin bote este mes.')}
+  ${fold('Ajustes de bolsa', `${horaRows.length} apuntados`, horaRows.map(h =>
+    `<div class="row"><span class="grow"><span class="title lg">${esc(h.note || 'Ajuste')}</span><br>
+      <span class="detail lg">${capFirst(fmtDate(h.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
+      <span class="amount">${M.fmtHours(h.minutes)}</span></div>`).join(''), 'Sin ajustes de bolsa.')}
+  `;
 }
 function miniLine(sh) {
   const toPct = t => { const [h, m] = t.split(':').map(Number); return (h * 60 + m) / 1440 * 100; };
@@ -550,7 +723,7 @@ function openMonthJump() {
       `<button class="chip" data-year="${yy}">${yy}</button>`).join('')}</div>`, sheet => {
     $('#mj-go', sheet).onclick = () => {
       const v = $('#mj-month', sheet).value;
-      if (/^\d{4}-\d{2}$/.test(v)) { calMonth = v; closeSheet(); render(); }
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) { calMonth = v; closeSheet(); render(); }
     };
     sheet.querySelectorAll('[data-year]').forEach(b => b.onclick = () => {
       calMonth = `${b.dataset.year}-${calMonth.slice(5, 7)}`; closeSheet(); render();
@@ -560,15 +733,15 @@ function openMonthJump() {
 
 // ---------- Finanzas ----------
 function paymentRow(p) {
-  const statusPill = p.status === 'pagado' ? '<span class="pill">Pagado</span>'
+  const statusPill = p.status === 'pagado' ? '<span class="pill ok">Apuntado ✓</span>'
     : p.status === 'vencido' ? '<span class="pill bad">Vencido</span>'
     : p.status === 'hoy' ? '<span class="pill warn">Vence hoy</span>' : '<span class="pill">Pendiente</span>';
-  const inner = `<div class="row" style="padding:12px"><span class="grow">
-      <span class="title">${esc(p.name)}</span><br>
-      <span class="detail">${fmtDate(p.date)} · ${p.type === 'recurring' ? 'Pago fijo' : 'Fecha exacta'}</span></span>
+  const inner = `<div class="row"><span class="grow">
+      <span class="title lg">${esc(p.name)}</span><br>
+      <span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${p.type === 'recurring' ? 'Pago fijo' : 'Fecha exacta'}</span></span>
     ${statusPill}<span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span></div>`;
   const actions = p.status === 'pagado'
-    ? `<button data-action="unpay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}">Desapuntar</button>`
+    ? `<button data-action="unpay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}">Deshacer</button>`
     : `<button class="pay" data-action="pay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}">Apuntar</button>
        <button data-action="edit-payment" data-type="${p.type}" data-id="${esc(p.id)}">Editar</button>
        <button class="del" data-action="delete-payment" data-type="${p.type}" data-id="${esc(p.id)}">Borrar</button>`;
@@ -594,151 +767,282 @@ function renderFinanzas() {
   const movements = state.movements.filter(m => M.monthKey(m.date) === finMonth)
     .sort((a, b) => b.date.localeCompare(a.date));
   const payments = allPaymentsForMonth(finMonth);
-  const pendingTotal = state.scheduled.filter(p => !p.paidMovementId && p.kind !== 'ingreso')
-    .reduce((s, p) => s + p.amountCents, 0);
+  const upcoming = payments.filter(p => p.status !== 'pagado');
+  const done = payments.filter(p => p.status === 'pagado');
+  const cuotas = state.scheduled.filter(p => !p.paidMovementId && p.kind !== 'ingreso');
+  const cuotasTotal = cuotas.reduce((sum, p) => sum + p.amountCents, 0);
   const isCurrent = finMonth === today().slice(0, 7);
+  const flowMax = Math.max(1, ms.entra, ms.sale);
+  const monthLabel = new Intl.DateTimeFormat('es-ES', { month: 'long' })
+    .format(new Date(finMonth + '-15T12:00:00'));
   return `
-  <header class="top"><div><h1>Finanzas</h1><div class="sub">${capFirst(monthName(finMonth))}</div></div>
-    <button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button></header>
-  <div class="month-nav">
-    <button class="nav-btn" data-action="fin-month" data-d="-1" aria-label="Mes anterior">‹</button>
-    <button class="title" data-action="fin-month-jump">${capFirst(monthName(finMonth))}</button>
-    <button class="nav-btn" data-action="fin-month" data-d="1" aria-label="Mes siguiente">›</button>
-    <button class="today-btn ${isCurrent ? '' : 'away'}" data-action="fin-today">Hoy</button>
-  </div>
-  <section class="card"><h3>Dinero</h3>
-    <div class="big" style="font-size:34px">${M.fmtEUR(M.totalBalance(state))}</div>
-    <div class="accounts">${state.accounts.map(a => `<button class="account" data-action="adjust" data-id="${esc(a.id)}">
-      <div class="name">${esc(a.name)}${a.confirmed ? '' : ' · sin fijar'}</div>
-      <div class="bal">${M.fmtEUR(M.accountBalance(state, a))}</div><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
-    <div class="grid2" style="margin-top:16px">
-      <div class="stat"><div class="label">Entra</div><div class="value">${fmtSignedEUR(ms.entra, '+')}</div></div>
-      <div class="stat"><div class="label">Sale</div><div class="value">${fmtSignedEUR(ms.sale, '−')}</div></div>
-      <div class="stat"><div class="label">Queda</div><div class="value">${M.fmtEUR(ms.queda)}</div></div>
-      <div class="stat"><div class="label">Bote</div><div class="value">${M.fmtEUR(ms.bote.totalCents)}</div></div>
-    </div>
+  ${header('Finanzas')}
+  <h2 class="section-title" style="margin-top:0">Dinero</h2>
+  ${monthNav('fin-', finMonth, isCurrent)}
+  <section class="card fin-summary">
+    <h3>El mes de ${monthLabel}, en claro</h3>
+    <div class="flow-row"><span class="flabel">Entra</span><span class="fvalue">${fmtSignedEUR(ms.entra, '+')}</span></div>
+    <div class="flow-bar"><i style="width:${Math.round(ms.entra / flowMax * 100)}%;background:var(--chart1)"></i></div>
+    <div class="muted small" style="margin-top:5px">${ms.bote.days ? `Incluye ${M.fmtEUR(ms.bote.totalCents)} de bote en ${ms.bote.days} días.` : 'Sin bote este mes.'}</div>
+    <div class="flow-row"><span class="flabel">Sale</span><span class="fvalue">${fmtSignedEUR(ms.sale, '−')}</span></div>
+    <div class="flow-bar"><i style="width:${Math.round(ms.sale / flowMax * 100)}%;background:var(--chart3)"></i></div>
+    <div class="queda-row"><span class="flabel">Queda</span><span class="fvalue">${M.fmtEUR(ms.queda)}</span></div>
   </section>
-  <section class="card"><h2>Movimientos</h2>
+  <section class="card">
+    <h3>Entre todas tus cuentas</h3>
+    <div class="big fin">${M.fmtEUR(M.totalBalance(state))}</div>
+    <div style="margin-top:16px">${state.accounts.map(a => `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}">
+      <span class="aname">${esc(a.name)}${a.confirmed ? '' : ' <span class="unfixed" style="color:var(--amber);font-size:12px;font-weight:600">sin fijar</span>'}</span>
+      <span class="abal">${M.fmtEUR(M.accountBalance(state, a))}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}
+    <button class="add-account" data-action="add-account">+ Otra cuenta</button></div>
+  </section>
+  <div class="quick-actions">
+    <button data-action="quick-gasto">${icon('arrowUp')}Gasto</button>
+    <button data-action="quick-ingreso">${icon('arrowDown')}Ingreso</button>
+    <button data-action="transfer">${icon('transfer')}Mover</button>
+  </div>
+  <h2 class="section-title" style="font-size:18px">Movimientos</h2>
+  <section class="card list-card">
     ${movements.length ? movements.map(m => swipeRow(
-      `<button class="row" style="padding:12px" data-action="movement" data-id="${esc(m.id)}"><span class="grow">
-         <span class="title">${esc(m.note || m.category)}</span><br>
-         <span class="detail">${fmtDate(m.date)} · ${esc(m.category)} · ${esc(state.accounts.find(a => a.id === m.accountId)?.name || '')}</span></span>
-       <span class="amount ${m.kind === 'gasto' ? 'neg' : ''}">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`,
+      `<button class="row" data-action="movement" data-id="${esc(m.id)}"><span class="grow">
+         <span class="title lg">${esc(m.note || m.category)}</span><br>
+         <span class="detail lg">${capFirst(fmtDate(m.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(m.category)} · ${esc(state.accounts.find(a => a.id === m.accountId)?.name || '')}</span></span>
+       <span class="amount ${m.kind === 'gasto' ? 'neg' : 'pos'}">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`,
       `<button data-action="movement" data-id="${esc(m.id)}">Editar</button>
        <button class="del" data-action="delete-movement" data-id="${esc(m.id)}">Borrar</button>`)).join('')
-    : `<div class="empty"><div class="glyph">${icon('wallet')}</div><p>Sin movimientos este mes${ms.bote.days ? `, aunque sí hay bote (${M.fmtEUR(ms.bote.totalCents)})` : ''}.</p>
+    : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('wallet')}</span></div>
+       <p class="empty-title">Sin movimientos este mes</p>
+       <p>${ms.bote.days ? `Aunque sí hay bote: ${M.fmtEUR(ms.bote.totalCents)} en ${ms.bote.days} días.` : 'Apunta el primer gasto o ingreso.'}</p>
        <button class="btn" data-action="add-movement">Apuntar movimiento</button></div>`}
   </section>
-  <section class="card"><h2>Pagos</h2>
-    <p class="muted small">Desliza una fila para apuntar, editar o borrar.${pendingTotal ? ` Pendiente con fecha exacta: <strong style="color:var(--text)">${M.fmtEUR(pendingTotal)}</strong>.` : ''}</p>
-    ${payments.length ? payments.map(paymentRow).join('')
-      : `<div class="empty"><div class="glyph">${icon('clock')}</div><p>Sin pagos este mes.</p>
-         <button class="btn" data-action="add-recurring">Añadir pago fijo</button></div>`}
-    <div class="btn-row" style="margin-top:14px">
-      <button class="btn secondary" data-action="add-recurring">+ Pago fijo</button>
-      <button class="btn secondary" data-action="add-scheduled">+ Fecha exacta</button>
+  <h2 class="section-title">Pagos</h2>
+  <p class="section-hint">Desliza una fila para apuntar, editar o borrar.</p>
+  <section class="card list-card">
+    ${payments.length || state.recurring.length ? `
+    <div class="pay-group-title">Próximos pagos</div>
+    ${upcoming.length ? upcoming.map(paymentRow).join('')
+      : '<div class="fold-empty" style="color:var(--dim);font-size:14px;padding:12px;text-align:center">Nada pendiente este mes.</div>'}
+    ${done.length ? `<div class="pay-group-title">Ya apuntados</div>${done.map(paymentRow).join('')}` : ''}
+    ${state.recurring.length ? `<div class="pay-group-title">Con fecha fija</div>
+      ${[...state.recurring].sort((a, b) => a.day - b.day).map(r =>
+      `<button class="row" data-action="edit-payment" data-type="recurring" data-id="${esc(r.id)}">
+        <span class="grow"><span class="title lg">${esc(r.name)}</span><br>
+        <span class="detail lg">Día ${r.day} de cada mes${r.endDate ? ` · hasta el ${fmtDate(r.endDate)}` : ''}</span></span>
+        <span class="amount">${r.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(r.amountCents)}</span>
+        <span class="chev" aria-hidden="true">›</span></button>`).join('')}` : ''}
+    ${cuotas.length ? `<div class="totals-line"><span>Cuotas con fecha exacta pendientes (${cuotas.length})</span>
+      <strong>${M.fmtEUR(cuotasTotal)}</strong></div>` : ''}`
+    : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('clock')}</span></div>
+       <p class="empty-title">Sin pagos este mes</p><p>Añade un pago fijo y Áine te lo recordará aquí.</p>
+       <button class="btn" data-action="add-recurring">Añadir pago fijo</button></div>`}
+    <div class="btn-row" style="margin:12px 8px 8px">
+      <button class="btn secondary small-btn" data-action="add-recurring">+ Pago fijo</button>
+      <button class="btn secondary small-btn" data-action="add-scheduled">+ Fecha exacta</button>
     </div>
   </section>`;
 }
 
 // ---------- Ajustes ----------
+let catKind = 'gasto';
 function renderAjustes() {
   const s = state.settings;
   const lastExport = localStorage.getItem('aine-last-export') || localStorage.getItem('argent-last-export');
   const stale = !lastExport || (Date.now() - Number(lastExport)) > 30 * 864e5;
   return `
-  <header class="top"><div><h1>Ajustes</h1><div class="sub">Áine, a tu manera</div></div></header>
-  <section class="card"><h3>Apariencia</h3>
+  ${header('Ajustes', { search: false })}
+  <section class="card settings-card"><h2>Apariencia</h2>
+    <p class="desc">Oscuro es el modo principal de Áine; el claro queda a un toque.</p>
     <div class="segmented" style="grid-template-columns:repeat(3,1fr);margin:0">
       ${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
         `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join('')}
     </div>
-    <div class="row"><span class="grow"><span class="title">Vibración suave</span><br>
-      <span class="detail">Al apuntar bote o confirmar turno</span></span>
-      <button class="switch ${s.vibration ? 'on' : ''}" data-action="vibration" aria-label="Vibración suave"></button></div>
+    <div class="row plain" style="margin-top:8px"><span class="grow"><span class="title lg">Vibración suave</span><br>
+      <span class="detail lg">Al apuntar bote o confirmar turno</span></span>
+      <button class="switch ${s.vibration ? 'on' : ''}" data-action="vibration" aria-label="Vibración suave" aria-pressed="${!!s.vibration}"></button></div>
   </section>
-  <section class="card"><h3>Calendario laboral</h3>
-    ${field('Jornada de referencia (h / día)', `<input id="set-work" inputmode="decimal" value="${s.workdayMinutes / 60}">`)}
-    ${field('Vacaciones al año (días)', `<input id="set-vac" inputmode="numeric" value="${s.vacationDays}">`)}
-    <button class="btn secondary" data-action="save-labor">Guardar</button>
+  <section class="card settings-card"><h2>Calendario laboral</h2>
+    <p class="desc">Tu jornada de referencia marca cuánto suma o resta cada turno en la bolsa.</p>
+    ${field('Jornada de referencia', `<span class="suffix-wrap" style="display:block"><input id="set-work" inputmode="decimal" value="${(s.workdayMinutes / 60).toString().replace('.', ',')}"><span class="suffix">h/día</span></span>`)}
+    ${field('Vacaciones al año', `<span class="suffix-wrap" style="display:block"><input id="set-vac" inputmode="numeric" value="${s.vacationDays}"><span class="suffix">días</span></span>`)}
   </section>
-  <section class="card"><h3>Dinero</h3>
-    ${state.accounts.map(a => `<button class="row" data-action="adjust" data-id="${esc(a.id)}">
-      <span class="grow"><span class="title">${esc(a.name)}</span><br>
-      <span class="detail">${a.openingDate ? `Saldo de partida desde el ${fmtDate(a.openingDate)}` : 'Sin fijar'}</span></span>
-      <span class="amount">${M.fmtEUR(M.accountBalance(state, a))}</span></button>`).join('')}
-    <div class="row"><span class="grow"><span class="title">El bote cuenta como ingreso</span><br>
-      <span class="detail">Suma en el resumen del mes</span></span>
-      <button class="switch ${s.boteIncome ? 'on' : ''}" data-action="bote-income" aria-label="El bote cuenta como ingreso"></button></div>
+  <section class="card settings-card"><h2>Dinero</h2>
+    <p class="desc">Toca una cuenta para fijar su saldo real. El salario es solo una referencia: la previsión nunca cuenta una nómina media.</p>
+    ${state.accounts.map(a => `<button class="row plain" data-action="adjust" data-id="${esc(a.id)}">
+      <span class="grow"><span class="title lg">${esc(a.name)}</span><br>
+      <span class="detail lg">${a.openingDate ? `Saldo de partida desde el ${fmtDate(a.openingDate)}` : 'Sin fijar'}</span></span>
+      <span class="amount">${M.fmtEUR(M.accountBalance(state, a))}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}
+    <div style="margin-top:14px">
+    ${field('Salario (opcional)', `<span class="suffix-wrap" style="display:block"><input id="set-salary" inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"><span class="suffix">€/mes</span></span>
+      <div class="help">Solo como referencia tuya. Cada mes cobras una cantidad distinta, así que no entra en la previsión.</div>`)}
+    </div>
+    <div class="row plain"><span class="grow"><span class="title lg">El bote cuenta como ingreso</span><br>
+      <span class="detail lg">Suma en el resumen del mes y entra en Efectivo</span></span>
+      <button class="switch ${s.boteIncome ? 'on' : ''}" data-action="bote-income" aria-label="El bote cuenta como ingreso" aria-pressed="${!!s.boteIncome}"></button></div>
+    <button class="btn" style="margin-top:14px" data-action="save-settings">Guardar ajustes</button>
   </section>
-  <section class="card"><h3>Categorías</h3>
+  <section class="card settings-card"><h2>Categorías</h2>
+    <p class="desc">Las que usas al apuntar gastos e ingresos.</p>
+    <div class="segmented" style="margin-bottom:12px">
+      <button data-action="cat-kind" data-v="gasto" class="${catKind === 'gasto' ? 'active' : ''}">Gasto</button>
+      <button data-action="cat-kind" data-v="ingreso" class="${catKind === 'ingreso' ? 'active' : ''}">Ingreso</button>
+    </div>
     <div class="chips">${state.categories.map(c =>
-      `<span class="chip">${esc(c)} <button data-action="del-category" data-c="${esc(c)}" aria-label="Borrar ${esc(c)}" style="min-height:44px;padding:0 2px">×</button></span>`).join('')}</div>
-    <div class="btn-row" style="margin-top:12px">
-      <input id="new-category" placeholder="Nueva categoría" style="flex:1;min-height:50px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:12px 14px;font:inherit">
-      <button class="btn secondary" style="flex:none;width:auto" data-action="add-category">Añadir</button>
+      `<span class="chip">${esc(c)}<button class="chip-del" data-action="del-category" data-c="${esc(c)}" aria-label="Borrar ${esc(c)}">${icon('trash')}</button></span>`).join('')}</div>
+    <div class="btn-row" style="margin-top:14px">
+      <input id="new-category" class="text-input" placeholder="Nueva categoría de ${catKind}">
+      <button class="btn secondary" style="flex:none;width:auto;min-height:52px" data-action="add-category">Añadir</button>
     </div>
   </section>
-  <section class="card"><h3>Copia de seguridad</h3>
-    <p class="muted small">${stale
+  <section class="card settings-card"><h2>Copia de seguridad</h2>
+    <p class="desc">${stale
       ? 'Tu última copia es antigua o no has exportado ninguna en este aparato. Exporta una y guárdala donde quieras.'
       : `Última copia exportada el ${fmtDate(M.todayStr(new Date(Number(lastExport))))}.`}
-    Antes de importar se guarda una copia automática de lo que hay.</p>
-    <div class="btn-row">
-      <button class="btn" data-action="export">Exportar copia</button>
-      <button class="btn secondary" data-action="import">Importar copia</button>
+    Antes de importar se guarda una copia automática de lo que hay. También acepta copias de Argent.</p>
+    <div class="backup-grid">
+      <button class="btn" data-action="export">${icon('download')}Exportar</button>
+      <button class="btn" data-action="import">${icon('upload')}Importar</button>
     </div>
+    <button class="btn secondary" data-action="restore-auto" style="margin-top:10px">Restaurar copia automática previa</button>
     <input type="file" id="import-file" accept="application/json,.json" hidden>
   </section>
-  <p class="muted small" style="text-align:center">Áine guarda tus datos solo en este dispositivo.</p>`;
+  <p class="footer-counts">${state.movements.length} movimientos · ${state.bote.length} días de bote · ${state.shifts.length} días marcados<br>
+  Áine guarda tus datos solo en este dispositivo.</p>`;
 }
 
 // ---------- Hojas de acción ----------
 function openAddMenu() {
   const item = (action, ico, label, detail) => `<button class="menu-item" data-menu="${action}">
-    <span class="ico">${icon(ico)}</span><span class="grow">${label}<br><span class="muted small">${detail}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+    <span class="ico">${icon(ico)}</span><span class="grow">${label}<br><span class="menu-detail">${detail}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
   openSheet(`<h2>¿Qué apuntas?</h2>
-    ${item('close-day', 'check', 'Cerrar el día', 'Turno, bote y gasto de una vez')}
-    ${item('bote', 'euro', 'Bote', 'Entra en Efectivo')}
-    ${item('shift', 'calendar', 'Turno o día', 'Trabajado, libre, vacaciones…')}
-    ${item('movement', 'wallet', 'Movimiento', 'Ingreso o gasto')}
-    ${item('recurring', 'clock', 'Pago fijo', 'Cada mes, el mismo día')}
-    ${item('scheduled', 'calendar', 'Pago con fecha exacta', 'Una cuota concreta')}`, sheet => {
+    <button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
+      <span class="grow">Cerrar el día<br><span class="menu-detail">Turno, bote y gasto en un paso</span></span>
+      <span class="chev" aria-hidden="true" style="color:inherit">›</span></button>
+    ${item('bote', 'euro', 'Bote de hoy', 'Entra en Efectivo')}
+    ${item('shift', 'calendar', 'Turno', 'Trabajado, libre, vacaciones…')}
+    ${item('gasto', 'arrowUp', 'Gasto', 'Sale de una cuenta')}
+    ${item('ingreso', 'arrowDown', 'Ingreso', 'Entra en una cuenta')}
+    ${item('transfer', 'transfer', 'Transferencia', 'Mover entre tus cuentas')}
+    ${item('hora', 'clock', 'Ajuste de bolsa', 'Horas a favor o que debes')}`, sheet => {
     sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
       closeSheet();
       setTimeout(() => ({
         'close-day': () => openCloseDay(today()),
         bote: () => openBoteSheet(today()),
         shift: () => openShiftSheet(today()),
-        movement: () => openMovementSheet(),
-        recurring: () => openRecurringSheet(),
-        scheduled: () => openScheduledSheet(),
+        gasto: () => openMovementSheet(null, 'gasto'),
+        ingreso: () => openMovementSheet(null, 'ingreso'),
+        transfer: () => openTransferSheet(),
+        hora: () => openHoraAdjust(),
       })[b.dataset.menu](), 60);
     });
   });
 }
+function openHoraAdjust() {
+  openSheet(`<h2>Ajustar bolsa</h2>
+    ${field('Horas (+ a tu favor, − debes)', `<input id="h-amount" inputmode="decimal" placeholder="-1">`)}
+    ${field('Concepto', `<input id="h-note" placeholder="Hora debida…">`)}
+    <button class="btn" id="h-save">Guardar ajuste</button>`, sheet => {
+    $('#h-save', sheet).onclick = () => {
+      const v = parseFloat(String($('#h-amount', sheet).value).replace(',', '.'));
+      if (!Number.isFinite(v) || v === 0) { toast('Importe de horas no válido.'); return; }
+      withUndo('Bolsa ajustada.', () => state.hora.push({
+        id: M.uid(), date: today(), minutes: Math.round(v * 60), note: $('#h-note', sheet).value.trim(),
+      }));
+      closeSheet();
+    };
+  });
+}
+function openTransferSheet() {
+  const [first, second] = state.accounts;
+  openSheet(`<h2>Mover dinero</h2>
+    ${field('Desde', `<select id="t-from">${accountOptions(first?.id)}</select>`)}
+    ${field('Hasta', `<select id="t-to">${accountOptions(second?.id || first?.id)}</select>`)}
+    ${field('Importe (€)', `<input id="t-amount" inputmode="decimal" placeholder="0,00">`)}
+    ${field('Fecha', `<input type="date" id="t-date" value="${today()}">`)}
+    <button class="btn" id="t-save">Mover</button>`, sheet => {
+    $('#t-save', sheet).onclick = () => {
+      const from = $('#t-from', sheet).value, to = $('#t-to', sheet).value;
+      const cents = M.parseEUR($('#t-amount', sheet).value);
+      const date = $('#t-date', sheet).value;
+      if (from === to) { toast('Elige dos cuentas distintas.'); return; }
+      if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.'); return; }
+      const nameOf = id => state.accounts.find(a => a.id === id)?.name || '';
+      withUndo('Dinero movido.', () => {
+        const linkId = M.uid();
+        state.movements.push(
+          { id: M.uid(), date, kind: 'gasto', amountCents: cents, accountId: from, category: 'Transferencia', note: `Transferencia a ${nameOf(to)}`, link: { type: 'transfer', id: linkId } },
+          { id: M.uid(), date, kind: 'ingreso', amountCents: cents, accountId: to, category: 'Transferencia', note: `Transferencia de ${nameOf(from)}`, link: { type: 'transfer', id: linkId } },
+        );
+      });
+      closeSheet();
+    };
+  });
+}
+function openAddAccount() {
+  openSheet(`<h2>Otra cuenta</h2>
+    ${field('Nombre', `<input id="ac-name" placeholder="Ahorro, otra tarjeta…">`)}
+    ${field('Saldo de hoy (€)', `<input id="ac-amount" inputmode="decimal" placeholder="0,00">`)}
+    <button class="btn" id="ac-save">Añadir cuenta</button>`, sheet => {
+    $('#ac-save', sheet).onclick = () => {
+      const name = $('#ac-name', sheet).value.trim();
+      const cents = M.parseEUR($('#ac-amount', sheet).value);
+      if (!name) { toast('Ponle un nombre a la cuenta.'); return; }
+      withUndo('Cuenta añadida.', () => state.accounts.push({
+        id: M.uid(), name, type: 'otra',
+        openingCents: cents || 0, openingDate: cents === null ? null : today(),
+        confirmed: cents !== null,
+      }));
+      closeSheet();
+    };
+  });
+}
 function openBoteSheet(date) {
   const existing = state.bote.find(b => b.date === date);
+  let text = existing ? (existing.amountCents / 100).toFixed(2).replace('.', ',') : '';
+  let pending = existing?.status === 'pendiente';
   openSheet(`<h2>Bote</h2>
+    <div class="amount-display"><span class="amt" id="b-display">${text || '0'}</span><span class="eur">€</span></div>
+    <div class="quick-amounts">${[25, 40, 45, 50, 60, 75].map(v =>
+      `<button data-quick="${v}">${v} €</button>`).join('')}</div>
+    <div class="keypad" id="b-keypad">
+      ${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map(k =>
+        `<button data-key="${k}" aria-label="${k === 'del' ? 'Borrar' : k}">${k === 'del' ? icon('backspace') : k}</button>`).join('')}
+    </div>
     ${field('Fecha', `<input type="date" id="b-date" value="${date}">`)}
-    ${field('Importe (€)', `<input id="b-amount" inputmode="decimal" placeholder="45,00" value="${existing ? (existing.amountCents / 100).toFixed(2).replace('.', ',') : ''}">`)}
-    <div class="chips" style="margin-bottom:14px">${[25, 40, 45, 50, 60, 75].map(v =>
-      `<button class="chip" data-quick="${v}">${v} €</button>`).join('')}</div>
-    <div class="row"><span class="grow"><span class="title">Pendiente de cobrar</span><br>
-      <span class="detail">Aún no te lo han dado</span></span>
-      <button class="switch ${existing?.status === 'pendiente' ? 'on' : ''}" id="b-pending" aria-label="Pendiente de cobrar"></button></div>
-    <button class="btn" id="b-save" style="margin-top:10px">Guardar bote</button>
+    <div class="row plain"><span class="grow"><span class="title lg">Pendiente de cobrar</span><br>
+      <span class="detail lg">Aún no te lo han dado</span></span>
+      <button class="switch ${pending ? 'on' : ''}" id="b-pending" aria-label="Pendiente de cobrar" aria-pressed="${pending}"></button></div>
+    <button class="btn" id="b-save">Guardar bote</button>
     ${existing ? '<button class="btn danger" id="b-delete" style="margin-top:10px">Borrar bote</button>' : ''}`, sheet => {
-    let pending = existing?.status === 'pendiente';
-    $('#b-pending', sheet).onclick = e => { pending = !pending; e.currentTarget.classList.toggle('on', pending); };
-    sheet.querySelectorAll('[data-quick]').forEach(c => c.onclick = () => { $('#b-amount', sheet).value = c.dataset.quick + ',00'; });
+    const display = $('#b-display', sheet);
+    const paint = () => { display.textContent = text || '0'; };
+    sheet.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+      const k = b.dataset.key;
+      if (k === 'del') text = text.slice(0, -1);
+      else if (k === ',') { if (!text.includes(',')) text = (text || '0') + ','; }
+      else {
+        const [, decimals] = text.split(',');
+        if (decimals !== undefined && decimals.length >= 2) return;
+        if (text.replace(',', '').length >= 7) return;
+        text = text === '0' ? k : text + k;
+      }
+      paint();
+    });
+    sheet.querySelectorAll('[data-quick]').forEach(c => c.onclick = () => { text = c.dataset.quick + ',00'; paint(); });
+    $('#b-pending', sheet).onclick = e => {
+      pending = !pending;
+      e.currentTarget.classList.toggle('on', pending);
+      e.currentTarget.setAttribute('aria-pressed', String(pending));
+    };
     $('#b-save', sheet).onclick = () => {
       const d = $('#b-date', sheet).value;
-      const cents = M.parseEUR($('#b-amount', sheet).value);
+      const cents = M.parseEUR(text);
       if (!M.isDateStr(d) || cents === null || cents < 0) { toast('Revisa la fecha y el importe.'); return; }
       const historical = !!existing && !existing.movementId && existing.status !== 'pendiente';
-      withUndo('Bote apuntado.', () => M.upsertBote(state,
-        { date: d, amountCents: cents, status: pending ? 'pendiente' : 'cobrado' }, { historical }));
+      withUndo('Bote apuntado.', () => {
+        if (existing && d !== date) M.deleteBote(state, date);
+        M.upsertBote(state, { date: d, amountCents: cents, status: pending ? 'pendiente' : 'cobrado' }, { historical });
+      });
       closeSheet();
     };
     const del = $('#b-delete', sheet);
@@ -768,14 +1072,18 @@ function openShiftSheet(date) {
       const d = $('#s-date', sheet).value;
       if (!M.isDateStr(d)) { toast('Fecha no válida.'); return; }
       const withTime = type === 'trabajado' || type === 'previsto';
+      if (state.bote.some(b => b.date === d && b.amountCents > 0) && type !== 'trabajado') {
+        toast('Ese día tiene bote: queda marcado como trabajado.'); type = 'trabajado';
+      }
       withUndo('Día apuntado.', () => {
-        state.shifts = state.shifts.filter(s => s.date !== d);
+        state.shifts = state.shifts.filter(s => s.date !== d && s.date !== date);
         state.shifts.push({ id: M.uid(), date: d, type, start: withTime ? $('#s-start', sheet).value : null, end: withTime ? $('#s-end', sheet).value : null, note: '', auto: false });
       });
       closeSheet();
     };
     const del = $('#s-delete', sheet);
     if (del) del.onclick = () => {
+      if (state.bote.some(b => b.date === date && b.amountCents > 0)) { toast('Ese día tiene bote: no se puede quitar la marca de trabajado.'); return; }
       withUndo('Marca borrada.', () => { state.shifts = state.shifts.filter(s => s.date !== date); });
       closeSheet();
     };
@@ -806,7 +1114,9 @@ function openCloseDay(date) {
         state.shifts = state.shifts.filter(s => s.date !== d);
         state.shifts.push({ id: M.uid(), date: d, type: worked ? 'trabajado' : 'libre', start: worked ? $('#c-start', sheet).value : null, end: worked ? $('#c-end', sheet).value : null, note: '', auto: false });
         if (bote !== null && bote >= 0 && $('#c-bote', sheet).value.trim()) {
-          M.upsertBote(state, { date: d, amountCents: bote, status: 'cobrado' });
+          const prev = state.bote.find(b => b.date === d);
+          const historical = !!prev && !prev.movementId && prev.status !== 'pendiente';
+          M.upsertBote(state, { date: d, amountCents: bote, status: 'cobrado' }, { historical });
         }
         if (expense > 0) {
           state.movements.push({ id: M.uid(), date: d, kind: 'gasto', amountCents: expense, accountId: M.cashAccount(state).id, category: 'Otros', note: 'Gasto del día', link: null });
@@ -820,14 +1130,21 @@ function openDaySheet(date) {
   const sh = state.shifts.find(s => s.date === date);
   const bote = state.bote.find(b => b.date === date);
   const type = dayType(date);
+  const impact = sh ? M.shiftImpact(state, sh) : 0;
   openSheet(`<h2>${capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
-    ${M.HOLIDAYS_2027[date] ? `<p><span class="pill warn">Festivo</span> ${esc(M.HOLIDAYS_2027[date])}</p>` : ''}
-    <p class="muted">${type ? TYPE_LABEL[type] : 'Sin apuntar'}${sh?.start ? ` · ${sh.start}–${sh.end}` : ''}
-    ${bote ? ` · Bote ${bote.status === 'pendiente' ? 'pendiente' : M.fmtEUR(bote.amountCents)}` : ''}</p>
+    <div class="day-block ${type || ''}">
+      <div class="db-type">${type ? TYPE_LABEL[type] : 'Sin apuntar'}${date === today() ? ' · hoy' : ''}</div>
+      <div class="db-detail">${[
+        sh?.start ? `${sh.start}–${sh.end} · ${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : '',
+        sh?.type === 'trabajado' && sh.start ? `Bolsa ${M.fmtHours(impact)}` : '',
+        bote ? `Bote ${bote.status === 'pendiente' ? 'pendiente de cobrar' : M.fmtEUR(bote.amountCents)}` : 'Sin bote',
+        M.HOLIDAYS_2027[date] ? `Festivo: ${M.HOLIDAYS_2027[date]}` : '',
+      ].filter(Boolean).join('<br>')}</div>
+    </div>
     ${sh?.type === 'previsto' ? '<button class="btn" id="d-confirm" style="margin-bottom:10px">Confirmar turno trabajado</button>' : ''}
-    <button class="menu-item" id="d-bote"><span class="ico">${icon('euro')}</span>${bote ? 'Editar bote' : 'Apuntar bote'}<span class="chev" aria-hidden="true">›</span></button>
-    <button class="menu-item" id="d-shift"><span class="ico">${icon('calendar')}</span>Editar turno o día<span class="chev" aria-hidden="true">›</span></button>
-    <button class="menu-item" id="d-close"><span class="ico">${icon('check')}</span>Cerrar el día<span class="chev" aria-hidden="true">›</span></button>`, sheet => {
+    <button class="menu-item" id="d-bote"><span class="ico">${icon('euro')}</span><span class="grow">${bote ? 'Editar bote' : 'Apuntar bote'}</span><span class="chev" aria-hidden="true">›</span></button>
+    <button class="menu-item" id="d-shift"><span class="ico">${icon('calendar')}</span><span class="grow">Editar turno o día</span><span class="chev" aria-hidden="true">›</span></button>
+    <button class="menu-item" id="d-close"><span class="ico">${icon('bolt')}</span><span class="grow">Cerrar el día</span><span class="chev" aria-hidden="true">›</span></button>`, sheet => {
     const go = fn => () => { closeSheet(); setTimeout(fn, 60); };
     $('#d-bote', sheet).onclick = go(() => openBoteSheet(date));
     $('#d-shift', sheet).onclick = go(() => openShiftSheet(date));
@@ -839,8 +1156,57 @@ function openDaySheet(date) {
     };
   });
 }
-function openMovementSheet(existing = null) {
-  const m = existing || { date: today(), kind: 'gasto', amountCents: 0, accountId: M.bankAccount(state).id, category: 'Otros', note: '' };
+function openContextMenu(title, items) {
+  openSheet(`<div class="context-menu">
+      <div class="muted small" style="padding:10px 4px 2px;font-weight:700">${esc(title)}</div>
+      ${items.map((it, i) => `<button class="menu-item" data-ctx="${i}">
+        <span class="ico">${icon(it.ico)}</span><span class="grow" ${it.danger ? 'style="color:var(--danger)"' : ''}>${esc(it.label)}</span></button>`).join('')}
+    </div>
+    <button class="context-cancel" data-ctx-cancel>Cancelar</button>`, sheet => {
+    sheet.querySelectorAll('[data-ctx]').forEach(b => b.onclick = () => {
+      const fn = items[Number(b.dataset.ctx)].fn;
+      closeSheet(); setTimeout(fn, 60);
+    });
+    $('[data-ctx-cancel]', sheet).onclick = () => closeSheet();
+  }, { context: true });
+}
+function openDayContext(date) {
+  const bote = state.bote.find(b => b.date === date);
+  openContextMenu(capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })), [
+    { ico: 'calendar', label: 'Ver el día', fn: () => openDaySheet(date) },
+    { ico: 'euro', label: bote ? 'Editar bote' : 'Apuntar bote', fn: () => openBoteSheet(date) },
+    { ico: 'clock', label: 'Editar turno o día', fn: () => openShiftSheet(date) },
+    { ico: 'bolt', label: 'Cerrar el día', fn: () => openCloseDay(date) },
+  ]);
+}
+function openMovementContext(id) {
+  const m = state.movements.find(x => x.id === id);
+  if (!m) return;
+  openContextMenu(m.note || m.category, [
+    { ico: 'wallet', label: 'Editar movimiento', fn: () => openMovementSheet(m) },
+    { ico: 'trash', label: 'Borrar movimiento', danger: true, fn: () => deleteMovement(id) },
+  ]);
+}
+function deleteMovement(id) {
+  const target = state.movements.find(x => x.id === id);
+  withUndo('Movimiento borrado.', () => {
+    // Borrar una pata de transferencia borra las dos; el movimiento del bote borra el bote.
+    if (target?.link?.type === 'transfer') {
+      state.movements = state.movements.filter(x => !(x.link?.type === 'transfer' && x.link.id === target.link.id));
+      return;
+    }
+    if (target?.link?.type === 'bote') {
+      const b = state.bote.find(x => x.movementId === id);
+      if (b) { M.deleteBote(state, b.date); return; }
+    }
+    state.movements = state.movements.filter(x => x.id !== id);
+    for (const b of state.bote) if (b.movementId === id) b.movementId = null;
+    for (const r of state.recurring) for (const k in r.paidPeriods) if (r.paidPeriods[k] === id) delete r.paidPeriods[k];
+    for (const p of state.scheduled) if (p.paidMovementId === id) p.paidMovementId = null;
+  });
+}
+function openMovementSheet(existing = null, presetKind = 'gasto') {
+  const m = existing || { date: today(), kind: presetKind, amountCents: 0, accountId: M.bankAccount(state).id, category: 'Otros', note: '' };
   let kind = m.kind;
   openSheet(`<h2>${existing ? 'Editar movimiento' : 'Movimiento'}</h2>
     <div class="segmented"><button data-kind="gasto" class="${kind === 'gasto' ? 'active' : ''}">Gasto</button>
@@ -883,7 +1249,7 @@ function openRecurringSheet(existing = null) {
       const day = Math.min(31, Math.max(1, parseInt($('#r-day', sheet).value, 10) || 1));
       if (!(cents > 0) || !$('#r-name', sheet).value.trim()) { toast('Revisa el nombre y el importe.'); return; }
       withUndo('Pago fijo guardado.', () => {
-        const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day, kind: 'gasto', accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null };
+        const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day, kind: r.kind || 'gasto', accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null };
         if (existing) Object.assign(existing, data);
         else state.recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });
       });
@@ -905,7 +1271,7 @@ function openScheduledSheet(existing = null) {
       const date = $('#p-date', sheet).value;
       if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.'); return; }
       withUndo('Pago guardado.', () => {
-        const data = { name: $('#p-name', sheet).value.trim(), amountCents: cents, date, kind: 'gasto', accountId: $('#p-account', sheet).value, category: $('#p-category', sheet).value };
+        const data = { name: $('#p-name', sheet).value.trim(), amountCents: cents, date, kind: p.kind || 'gasto', accountId: $('#p-account', sheet).value, category: $('#p-category', sheet).value };
         if (existing) Object.assign(existing, data);
         else state.scheduled.push({ id: M.uid(), ...data, paidMovementId: null });
       });
@@ -931,7 +1297,7 @@ function openAdjustSheet(accountId) {
 }
 function openSearch() {
   openSheet(`<h2>Buscar</h2>
-    <input class="search-input" id="q" type="search" placeholder="taller, 121,13, dentista…" autocomplete="off">
+    <input class="search-input" id="q" type="search" aria-label="Buscar en Áine" placeholder="taller, 121,13, dentista…" autocomplete="off">
     <div id="q-results"><p class="muted small">Movimientos, bote, días, pagos y categorías. Sin acentos y por importe también.</p></div>`, sheet => {
     const input = $('#q', sheet), results = $('#q-results', sheet);
     input.oninput = () => {
@@ -978,8 +1344,8 @@ function exportBackup() {
   a.href = URL.createObjectURL(blob);
   a.download = `aine-copia-${today()}.json`;
   a.click();
-  URL.revokeObjectURL(a.href);
-  localStorage.setItem('aine-last-export', String(Date.now()));
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  try { localStorage.setItem('aine-last-export', String(Date.now())); } catch { /* sin marca */ }
   toast('Copia exportada.');
   render();
 }
@@ -988,18 +1354,41 @@ function importFromFile(file) {
     let next;
     try { next = M.importBackup(text); }
     catch (e) { toast(e.message || 'No se pudo importar la copia.'); return; }
-    localStorage.setItem('aine-auto-backup', M.exportBackup(state)); // copia automática previa
+    try { localStorage.setItem('aine-auto-backup', M.exportBackup(state)); }
+    catch { toast('No se pudo guardar la copia automática previa: importación cancelada.'); return; }
     const before = snapshot();
-    state = next; save(); render();
-    toast('Copia importada.', () => { state = JSON.parse(before); save(); });
-  });
+    state = next;
+    if (!save()) { state = JSON.parse(before); render(); return; }
+    render();
+    toast(`Copia importada: ${next.movements.length} movimientos, ${next.bote.length} días de bote.`,
+      () => { state = JSON.parse(before); save(); });
+  }).catch(() => toast('No se pudo leer el archivo.'));
+}
+function restoreAutoBackup() {
+  const raw = localStorage.getItem('aine-auto-backup') || localStorage.getItem('argent-auto-backup');
+  if (!raw) { toast('No hay copia automática guardada.'); return; }
+  let next;
+  try { next = M.importBackup(raw); } catch { toast('La copia automática no es válida.'); return; }
+  const before = snapshot();
+  state = next;
+  if (!save()) { state = JSON.parse(before); render(); return; }
+  render();
+  toast('Copia automática restaurada.', () => { state = JSON.parse(before); save(); });
 }
 
 // ---------- Render y acciones ----------
+const seenTabs = new Set();
 function render() {
+  const ae = document.activeElement;
+  const focusKey = ae?.dataset?.action ? { a: ae.dataset.action, id: ae.dataset.id || '', v: ae.dataset.v || '' } : null;
   applyTheme();
   const app = $('#app');
-  app.innerHTML = `<div class="page">${
+  const enter = !seenTabs.has(tab);
+  seenTabs.add(tab);
+  const cb = $('#compact-bar');
+  if (cb) cb.innerHTML = `<span class="cb-title">${TAB_TITLES[tab]}</span>${
+    tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
+  app.innerHTML = `<div class="page${enter ? ' enter' : ''}">${
     tab === 'hoy' ? renderHoy()
     : tab === 'calendario' ? renderCalendario()
     : tab === 'finanzas' ? renderFinanzas()
@@ -1008,7 +1397,18 @@ function render() {
   bindSwipes(app);
   if (tab === 'calendario') bindCalendarSwipe(app);
   app.querySelectorAll('[data-action="day"]').forEach(el => {
-    bindLongPress(el, () => openDaySheet(el.dataset.date));
+    bindLongPress(el, () => openDayContext(el.dataset.date));
+  });
+  app.querySelectorAll('[data-action="movement"]').forEach(el => {
+    bindLongPress(el, () => openMovementContext(el.dataset.id));
+  });
+  if (focusKey && ae !== document.body) {
+    const sel = `[data-action="${focusKey.a}"]${focusKey.id ? `[data-id="${focusKey.id}"]` : ''}${focusKey.v ? `[data-v="${focusKey.v}"]` : ''}`;
+    app.querySelector(sel)?.focus({ preventScroll: true });
+  }
+  // Estado accesible en segmentados y chips
+  app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   });
   const calc = $('#calc-details', app);
   if (calc) calc.ontoggle = () => { prefs.calcOpen = calc.open; savePrefs(); };
@@ -1025,29 +1425,41 @@ document.addEventListener('click', e => {
       setTimeout(() => $('#import-file')?.click(), 50);
     },
     export: exportBackup,
+    'restore-auto': restoreAutoBackup,
     adjust: () => openAdjustSheet(el.dataset.id),
     'bote-hoy': () => openBoteSheet(today()),
+    'close-day': () => openCloseDay(today()),
+    'open-day': () => openDaySheet(today()),
+    'quick-gasto': () => openMovementSheet(null, 'gasto'),
+    'quick-ingreso': () => openMovementSheet(null, 'ingreso'),
+    transfer: () => openTransferSheet(),
+    'add-account': () => openAddAccount(),
+    'cat-kind': () => { catKind = el.dataset.v; render(); },
+    'copy-week': () => {
+      const base = el.dataset.base;
+      let copied = 0;
+      withUndo('Semana copiada a la siguiente.', () => {
+        for (let i = 0; i < 7; i++) {
+          const from = M.addDays(base, i), to = M.addDays(base, i + 7);
+          const sh = state.shifts.find(x => x.date === from);
+          if (!sh || state.shifts.some(x => x.date === to)) continue;
+          state.shifts.push({ id: M.uid(), date: to,
+            type: sh.type === 'trabajado' ? 'previsto' : sh.type,
+            start: sh.start, end: sh.end, note: '', auto: false });
+          copied++;
+        }
+      });
+      if (!copied) toast('Nada que copiar: la semana siguiente ya está marcada.');
+    },
     pending: () => pendingItems()[Number(el.dataset.i)]?.action(),
     goto: () => { tab = el.dataset.tab; savePrefs(); render(); window.scrollTo(0, 0); },
     day: () => openDaySheet(el.dataset.date),
     calview: () => { calView = el.dataset.v; savePrefs(); render(); },
     month: () => { calMonth = Number(el.dataset.d) > 0 ? M.nextPeriod(calMonth) : M.prevPeriod(calMonth); render(); },
     'month-jump': openMonthJump,
-    today: () => { calMonth = today().slice(0, 7); render(); openDaySheet(today()); },
+    today: () => { calMonth = today().slice(0, 7); render(); },
     'chart-month': () => { chartSel = el.dataset.period; calMonth = el.dataset.period; render(); },
-    'hora-adjust': () => openSheet(`<h2>Ajustar bolsa</h2>
-      ${field('Horas (+ a tu favor, − debes)', `<input id="h-amount" inputmode="decimal" placeholder="-1">`)}
-      ${field('Concepto', `<input id="h-note" placeholder="Hora debida…">`)}
-      <button class="btn" id="h-save">Guardar ajuste</button>`, sheet => {
-      $('#h-save', sheet).onclick = () => {
-        const v = parseFloat(String($('#h-amount', sheet).value).replace(',', '.'));
-        if (!Number.isFinite(v) || v === 0) { toast('Importe de horas no válido.'); return; }
-        withUndo('Bolsa ajustada.', () => state.hora.push({
-          id: M.uid(), date: today(), minutes: Math.round(v * 60), note: $('#h-note', sheet).value.trim(),
-        }));
-        closeSheet();
-      };
-    }),
+    'hora-adjust': () => openHoraAdjust(),
     'vac-range': () => openSheet(`<h2>Vacaciones por rango</h2>
       ${field('Desde', `<input type="date" id="v-from" value="${today()}">`)}
       ${field('Hasta', `<input type="date" id="v-to" value="${today()}">`)}
@@ -1055,8 +1467,11 @@ document.addEventListener('click', e => {
       $('#v-save', sheet).onclick = () => {
         let from = $('#v-from', sheet).value, to = $('#v-to', sheet).value;
         if (!M.isDateStr(from) || !M.isDateStr(to) || to < from) { toast('Rango no válido.'); return; }
+        const span = Math.round((new Date(to) - new Date(from)) / 86400000) + 1;
+        if (span > 366) { toast('El rango no puede superar un año.'); return; }
         withUndo('Vacaciones marcadas.', () => {
           for (let d = from; d <= to; d = M.addDays(d, 1)) {
+            if (state.bote.some(b => b.date === d && b.amountCents > 0)) continue; // día con bote = trabajado
             state.shifts = state.shifts.filter(s => s.date !== d);
             state.shifts.push({ id: M.uid(), date: d, type: 'vacaciones', start: null, end: null, note: '', auto: false });
           }
@@ -1071,18 +1486,11 @@ document.addEventListener('click', e => {
       <button class="btn" id="fj-go">Ir</button>`, sheet => {
       $('#fj-go', sheet).onclick = () => {
         const v = $('#fj-month', sheet).value;
-        if (/^\d{4}-\d{2}$/.test(v)) { finMonth = v; closeSheet(); render(); }
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) { finMonth = v; closeSheet(); render(); }
       };
     }),
     movement: () => openMovementSheet(state.movements.find(m => m.id === el.dataset.id)),
-    'delete-movement': () => withUndo('Movimiento borrado.', () => {
-      const m = state.movements.find(x => x.id === el.dataset.id);
-      state.movements = state.movements.filter(x => x.id !== el.dataset.id);
-      for (const b of state.bote) if (b.movementId === el.dataset.id) b.movementId = null;
-      for (const r of state.recurring) for (const k in r.paidPeriods) if (r.paidPeriods[k] === el.dataset.id) delete r.paidPeriods[k];
-      for (const p of state.scheduled) if (p.paidMovementId === el.dataset.id) p.paidMovementId = null;
-      void m;
-    }),
+    'delete-movement': () => deleteMovement(el.dataset.id),
     'add-movement': () => openMovementSheet(),
     'add-recurring': () => openRecurringSheet(),
     'add-scheduled': () => openScheduledSheet(),
@@ -1106,12 +1514,16 @@ document.addEventListener('click', e => {
     theme: () => { state.settings.theme = el.dataset.v; save(); render(); },
     vibration: () => { state.settings.vibration = !state.settings.vibration; save(); render(); vibrate(); },
     'bote-income': () => { state.settings.boteIncome = !state.settings.boteIncome; save(); render(); },
-    'save-labor': () => {
+    'save-settings': () => {
       const w = parseFloat(String($('#set-work').value).replace(',', '.'));
       const v = parseInt($('#set-vac').value, 10);
       if (w > 0) state.settings.workdayMinutes = Math.round(w * 60);
       if (v >= 0) state.settings.vacationDays = v;
-      save(); toast('Guardado.'); render();
+      const sal = $('#set-salary').value.trim();
+      const salCents = sal ? M.parseEUR(sal) : null;
+      if (sal && (salCents === null || salCents < 0)) { toast('Salario no válido: no se ha guardado.'); return; }
+      state.settings.salaryCents = salCents;
+      save(); toast('Ajustes guardados.'); render();
     },
     'add-category': () => {
       const v = $('#new-category').value.trim();
@@ -1122,10 +1534,24 @@ document.addEventListener('click', e => {
   actions[a]?.();
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'import-file' && e.target.files[0]) importFromFile(e.target.files[0]);
+  if (e.target.id === 'import-file' && e.target.files[0]) { importFromFile(e.target.files[0]); e.target.value = ''; }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSheet();
+  if (e.key === 'Tab') {
+    const sheet = $('.sheet');
+    if (!sheet) return;
+    const focusables = [...sheet.querySelectorAll('button,input,select,textarea,[tabindex]')].filter(el => !el.disabled && el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
 
+addEventListener('scroll', () => {
+  document.body.classList.toggle('scrolled', scrollY > 96);
+}, { passive: true });
 save();
 render();
 if ('serviceWorker' in navigator) {

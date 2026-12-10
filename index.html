@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Áine</title>
 <meta name="description" content="Tus finanzas y tu calendario laboral, en tu móvil.">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -13,10 +13,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Áine">
+<script>try{var d=JSON.parse(localStorage.getItem('aine-data-v1')||localStorage.getItem('argent-data-v1')||'{}');var t=d.settings&&d.settings.theme;var dark=t!=='light'&&(t!=='system'||matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main id="app" aria-live="polite"></main>
+<div id="compact-bar"></div>
+<main id="app"></main>
 <nav id="tabbar" aria-label="Pestañas"></nav>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
