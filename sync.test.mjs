@@ -34,6 +34,8 @@ test('hasData distingue app vacía de app con datos', () => {
   assert.equal(hasData({ onboarded: true }), true);
   assert.equal(hasData({ bote: [{ amountCents: 100 }] }), true);
   assert.equal(hasData(null), false);
+  assert.equal(hasData({ settings: { budgets: { gasto: { Comida: 100 } } } }), true);
+  assert.equal(hasData({ categories: { gasto: ['Mi categoría'] } }), true);
 });
 
 test('auth REST: entrar guarda sesión persistente y salir la borra', async () => {
@@ -114,4 +116,89 @@ test('token caducado se refresca y un 401 reintenta una vez', async () => {
   assert.equal(await c.fetchCloud(), null);
   assert.equal(c.session.access_token, 'nuevo');
   assert.equal(dataCalls, 1);
+});
+
+test('42501 conserva código: es permiso de tabla, no tabla ausente', async () => {
+  const storage = memStorage();
+  const fetchFn = async url => url.includes('grant_type=password')
+    ? jsonRes({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600,
+        user: { id: 'u1', email: 'a@b.es' } })
+    : jsonRes({ code: '42501', message: 'permission denied for table aine_data',
+        hint: 'Grant the required privileges to the current role' }, 401);
+  const c = createSyncClient({ fetchFn, storage });
+  await c.signIn('a@b.es', 'secreta');
+  await assert.rejects(() => c.fetchCloud(),
+    e => e.code === '42501' && /permission denied/.test(e.message));
+});
+
+test('recuperación: correo, adopción del enlace y contraseña nueva', async () => {
+  const calls = [];
+  const storage = memStorage();
+  const fetchFn = async (url, opts) => {
+    calls.push([url, opts]);
+    if (url.includes('/auth/v1/recover')) return jsonRes({});
+    if (url.endsWith('/auth/v1/user') && opts.method === 'GET')
+      return jsonRes({ id: 'u1', email: 'a@b.es' });
+    if (url.endsWith('/auth/v1/user') && opts.method === 'PUT') return jsonRes({ id: 'u1' });
+    return jsonRes({}, 404);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 1000 });
+  await c.recoverPassword('a@b.es', 'https://ejemplo.es/Aine/');
+  assert.match(calls.at(-1)[0], /\/auth\/v1\/recover\?redirect_to=https%3A%2F%2Fejemplo\.es%2FAine%2F/);
+  const params = new URLSearchParams('access_token=tok-rec&refresh_token=ref&expires_in=3600&type=recovery');
+  assert.equal(await c.adoptRecoverySession(params), true);
+  assert.equal(c.session.user.id, 'u1');
+  await c.updatePassword('nueva-secreta');
+  assert.equal(calls.at(-1)[1].method, 'PUT');
+  assert.equal(JSON.parse(calls.at(-1)[1].body).password, 'nueva-secreta');
+  assert.equal(await c.adoptRecoverySession(new URLSearchParams('type=signup')), false);
+});
+
+test('borrar datos de la nube: DELETE solo de la fila propia', async () => {
+  const calls = [];
+  const storage = memStorage();
+  const fetchFn = async (url, opts) => {
+    calls.push([url, opts]);
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600,
+        user: { id: 'u1', email: 'a@b.es' } });
+    return jsonRes(null, 204);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 5000 });
+  await c.signIn('a@b.es', 'secreta');
+  await c.deleteCloud();
+  const [url, opts] = calls.at(-1);
+  assert.equal(opts.method, 'DELETE');
+  assert.match(url, /aine_data\?user_id=eq\.u1/);
+});
+
+test('conflicto en ambos sentidos y reloj adelantado no bloquea', () => {
+  const base = { localHasData: true, cloudHasData: true, dirty: true, now: 100000 };
+  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 500 }), 'conflict-upload');
+  assert.equal(decideSync({ ...base, localUpdatedAt: 1000, cloudUpdatedAt: 2000, lastSyncedAt: 500 }), 'conflict-download');
+  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 0 }), 'conflict-upload');
+  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 1000 }), 'upload');
+  assert.equal(decideSync({ ...base, localUpdatedAt: 90000, cloudUpdatedAt: 100000 + 86400000, lastSyncedAt: 500 }), 'conflict-upload');
+});
+
+test('refresco concurrente comparte promesa y no borra sesión ajena', async () => {
+  let refreshCalls = 0;
+  const storage = memStorage();
+  const fetchFn = async (url, opts) => {
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'tok', refresh_token: 'r1', expires_in: 1,
+        user: { id: 'u1', email: 'a@b.es' } });
+    if (url.includes('grant_type=refresh_token')) {
+      refreshCalls++;
+      await new Promise(r => setTimeout(r, 10));
+      return jsonRes({ access_token: 'tok2', refresh_token: 'r2', expires_in: 3600,
+        user: { id: 'u1', email: 'a@b.es' } });
+    }
+    return jsonRes([]);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 100000 });
+  await c.signIn('a@b.es', 'secreta');
+  await Promise.all([c.fetchCloud(), c.fetchCloud()]);
+  assert.equal(refreshCalls, 1);
+  assert.equal(c.session.access_token, 'tok2');
 });

@@ -1,0 +1,422 @@
+// Gestos (gestures.js): barra de pestañas con cápsula, pulsación larga,
+// filas deslizables y swipe de calendario, extraídos de app.js
+// (Fase 1, Paso 5) sin cambio de comportamiento. De sheets.js solo
+// depende por el escudo anti-ghost-tap y bumpChainToken, inyectados;
+// la pestaña actual se lee/escribe con getTab/setTab y el swipe de
+// calendario avisa con onSwipeWeek/onSwipeMonth, sin capturar estado.
+import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
+
+export function createGestures(ctx) {
+  const {
+    getTab, setTab, savePrefs, render, openAddMenu, vibrate,
+    armGhostClickShield, bumpChainToken, onSwipeWeek, onSwipeMonth,
+  } = ctx;
+  let lastPillIdx = null; // cápsula: desde dónde viene el muelle
+  let lastPillX = null;   // posición exacta al soltar el arrastre
+  let suppressClickUntil = 0; // tras un swipe, el click fantasma no abre nada
+  // Velocidad suavizada (media exponencial): una sola muestra entre dos
+  // eventos táctiles es ruido y hacía que el asentamiento diera un tirón.
+  const tracker = () => {
+    let x = 0, y = 0, t = 0, vx = 0, vy = 0;
+    return {
+      start(nx, ny) { x = nx; y = ny; t = performance.now(); vx = 0; vy = 0; },
+      move(nx, ny) {
+        const now = performance.now(), dt = now - t;
+        if (dt > 0) { vx = vx * .65 + ((nx - x) / dt) * .35; vy = vy * .65 + ((ny - y) / dt) * .35; x = nx; y = ny; t = now; }
+      },
+      vel(axis = 'x') { return performance.now() - t > 90 ? 0 : (axis === 'x' ? vx : vy); },
+    };
+  };
+  // Goma elástica iOS: pasado el límite, cada px extra mueve menos, sin
+  // tope seco. Derivada 1 en el límite: no hay cambio de pendiente visible.
+  const rubber = (raw, min, max, give = 26) =>
+    raw < min ? min - give * (1 - Math.exp((raw - min) / give))
+    : raw > max ? max + give * (1 - Math.exp((max - raw) / give)) : raw;
+  // Asentamiento según distancia y velocidad al soltar: un flick no espera
+  // la duración completa ni un arrastre lento sale disparado.
+  const settleMs = (dist, vel) => Math.round(Math.min(320, Math.max(170, 250 + Math.abs(dist) * .35 - Math.min(Math.abs(vel), 1.4) * 80)));
+  // ---------- Barra de pestañas ----------
+  const TABS = [
+    { id: 'hoy', label: 'Hoy', ico: 'home' },
+    { id: 'calendario', label: 'Calendario', ico: 'calendar' },
+    { id: 'anadir', label: 'Añadir', ico: 'plus' },
+    { id: 'finanzas', label: 'Finanzas', ico: 'wallet' },
+    { id: 'ajustes', label: 'Ajustes', ico: 'sliders' },
+  ];
+  let repositionPill = null;
+  function renderTabbar() {
+    const bar = $('#tabbar');
+    const oldPill = $('.pill-bg', bar);
+    const visualPillX = oldPill ? currentTranslate(oldPill).x : null;
+    const visualPillOpacity = oldPill ? getComputedStyle(oldPill).opacity : null;
+    const activeIdx = Math.max(0, TABS.findIndex(t => t.id === getTab()));
+    bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
+    bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
+      `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${t.id}" data-index="${i}" id="tab-${t.id}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${t.label}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
+         <span class="ico">${icon(t.ico)}</span><span>${t.label}</span></button>`).join('')}</div>`;
+    const pill = $('.pill-bg', bar);
+    // Pista real: clientWidth ya excluye los bordes; se resta el padding (6+6).
+    const tabW = () => (bar.clientWidth - 12) / TABS.length;
+    const pillW = () => Math.min(72, Math.max(0, tabW() - 14));
+    const place = idx => {
+      const w = tabW(), pw = pillW();
+      pill.style.width = `${pw}px`;
+      pill.style.opacity = TABS[idx]?.id === 'anadir' ? '0' : '1';
+      pill.style.transform = `translate3d(${6 + idx * w + (w - pw) / 2}px,0,0)`;
+    };
+    pill.style.transition = 'none';
+    const pillStartX = lastPillX ?? visualPillX;
+    if (pillStartX !== null) {
+      pill.style.width = `${pillW()}px`;
+      pill.style.transform = `translate3d(${pillStartX}px,0,0)`;
+      if (visualPillOpacity !== null && lastPillX === null) pill.style.opacity = visualPillOpacity;
+    } else {
+      place(lastPillIdx ?? activeIdx);
+    }
+    if (reducedMotion()) { pill.style.transition = ''; place(activeIdx); }
+    else requestAnimationFrame(() => requestAnimationFrame(() => {
+      // Doble rAF: pinta la posición de partida y luego el muelle viaja.
+      pill.style.transition = '';
+      place(activeIdx);
+    }));
+    lastPillIdx = activeIdx; lastPillX = null;
+
+    let dragging = false, moved = false, startX = 0, curIdx = activeIdx, grabOffset = 0;
+    const track = tracker();
+    let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
+    const indexAt = clientX => {
+      const rect = bar.getBoundingClientRect();
+      const x = Math.min(Math.max(clientX - rect.left, 0), Math.max(0, rect.width - 1));
+      return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 7) / tabW()))); // 1 de borde + 6 de padding
+    };
+    const selectTab = target => {
+      bumpChainToken();
+      if (!target) { place(activeIdx); return; }
+      if (target === 'anadir') { lastPillX = null; place(activeIdx);
+        bar.querySelectorAll('.tab').forEach((el, i) => { el.classList.toggle('active', i === activeIdx); el.classList.remove('focused'); });
+        openAddMenu(); return; }
+      if (target === getTab()) { scrollTopSmooth(); place(activeIdx); return; }
+      setTab(target); savePrefs(); render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    bar.onpointerdown = e => {
+      if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const btn = e.target.closest?.('[data-tab]');
+      downIdx = btn ? Number(btn.dataset.index) : indexAt(e.clientX);
+      downTab = TABS[downIdx]?.id || null;
+      curIdx = downIdx;
+      dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
+      track.start(e.clientX, e.clientY);
+      grabOffset = currentTranslate(pill).x - (e.clientX - bar.getBoundingClientRect().left - 1); // -1: borde, la capsula vive en la caja de padding
+      try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue funcionando sin captura */ }
+    };
+    bar.onpointermove = e => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      if (Math.abs(e.clientX - startX) > 6) { moved = true; bar.classList.add('dragging'); }
+      if (!moved) return;
+      e.preventDefault();
+      track.move(e.clientX, e.clientY);
+      const rect = bar.getBoundingClientRect();
+      const w = tabW(), pw = pillW();
+      const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
+      pill.style.width = `${pw}px`;
+      const lo = 6 + (w - pw) / 2, hi = 6 + 4 * w + (w - pw) / 2;
+      const px = rubber(x + grabOffset, lo, hi, 14); // 1:1 con el dedo, goma en los extremos
+      // La escala crece con el recorrido: antes aparecía de golpe al pasar 6 px.
+      const scale = 1 + .05 * Math.min(1, Math.abs(e.clientX - startX) / 28);
+      pill.style.transform = `translate3d(${px}px,0,0) scale(${scale})`;
+      curIdx = indexAt(e.clientX);
+      // Fundido continuo al pasar sobre Añadir, no un corte de opacidad.
+      const addCenter = 6 + 2 * w + w / 2;
+      pill.style.opacity = String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
+      bar.querySelectorAll('.tab').forEach((el, i) => {
+        el.classList.toggle('active', i === curIdx);
+        el.classList.toggle('focused', i === curIdx && TABS[i].id === 'anadir');
+      });
+    };
+    const finish = e => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      if (moved) lastPillX = currentTranslate(pill).x;
+      // Momento iOS: un flick proyecta la cápsula y elige la pestaña de
+      // destino con esa inercia, no solo la que hay bajo el dedo al soltar.
+      const vel = moved ? track.vel() : 0;
+      const projected = moved && Math.abs(vel) > .25
+        ? indexAt(e.clientX + vel * 110) : curIdx;
+      const target = moved ? TABS[projected]?.id : (downTab || TABS[indexAt(e.clientX)]?.id);
+      dragging = false; pointerId = null; bar.classList.remove('dragging');
+      barSuppressUntil = Date.now() + 450;
+      // La acción va en pointerup y el click sintético llega después: se
+      // consume ese click para que no caiga en la hoja/página recién puesta
+      // bajo el dedo (el menú de Añadir encadenaba Ingreso/Transferencia).
+      armGhostClickShield(e.clientX, e.clientY);
+      selectTab(target);
+    };
+    bar.onpointerup = finish;
+    bar.onpointercancel = e => {
+      if (e.pointerId !== pointerId) return;
+      dragging = false; pointerId = null; bar.classList.remove('dragging');
+      bar.querySelectorAll('.tab').forEach((el, i) => {
+        el.classList.toggle('active', i === activeIdx); el.classList.remove('focused');
+      });
+      place(activeIdx);
+    };
+    // Respaldo para teclado, lectores de pantalla y navegadores sin Pointer Events.
+    bar.onclick = e => {
+      if (Date.now() < barSuppressUntil) return;
+      const btn = e.target.closest?.('[data-tab]');
+      if (btn) selectTab(btn.dataset.tab);
+    };
+    bar.onkeydown = e => {
+      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+      const btns = [...bar.querySelectorAll('[data-tab]')];
+      const cur = btns.indexOf(document.activeElement);
+      if (cur < 0) return;
+      e.preventDefault();
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? btns.length - 1
+        : (cur + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
+      btns[next].focus();
+    };
+    repositionPill = () => { if (!dragging) place(activeIdx); };
+    bar.onlostpointercapture = e => { if (dragging && e.pointerId === pointerId) bar.onpointercancel(e); };
+    bar.ontouchmove = e => e.preventDefault();
+    bar.oncontextmenu = e => e.preventDefault();
+  }
+
+  // ---------- Gestos: pulsación larga y filas deslizables ----------
+  function bindLongPress(el, fn) {
+    let timer = null, sx = 0, sy = 0, fired = 0, pid = null;
+    const cancel = () => { clearTimeout(timer); timer = null; pid = null; el.classList.remove('pressing'); };
+    el.addEventListener('pointerdown', e => {
+      if (pid !== null || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) { cancel(); return; }
+      sx = e.clientX; sy = e.clientY; fired = 0; pid = e.pointerId;
+      el.classList.add('pressing');
+      timer = setTimeout(() => {
+        fired = Date.now(); pid = null; el.classList.remove('pressing');
+        if (!el.isConnected || $('.sheet')) return; // la UI cambió bajo el dedo
+        vibrate(); fn();
+      }, 450);
+    });
+    el.addEventListener('pointermove', e => {
+      if (e.pointerId !== pid) return;
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+      el.addEventListener(ev, e => { if (e.pointerId === pid) cancel(); }));
+    el.addEventListener('click', e => { if (fired && Date.now() - fired < 600) { e.preventDefault(); e.stopPropagation(); } fired = 0; }, true);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  function swipeRow(inner, actions) {
+    const safe = actions.replace(/<button/g, '<button tabindex="-1" aria-hidden="true"');
+    return `<div class="swipe"><div class="actions" aria-hidden="true">${safe}</div><div class="content">${inner}</div></div>`;
+  }
+  let openSwipeWrap = null;
+  function bindSwipes(root) {
+    root.querySelectorAll('.swipe').forEach(wrap => {
+      const content = $('.content', wrap);
+      const width = wrap.querySelectorAll('.actions button').length * 76;
+      let sx = 0, sy = 0, dx = 0, baseDx = 0, active = false, horizontal = false, pid = null;
+      const track = tracker();
+      content.addEventListener('pointerdown', e => {
+        if (active || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        // Sin captura aún: capturarla aquí reasigna el click a .content y la
+        // fila (pago/movimiento) dejaría de responder al toque simple.
+        sx = e.clientX; sy = e.clientY; baseDx = currentTranslate(content).x; dx = baseDx;
+        active = true; horizontal = false; pid = e.pointerId;
+        track.start(e.clientX, e.clientY); content.style.transition = 'none';
+      });
+      content.addEventListener('pointermove', e => {
+        if (!active || e.pointerId !== pid) return;
+        const mx = e.clientX - sx, my = e.clientY - sy;
+        if (!horizontal && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my)) {
+          horizontal = true; wrap.classList.add('dragging');
+          try { content.setPointerCapture?.(e.pointerId); } catch { /* sin captura sigue */ }
+        }
+        if (horizontal) {
+          e.preventDefault();
+          track.move(e.clientX, e.clientY);
+          dx = rubber(baseDx + mx, -width, 0, 26); // 1:1 y goma pasado el tope
+          content.style.transform = `translate3d(${dx}px,0,0)`;
+        }
+      });
+      const end = e => {
+        if (!active || (e.pointerId !== undefined && e.pointerId !== pid)) return;
+        active = false; pid = null; wrap.classList.remove('dragging');
+        if (e.type === 'pointercancel') dx = baseDx; // gesto cancelado: como estaba
+        // Como Mail: un flick corto abre/cierra sin llegar a la mitad; si el
+        // dedo se paró antes de soltar, la velocidad vieja no cuenta.
+        const flick = track.vel();
+        const open = e.type === 'pointercancel' ? baseDx < 0
+          : dx < -width / 2 || (flick < -0.5 && dx < -24)
+            ? !(flick > 0.5 && dx > -width + 24)
+            : false;
+        if (open && openSwipeWrap && openSwipeWrap !== wrap) {
+          const prev = $('.content', openSwipeWrap);
+          if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.28,1.03,.36,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+        }
+        openSwipeWrap = open ? wrap : (openSwipeWrap === wrap ? null : openSwipeWrap);
+        const targetX = open ? -width : 0;
+        content.style.transition = reducedMotion() ? 'none'
+          : `transform ${settleMs(targetX - dx, flick)}ms cubic-bezier(.28,1.03,.36,1)`;
+        content.style.transform = `translate3d(${targetX}px,0,0)`;
+        wrap.querySelector('.actions')?.setAttribute('aria-hidden', String(!open));
+        wrap.querySelectorAll('.actions button').forEach(b => {
+          b.tabIndex = open ? 0 : -1;
+          if (open) b.removeAttribute('aria-hidden'); else b.setAttribute('aria-hidden', 'true');
+        });
+        if (!open && wrap.querySelector('.actions')?.contains(document.activeElement))
+          content.querySelector('button')?.focus({ preventScroll: true });
+        dx = open ? -width : 0;
+        if (horizontal) {
+          const swallow = ev => { ev.preventDefault(); ev.stopPropagation(); };
+          content.addEventListener('click', swallow, { capture: true, once: true });
+          setTimeout(() => content.removeEventListener('click', swallow, { capture: true }), 350);
+        }
+      };
+      content.addEventListener('pointerup', end);
+      content.addEventListener('pointercancel', end);
+      // Ratón que sale de la fila sin capturar: sin esto la fila quedaba muerta.
+      content.addEventListener('pointerleave', e => {
+        if (active && !horizontal && e.pointerId === pid) end({ type: 'pointercancel', pointerId: e.pointerId });
+      });
+      content.addEventListener('lostpointercapture', e => { if (active && horizontal) end({ type: 'pointercancel', pointerId: e.pointerId }); });
+    });
+  }
+  document.addEventListener('contextmenu', e => {
+    if (!e.target.closest('input,textarea')) e.preventDefault();
+  });
+
+  function bindCalendarSwipe(root) {
+    // Paginación tipo iOS: el track lleva panel anterior/actual/siguiente
+    // dentro de un viewport con overflow:hidden. El dedo mueve el bloque
+    // entero 1:1 (letras y rejilla juntas, nada asoma fuera de la tarjeta),
+    // al soltar asienta en la página vecina o vuelve exacto a 0, y solo
+    // entonces se repinta: el panel nuevo coincide con el vecino ya
+    // colocado, sin salto ni restos.
+    const GAP = 16; // separación entre paneles, como el padding de la tarjeta
+    const bindSwipe = (track, onSwipe) => {
+      const viewport = track.parentElement;
+      let sx = 0, sy = 0, active = false, horizontal = false, touchId = null;
+      let baseX = 0, dx = 0, settleTimer = null;
+      const trackVel = tracker();
+      const pageW = () => (viewport?.clientWidth || track.clientWidth || 0) + GAP;
+      const paint = x => { track.style.transform = `translate3d(${x}px,0,0)`; };
+      const clearInline = () => {
+        track.style.transform = ''; track.style.transition = ''; track.style.animation = '';
+        if (viewport) { viewport.style.height = ''; viewport.style.transition = ''; }
+      };
+      const settleTo = (targetX, dur, done) => {
+        clearTimeout(settleTimer);
+        if (reducedMotion() || dur <= 0) { clearInline(); done?.(); return; }
+        track.style.transition = `transform ${dur}ms cubic-bezier(.32,.72,0,1)`;
+        paint(targetX);
+        settleTimer = setTimeout(() => { settleTimer = null; done?.(); }, dur);
+      };
+      // Cancelar o soltar sin llegar: vuelta exacta a la posición de partida.
+      const goBack = () => {
+        const from = currentTranslate(track).x;
+        const dur = Math.round(Math.min(300, Math.max(170, 190 + Math.abs(from) * .35)));
+        if (viewport && viewport.style.height) {
+          viewport.style.transition = `height ${dur}ms cubic-bezier(.32,.72,0,1)`;
+          const current = track.querySelector('.current, #week-rows');
+          if (current) viewport.style.height = `${current.offsetHeight}px`;
+        }
+        settleTo(0, dur, clearInline);
+      };
+      const commit = dir => {
+        const targetX = -dir * pageW();
+        const remaining = Math.abs(targetX - dx);
+        const dur = Math.round(Math.min(340, Math.max(200, 300 - Math.min(Math.abs(trackVel.vel()), 1.4) * 70 + remaining * .12)));
+        // La altura acompaña a la del panel vecino durante la paginación:
+        // meses de 5/6 semanas no dan un salto al repintar.
+        const side = track.querySelector(dir > 0 ? '.side.next' : '.side.prev');
+        if (viewport && side && viewport.style.height) {
+          viewport.style.transition = `height ${dur}ms cubic-bezier(.32,.72,0,1)`;
+          viewport.style.height = `${side.offsetHeight}px`;
+        }
+        settleTo(targetX, dur, () => onSwipe(dir, { paged: true })); // repinta ya en su sitio, sin entrada
+      };
+      track.addEventListener('touchstart', e => {
+        if (e.touches.length > 1) {
+          if (active && horizontal) goBack();
+          active = false; horizontal = false; touchId = null; return;
+        }
+        const t = e.changedTouches[0];
+        // Re-agarrar a mitad de la vuelta o de la paginación: se parte de
+        // la posición visual y el asentamiento pendiente se cancela.
+        clearTimeout(settleTimer); settleTimer = null;
+        touchId = t.identifier; sx = t.clientX; sy = t.clientY;
+        active = true; horizontal = false;
+        baseX = currentTranslate(track).x; dx = baseX;
+        trackVel.start(t.clientX, t.clientY);
+        track.style.transition = 'none';
+      }, { passive: true });
+      track.addEventListener('touchmove', e => {
+        if (!active) return;
+        if (e.touches.length > 1) {
+          active = false; touchId = null;
+          if (horizontal) goBack();
+          horizontal = false; return;
+        }
+        const t = [...e.changedTouches].find(x => x.identifier === touchId);
+        if (!t) return;
+        const mx = t.clientX - sx, dy = t.clientY - sy;
+        if (!horizontal && Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(dy) * 1.25) {
+          horizontal = true; track.style.animation = 'none';
+          // Alto explícito desde el primer desplazamiento: la paginación
+          // puede animarlo hasta el del panel vecino sin salto inicial.
+          if (viewport && !viewport.style.height)
+            viewport.style.height = `${viewport.offsetHeight}px`;
+        }
+        if (horizontal) {
+          e.preventDefault(); // blindado: nunca dispara «volver atrás» de iOS
+          trackVel.move(t.clientX, t.clientY);
+          const page = pageW();
+          dx = rubber(baseX + mx, -page, page, 28); // 1:1, goma solo pasado el vecino
+          if (!reducedMotion()) paint(dx);
+        }
+      }, { passive: false });
+      const end = e => {
+        if (!active) return;
+        const t = [...e.changedTouches].find(x => x.identifier === touchId);
+        if (!t) return;
+        active = false; touchId = null;
+        if (!horizontal) { clearInline(); return; }
+        horizontal = false;
+        // El click que sigue al swipe no debe abrir el día bajo el dedo.
+        suppressClickUntil = Date.now() + 450;
+        const vel = trackVel.vel();
+        const flick = Math.abs(vel) > .35 && Math.abs(dx) > 18 && Math.sign(vel) === Math.sign(dx);
+        const projected = dx + vel * 160; // momento iOS al soltar
+        if (e.type !== 'touchcancel' && (Math.abs(dx) > 72 || flick || Math.abs(projected) > pageW() * .5))
+          commit(dx < 0 ? 1 : -1);
+        else goBack();
+      };
+      track.addEventListener('touchend', end, { passive: true });
+      track.addEventListener('touchcancel', end, { passive: true });
+    };
+    const weekTrack = $('#week-track', root);
+    if (weekTrack) { bindSwipe(weekTrack, onSwipeWeek); return; }
+    const calTrack = $('#cal-track', root);
+    if (calTrack) bindSwipe(calTrack, onSwipeMonth);
+  }
+  const resetOpenSwipe = () => { openSwipeWrap = null; };
+  const isClickSuppressed = () => Date.now() < suppressClickUntil;
+  // Tocar fuera de una fila abierta la cierra, como en Mail.
+  const closeOpenSwipeOutside = target => {
+    if (openSwipeWrap && !openSwipeWrap.contains(target)) {
+      const prev = $('.content', openSwipeWrap);
+      if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.28,1.03,.36,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+      openSwipeWrap.querySelector('.actions')?.setAttribute('aria-hidden', 'true');
+      openSwipeWrap.querySelectorAll('.actions button').forEach(b => {
+        b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
+      });
+      openSwipeWrap = null;
+    }
+  };
+  return {
+    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe,
+    repositionPill: () => repositionPill?.(),
+    resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
+  };
+}

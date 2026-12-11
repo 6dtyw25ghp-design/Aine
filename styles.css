@@ -6,7 +6,7 @@
   --border:rgba(255,255,255,.08);--hairline:rgba(255,255,255,.08);
   --silver:#c9ccd1;--accent:#c9ccd1;--accent-soft:rgba(201,204,209,.16);--on-accent:#17181a;--on-silver:#17181a;
   --danger:#d98a7a;--danger-bg:#2c201d;--ok:#93b89b;--ok-bg:#1d2620;--amber:#e0aa4e;--amber-bg:rgba(224,170,78,.16);
-  --chart1:#e8e6e1;--chart2:#9c9ca3;--chart3:#636366;--chart4:#48484a;
+  --chart1:#e8e6e1;--chart2:#9c9ca3;--chart3:#8e8e93;--chart4:#48484a;
   --bar-bg:rgba(18,18,20,.88);--sheet-bg:#1c1c1e;
   --card-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 38px rgba(0,0,0,.42);
   --radius:26px;
@@ -23,9 +23,9 @@ html[data-theme="light"]{
   --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--surface3:#d9d9e0;
   --text:#1c1c1e;--dim:#626268;--muted:#626268;
   --border:rgba(0,0,0,.10);--hairline:rgba(0,0,0,.10);
-  --silver:#55555c;--accent:#55555c;--accent-soft:rgba(60,60,67,.13);--on-accent:#ffffff;--on-silver:#ffffff;
+  --silver:#4c5261;--accent:#4c5261;--accent-soft:rgba(76,82,97,.14);--on-accent:#ffffff;--on-silver:#ffffff;
   --danger:#a85a4e;--danger-bg:#f6e7e3;--ok:#4d7a58;--ok-bg:#e2eee4;--amber:#9a6a12;--amber-bg:#f7ead0;
-  --chart1:#3a3a3c;--chart2:#8e8e93;--chart3:#c7c7cc;--chart4:#d9d9e0;
+  --chart1:#3a3a3c;--chart2:#8e8e93;--chart3:#8e8e93;--chart4:#d9d9e0;
   --bar-bg:rgba(252,252,253,.92);--sheet-bg:#ffffff;
   --card-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 16px rgba(0,0,0,.05);
   --p-trab:#efc0b4;--p-trab-t:#4a2019;--p-trab-d:#b06a5c;
@@ -56,7 +56,7 @@ button:active{transform:scale(.96)}
 #app{max-width:672px;margin:0 auto;
   padding:calc(env(safe-area-inset-top) + 30px) 16px calc(224px + env(safe-area-inset-bottom))}
 @media (min-width:900px){#app{max-width:768px}}
-.page.enter{animation:rise .38s cubic-bezier(.22,1,.36,1) both}
+.page.enter{animation:rise .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -77,7 +77,7 @@ header.top h1.hoy-title{font-size:32px}
   padding:env(safe-area-inset-top) 16px 0;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   background:var(--bar-bg);border-bottom:1px solid var(--hairline);
-  transform:translateY(-110%);transition:transform .32s cubic-bezier(.22,1,.36,1);
+  transform:translateY(-110%);transition:transform .26s cubic-bezier(.22,1,.36,1);
   pointer-events:none;visibility:hidden;
 }
 body.scrolled #compact-bar{transform:none;pointer-events:auto;visibility:visible}
@@ -91,7 +91,6 @@ body.scrolled #compact-bar{transform:none;pointer-events:auto;visibility:visible
 .card.compact{padding:12px}
 .card.list-card{padding:8px}
 .card h2{font-size:18px;font-weight:700;letter-spacing:-.015em;margin:0 0 12px}
-.card h2.big-section{font-size:20px}
 .card h3{font-size:14px;font-weight:600;color:var(--dim);margin:0 0 10px}
 .section-title{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:22px 0 10px}
 .section-hint{color:var(--dim);font-size:12px;margin:-6px 0 10px}
@@ -103,7 +102,7 @@ body.scrolled #compact-bar{transform:none;pointer-events:auto;visibility:visible
 .chev{color:var(--dim);font-size:20px;line-height:1;font-weight:500;flex:none}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;min-height:48px;border-radius:16px}
 .row.plain{padding:12px 0;border-radius:0}
-.list-card .row+.row,.fold-body .row+.row,.card .row.divided{border-top:1px solid var(--hairline)}
+.list-card .row+.row,.fold-body .row+.row{border-top:1px solid var(--hairline)}
 .list-card .swipe+.swipe .content .row{border-top:1px solid var(--hairline);border-radius:0}
 .row .grow{flex:1;min-width:0}
 .row .title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -120,7 +119,6 @@ body.scrolled #compact-bar{transform:none;pointer-events:auto;visibility:visible
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid2-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .grid2-cards .card{margin:0}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat .label{color:var(--dim);font-size:13px}
 .stat .value{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
 .stat .value.xl{font-size:24px;font-weight:800}
@@ -175,7 +173,7 @@ html[data-theme="light"] .btn.secondary.silver-text{color:var(--text)}
 .segmented{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);
   border:1px solid var(--hairline);border-radius:999px;padding:4px;margin-bottom:12px}
 .segmented button{border-radius:999px;font-weight:600;color:var(--dim);min-height:44px;font-size:14px;
-  transition:background .3s cubic-bezier(.34,1.25,.4,1),color .2s}
+  transition:background .3s cubic-bezier(.25,1.08,.35,1),color .2s}
 .segmented button.active{background:var(--surface3);color:var(--text);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 html[data-theme="light"] .segmented{background:var(--surface2)}
@@ -187,7 +185,7 @@ html[data-theme="light"] .segmented button.active{background:#ffffff;box-shadow:
   border-radius:999px;background:var(--surface3);transition:background .28s}
 .switch::after{content:"";position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;
   background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.32),0 0 0 .5px rgba(0,0,0,.06);
-  transition:transform .3s cubic-bezier(.34,1.25,.4,1)}
+  transition:transform .3s cubic-bezier(.25,1.08,.35,1)}
 .switch.on::before{background:var(--silver)}
 .switch.on::after{transform:translateX(20px)}
 
@@ -241,14 +239,14 @@ html[data-theme="light"] .wealth-head .go{color:var(--text)}
 #tabbar .pill-bg{
   position:absolute;top:11px;height:32px;left:0;border-radius:999px;background:var(--accent-soft);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(255,255,255,.05);
-  transition:transform .56s cubic-bezier(.34,1.25,.4,1);
+  transition:transform .36s cubic-bezier(.25,1.08,.35,1);
   pointer-events:none;
 }
 #tabbar.dragging .pill-bg{transition:none;transform-origin:center}
 #tabbar .tabs{position:relative;display:grid;grid-template-columns:repeat(5,1fr);height:58px}
 #tabbar .tab{display:grid;grid-template-rows:32px auto;justify-items:center;align-content:center;gap:4px;
   color:var(--dim);font-size:11px;font-weight:500;line-height:1;letter-spacing:0;border-radius:999px;min-height:52px;padding:4px 0;background:transparent;transition:color .18s ease}
-#tabbar .tab .ico{display:grid;place-items:center;align-self:center;width:32px;height:32px;border-radius:999px;transition:transform .3s cubic-bezier(.34,1.3,.4,1)}
+#tabbar .tab .ico{display:grid;place-items:center;align-self:center;width:32px;height:32px;border-radius:999px;transition:transform .3s cubic-bezier(.25,1.08,.35,1)}
 #tabbar .tab .svg-ico{width:22px;height:22px;stroke-width:1.8}
 #tabbar .tab.active .ico,#tabbar .tab.focused .ico{transform:scale(1.16)}
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:2.5}
@@ -257,7 +255,7 @@ html[data-theme="light"] .wealth-head .go{color:var(--text)}
 html[data-theme="light"] #tabbar .tab.active{color:var(--text)}
 #tabbar .tab.add .ico{width:35px;height:35px;padding:0;border-radius:50%;background:var(--silver);color:var(--on-accent);
   box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);
-  transition:transform .3s cubic-bezier(.34,1.25,.4,1)}
+  transition:transform .3s cubic-bezier(.25,1.08,.35,1)}
 #tabbar .tab.add .svg-ico{width:21px;height:21px;stroke-width:2.6}
 #tabbar .tab.add.focused .ico,#tabbar .tab.add:active .ico{transform:scale(1.12)}
 #tabbar .tab:focus-visible{outline-offset:-3px;border-radius:999px}
@@ -292,7 +290,6 @@ html[data-theme="light"] #tabbar .tab.active{color:var(--text)}
   white-space:nowrap;letter-spacing:-.03em;max-width:100%}
 .day .meta.amt{font-size:12px;font-weight:800;opacity:1}
 .day .meta.word{font-size:11px;font-weight:700}
-.day .state-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.4;margin-top:6px}
 .week-strip .day{height:74px;min-height:74px;padding:6px 2px;background:var(--surface2)}
 .week-strip .day .weekday-letter{font-size:12px;line-height:1.2;font-weight:600}
 .week-strip .day .num{font-size:18px;font-weight:800;width:28px;height:28px}
@@ -332,7 +329,7 @@ html[data-theme="light"] .day.today .num{background:#1c1c1e;color:#fff}
   margin-bottom:8px;background:var(--surface2);color:var(--text);align-items:center}
 .week-row .wr-main{flex:1;min-width:0}
 .week-row .wr-title{font-weight:700;font-size:16px}
-.week-row .wr-detail{font-size:13px;opacity:.85}
+.week-row .wr-detail{font-size:13px;opacity:.92}
 .week-row .wr-side{text-align:right;flex:none}
 .week-row .wr-impact{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 .week-row .wr-impact-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;opacity:.75}
@@ -424,7 +421,7 @@ details.fold .fold-empty{color:var(--dim);font-size:14px;padding:14px 12px;text-
 .swipe .actions button.pay{background:var(--silver);color:var(--on-accent)}
 .swipe .actions button.del{background:var(--danger-bg);color:var(--danger)}
 .swipe .content{position:relative;background:var(--surface);
-  transition:transform .35s cubic-bezier(.34,1.25,.4,1);touch-action:pan-y}
+  transition:transform .3s cubic-bezier(.25,1.08,.35,1);touch-action:pan-y}
 .swipe.dragging .content{transition:none}
 
 /* ---------- Ajustes ---------- */
@@ -456,7 +453,7 @@ details.fold .fold-empty{color:var(--dim);font-size:14px;padding:14px 12px;text-
   background:var(--sheet-bg);border-top:1px solid var(--hairline);
   border-radius:32px 32px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);
   box-shadow:0 -6px 24px rgba(0,0,0,.28);
-  animation:sheet-in .42s cubic-bezier(.22,1.15,.36,1) both;
+  animation:sheet-in .4s cubic-bezier(.32,.72,0,1) both;
 }
 @keyframes sheet-in{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
 .sheet .grab{width:36px;height:5px;border-radius:99px;background:var(--surface3);margin:2px auto 12px}
@@ -528,7 +525,7 @@ html[data-theme="light"] .toast button{color:var(--text)}
   .welcome .btn-row{flex-direction:column}
 }
 
-.field input:focus-visible,.field select:focus-visible,.search-input:focus-visible{outline:2px solid var(--silver);outline-offset:1px}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible,.text-input:focus-visible,.search-input:focus-visible{outline:2px solid var(--silver);outline-offset:1px}
 body.sheet-open{overflow:hidden}
 
 html{scroll-padding-top:calc(env(safe-area-inset-top) + 64px);scroll-padding-bottom:120px}
@@ -538,38 +535,38 @@ html[data-theme="light"]{color-scheme:light}
 
 /* ---------- Paridad de animaciones con Argent ----------
    Solo transform/opacity. Curvas tipo iOS: salida suave con leve muelle. */
-.page.tab-in-right{animation:rise .38s cubic-bezier(.32,.72,0,1) both}
-.page.tab-in-left{animation:rise .38s cubic-bezier(.32,.72,0,1) both}
+.page.tab-in-right{animation:rise .28s cubic-bezier(.32,.72,0,1) both}
+.page.tab-in-left{animation:rise .28s cubic-bezier(.32,.72,0,1) both}
 @keyframes tab-in-right{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
 @keyframes tab-in-left{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
-.page.month-in-right #cal-grid,.page.month-in-right .weekdays{animation:month-in-right .36s cubic-bezier(.22,1,.36,1) both}
-.page.month-in-left #cal-grid,.page.month-in-left .weekdays{animation:month-in-left .36s cubic-bezier(.22,1,.36,1) both}
+.page.month-in-right #cal-grid,.page.month-in-right .weekdays{animation:month-in-right .28s cubic-bezier(.22,1,.36,1) both}
+.page.month-in-left #cal-grid,.page.month-in-left .weekdays{animation:month-in-left .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes month-in-right{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes month-in-left{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
-#cal-grid{transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s ease;will-change:transform}
-#tabbar .pill-bg{transition:transform .56s cubic-bezier(.34,1.25,.4,1),opacity .18s ease;will-change:transform}
+#cal-grid{transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .18s ease;will-change:transform}
+#tabbar .pill-bg{transition:transform .36s cubic-bezier(.25,1.08,.35,1),opacity .18s ease;will-change:transform}
 #tabbar .tab{transition:color .22s ease}
-#tabbar .tab .ico{transition:transform .3s cubic-bezier(.34,1.28,.4,1)}
+#tabbar .tab .ico{transition:transform .3s cubic-bezier(.25,1.08,.35,1)}
 #tabbar .tab.add.active .ico{transform:scale(1.08)}
-.sheet{animation:sheet-in .55s cubic-bezier(.32,.72,0,1) both;will-change:transform}
-.sheet.closing{animation:sheet-out .3s cubic-bezier(.4,0,.8,.4) both}
-@keyframes sheet-out{from{transform:translateY(0);opacity:1}to{transform:translateY(72px);opacity:0}}
-.scrim.closing{animation:fade-out .27s ease both}
+.sheet{animation:sheet-in .4s cubic-bezier(.32,.72,0,1) both;will-change:transform}
+.sheet.closing{animation:sheet-out .19s cubic-bezier(.3,.7,.4,1) both}
+@keyframes sheet-out{from{transform:translateY(0);opacity:1}to{transform:translateY(48px);opacity:0}}
+.scrim.closing{animation:fade-out .16s ease-out both}
 @keyframes fade-out{from{opacity:1}to{opacity:0}}
-.sheet.context{animation:context-in .34s cubic-bezier(.22,1.15,.36,1) both}
+.sheet.context{animation:context-in .32s cubic-bezier(.32,.72,0,1) both}
 @keyframes context-in{from{transform:translateY(26px) scale(.97);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
-.sheet.context.closing{animation:sheet-out .3s ease-in both}
+.sheet.context.closing{animation:context-out .16s cubic-bezier(.3,.7,.4,1) both}
 @keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(20px) scale(.97);opacity:0}}
 .pressing{transform:scale(.965)!important;transition:transform .18s ease}
 .day,.row,.week-row,.next-row,.balance-row,.account-row,.menu-item{transition:transform .18s ease,opacity .18s ease}
-.swipe .content{transition:transform .38s cubic-bezier(.34,1.2,.4,1);will-change:transform}
-.segmented button{transition:background .32s cubic-bezier(.34,1.2,.4,1),color .22s ease,transform .18s ease}
+.swipe .content{transition:transform .3s cubic-bezier(.28,1.03,.36,1);will-change:transform}
+.segmented button{transition:background .2s cubic-bezier(.28,1.03,.36,1),color .16s ease,transform .16s ease}
 .chip{transition:background .28s ease,color .22s ease,transform .18s ease}
-.toast{animation:toast-in .38s cubic-bezier(.22,1.15,.36,1) both}
+.toast{animation:toast-in .32s cubic-bezier(.32,.72,0,1) both}
 @keyframes toast-in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 .toast.leaving{animation:toast-out .24s ease both}
 @keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(12px) scale(.97)}}
-.bar{transition:none;transform-origin:bottom;animation:bar-grow .5s cubic-bezier(.22,1,.36,1) both}
+.bar{transform-origin:bottom}
 @keyframes bar-grow{from{transform:scaleY(.12)}to{transform:scaleY(1)}}
 details.fold .fold-body{animation:rise .3s cubic-bezier(.22,1,.36,1) both}
 details.calc p{animation:rise .28s cubic-bezier(.22,1,.36,1) both}
@@ -580,7 +577,7 @@ details.calc p{animation:rise .28s cubic-bezier(.22,1,.36,1) both}
 .segmented{position:relative}
 .seg-thumb{position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;background:var(--surface3);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
-  transition:transform .42s cubic-bezier(.34,1.25,.4,1);will-change:transform;pointer-events:none}
+  transition:transform .3s cubic-bezier(.25,1.08,.35,1);will-change:transform;pointer-events:none}
 html[data-theme="light"] .seg-thumb{background:#ffffff;box-shadow:0 2px 8px rgba(0,0,0,.10)}
 .segmented button{position:relative;z-index:1}
 .segmented button.active{background:transparent;box-shadow:none}
@@ -739,95 +736,109 @@ html[data-theme="light"]{--dim:#55555c;--muted:#55555c;--danger:#9c4a3c;--ok:#3d
 .segmented.cal-seg button{min-height:44px;font-size:15px}
 
 /* ---------- Animaciones premium iOS ----------
-   Muelles con rebote sutil y asentamiento suave, curvas iOS
-   (deceleración larga), respuesta inmediata al dedo y continuidad
-   gesto→animación. Solo transform/opacity: fluidez manda. */
+   Smooth (v51): muelles casi críticamente amortiguados (sin rebote
+   visible), deceleración iOS larga, gestos 1:1 con el dedo y
+   continuidad al interrumpir (se parte de la posición visual actual,
+   no del destino). Solo transform/opacity: fluidez manda.
+   Duraciones ágiles de v50 intactas: hoja 400, cápsula 340. */
 :root{
   --ease-ios:cubic-bezier(.32,.72,0,1);          /* --spring de Argent: asienta sin rebotar */
   --ease-out:cubic-bezier(.22,.9,.3,1);          /* --ease-out de Argent */
-  --spring:cubic-bezier(.34,1.25,.4,1);          /* --spring-soft de Argent: pelín de muelle */
-  --spring-soft:cubic-bezier(.34,1.25,.4,1);     /* idem, alias usado en gestos */
+  --spring:cubic-bezier(.25,1.08,.35,1);          /* muelle iOS: asienta con un pelín de vida, sin rebote */
+  --spring-soft:cubic-bezier(.28,1.03,.36,1);     /* casi crítico: segmentados, swipe, toast, botones */
 }
 /* Página: sube 10px con fundido, sin cascada de tarjetas */
-.page.enter,.page.tab-in-right,.page.tab-in-left{animation:rise .38s var(--ease-ios) both}
+.page.enter{animation:page-fade .22s ease-out both}
+@keyframes page-fade{from{opacity:0}to{opacity:1}}
+.page.tab-in-right{animation:tab-in-right .28s var(--ease-ios) both}
+.page.tab-in-left{animation:tab-in-left .28s var(--ease-ios) both}
+@keyframes tab-in-right{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes tab-in-left{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
 /* Barra: cápsula con muelle y asentamiento; al arrastrar, sin transición */
-#tabbar .pill-bg{transition:transform .56s var(--spring),opacity .18s ease;will-change:auto}
+#tabbar .pill-bg{transition:transform .34s var(--spring),opacity .2s ease;will-change:auto}
 #tabbar.dragging .pill-bg{transition:none;will-change:transform}
-#tabbar .tab .ico{transition:transform .34s var(--spring)}
-#tabbar .tab{transition:color .2s ease}
-#tabbar .tab.add .ico{transition:transform .34s var(--spring)}
+#tabbar .tab .ico{transition:transform .24s var(--spring-soft)}
+#tabbar .tab{transition:color .16s ease}
+#tabbar .tab.add .ico{transition:transform .24s var(--spring-soft)}
 /* Hojas: entran deslizando desde abajo, salen acelerando; scrim acompaña */
-.sheet{animation:sheet-in .55s var(--ease-ios) both;will-change:auto}
-@keyframes sheet-in{from{transform:translateY(72px);opacity:0}to{transform:translateY(0);opacity:1}}
-.sheet.closing{animation:sheet-out .3s cubic-bezier(.4,0,.8,.4) both}
-@keyframes sheet-out{from{transform:translateY(0);opacity:1}to{transform:translateY(72px);opacity:0}}
-.scrim{animation:fade .3s ease-out both}
-.scrim.closing{animation:fade-out .27s ease both}
-.sheet.context{animation:sheet-in .55s var(--ease-ios) both}
-@keyframes context-in{from{transform:translateY(34px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
-.sheet.context.closing{animation:sheet-out .3s ease-in both}
-@keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(26px) scale(.98);opacity:0}}
+.sheet{animation:sheet-in .4s var(--ease-ios) both;will-change:auto}
+@keyframes sheet-in{from{transform:translateY(56px);opacity:0}to{transform:translateY(0);opacity:1}}
+.sheet.closing{animation:sheet-out .19s cubic-bezier(.3,.7,.4,1) both}
+@keyframes sheet-out{from{transform:translateY(0);opacity:1}to{transform:translateY(48px);opacity:0}}
+.scrim{animation:fade .26s ease-out both}
+.scrim.closing{animation:fade-out .16s ease-out both}
+.sheet.context{animation:context-in .32s var(--ease-ios) both}
+.sheet.chained{animation:sheet-in-chained .28s var(--ease-ios) both}
+@keyframes sheet-in-chained{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes context-in{from{transform:translateY(22px) scale(.985);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.sheet.context.closing{animation:context-out .16s cubic-bezier(.3,.7,.4,1) both}
+@keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(16px) scale(.985);opacity:0}}
 /* Segmentados, interruptor, chips: muelle corto */
-.seg-thumb{transition:transform .45s var(--spring-soft);will-change:auto}
+.seg-thumb{transition:transform .28s var(--spring-soft);will-change:auto}
 .segmented button{transition:color .2s ease,transform .16s ease}
-.switch::after{transition:transform .42s cubic-bezier(.34,1.3,.4,1)}
-.switch::before{transition:background .24s ease}
+.switch::after{transition:transform .28s var(--spring-soft)}
+.switch::before{transition:background .2s ease}
 .chip{transition:background .24s ease,color .2s ease,transform .16s ease}
 .chip:active,.quick-amounts button:active{transform:scale(.96)}
 /* Filas deslizables y calendario: asentamiento con muelle suave */
-.swipe .content{transition:transform .45s var(--spring-soft);will-change:auto}
+.swipe .content{transition:transform .3s var(--spring-soft);will-change:auto}
 .swipe.dragging .content{transition:none;will-change:transform}
-#cal-grid{transition:transform .44s var(--ease-out),opacity .3s ease;will-change:auto}
-.page.month-in-right #cal-grid,.page.month-in-right .weekdays{animation:month-in-right .38s var(--ease-ios) both}
-.page.month-in-left #cal-grid,.page.month-in-left .weekdays{animation:month-in-left .38s var(--ease-ios) both}
-@keyframes month-in-right{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-@keyframes month-in-left{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
-#week-rows{transition:transform .44s var(--ease-out),opacity .24s ease;will-change:auto}
+#cal-grid{transition:transform .3s var(--ease-ios),opacity .2s ease;will-change:auto}
+.page.month-in-right #cal-grid,.page.month-in-right .weekdays{animation:month-in-right .28s var(--ease-ios) both}
+.page.month-in-left #cal-grid,.page.month-in-left .weekdays{animation:month-in-left .28s var(--ease-ios) both}
+@keyframes month-in-right{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes month-in-left{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+#week-rows{transition:transform .3s var(--ease-ios),opacity .2s ease;will-change:auto}
 /* Desplegables: chevron con muelle, cuerpo sube suave */
-details.fold summary .chev,details.calc summary .chev{transition:transform .3s var(--ease-ios)}
-details.fold .fold-body{animation:rise .34s var(--ease-out) both}
-details.calc p{animation:rise .3s var(--ease-out) both}
+details.fold summary .chev,details.calc summary .chev{transition:transform .22s var(--ease-ios)}
+details.fold .fold-body{animation:rise .24s var(--ease-out) both}
+details.calc p{animation:rise .22s var(--ease-out) both}
 /* Toast: entra con muelle suave, sale cayendo */
-.toast{animation:toast-in .45s var(--spring-soft) both}
-@keyframes toast-in{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}
-.toast.leaving{animation:toast-out .26s ease-in both}
-@keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(12px) scale(.96)}}
+.toast{animation:toast-in .32s var(--spring-soft) both}
+@keyframes toast-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.toast.leaving{animation:toast-out .2s ease-in both}
+@keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(10px) scale(.98)}}
 /* Gráficas: crecen desde la base con deceleración iOS, leve cascada */
-.bar{animation:bar-grow .85s var(--ease-ios) both;animation-delay:calc(var(--i,0)*35ms)}
-.bars.weeks .bar{animation-delay:calc(var(--i,0)*45ms)}
 @keyframes bar-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .bar-col{transition:transform .16s ease,opacity .2s ease}
 .bar-col:active{transform:scale(.96)}
 /* Búsqueda y teclado de importes */
-.search-input{animation:rise .34s var(--ease-out) both}
-.keypad button{transition:transform .32s var(--spring-soft),background .15s ease}
-.keypad button:active{transform:scale(.92)}
+.search-input{animation:rise .24s var(--ease-out) both}
+.keypad button{transition:transform .16s var(--spring-soft),background .12s ease}
+.keypad button:active{transition-duration:.08s}
+.keypad button:active{transform:scale(.94)}
 .amount-display .amt{display:inline-block;transform-origin:center bottom}
 /* Pulsación larga y botones: respuesta inmediata, sin lag */
-.pressing{transform:scale(.97)!important;transition:transform .22s var(--ease-out)}
-button{transition:transform .38s var(--spring-soft),opacity .18s ease}
-button:active{transform:scale(.96)}
+.pressing{transform:scale(.975)!important;transition:transform .16s var(--ease-out)}
+button{transition:transform .2s var(--spring-soft),opacity .16s ease}
+button:active{transform:scale(.965);transition-duration:.09s;transition-timing-function:var(--ease-out)}
 #tabbar .tab:active,.day:active,.row:active,.bar-col:active{transform:none}
-#compact-bar{transition:transform .36s var(--ease-out)}
+#compact-bar{transition:transform .26s var(--ease-out)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto!important}
 }
 
 /* Primera apertura de cada pestaña: cascada de tarjetas como Argent */
-.page.enter .card,.page.enter .grid2-cards>*{animation:rise-in .55s var(--ease-ios) both}
-@keyframes rise-in{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
-.page.enter .card:nth-of-type(2){animation-delay:45ms}
-.page.enter .card:nth-of-type(3){animation-delay:90ms}
-.page.enter .card:nth-of-type(4){animation-delay:135ms}
-.page.enter .card:nth-of-type(5){animation-delay:180ms}
-.page.enter .card:nth-of-type(6){animation-delay:225ms}
-.page.enter .card:nth-of-type(7){animation-delay:270ms}
-.page.enter .card:nth-of-type(8){animation-delay:315ms}
-.page.enter .card:nth-of-type(n+9){animation-delay:340ms}
+.page.enter .card,.page.enter .grid2-cards>*{animation:rise-in .34s var(--ease-ios) both}
+@keyframes rise-in{from{opacity:0;transform:translateY(7px) scale(.998)}to{opacity:1;transform:none}}
+.page.enter .card:nth-of-type(2){animation-delay:18ms}
+.page.enter .card:nth-of-type(3){animation-delay:36ms}
+.page.enter .card:nth-of-type(4){animation-delay:54ms}
+.page.enter .card:nth-of-type(5){animation-delay:72ms}
+.page.enter .card:nth-of-type(6){animation-delay:90ms}
+.page.enter .card:nth-of-type(7){animation-delay:90ms}
+.page.enter .card:nth-of-type(8){animation-delay:90ms}
+.page.enter .card:nth-of-type(n+9){animation-delay:90ms}
 @media (prefers-reduced-motion:reduce){.page.enter .card,.page.enter .grid2-cards>*{animation:none!important}}
 
 /* Hojas fijas: anclaje sin desplazamiento horizontal */
+/* Modal desde el primer instante: la raíz de hojas captura la pantalla y
+   el fondo no recibe toques mientras haya hoja, también al cerrarse. */
+#sheet-root{position:fixed;inset:0;z-index:60;pointer-events:none}
+#sheet-root .scrim,#sheet-root .sheet{pointer-events:auto}
+#sheet-root .sheet.closing,#sheet-root .scrim.closing{pointer-events:none}
+body.sheet-open #app,body.sheet-open #tabbar,body.sheet-open #compact-bar{pointer-events:none!important}
 html,body{max-width:100%;overflow-x:clip}
 body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .scrim{left:0;right:0;width:auto;max-width:100%}
@@ -836,10 +847,9 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .sheet.context{left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%}
 .sheet>*,.context-menu,.context-cancel{max-width:100%;min-width:0}
 .sheet-head h2{min-width:0;overflow-wrap:anywhere}
-.sheet .field,.sheet .grid2,.sheet .grid3,.sheet .segmented,
+.sheet .field,.sheet .grid2,.sheet .segmented,
 .sheet .quick-amounts,.sheet .keypad,.sheet .btn-row{max-width:100%;min-width:0}
 .sheet .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sheet .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sheet .quick-amounts,.sheet .keypad{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sheet .segmented button,.sheet .quick-amounts button,.sheet .keypad button{min-width:0}
 .field input,.field select,.field textarea,.text-input,.search-input{min-width:0;max-width:100%}
@@ -850,8 +860,8 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
    contraste y objetivos táctiles que no mueven el diseño de Argent. */
 /* Barra compacta: sale deslizándose (la visibilidad espera a la transición)
    y la lupa queda a la derecha aunque el título vaya centrado absoluto. */
-#compact-bar{transition:transform .36s var(--ease-out),visibility 0s linear .36s}
-body.scrolled #compact-bar{transition:transform .36s var(--ease-out),visibility 0s}
+#compact-bar{transition:transform .26s var(--ease-out),visibility 0s linear .26s}
+body.scrolled #compact-bar{transition:transform .26s var(--ease-out),visibility 0s}
 #compact-bar .icon-btn{margin-left:auto}
 @media (min-width:900px){
   #compact-bar{padding-left:max(calc(50vw - 368px),env(safe-area-inset-left));
@@ -889,7 +899,6 @@ body.scrolled #compact-bar{transition:transform .36s var(--ease-out),visibility 
 .pill{max-width:100%}
 /* Rejillas que nunca empujan fuera de la pantalla con texto grande */
 .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mini-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 .backup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -906,8 +915,8 @@ body.scrolled #compact-bar{transition:transform .36s var(--ease-out),visibility 
   .grid2-cards .flow-row .fvalue{font-size:15px}
 }
 /* Semana y Finanzas entran con la misma dirección que el mes */
-.page.month-in-right #week-rows,.page.month-in-right .fin-summary{animation:month-in-right .38s var(--ease-ios) both}
-.page.month-in-left #week-rows,.page.month-in-left .fin-summary{animation:month-in-left .38s var(--ease-ios) both}
+.page.month-in-right #week-rows,.page.month-in-right .fin-summary{animation:month-in-right .28s var(--ease-ios) both}
+.page.month-in-left #week-rows,.page.month-in-left .fin-summary{animation:month-in-left .28s var(--ease-ios) both}
 .bar{transition:background .25s ease}
 .sheet-foot .btn+.btn{margin-top:10px}
 /* Autorrelleno sin amarillo y colores forzados con bordes visibles */
@@ -917,8 +926,7 @@ input:-webkit-autofill{-webkit-box-shadow:inset 0 0 0 60px var(--surface2);
   .legend .dot,.split-bar,.flow-bar,.cat-row .cat-bar,.mini-line,.month-progress{
     border:1px solid CanvasText}
   .switch::after{border:1px solid ButtonText}
-  .day .state-dot{background:CanvasText}
-}
+  }
 @media (prefers-reduced-motion:reduce){
   .page.month-in-right #week-rows,.page.month-in-left #week-rows,
   .page.month-in-right .fin-summary,.page.month-in-left .fin-summary{animation:none!important}
@@ -946,8 +954,7 @@ input:-webkit-autofill{-webkit-box-shadow:inset 0 0 0 60px var(--surface2);
 .mini-stats .value,.grid2-cards .bote-big,.stat .value.xl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 .month-nav .title{font-size:16px}
 .amount-display .amt{max-width:100%;white-space:nowrap}
-#toast-root{z-index:59}
-.sheet-foot{position:sticky;bottom:0;background:var(--sheet-bg);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
+#toast-root{z-index:70}
 .switch::before{left:0;top:6px;width:64px;height:32px}
 .switch::after{left:4px;top:8px;width:28px;height:28px}
 .switch.on::after{transform:translateX(28px)}
@@ -964,13 +971,335 @@ details.fold summary .fold-count,.weekdays,.pill{font-size:13px}
 .week-strip .day .weekday-letter{font-size:13px}
 .week-strip .day .meta{font-size:12px}
 .bar-col .lab{font-size:12px}
-/* Asomo intencional: el contenido se funde bajo la barra flotante
-   (scroll-edge tipo iOS) en vez de cortarse contra ella. Sin
-   capturar toques y por debajo de barra, toast y hojas. */
+/* Asomo bajo la barra flotante: fundido corto y muy suave, solo para
+   que el contenido no se corte contra ella sin crear una banda oscura.
+   Sin capturar toques y por debajo de barra, toast y hojas. */
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:49;
-  height:calc(112px + env(safe-area-inset-bottom));pointer-events:none;
-  background:linear-gradient(to top,var(--bg) 0 30%,transparent 100%)}
-@media (prefers-reduced-transparency:reduce){
-  body::after{background:linear-gradient(to top,var(--bg) 0 55%,transparent 100%)}
-}
+  height:calc(76px + env(safe-area-inset-bottom));pointer-events:none;
+  background:linear-gradient(to top,var(--bg) 0 18%,transparent 100%)}
+@media (prefers-reduced-transparency:reduce){body::after{display:none}}
 @media (forced-colors:active){body::after{display:none}}
+
+/* Pasada de detalle: toast sobre hojas, contexto arrastrable, detalle apilado,
+   deshabilitados visibles y cifras que no se truncan. */
+.sheet.context{touch-action:none}
+.next-row .title,.next-row .detail,.add-hero .menu-detail{display:block}
+.next-row .detail{font-size:13px}
+button:disabled{opacity:.55;pointer-events:none}
+.week-row .wr-impact-label{opacity:1}
+.mini-stats .value,.grid2-cards .bote-big,.stat .value.xl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+
+/* ---------- Rediseño: dashboard, jerarquía y pulido (identidad intacta) ---------- */
+:root{--radius:28px}
+html[data-theme="light"]{--bg:#eef0f4;--dim:#55555e;--muted:#55555e;--border:rgba(20,20,30,.09);--hairline:rgba(20,20,30,.09);
+  --card-shadow:0 1px 2px rgba(20,20,40,.05),0 10px 28px rgba(20,20,40,.07);--bar-bg:rgba(255,255,255,.94)}
+.card{padding:20px}
+button:active{transform:scale(.97)}
+.btn:active,.quick-actions button:active,.today-actions button:active{transform:scale(.97);opacity:.92}
+.btn:disabled{opacity:.45}
+.today-dashboard{padding:20px;background:linear-gradient(160deg,var(--surface2),var(--surface) 62%)}
+html[data-theme="light"] .today-dashboard{background:linear-gradient(160deg,#fff,#f4f4f8)}
+.today-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.today-kicker{margin:0;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.today-head h2{font-size:24px;margin:3px 0 4px;letter-spacing:-.02em}
+.day-chip{flex:none;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:800;background:var(--surface3);color:var(--text)}
+.day-chip.trabajado{background:var(--p-trab);color:var(--p-trab-t)} .day-chip.libre{background:var(--p-libre);color:var(--p-libre-t)}
+.day-chip.vacaciones{background:var(--p-vac);color:var(--p-vac-t)} .day-chip.baja{background:var(--p-baja);color:var(--p-baja-t)}
+.day-chip.festivo{background:var(--p-fest);color:var(--p-fest-t)} .day-chip.previsto{background:var(--p-prev);color:var(--p-prev-t);border:1.5px dashed var(--dim)}
+.today-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.today-metrics>div{background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid var(--hairline);border-radius:18px;padding:12px 14px;min-width:0}
+.today-metrics span{display:block;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.today-metrics strong{display:block;font-size:20px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-metrics small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.today-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.today-actions button{min-height:52px;border-radius:18px;background:var(--surface2);border:1px solid var(--hairline);
+  display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;padding:8px}
+.today-actions button.primary{background:var(--silver);color:var(--on-accent);border-color:transparent}
+.today-actions .svg-ico{width:19px;height:19px}
+.today-empty{color:var(--dim);font-size:14px;margin:12px 2px 0;line-height:1.5}
+.setup-dots{display:flex;gap:6px;margin:2px 0 16px}
+.setup-dots i{height:5px;flex:1;border-radius:99px;background:var(--surface3);transition:background .2s}
+.setup-dots i.active{background:var(--silver)}
+.setup-step{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.setup-intro{line-height:1.55;margin:0 0 16px}
+.setup-nav{margin-top:8px}
+.empty{padding:30px 18px}
+.empty .glyph .glyph-circle{width:56px;height:56px;background:var(--accent-soft);color:var(--silver)}
+html[data-theme="light"] .empty .glyph .glyph-circle{color:var(--text)}
+.empty .empty-title{font-size:17px}
+.empty p{line-height:1.55;max-width:34ch;margin-inline:auto}
+.empty-card{text-align:center;padding:22px 18px}
+.empty-card .btn-row{margin-top:14px}
+.fin-summary .fin-flow .flabel{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text)}
+.flow-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.flow-dot.in{background:var(--ok)} .flow-dot.out{background:var(--danger)}
+.fin-flow.entra .fvalue{color:var(--ok)} .fin-flow.sale .fvalue{color:var(--danger)}
+.unfixed-pill{display:inline-block;margin-left:6px;padding:3px 9px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-size:12px;font-weight:700;white-space:nowrap}
+.day-group-title{color:var(--dim);font-size:13px;font-weight:700;margin:16px 12px 4px}
+.day-group-title:first-child{margin-top:8px}
+.move-ico{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:none}
+.move-ico.ingreso{background:var(--ok-bg);color:var(--ok)} .move-ico.gasto{background:var(--danger-bg);color:var(--danger)}
+.move-ico .svg-ico{width:18px;height:18px}
+.day .state-bar{position:absolute;left:10px;right:10px;bottom:5px;height:4px;border-radius:99px;background:currentColor;opacity:.55}
+.day.today{box-shadow:inset 0 0 0 2.5px var(--silver),inset 0 0 0 5px rgba(0,0,0,.55)}
+.legend{font-size:12.5px;gap:8px 14px}
+.wr-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;background:color-mix(in srgb,currentColor 16%,transparent);vertical-align:1px}
+.week-row{padding:13px 16px}
+#tabbar .tab.active{font-weight:800}
+#tabbar .pill-bg{background:var(--accent-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px var(--hairline)}
+html[data-theme="light"] #tabbar{border-color:rgba(20,20,30,.14);box-shadow:0 18px 44px rgba(20,20,40,.20),inset 0 1px 0 #fff}
+html[data-theme="light"] #tabbar .tab{color:#6a6a72}
+html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.16)}
+.menu-context{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin:14px 4px 2px}
+.toast-check{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-weight:800;font-size:14px}
+.search-input{border-radius:999px;padding-inline:20px}
+.section-title{margin-top:26px}
+.quick-actions button{min-height:68px}
+@media (max-width:360px){.today-metrics strong{font-size:18px}.today-actions button{font-size:14px}}
+
+
+/* ---------- Pulido fino: precisión, feedback y sync visible ---------- */
+.today-nextpay{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;
+  min-height:48px;align-items:center;margin-top:10px;padding:10px 14px;border-radius:16px;
+  background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid var(--hairline);
+  color:var(--dim);font-size:14px}
+.today-nextpay strong{color:var(--text)}
+.today-nextpay span:last-child{flex:none;font-variant-numeric:tabular-nums;font-weight:700;color:var(--text)}
+.sync-pill{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:10px;
+  padding:6px 14px;border-radius:999px;background:var(--surface2);color:var(--dim);
+  font-size:13px;font-weight:700;border:1px solid var(--hairline)}
+.sync-pill i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.sync-pill.warn i{background:var(--amber)} .sync-pill.bad i{background:var(--danger)}
+.sync-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sync-line .sync-pill{margin-top:0}
+.toast{border-radius:22px;padding:12px 16px;line-height:1.4}
+.toast-check.error{background:var(--danger-bg);color:var(--danger)}
+.toast-check.info{background:var(--accent-soft);color:var(--silver)}
+html[data-theme="light"] .toast-check.info{color:var(--text)}
+.week-row{padding:6px 8px 6px 16px;gap:8px}
+.wr-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;
+  min-height:56px;padding:8px 0;color:inherit}
+.wr-quick{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;
+  font-size:22px;font-weight:700;line-height:1}
+.move-ico.bote{background:var(--amber-bg);color:var(--amber)}
+.movement-row.es-bote .amount{color:var(--amber)}
+.menu-context.secondary{margin-top:16px;opacity:.75}
+.menu-item{min-height:60px}
+.btn,.today-actions button,.quick-actions button,.menu-item,.wr-quick,.sync-pill,.today-nextpay{
+  -webkit-tap-highlight-color:transparent}
+input[inputmode="decimal"],input[inputmode="numeric"]{font-variant-numeric:tabular-nums}
+@media (max-width:360px){.today-nextpay{flex-wrap:wrap}.sync-pill{font-size:12px}}
+
+/* Fase 3: sobres, filtros y vencimientos */
+.budget-line{display:block;margin-top:6px;font-size:13px;color:var(--dim)}
+.budget-line.near{color:var(--amber);font-weight:600}
+.budget-line.over{color:var(--danger);font-weight:700}
+.fin-filters{padding:16px}
+.fin-filters .field{margin-bottom:12px}
+.fin-filters select{width:100%;min-height:48px}
+.fin-pending-btn{width:100%;min-height:48px}
+.fin-pending-btn.active{background:var(--silver);color:var(--on-accent)}
+
+/* ---------- Fase 4: pulido UI/UX/A11y ---------- */
+.today-pending-bote{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;
+  min-height:56px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;
+  background:var(--amber-bg);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);color:var(--text)}
+.today-pending-bote strong{display:block;font-size:15px}
+.today-pending-bote small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+.today-pending-bote>span:last-child{flex:none;font-weight:800;font-variant-numeric:tabular-nums;color:var(--amber)}
+.today-metrics>div.metric-pending{border-color:color-mix(in srgb,var(--amber) 55%,transparent);background:var(--amber-bg)}
+.today-metrics>div.metric-pending strong{color:var(--amber)}
+.estimate-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--accent-soft);
+  color:var(--dim);font-size:11px;font-weight:700;vertical-align:1px}
+.month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.month-grid .chip{justify-content:center;min-height:44px}
+@media (max-width:360px){
+  .card{padding:16px}.today-dashboard{padding:16px}
+  .today-head h2{font-size:21px}.day-chip{font-size:12px;padding:6px 10px}
+  .today-metrics{gap:8px}.today-metrics>div{padding:10px 12px}
+  .legend{font-size:12px;gap:6px 10px}
+  .week-row{padding:6px 6px 6px 12px;gap:6px}
+  .wr-title{font-size:15px}.wr-detail{font-size:12.5px}
+  .month-nav .title{font-size:15px}
+  .today-pending-bote,.today-nextpay{padding:10px 12px}
+}
+
+/* ---------- Pie de hoja sin solapes ----------
+   La hoja normal es flex en columna: asa y cabecera fijas arriba,
+   .sheet-scroll desplaza el cuerpo y el pie de guardar queda en el
+   flujo, reservando su alto. Antes el pie era sticky dentro del
+   scroll y se pegaba sobre el contenido (tapaba el selector de
+   método en Bote y Cerrar el día al abrir). Sin fundido sobre el pie:
+   oscurecía el último selector; el contenido se ve limpio hasta el
+   botón y, al desplazar hasta el final, queda entero sobre el pie. */
+.sheet:not(.context){display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.sheet:not(.context) .grab,.sheet:not(.context) .sheet-head{flex:none}
+.sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;touch-action:pan-y;scroll-padding-bottom:24px;
+  padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+.sheet:has(> .sheet-foot) .sheet-scroll{padding-bottom:16px}
+/* El pie sangra hasta los bordes de la hoja: ancho explícito y sin el
+   max-width:100% de .sheet>* (lo capaba al ancho del contenido y, con
+   el margen negativo, el botón quedaba desplazado a la izquierda).
+   Márgenes simétricos y texto centrado en todas las hojas. */
+.sheet-foot{position:relative;flex:none;align-self:stretch;box-sizing:border-box;
+  width:calc(100% + (2 * var(--sheet-pad)));max-width:none;
+  margin-top:0;margin-left:calc(-1 * var(--sheet-pad));margin-right:calc(-1 * var(--sheet-pad));
+  background:var(--sheet-bg);padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);
+  padding-top:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+.sheet-foot .btn{margin-left:auto;margin-right:auto;text-align:center}
+/* Con hoja abierta el toast va arriba: abajo taparía el pie de guardar. */
+body.sheet-open #toast-root{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
+
+/* ---------- Sistema smooth iOS (v51): verificación una a una ----------
+   Última palabra de la cascada para TODA animación de la app.
+   Curvas nativas iOS: --ease-ios (hojas/páginas), --spring (cápsula,
+   pelín de vida sin rebote), --spring-soft (casi crítico: segmentados,
+   swipe, toast, botones, interruptor), --ease-out (presión y salidas).
+   Solo transform/opacity (+ color de fondo en estados, sin layout). */
+/* Botones y presión */
+button{transition:transform .2s var(--spring-soft),opacity .16s ease-out,background-color .18s ease-out}
+button:active{transform:scale(.965);transition-duration:.09s;transition-timing-function:var(--ease-out)}
+.btn:active,.quick-actions button:active,.today-actions button:active{transform:scale(.97);opacity:.94}
+.day,.row,.week-row,.next-row,.balance-row,.account-row,.menu-item{
+  transition:transform .18s var(--ease-out),opacity .18s ease-out,background-color .16s ease-out}
+.pressing{transform:scale(.975)!important;transition:transform .16s var(--ease-out)}
+.chip{transition:background-color .22s ease-out,color .18s ease-out,transform .16s var(--spring-soft)}
+.chip:active,.quick-amounts button:active{transform:scale(.965)}
+.quick-amounts button{transition:background-color .2s ease-out,color .2s ease-out,transform .16s var(--spring-soft)}
+.keypad button{transition:transform .16s var(--spring-soft),background-color .12s ease-out}
+.keypad button:active{transform:scale(.94);transition-duration:.08s;transition-timing-function:var(--ease-out)}
+.sign-btn{transition:transform .16s var(--spring-soft),opacity .16s ease-out}
+/* Barra compacta, pestañas e iconos */
+#compact-bar{transition:transform .26s var(--ease-ios),visibility 0s linear .26s}
+body.scrolled #compact-bar{transition:transform .26s var(--ease-ios),visibility 0s}
+#tabbar .pill-bg{transition:transform .34s var(--spring),opacity .2s ease-out}
+#tabbar.dragging .pill-bg{transition:none}
+#tabbar .tab{transition:color .18s ease-out}
+#tabbar .tab .ico,#tabbar .tab.add .ico{transition:transform .24s var(--spring-soft)}
+/* Páginas y tarjetas: sin doble transform */
+.page.enter{animation:page-fade .22s ease-out both}
+.page.tab-in-right{animation:tab-in-right .28s var(--ease-ios) both}
+.page.tab-in-left{animation:tab-in-left .28s var(--ease-ios) both}
+.page.enter .card,.page.enter .grid2-cards>*{animation:rise-in .34s var(--ease-ios) both}
+/* Hojas, menús y scrim: entrada iOS, cierre rápido sin cola muerta */
+.sheet{animation:sheet-in .4s var(--ease-ios) both}
+.sheet.chained{animation:sheet-in-chained .28s var(--ease-ios) both}
+.sheet.context{animation:context-in .32s var(--ease-ios) both}
+.sheet.closing{animation:sheet-out .19s cubic-bezier(.3,.7,.4,1) both}
+.sheet.context.closing{animation:context-out .16s cubic-bezier(.3,.7,.4,1) both}
+.scrim{animation:fade .26s ease-out both}
+.scrim.closing{animation:fade-out .16s ease-out both}
+/* Segmentados, interruptor, onboarding */
+.seg-thumb{transition:transform .28s var(--spring-soft)}
+.segmented button{transition:color .18s ease-out,transform .16s var(--spring-soft)}
+.switch::before{transition:background-color .22s ease-out}
+.switch::after{transition:transform .28s var(--spring-soft)}
+.setup-dots i{transition:background-color .22s ease-out}
+/* Calendario y filas deslizables */
+#cal-grid,#week-rows{transition:transform .3s var(--ease-ios),opacity .2s ease-out}
+.page.month-in-right #cal-grid,.page.month-in-right .weekdays,
+.page.month-in-right #week-rows,.page.month-in-right .fin-summary{animation:month-in-right .28s var(--ease-ios) both}
+.page.month-in-left #cal-grid,.page.month-in-left .weekdays,
+.page.month-in-left #week-rows,.page.month-in-left .fin-summary{animation:month-in-left .28s var(--ease-ios) both}
+.swipe .content{transition:transform .3s var(--spring-soft)}
+.swipe.dragging .content{transition:none}
+/* Desplegables, búsqueda, toast */
+details.fold summary .chev,details.calc summary .chev{transition:transform .22s var(--ease-ios)}
+details.fold .fold-body{animation:rise .24s var(--ease-out) both}
+details.calc p{animation:rise .22s var(--ease-out) both}
+.search-input{animation:rise .24s var(--ease-out) both}
+.toast{animation:toast-in .32s var(--spring-soft) both}
+.toast.leaving{animation:toast-out .19s cubic-bezier(.3,.7,.4,1) both}
+/* Gráficas y barras de progreso: crecen por transform, sin layout */
+.bar{animation:none;transition:background-color .22s ease-out}
+.page.enter .bar,.page.tab-in-right .bar,.page.tab-in-left .bar{animation:bar-grow .55s var(--ease-ios) both;animation-delay:min(calc(var(--i,0)*20ms),160ms)}
+.page.enter .bars.weeks .bar,.page.tab-in-right .bars.weeks .bar,.page.tab-in-left .bars.weeks .bar{animation-delay:min(calc(var(--i,0)*28ms),140ms)}
+.bar-col{transition:transform .16s var(--spring-soft),opacity .18s ease-out}
+.cat-row .cat-bar i,.flow-bar i,.month-progress i,.split-bar i{transform-origin:left center}
+.page.enter .cat-row .cat-bar i,.page.enter .flow-bar i,.page.enter .month-progress i,.page.enter .split-bar i,
+.page.tab-in-right .cat-row .cat-bar i,.page.tab-in-right .flow-bar i,.page.tab-in-right .month-progress i,.page.tab-in-right .split-bar i,
+.page.tab-in-left .cat-row .cat-bar i,.page.tab-in-left .flow-bar i,.page.tab-in-left .month-progress i,.page.tab-in-left .split-bar i{animation:bar-x .45s var(--ease-ios) both}
+@keyframes bar-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto!important}
+}
+
+/* ---------- Swipe de calendario paginado (v52) ----------
+   Captura de Adri: al desplazar el mes, la rejilla se movía sin las
+   letras de la semana, se desalineaba y asomaba fuera de la tarjeta.
+   Ahora cada panel lleva letras + rejilla (o las filas de la semana),
+   el vecino ya está pintado al lado y todo vive en un viewport con
+   overflow:hidden: seguimiento 1:1 limpio, sin restos fuera. */
+.cal-card{overflow:hidden}
+.cal-viewport,.week-viewport{overflow:hidden;touch-action:pan-y}
+.cal-track,#week-track{position:relative;touch-action:pan-y;
+  transition:transform .3s var(--ease-ios)}
+.cal-panel.side,.week-panel.side{position:absolute;top:0;left:0;width:100%;
+  pointer-events:none}
+.cal-panel.side.prev,.week-panel.side.prev{transform:translateX(calc(-100% - 16px))}
+.cal-panel.side.next,.week-panel.side.next{transform:translateX(calc(100% + 16px))}
+.weekdays{gap:4px} /* mismo hueco que .cal: columnas alineadas al px */
+/* La entrada con flechas/Hoy mueve el bloque entero, no piezas sueltas;
+   las reglas viejas sobre rejilla/letras/filas quedan neutralizadas. */
+#cal-grid,#week-rows{transition:none}
+.page.month-in-right #cal-grid,.page.month-in-right .weekdays,
+.page.month-in-right #week-rows,
+.page.month-in-left #cal-grid,.page.month-in-left .weekdays,
+.page.month-in-left #week-rows{animation:none}
+.page.month-in-right .cal-track,.page.month-in-right #week-track,
+.page.month-in-right .fin-summary{animation:month-in-right .28s var(--ease-ios) both}
+.page.month-in-left .cal-track,.page.month-in-left #week-track,
+.page.month-in-left .fin-summary{animation:month-in-left .28s var(--ease-ios) both}
+@media (prefers-reduced-motion:reduce){
+  .page.month-in-right .cal-track,.page.month-in-left .cal-track,
+  .page.month-in-right #week-track,.page.month-in-left #week-track{animation:none!important}
+}
+
+/* ---------- Media de bote, gráfico de sobres y pago vencido (v53) ----------
+   Tres retoques de lectura rápida sin ruido nuevo: la media diaria
+   junto al bote del mes en Hoy, cada sobre como barra frente a su
+   techo (marca vertical) en Finanzas y un punto discreto en los días
+   con pago vencido del calendario. Solo transform/opacity al animar,
+   como el resto del sistema smooth tipo iOS. */
+.today-metrics small{font-variant-numeric:tabular-nums}
+/* Punto de vencido: esquina de la celda, sin tapar número ni importe.
+   Rojo pleno con anillo claro para leerse sobre cualquier pastel y
+   sobre el fondo oscuro/claro; la leyenda usa el mismo punto. */
+.day .overdue-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;
+  border-radius:50%;background:#d43d2a;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);
+  pointer-events:none}
+.overdue-dot.inline{display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:#d43d2a;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);vertical-align:2px}
+.legend .dot.overdue-legend-dot{width:8px;height:8px;border-radius:50%;
+  background:#d43d2a;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+.overdue-label{color:#b3261e;font-weight:700}
+html[data-theme="dark"] .overdue-label{color:#ff9d8a}
+/* Sobre fila pastel manda el rojo oscuro en ambos temas (contraste AA) */
+.week-row.trabajado .overdue-label,.week-row.libre .overdue-label,
+.week-row.vacaciones .overdue-label,.week-row.baja .overdue-label,
+.week-row.festivo .overdue-label{color:#8f1d14}
+/* Gráfico de sobres: carril = mayor de techo/gastado, relleno = gastado
+   y marca vertical = techo. Pasarse se ve sin recortar el exceso. */
+.envelope-track{position:relative;display:block;height:8px;border-radius:99px;
+  background:var(--surface2);margin-top:9px}
+.envelope-track i{display:block;height:100%;border-radius:99px;background:var(--silver);transform-origin:left center}
+.page.enter .envelope-track i,.page.tab-in-right .envelope-track i,.page.tab-in-left .envelope-track i{animation:bar-x .45s var(--ease-ios) both}
+.envelope-track.near i{background:var(--amber)}
+.envelope-track.over i{background:var(--danger)}
+.envelope-limit{position:absolute;top:-3px;bottom:-3px;width:2.5px;border-radius:99px;
+  background:var(--text);transform:translateX(-50%);opacity:.85}
+@media (forced-colors:active){
+  .day .overdue-dot,.overdue-dot.inline,.legend .dot.overdue-legend-dot{
+    background:Highlight;box-shadow:0 0 0 1.5px Canvas}
+  .envelope-track{border:1px solid CanvasText}
+  .envelope-limit{background:CanvasText;opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .envelope-track i{animation:none!important}
+}
+
+/* Auditoría v54: etiqueta de importe semanal sin solape en pantallas estrechas */
+@media (max-width:380px){.bars.weeks .bar-value{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis}}

@@ -13,13 +13,42 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
 - `styles.css` — diseño premium iOS, oscuro principal y claro opcional, acento silver.
 - `model.js` — modelo de datos y reglas (bote, pagos sin duplicar, previsión
   sin salario medio, copia de seguridad). Sin DOM, testeable con Node.
-- `app.js` — interfaz: Hoy, Calendario, Añadir, Finanzas y Ajustes, búsqueda
-  global, hojas, gestos y pulsación larga.
+- `app.js` — raíz de composición: arranque en orden, cabecera,
+  `renderInner` + binding de eventos y listeners globales; compone los
+  módulos extraídos con un único contexto inyectado.
+- `util.js` — utilidades puras de interfaz sin estado (`$`, `esc`, formatos
+  de fecha/mes, iconos SVG, anuncios accesibles), extraídas de `app.js`.
+- `keypad.js` — teclado de importe con rápidos aprendidos; factory con
+  `getState` inyectado, sin capturar el estado.
+- `toast.js` — toasts tipados y deshacer en cadena; factory `createToast(ctx)`
+  con contexto inyectado (`getState`/`setState`/`save`/`render`/`closeSheet`/
+  `bumpChain`/`vibrate`).
+- `sheets.js` — hojas: escudo anti-ghost-tap, open/close/chain/history y
+  arrastre para cerrar; factory `createSheets(ctx)` con `render` y
+  `consumeDayRefresh` inyectados. `chainToken` vive aquí.
+- `gestures.js` — barra de pestañas con cápsula, pulsación larga, filas
+  deslizables y swipe de calendario; factory `createGestures(ctx)`, de
+  `sheets.js` solo depende por el escudo y `bumpChainToken` inyectados.
+- `store.js` — almacén local: carga/guardado de `aine-data-v1`, flujo de
+  datos dañados (respaldo y `save()` bloqueado hasta decidir), preferencias
+  y el estado con `getState`/`setState`; factory `createStore(ctx)` con
+  `onLocalChange`/`notify` enlazados tarde.
+- `sync-ui.js` — pegamento de cuenta/sync con la interfaz: `runSync` con
+  conflictos y copia automática previa, hojas de auth/recuperación/borrado
+  de nube y píldora de estado; factory `createSyncUI(ctx)`. `sync.js` intacto.
+- `dispatch.js` — capa de comandos `dispatch({ msg, mutate, undo, … })`
+  envolviendo `withUndo`: mutación -> save -> render -> toast/deshacer.
+- `view-hoy.js`, `view-calendario.js`, `view-finanzas.js`,
+  `view-ajustes.js` — renders por pestaña (constructores HTML; el binding
+  sigue en `app.js`), factories con contexto inyectado.
+- `sheets-dia.js`, `sheets-dinero.js`, `sheets-misc.js` — hojas de acción
+  agrupadas (día, dinero y misceláneas: Añadir, búsqueda y copia).
 - `manifest.webmanifest` + `sw.js` + iconos — PWA instalable. El service worker
   es atómico y versionado: la versión nueva entra entera o no entra, y la app
   avisa («Nueva versión · Actualizar») para actualizar cuando tú decidas.
 - `sync.js` — cuenta y sincronización con Supabase (Auth + PostgREST, sin SDK).
-- `tests/model.test.mjs`, `tests/ui.test.mjs` y `tests/sync.test.mjs` — pruebas automáticas (99).
+- `tests/` — pruebas automáticas (163): modelo, interfaz, sync, módulos e interacción (DOM mínimo propio, sin jsdom ni dependencias), con `tests/sources.mjs` como helper que lee las fuentes en cualquiera de las dos disposiciones (plana o con carpetas).
+- `SUPABASE.md` — contrato de la tabla `aine_data`, SQL, RLS y claves.
 - `CHANGELOG.md` — qué se ha hecho, qué está parcial y qué no, con motivos.
 
 ## Probar en local
@@ -34,7 +63,7 @@ Pruebas (solo necesitan Node; los tests de UI leen los archivos del proyecto,
 sin navegador ni DOM):
 
 ```bash
-node --test tests/model.test.mjs tests/ui.test.mjs tests/sync.test.mjs
+node --test tests/*.mjs
 ```
 
 > La PWA necesita HTTPS (o localhost) para instalarse y para el service worker.
@@ -43,7 +72,13 @@ node --test tests/model.test.mjs tests/ui.test.mjs tests/sync.test.mjs
 
 ### GitHub Pages
 1. Sube los archivos de Áine a un repositorio de GitHub (en plano, sin carpetas,
-   si subes desde el móvil).
+   si subes desde el móvil). El paquete `aine-plano.zip` lleva **41 archivos**
+   (31 de la app en la raíz + 10 en `tests/`): desde el iPhone hay que
+   seleccionar **todos los sueltos de la raíz**; la carpeta `tests/` no hace
+   falta para que la app funcione, pero si la subes, que sea entera. Si falta
+   un solo módulo JS, la caché atómica no activa la versión nueva y la
+   anterior sigue sirviendo (fallo seguro, pero silencioso: comprueba en
+   Ajustes que la versión ha cambiado tras tocar «Actualizar»).
 2. «Settings» → «Pages» → Source: rama `main`, carpeta raíz.
 3. La URL será `https://tu-usuario.github.io/tu-repo/`.
 4. Para actualizar: vuelve a subir los archivos nuevos al mismo repositorio;
@@ -124,3 +159,53 @@ la publicación recomendada es GitHub Pages, que no pone insignia.
 - [ ] Hojas encadenadas y gesto atrás sin salir de la app.
 - [ ] Modo avión tras instalar: la app abre y funciona sin conexión.
 - [ ] Tema claro: contraste de chips y textos secundarios, barra de estado legible.
+
+## Arquitectura (Fase 1, cerrada)
+
+Vanilla JS con módulos ES, sin framework ni bundler. `app.js` (~870 líneas)
+es solo la raíz de composición: arranque en orden sagrado, cabecera,
+`renderInner` + binding y listeners globales. Todo lo demás vive en módulos
+factory con contexto inyectado y **sin capturar el estado** (deshacer,
+importar y la descarga de sync reasignan el estado entero; cada módulo lo
+pide fresco con `getState()`):
+
+- Puros/sin DOM: `model.js` (reglas y céntimos), `util.js`, `sync.js`.
+- Interfaz: `sheets.js` (anti-ghost-tap, chain/history), `gestures.js`,
+  `toast.js`, `keypad.js`, `dispatch.js`, `store.js`, `sync-ui.js`.
+- Vistas: `view-hoy/calendario/finanzas/ajustes.js`; hojas de acción:
+  `sheets-dia/dinero/misc.js` (constructores HTML; el binding sigue en
+  `app.js` a propósito, hasta que una vista demuestre necesitar el suyo).
+
+La copia `argent-pwa/` es la misma app con carpetas (`js/`, `css/`,
+`icons/`); se sincroniza desde la plana con `sync-aine-argent.sh` (fuera del
+paquete) y se verifica archivo a archivo con `cmp`.
+
+## Rendimiento (Fase 5)
+
+Medido con estado sintético de 10.000 movimientos: el modelo filtra en
+~3 ms y los resúmenes en <1 ms; el cuello real es pintar filas DOM. Por eso
+Finanzas pinta como mucho **120 filas** de movimientos/pendientes y amplía
+de 120 en 120 con «Mostrar más» (el rango «Todo» ya no ahoga el iPhone).
+No hay virtualización de listas: rompería swipe, pulsación larga y
+restauración de foco por un beneficio que el límite de pintado ya da.
+`renderInner` repinta la pestaña entera por diseño (simple y predecible);
+con las listas acotadas y el calendario fijo, no es el cuello en uso real.
+
+## Deudas conscientes (lo que se deja fuera y por qué)
+
+- **Sin virtualización ni render parcial**: ver Rendimiento; se revisará
+  solo si una lista real lo pide en el iPhone.
+- **Binding de eventos centralizado en `app.js`**: moverlo por vista sin
+  necesidad arriesga foco y ghost-tap, ya pagados con fallos reales.
+- **Cascada CSS por capas históricas**: ~150 selectores repetidos con
+  overrides posteriores; consolidarla arriesga regresión visual sin
+  ganancia para el uso diario. Se borra solo lo probadamente muerto
+  cuando se toca el archivo (auditoría v54).
+- **Sin TypeScript real**: sin bundler el navegador no lo ejecuta; JSDoc
+  donde aporta y tests como red.
+- **Sin selección múltiple en Finanzas** (Fase 3): swipe/editar por fila ya
+  lo resuelve sin complicar la lista.
+- **Háptica en iPhone web**: `navigator.vibrate` no existe; se dice en
+  Ajustes sin fingirla. Ídem Liquid Glass: solo nativo.
+- **QA en dispositivo pendiente**: la lista de abajo sigue sin marcar
+  hasta probarla en el iPhone; los tests no reproducen gestos iOS.

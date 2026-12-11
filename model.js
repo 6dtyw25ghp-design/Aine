@@ -194,7 +194,8 @@ export function emptyState() {
     categories: { gasto: ['Comida', 'Transporte', 'Casa', 'Ocio', 'Salud', 'Compras', 'Suscripciones', 'Otros'], ingreso: ['Nómina', 'Otros ingresos'] },
     settings: { workdayMinutes: PROFILE.workdayMinutes, vacationDays: PROFILE.vacationDays,
       vacationCountMode: PROFILE.vacationCountMode, municipality: PROFILE.municipality,
-      localHolidays: {}, theme: 'dark', vibration: true, boteIncome: PROFILE.boteIncome, salaryCents: null },
+      localHolidays: {}, theme: 'dark', vibration: true, boteIncome: PROFILE.boteIncome, salaryCents: null,
+      budgets: { gasto: {}, ingreso: {} } },
   };
 }
 export const cashAccount = st => st.accounts.find(a => a.type === 'efectivo') || st.accounts[0];
@@ -277,6 +278,75 @@ export const categoriesFor = (st, kind) => {
   const list = normalizeCategories(st.categories)[kind === 'ingreso' ? 'ingreso' : 'gasto'];
   return list.length ? list : ['Otros'];
 };
+
+// --- Presupuestos ligeros por categoría (Fase 3) ---
+// Techo mensual opcional en settings.budgets[kind][categoría] = céntimos.
+// Campo opcional y retrocompatible: un estado/copia anterior sin budgets
+// se migra a {} sin tocar schemaVersion ni aine-data-v1; una Áine antigua
+// que importe una copia nueva simplemente ignora el campo al reconstruir
+// settings. Solo gasto/ingreso, importes positivos y acotados.
+export function normalizeBudgets(raw) {
+  const out = { gasto: {}, ingreso: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const kind of ['gasto', 'ingreso']) {
+    const src = raw[kind];
+    if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
+    const seen = new Set();
+    for (const [name, value] of Object.entries(src)) {
+      const cat = String(name || '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
+      const cents = numericValue(value);
+      if (!cat || seen.has(normalizeText(cat)) || cents === null) continue;
+      const rounded = roundHalfAway(cents);
+      if (rounded <= 0 || rounded > LIMITS.MAX_CENTS) continue;
+      seen.add(normalizeText(cat));
+      out[kind][cat] = rounded;
+      if (Object.keys(out[kind]).length >= LIMITS.MAX_CATEGORIES) break;
+    }
+  }
+  return out;
+}
+export const budgetsFor = st => normalizeBudgets(st?.settings?.budgets);
+// Fija o quita (cents null/0) el techo de una categoría. Devuelve el techo.
+export function setBudget(st, kind, category, cents) {
+  const k = kind === 'ingreso' ? 'ingreso' : 'gasto';
+  const cat = String(category || '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
+  if (!cat) throw new Error('Categoría no válida');
+  st.settings = st.settings || {};
+  st.settings.budgets = normalizeBudgets(st.settings.budgets);
+  const existing = Object.keys(st.settings.budgets[k])
+    .find(c => normalizeText(c) === normalizeText(cat));
+  if (cents === null || cents === 0) {
+    if (existing) delete st.settings.budgets[k][existing];
+    return null;
+  }
+  if (!Number.isInteger(cents) || cents < 0 || cents > LIMITS.MAX_CENTS)
+    throw new Error('Presupuesto no válido');
+  if (existing && existing !== cat) delete st.settings.budgets[k][existing];
+  st.settings.budgets[k][cat] = cents;
+  return cents;
+}
+// Estado de cada sobre del mes: gastado (mismo criterio que el resumen por
+// categoría), techo, resto y nivel: ok <80 %, near 80–100 %, over >100 %.
+export function budgetStatus(st, period) {
+  const budgets = budgetsFor(st);
+  const rows = [];
+  for (const kind of ['gasto', 'ingreso']) {
+    const spent = new Map(categorySummary(st, period, kind)
+      .map(r => [normalizeText(r.category), r]));
+    for (const [category, limitCents] of Object.entries(budgets[kind])) {
+      const hit = spent.get(normalizeText(category));
+      const spentCents = hit?.totalCents || 0;
+      const pct = limitCents ? Math.round(spentCents / limitCents * 100) : 0;
+      rows.push({ category, kind, limitCents, spentCents,
+        remainingCents: limitCents - spentCents, pct,
+        level: spentCents > limitCents ? 'over' : pct >= 80 ? 'near' : 'ok',
+        count: hit?.count || 0 });
+    }
+  }
+  return rows.sort((a, b) => (a.kind === b.kind
+    ? b.pct - a.pct || a.category.localeCompare(b.category, 'es')
+    : a.kind === 'gasto' ? -1 : 1));
+}
 
 const signedCents = m => m.kind === 'ingreso' ? m.amountCents : -m.amountCents;
 export function accountBalance(st, account) {
@@ -391,6 +461,12 @@ export function upsertBote(st, { date, amountCents, status = 'cobrado', note = '
       const group = oldGroup(isCash);
       if (group.length && group.reduce((s, m) => s + m.amountCents, 0) === part)
         return group.map(m => ({ cents: m.amountCents, accountId: m.accountId, label }));
+      // Importe editado: la parte sigue en la cuenta donde vivía su pata
+      // (la mayor del grupo), no salta al Banco/Efectivo por defecto.
+      if (group.length) {
+        const main = group.reduce((a, m) => m.amountCents > a.amountCents ? m : a, group[0]);
+        return [{ cents: part, accountId: main.accountId, label }];
+      }
       return fallback ? [{ cents: part, accountId: fallback.id, label }] : [];
     };
     let legs = [
@@ -618,10 +694,17 @@ export function recurringStartPeriod(rec, today = todayStr()) {
   }
   return addPeriods(current, idx - periodIndex(current));
 }
+export const isLastDayRecurring = rec =>
+  rec?.lastDay === true || rec?.last_day === true ||
+  ['last', 'ultimo', 'último', 'fin'].includes(normalizeText(rec?.day).trim());
 export function recurringDueDate(rec, period) {
   const [y, m] = period.split('-').map(Number);
-  const wanted = Number.isFinite(rec.day) ? Math.min(31, Math.max(1, Math.round(rec.day))) : 1;
-  const day = Math.min(wanted, daysInMonth(y, m));
+  // «Último día del mes» explícito (lastDay): 28/29 feb, 30 abr, 31 ene…
+  // Sin él, el día 31 se sigue capando al último día real, como siempre.
+  const wanted = isLastDayRecurring(rec) ? 31
+    : Number.isFinite(rec.day) ? Math.min(31, Math.max(1, Math.round(rec.day))) : 1;
+  const day = isLastDayRecurring(rec) ? daysInMonth(y, m)
+    : Math.min(wanted, daysInMonth(y, m));
   const due = `${period}-${String(day).padStart(2, '0')}`;
   // «Último pago» el 30 con día 31: el pago de ese mes cae el 30, no se pierde.
   if (isDateStr(rec.endDate) && rec.endDate.slice(0, 7) === period && due > rec.endDate) return rec.endDate;
@@ -713,7 +796,7 @@ export function pendingPayments(st, today = todayStr()) {
          periodIndex(period) <= periodIndex(current); period = addPeriods(period, every)) {
       if (rec.paidPeriods?.[period]) continue;
       const due = recurringDueDate(rec, period);
-      if (isDateStr(rec.createdAt) && due < rec.createdAt) continue;
+      if (isDateStr(rec.createdAt) && due < rec.createdAt) continue; // creado tras vencer: apuntable en Finanzas, no vencido ni en previsión
       if (isPeriodStr(rec.anchorPeriod) && period < rec.anchorPeriod) continue;
       if (rec.endDate && due > rec.endDate) continue;
       if (due > monthEnd) continue;
@@ -726,6 +809,21 @@ export function pendingPayments(st, today = todayStr()) {
     if (p.date <= monthEnd) out.push({ type: 'scheduled', id: p.id, name: p.name, amountCents: p.amountCents, date: p.date, status: p.date < today ? 'vencido' : p.date === today ? 'hoy' : 'pendiente', kind: p.kind || 'gasto' });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+// Pagos vencidos agrupados por fecha de vencimiento, para el punto
+// discreto del calendario. Solo vencidos de verdad (fecha pasada y sin
+// apuntar): un pago futuro o de hoy no marca el día, y uno apuntado
+// desaparece del mapa. Reutiliza pendingPayments, que ya respeta el
+// alta, el ancla, el fin y los periodos pagados.
+export function overduePaymentsByDate(st, today = todayStr()) {
+  const byDate = new Map();
+  for (const p of pendingPayments(st, today)) {
+    if (p.status !== 'vencido') continue;
+    const rows = byDate.get(p.date) || [];
+    rows.push(p);
+    byDate.set(p.date, rows);
+  }
+  return byDate;
 }
 // Todos los pagos de un mes (apuntados y por apuntar), para la pestaña de
 // Finanzas: un fijo solo aparece en los meses que le tocan, salvo que ya
@@ -760,7 +858,92 @@ export function allPaymentsForMonth(st, period, today = todayStr()) {
   }
   return out.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 }
-export const allPayments = allPaymentsForMonth;
+
+// Calendario de vencimientos: pagos (fijos y fecha exacta) entre dos fechas,
+// apuntados o no, con su estado. Para ver de un vistazo qué viene.
+export function paymentCalendar(st, from, to, today = todayStr()) {
+  if (!isDateStr(from) || !isDateStr(to) || to < from) return [];
+  const out = [];
+  let period = from.slice(0, 7);
+  const last = to.slice(0, 7);
+  for (let guard = 0; guard < 240 && periodIndex(period) <= periodIndex(last); guard++) {
+    for (const p of allPaymentsForMonth(st, period, today))
+      if (p.date >= from && p.date <= to) out.push(p);
+    period = addPeriods(period, 1);
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'es'));
+}
+// Filtros rápidos de Finanzas (puros, sin estado de UI): periodo o rango,
+// cuenta, categoría, tipo y solo pendientes. «Pendientes» no son
+// movimientos: son pagos por apuntar y bote por cobrar del rango, que se
+// devuelven aparte para pintarlos sin mezclarlos con lo ya apuntado.
+export function filterMovements(st, { period = null, from = null, to = null,
+    accountId = null, category = null, kind = null, pendingOnly = false,
+    today = todayStr() } = {}) {
+  const lo = from || (period ? `${period}-01` : null);
+  const hi = to || (period ? `${period}-${String(daysInMonth(...period.split('-').map(Number))).padStart(2, '0')}` : null);
+  const inRange = d => (!lo || d >= lo) && (!hi || d <= hi);
+  const movements = pendingOnly ? [] : (st.movements || [])
+    .filter(m => inRange(m.date)
+      && (!accountId || String(m.accountId) === String(accountId))
+      && (!category || normalizeText(m.category || 'Otros') === normalizeText(category))
+      && (!kind || m.kind === kind))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  let pending = [];
+  if (pendingOnly) {
+    // Sin rango («Todo»): vencidos de los últimos 5 años y futuro solo
+    // hasta fin de mes; antes excluía vencidos y listaba un año futuro.
+    const calFrom = lo || addDays(today, -1826);
+    const calTo = hi && hi <= '9999-12-31' ? hi
+      : `${today.slice(0, 7)}-${String(daysInMonth(...today.slice(0, 7).split('-').map(Number))).padStart(2, '0')}`;
+    pending = paymentCalendar(st, calFrom, calTo, today)
+      .filter(p => p.status !== 'pagado'
+        && (!kind || (p.kind || 'gasto') === kind)
+        && (!category || normalizeText(
+          (p.type === 'recurring' ? st.recurring.find(r => r.id === p.id)
+            : st.scheduled.find(x => x.id === p.id))?.category || 'Otros')
+          === normalizeText(category))
+        && (!accountId || String(
+          (p.type === 'recurring' ? st.recurring.find(r => r.id === p.id)
+            : st.scheduled.find(x => x.id === p.id))?.accountId) === String(accountId)));
+    const botePendiente = (!kind || kind === 'ingreso') && !accountId
+      && (!category || normalizeText(category) === 'bote')
+      ? (st.bote || []).filter(b => b.status === 'pendiente' && inRange(b.date)) // importe aún desconocido (0) también es pendiente
+          .map(b => ({ type: 'bote', id: b.id, name: 'Bote pendiente de cobrar',
+            amountCents: b.amountCents, date: b.date, status: 'pendiente', kind: 'ingreso' }))
+      : [];
+    pending = [...pending, ...botePendiente].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  return { movements, pending };
+}
+// --- Export CSV (además del JSON): ; y coma decimal, listo para Excel es-ES ---
+const csvCell = v => {
+  let t = String(v ?? '');
+  if (/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; // anti-fórmulas; -170,00 numérico no
+  return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+const csvEUR = cents => (cents / 100).toFixed(2).replace('.', ',');
+export function movementsCSV(st) {
+  const accountName = id => st.accounts.find(a => String(a.id) === String(id))?.name || '';
+  const rows = [['Fecha', 'Tipo', 'Categoría', 'Cuenta', 'Nota', 'Importe (€)']];
+  for (const m of [...(st.movements || [])].sort((a, b) => a.date.localeCompare(b.date))) {
+    const esBote = !!(m.boteId || m.boteEntryId || m.link?.type === 'bote');
+    rows.push([m.date, m.link?.type === 'transfer' ? 'Transferencia'
+      : esBote ? 'Bote' : m.kind === 'ingreso' ? 'Ingreso' : 'Gasto',
+      m.category || 'Otros', accountName(m.accountId), m.note || '',
+      csvEUR(m.kind === 'ingreso' ? m.amountCents : -m.amountCents)]);
+  }
+  return '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+}
+export function boteCSV(st) {
+  const rows = [['Fecha', 'Importe (€)', 'Estado', 'Método', 'Efectivo (€)', 'Tarjeta (€)', 'Nota']];
+  for (const b of [...(st.bote || [])].sort((a, b) => a.date.localeCompare(b.date)))
+    rows.push([b.date, csvEUR(b.amountCents),
+      b.status === 'pendiente' ? 'Pendiente' : 'Cobrado', b.method || 'efectivo',
+      Number.isFinite(b.cashCents) ? csvEUR(b.cashCents) : '',
+      Number.isFinite(b.cardCents) ? csvEUR(b.cardCents) : '', b.note || '']);
+  return '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+}
 const fmtPeriod = (y, m) => `${y < 0 ? '-' + String(-y).padStart(4, '0') : String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`;
 export const prevPeriod = period => {
   const parts = period.split('-').map(Number);
@@ -820,11 +1003,11 @@ export function forecast(st, today = todayStr(), pendingList = null) {
   const avgPerDay = monthBote.days ? monthBote.totalCents / monthBote.days : 0;
   const plannedLeft = st.shifts.filter(s => s.type === 'previsto' && s.date >= today && monthKey(s.date) === today.slice(0, 7) &&
     !(s.date === today && st.bote.some(b => b.date === today && b.status !== 'pendiente' && b.amountCents > 0))).length;
-  const projectedBote = Math.round(avgPerDay * plannedLeft);
+  const projectedBote = st.settings?.boteIncome === false ? 0 : Math.round(avgPerDay * plannedLeft);
   // Bote ya trabajado y pendiente de cobrar: no engorda el «puedes gastar»
   // de hoy, pero sí el cierre previsto (como un ingreso ya apuntado).
   const monthEnd = `${today.slice(0, 7)}-${String(dim).padStart(2, '0')}`;
-  const pendingBoteCents = st.bote
+  const pendingBoteCents = st.settings?.boteIncome === false ? 0 : st.bote
     .filter(b => b.status === 'pendiente' && b.amountCents > 0 && b.date <= monthEnd)
     .reduce((s, b) => s + b.amountCents, 0);
   return { total, pending, pendingCents, pendingIncomeCents, pendingBoteCents, puedesGastar, perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote, cierre: puedesGastar + pendingIncomeCents + pendingBoteCents + projectedBote };
@@ -944,6 +1127,17 @@ export function renameCategory(st, kind, oldName, newName) {
   st.categories[k] = list.filter((c, i) =>
     list.findIndex(x => normalizeText(x) === normalizeText(c)) === i);
   const renamed = reassignCategoryRows(st, k, from, canonical);
+  // El sobre sigue a su categoría (al fusionar, manda el techo destino).
+  if (st.settings) {
+    st.settings.budgets = normalizeBudgets(st.settings.budgets);
+    const key = Object.keys(st.settings.budgets[k])
+      .find(c => normalizeText(c) === normalizeText(from));
+    if (key) {
+      const limit = st.settings.budgets[k][key];
+      delete st.settings.budgets[k][key];
+      if (!(canonical in st.settings.budgets[k])) st.settings.budgets[k][canonical] = limit;
+    }
+  }
   return { renamed, merged: !!existing && normalizeText(from) !== normalizeText(to), category: canonical };
 }
 // Borra la categoría reasignando sus filas al destino (por defecto Otros /
@@ -964,6 +1158,12 @@ export function deleteCategoryReassign(st, kind, name, target = null) {
   if (!st.categories[k].some(c => normalizeText(c) === normalizeText(canonical)))
     st.categories[k].push(canonical);
   const reassigned = reassignCategoryRows(st, k, from, canonical);
+  if (st.settings) { // el sobre de la borrada no resucita en el destino
+    st.settings.budgets = normalizeBudgets(st.settings.budgets);
+    const key = Object.keys(st.settings.budgets[k])
+      .find(c => normalizeText(c) === normalizeText(from));
+    if (key) delete st.settings.budgets[k][key];
+  }
   return { reassigned, target: canonical };
 }
 
@@ -987,7 +1187,7 @@ export function assertInvariants(st) {
     if (!accounts.length) bad('No hay cuentas.');
     if (accounts.length && !accounts.some(a => a.type === 'efectivo')) bad('No hay cuenta Efectivo.');
     for (const [name, rows] of [['cuentas', accounts], ['movimientos', movements],
-        ['bote', bote], ['turnos', shifts], ['pagos fijos', recurring], ['pagos con fecha', scheduled]]) {
+        ['bote', bote], ['turnos', shifts], ['pagos fijos', recurring], ['pagos con fecha', scheduled], ['bolsa de horas', Array.isArray(st.hora) ? st.hora : []]]) {
       const seen = new Set();
       for (const r of rows) {
         if (r?.id == null || r.id === '') { bad(`Fila sin id en ${name}.`); continue; }
@@ -1003,6 +1203,13 @@ export function assertInvariants(st) {
         bad(`Movimiento ${m.id} con importe no válido: ${m.amountCents}.`);
       if (!['gasto', 'ingreso'].includes(m.kind)) bad(`Movimiento ${m.id} con tipo no válido: ${m.kind}.`);
       if (!accountIds.has(String(m.accountId))) bad(`Movimiento ${m.id} en cuenta desconocida: ${m.accountId}.`);
+      if (m.link?.id != null) {
+        const dest = m.link.type === 'scheduled' ? scheduled
+          : m.link.type === 'recurring' ? recurring
+          : m.link.type === 'bote' ? bote : null;
+        if (dest && !dest.some(r => String(r.id) === String(m.link.id)))
+          bad(`Movimiento ${m.id} enlaza un ${m.link.type} que no existe: ${m.link.id}.`);
+      }
     }
     const shiftByDate = new Map();
     for (const sh of shifts) {
@@ -1079,12 +1286,32 @@ export function assertInvariants(st) {
         if (!ok) bad(`Transferencia ${tid} incompleta o descuadrada (${rows.length} patas).`);
       }
     }
+    for (const h of Array.isArray(st.hora) ? st.hora : []) {
+      if (!isDateStr(h.date)) bad(`Ajuste de bolsa con fecha no válida: ${h.date}.`);
+      if (!Number.isInteger(h.minutes) || Math.abs(h.minutes) > LIMITS.MAX_HORA_MINUTES)
+        bad(`Ajuste de bolsa del ${h.date} con minutos no válidos: ${h.minutes}.`);
+    }
     const s = st.settings;
     if (s && typeof s === 'object') {
+      if (s.salaryCents != null && (!Number.isInteger(s.salaryCents) ||
+          s.salaryCents < 0 || s.salaryCents > LIMITS.MAX_CENTS))
+        bad(`salaryCents no válido: ${s.salaryCents}.`);
       if (s.vacationCountMode != null && !['naturales', 'laborables'].includes(s.vacationCountMode))
         bad(`vacationCountMode no válido: ${s.vacationCountMode}.`);
       if (s.vacationDays != null && (!Number.isFinite(s.vacationDays) || s.vacationDays < 0 || s.vacationDays > LIMITS.MAX_VACATION_DAYS))
         bad(`vacationDays fuera de rango: ${s.vacationDays}.`);
+      if (s.budgets != null) {
+        if (typeof s.budgets !== 'object' || Array.isArray(s.budgets))
+          bad('budgets no es un mapa por tipo.');
+        else for (const k of ['gasto', 'ingreso']) {
+          const map = s.budgets[k];
+          if (map == null) continue;
+          if (typeof map !== 'object' || Array.isArray(map)) { bad(`budgets.${k} no es un mapa.`); continue; }
+          for (const [cat, cents] of Object.entries(map))
+            if (!cat.trim() || !Number.isInteger(cents) || cents <= 0 || cents > LIMITS.MAX_CENTS)
+              bad(`Presupuesto no válido en ${k}: ${cat}.`);
+        }
+      }
       if (s.localHolidays != null) {
         if (typeof s.localHolidays !== 'object' || Array.isArray(s.localHolidays))
           bad('localHolidays no es un mapa fecha → nombre.');
@@ -1137,7 +1364,8 @@ export function importBackup(jsonText) {
   // estado): se rechaza entera antes de tocar nada. Las copias antiguas
   // (v1, Argent sin versión) se migran abajo rellenando lo que falte.
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-    const schema = Number(parsed.schemaVersion ?? parsed.data?.schemaVersion);
+    const schema = Math.max(Number(parsed.schemaVersion) || 0,
+      Number(parsed.data?.schemaVersion) || 0);
     const wrapped = normalizeText(parsed.app) === 'aine' ||
       (parsed.data && typeof parsed.data === 'object');
     if (schema > SCHEMA_VERSION || (wrapped && Number(parsed.version) > SCHEMA_VERSION))
@@ -1492,7 +1720,7 @@ export function importBackup(jsonText) {
       const paidPeriods = {};
       if (pp && typeof pp === 'object' && !Array.isArray(pp)) for (const [per, mid] of Object.entries(pp)) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(per)) continue;
-        const due = recurringDueDate({ day, endDate: dateOf(r.endDate || r.end_date || r.endsOn || r.ends_on) }, per);
+        const due = recurringDueDate({ day, lastDay: isLastDayRecurring(r), endDate: dateOf(r.endDate || r.end_date || r.endsOn || r.ends_on) }, per);
         const chosen = movementRef(mid, mv =>
           (mv.date === due ? 60 : mv.date.startsWith(per) ? 30 : -30) +
           (mv.amountCents === amountCents ? 40 : 0) + (mv.kind === kind ? 30 : -30) +
@@ -1503,7 +1731,7 @@ export function importBackup(jsonText) {
       return {
         id: idOf(r.id), name,
         amountCents,
-        day,
+        day, lastDay: isLastDayRecurring(r),
         kind, kindExplicit: !!(r.kind || r.tipo),
         accountId: accountId(r.accountId ?? r.account_id), _rawAccountId: r.accountId ?? r.account_id,
         category,
@@ -1648,6 +1876,8 @@ export function importBackup(jsonText) {
     boteIncome: ![false, 0, '0', 'false'].includes((v => typeof v === 'string' ? normalizeText(v).trim() : v)(s.boteIncome ?? s.bote_counts_as_income ?? s.boteCountsAsIncome ?? true)),
     salaryCents: (() => { const v = numericValue(s.salaryCents ?? s.salary_cents ?? s.salaryNetCents ?? s.salary_net_cents);
       return v === null ? null : Math.min(LIMITS.MAX_CENTS, Math.max(0, Math.round(v))); })(),
+    // Presupuestos: copia anterior sin el campo -> {} (migración suave).
+    budgets: normalizeBudgets(s.budgets ?? s.presupuestos ?? s.sobres),
   };
   // Reconciliación: duplicados por enlace fuera, pendiente sin patas, referencias colgantes limpias.
   const seenLink = new Set();
@@ -1833,6 +2063,14 @@ export function importBackup(jsonText) {
       rows[0].accountId !== rows[1].accountId;
     if (!ok) for (const m of rows) m.link = null;
   }
+  // Enlaces a filas descartadas al importar: se sueltan, no quedan colgando.
+  for (const m of st.movements) {
+    if (!m.link?.id) continue;
+    const dest = m.link.type === 'scheduled' ? st.scheduled
+      : m.link.type === 'recurring' ? st.recurring
+      : m.link.type === 'bote' ? st.bote : null;
+    if (dest && !dest.some(r => String(r.id) === String(m.link.id))) m.link = null;
+  }
   for (const rec of st.recurring) delete rec.kindExplicit;
   for (const p2 of st.scheduled) delete p2.kindExplicit;
   // Grafía canónica de categoría en las filas: «comida» y «COMIDA» son la
@@ -1873,7 +2111,7 @@ export function normalizeState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyState();
   // Estado guardado por una Áine más nueva: no se normaliza ni se vacía, se
   // devuelve tal cual para no perder datos (importar sí lo rechaza).
-  if (Number(raw.schemaVersion) > SCHEMA_VERSION) return raw;
+  if (Number(raw.schemaVersion) > SCHEMA_VERSION || Number(raw.version) > SCHEMA_VERSION) return raw;
   // Estado propio enorme (>200k filas en una colección): importar lo
   // rechazaría por tamaño, pero al cargar no se vacía lo guardado; se
   // devuelve tal cual, como el de una versión futura.
@@ -1889,10 +2127,17 @@ export function normalizeState(raw) {
     st.onboarded = raw.onboarded === true;
     return st;
   } catch {
-    // Estado parcial sin filas (solo ajustes/categorías): se conserva lo
-    // válido en vez de volver a la bienvenida perdiendo la configuración.
+    // Una colección dañada no vacía el resto: se descarta solo esa
+    // colección y se conserva lo válido (cuentas, ajustes, demás filas).
     try {
-      const st = importBackup(JSON.stringify({ ...raw, accounts: emptyState().accounts }));
+      const salvaged = { ...raw };
+      for (const k of Object.keys(salvaged))
+        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora',
+             'cuentas', 'movimientos', 'turnos', 'pagos_fijos', 'pagos_programados', 'horas']
+            .includes(k) && !Array.isArray(salvaged[k])) delete salvaged[k];
+      if (!Array.isArray(salvaged.accounts) || !salvaged.accounts.length)
+        salvaged.accounts = emptyState().accounts;
+      const st = importBackup(JSON.stringify(salvaged));
       st.onboarded = raw.onboarded === true;
       return st;
     } catch { return emptyState(); }

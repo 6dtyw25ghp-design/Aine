@@ -9,6 +9,8 @@
     try { retried = sessionStorage.getItem('aine-boot-retry') === '1'; } catch (e) {}
     // Sin sessionStorage (modo privado raro), la marca va en localStorage
     // con hora: sin esto, un arranque imposible recargaba cada 4 s sin fin.
+    var appEl = document.getElementById('app');
+    if (appEl && appEl.innerHTML) return; // rescate ya pintado: no recargar encima
     if (!retried) {
       try {
         var last = Number(localStorage.getItem('aine-boot-retry-at') || 0);
@@ -20,11 +22,13 @@
       try { localStorage.setItem('aine-boot-retry-at', String(Date.now())); } catch (e) {}
       var done = function () { location.reload(); };
       if (window.caches) {
+        var guard = setTimeout(done, 1500); // si Cache Storage se cuelga, recargar igual
+        var finish = function () { clearTimeout(guard); done(); };
         caches.keys().then(function (keys) {
           return Promise.all(keys
             .filter(function (k) { return k.indexOf('aine-') === 0 || k.indexOf('argent-') === 0; })
             .map(function (k) { return caches.delete(k); }));
-        }).then(done, done);
+        }).then(finish, finish);
       } else done();
       return;
     }

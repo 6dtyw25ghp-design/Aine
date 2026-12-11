@@ -80,7 +80,7 @@ test('importa formato tipo Muse (snake_case y céntimos)', () => {
   assert.equal(st.scheduled[0].amountCents, 12113);
 });
 
-import { parseEUR, fmtEURCell, pendingPayments, monthSummary, shiftMinutes, sameSpanComparison, normalizeState } from '../model.js';
+import { parseEUR, fmtEURCell, pendingPayments, overduePaymentsByDate, monthSummary, shiftMinutes, sameSpanComparison, normalizeState } from '../model.js';
 
 test('fijar saldo hoy no se come el dinero apuntado después ese día', () => {
   const st = emptyState();
@@ -126,6 +126,20 @@ test('vencidos de varios meses no se olvidan y crear no inventa vencido', () => 
   const st2 = emptyState();
   st2.recurring.push({ id: 'r', name: 'Coche', amountCents: 100, day: 5, kind: 'gasto', accountId: 'banco', createdAt: '2026-12-10', paidPeriods: {} });
   assert.equal(pendingPayments(st2, '2026-12-10').length, 0);
+});
+
+test('vencidos por fecha para el calendario: solo pasados sin apuntar', () => {
+  const st = emptyState();
+  st.recurring.push({ id: 'r', name: 'Coche', amountCents: 32735, day: 5, kind: 'gasto', accountId: 'banco', createdAt: '2026-11-01', paidPeriods: { '2026-11': 'm1' } });
+  st.scheduled.push({ id: 's1', name: 'Taller', amountCents: 12113, date: '2026-12-05', kind: 'gasto', accountId: 'banco', paidMovementId: null });
+  st.scheduled.push({ id: 's2', name: 'Futuro', amountCents: 100, date: '2026-12-31', kind: 'gasto', accountId: 'banco', paidMovementId: null });
+  st.scheduled.push({ id: 's3', name: 'Hoy', amountCents: 100, date: '2026-12-11', kind: 'gasto', accountId: 'banco', paidMovementId: null });
+  st.scheduled.push({ id: 's4', name: 'Pagado', amountCents: 100, date: '2026-12-02', kind: 'gasto', accountId: 'banco', paidMovementId: 'm9' });
+  const byDate = overduePaymentsByDate(st, '2026-12-11');
+  // 5 dic: coche vencido + taller, agrupados; noviembre pagado no marca;
+  // hoy, futuro y pagado no son vencidos.
+  assert.deepEqual([...byDate.keys()], ['2026-12-05']);
+  assert.deepEqual(byDate.get('2026-12-05').map(p => p.name).sort(), ['Coche', 'Taller']);
 });
 
 test('turno igual inicio/fin no son 24 h; comparación mismo tramo justa', () => {
@@ -1154,4 +1168,20 @@ test('copia real de Argent: settings como tabla de una fila y campos propios', (
   assert.equal(off.settings.salaryCents, 145000);
   assert.equal(off.settings.boteIncome, false);
   assert.equal(off.settings.vacationDays, 30);
+});
+
+test('pasada cuenta/detalle: forecast sin bote-ingreso, colección dañada y enlaces', () => {
+  const st = emptyState();
+  st.onboarded = true;
+  st.settings.boteIncome = false;
+  upsertBote(st, { date: '2026-12-10', amountCents: 4000, status: 'pendiente', method: 'efectivo' });
+  const f = forecast(st, '2026-12-11');
+  assert.equal(f.pendingBoteCents, 0);
+  assert.equal(f.projectedBote, 0);
+  const salvaged = normalizeState({ onboarded: true,
+    accounts: [{ id: 'efectivo', name: 'Efectivo', type: 'efectivo', openingCents: 5000, confirmed: true }],
+    movements: 'corrupto', settings: { vacationDays: 30 } });
+  assert.equal(salvaged.onboarded, true);
+  assert.equal(salvaged.settings.vacationDays, 30);
+  assert.equal(salvaged.accounts[0].openingCents, 5000);
 });

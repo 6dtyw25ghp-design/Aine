@@ -1,5 +1,22 @@
-const CACHE = 'aine-v32';
-const ASSETS = ['.', 'index.html', 'styles.css', 'app.js', 'model.js', 'sync.js', 'boot.js', 'theme-boot.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon-maskable-512.png'];
+const CACHE = 'aine-v54';
+// Todo lo que la app necesita sin conexión. La instalación es atómica
+// (cache.addAll): si falta un solo asset, la versión nueva no entra.
+// Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
+const ASSETS = [
+  // Documento
+  '.', 'index.html',
+  // Estilos
+  'styles.css',
+  // Módulos
+  'app.js', 'model.js', 'sync.js', 'util.js', 'keypad.js', 'toast.js',
+  'sheets.js', 'gestures.js', 'store.js', 'sync-ui.js', 'dispatch.js',
+  'view-hoy.js', 'view-calendario.js', 'view-finanzas.js', 'view-ajustes.js',
+  'sheets-dia.js', 'sheets-dinero.js', 'sheets-misc.js', 'boot.js',
+  'theme-boot.js',
+  // Iconos y manifiesto
+  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
+  'icon-maskable-512.png',
+];
 self.addEventListener('install', e => {
   // Atómico: cache.addAll o entra la versión entera o no entra nada; la
   // anterior sigue sirviendo. Sin skipWaiting automático: la app avisa y
