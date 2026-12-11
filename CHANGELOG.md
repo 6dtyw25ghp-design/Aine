@@ -1,5 +1,13 @@
 # Áine — cambios
 
+## Cuenta y sincronización con Supabase (aine-v32, 2026-12-11)
+
+- Cuenta opcional por correo y contraseña (API REST de Supabase Auth, sin SDK): sesión persistente, refresco de token, cerrar sesión en Ajustes y «Entrar con mi cuenta» en la bienvenida para recuperar datos en otro aparato. Sin cuenta, Áine sigue local como siempre.
+- Tabla `public.aine_data` (una fila por usuario, `data` jsonb) con RLS: cada persona solo lee/escribe su fila (`auth.uid() = user_id`). SQL de creación en `aine-supabase.sql` (fuera del paquete).
+- Sincronización: al entrar, nube más nueva se descarga y nube vacía recibe lo local; cada guardado sube con debounce de 1,5 s; sin conexión queda en cola con reintento creciente y al volver la red. Conflictos: gana el `updated_at` más reciente, avisando y guardando antes copia automática de lo local.
+- CSP permite solo el dominio del proyecto Supabase; el service worker no cachea la API. Importación/exportación intactas.
+- Caché `aine-v32`; 99/99 tests en verde en ambas copias y desde el zip limpio (6 nuevos de auth/sync simulados).
+
 ## Importación de la copia real de Argent (aine-v31, 2026-12-11)
 
 - La exportación real de Argent trae `settings` como tabla de una sola fila (`[{...}]`), no como objeto: el importador acepta esa forma exacta sin aflojar la validación (lista vacía, varias filas o filas no-objeto se siguen rechazando enteras).

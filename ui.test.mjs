@@ -173,7 +173,7 @@ test('auditoría interfaz: contraste, safe-areas y SW con núcleo obligatorio', 
   assert.match(css, /--dim:#9a9aa1/);
   assert.match(css, /env\(safe-area-inset-left\)/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /aine-v31/);
+  assert.match(sw, /aine-v32/);
   assert.match(sw, /cache\.addAll/);
   assert.equal(manifest.lang, 'es-ES');
 });
@@ -463,7 +463,7 @@ test('auditoría 4: la versión actual no es «datos dañados» y guardar sin si
   // Efectivo/Banco son papeles únicos al cambiar el tipo de una cuenta.
   assert.match(app, /papeles únicos/);
   // SW: solo su caché, nunca una vieja del mismo origen.
-  assert.match(sw, /aine-v31/);
+  assert.match(sw, /aine-v32/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match/);
   assert.doesNotMatch(sw, /caches\.match\(e\.request/);
   // Watchdog sin bucle de recarga si sessionStorage no está.

@@ -1,5 +1,5 @@
-const CACHE = 'aine-v31';
-const ASSETS = ['.', 'index.html', 'styles.css', 'app.js', 'model.js', 'boot.js', 'theme-boot.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon-maskable-512.png'];
+const CACHE = 'aine-v32';
+const ASSETS = ['.', 'index.html', 'styles.css', 'app.js', 'model.js', 'sync.js', 'boot.js', 'theme-boot.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   // Atómico: cache.addAll o entra la versión entera o no entra nada; la
   // anterior sigue sirviendo. Sin skipWaiting automático: la app avisa y

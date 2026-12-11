@@ -1,4 +1,5 @@
 import * as M from './model.js';
+import { createSyncClient, decideSync, hasData } from './sync.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,6 +62,159 @@ const ensureStateShape = st => {
   return st;
 };
 ensureStateShape(state);
+
+// ---------- Cuenta y sincronización (Supabase, opcional) ----------
+// Sin cuenta, Áine sigue siendo local como siempre. Con cuenta, cada
+// guardado sube con debounce; sin conexión queda en cola y reintenta.
+const syncClient = createSyncClient();
+let syncStatus = syncClient.session ? 'idle' : 'local'; // local|idle|syncing|pending|offline|error
+let syncTimer = null, syncRetryMs = 5000, syncRunning = false, syncQueued = false;
+let suppressSyncMark = false;
+const syncMeta = () => syncClient.meta || {};
+function markLocalChange() {
+  if (suppressSyncMark) return;
+  syncClient.setMeta({ localUpdatedAt: Date.now(), dirty: true });
+  if (syncClient.session) { syncStatus = 'pending'; scheduleSync(1500); }
+}
+function scheduleSync(delay = 1500) {
+  if (!syncClient.session) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => runSync('auto'), delay);
+}
+const syncErrorText = e =>
+  e?.status === 404 || /aine_data|schema cache|relation/i.test(e?.message || '')
+    ? 'Falta crear la tabla en Supabase: pega el SQL de Áine en SQL Editor y vuelve a intentarlo.'
+    : /failed to fetch|network|load failed/i.test(e?.message || '')
+      ? 'Sin conexión: tus cambios quedan en cola y subirán solos.'
+      : (e?.message || 'No se pudo sincronizar.');
+async function runSync(reason = 'auto') {
+  if (!syncClient.session || corruptDecisionPending) return;
+  if (syncRunning) { syncQueued = true; return; }
+  syncRunning = true;
+  syncStatus = 'syncing';
+  if (tab === 'ajustes' && !$('.sheet')) render();
+  try {
+    const userId = syncClient.session.user.id;
+    let meta = syncMeta();
+    if (meta.userId && meta.userId !== userId) {
+      // Otra cuenta en este aparato: lo local no se da por suyo; manda la
+      // nube (con copia automática previa) y solo si está vacía se sube.
+      syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false });
+      meta = syncMeta();
+    }
+    const cloud = await syncClient.fetchCloud();
+    const decision = decideSync({
+      localHasData: hasData(state), cloudHasData: !!cloud && hasData(cloud.data),
+      localUpdatedAt: Number(meta.localUpdatedAt) || 0,
+      cloudUpdatedAt: cloud?.updatedAt || 0,
+      lastSyncedAt: Number(meta.lastSyncedAt) || 0, dirty: !!meta.dirty,
+    });
+    if (decision === 'upload') {
+      const at = Math.max(Number(meta.localUpdatedAt) || 0, Date.now());
+      await syncClient.pushCloud(state, at);
+      const stillDirty = (Number(syncMeta().localUpdatedAt) || 0) > at;
+      syncClient.setMeta({ userId, lastSyncedAt: at, dirty: stillDirty });
+      if (stillDirty) scheduleSync(800);
+    } else if (decision === 'download' || decision === 'conflict-download') {
+      // Validar antes de tocar nada; copia automática de lo local primero.
+      const next = M.importBackup(JSON.stringify(
+        { app: 'Áine', version: M.SCHEMA_VERSION, schemaVersion: M.SCHEMA_VERSION, data: cloud.data }));
+      if (hasData(state)) {
+        try { localStorage.setItem('aine-auto-backup', M.exportBackup(state)); }
+        catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
+      }
+      const before = JSON.stringify(state);
+      state = ensureStateShape(next);
+      suppressSyncMark = true;
+      const ok = save();
+      suppressSyncMark = false;
+      if (!ok) { state = ensureStateShape(M.normalizeState(JSON.parse(before))); throw new Error('No se pudo guardar lo descargado.'); }
+      undoStack = [];
+      syncClient.setMeta({ userId, localUpdatedAt: cloud.updatedAt,
+        lastSyncedAt: cloud.updatedAt, dirty: false });
+      skipTypedOnce = true;
+      toast(decision === 'conflict-download'
+        ? 'Había cambios más nuevos en la nube y mandan ellos. Lo de este aparato quedó en la copia automática previa (Ajustes).'
+        : 'Datos descargados de tu cuenta.', null, { duration: 7000 });
+      announce('Datos sincronizados desde tu cuenta.');
+      render();
+    } else {
+      syncClient.setMeta({ userId, lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });
+    }
+    syncStatus = syncMeta().dirty ? 'pending' : 'idle';
+    syncRetryMs = 5000;
+    if (reason === 'manual' && decision === 'none') toast('Ya estaba todo sincronizado.');
+    if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.');
+  } catch (e) {
+    syncStatus = /failed to fetch|network|load failed/i.test(e?.message || '') ? 'offline' : 'error';
+    if (reason === 'manual' || reason === 'auth') toast(syncErrorText(e), null, { duration: 7000 });
+    // Cola: reintento con espera creciente mientras haya sesión.
+    scheduleSync(syncRetryMs);
+    syncRetryMs = Math.min(syncRetryMs * 3, 60000);
+  } finally {
+    syncRunning = false;
+    if (tab === 'ajustes' && !$('.sheet')) render();
+    if (syncQueued) { syncQueued = false; scheduleSync(300); }
+  }
+}
+function openAuthSheet(mode = 'in') {
+  const signup = mode === 'up';
+  openSheet(`<h2>${signup ? 'Crear tu cuenta' : 'Entrar en tu cuenta'}</h2>
+    <p class="muted">Con cuenta, tus datos se guardan también en la nube y Áine los
+    sincroniza sola. Sin cuenta, todo sigue solo en este dispositivo.</p>
+    ${field('Correo', `<input id="auth-email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.es">`)}
+    ${field('Contraseña', `<input id="auth-pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${signup ? 'Mínimo 6 caracteres' : 'Tu contraseña'}">`)}
+    <p class="muted small" id="auth-error" role="alert" style="color:var(--danger,#e5484d)"></p>
+    <button class="btn" id="auth-go">${signup ? 'Crear cuenta' : 'Entrar'}</button>
+    <button class="btn secondary" id="auth-toggle" style="margin-top:10px">${signup ? 'Ya tengo cuenta: entrar' : 'No tengo cuenta: crearla'}</button>`, sheet => {
+    $('#auth-toggle', sheet).onclick = () => openAuthSheet(signup ? 'in' : 'up');
+    const go = async () => {
+      const email = $('#auth-email', sheet).value.trim();
+      const pass = $('#auth-pass', sheet).value;
+      const err = $('#auth-error', sheet);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Pon un correo válido.'; return; }
+      if (pass.length < 6) { err.textContent = 'La contraseña necesita al menos 6 caracteres.'; return; }
+      const btn = $('#auth-go', sheet);
+      btn.disabled = true; btn.textContent = signup ? 'Creando…' : 'Entrando…';
+      try {
+        if (signup) {
+          const r = await syncClient.signUp(email, pass);
+          if (r.needsConfirmation) {
+            closeSheet(); render();
+            toast('Cuenta creada: confirma el correo que te hemos enviado y luego entra con tu contraseña.', null, { duration: 9000 });
+            return;
+          }
+        } else await syncClient.signIn(email, pass);
+        syncStatus = 'pending';
+        closeSheet(); render();
+        toast('Sesión iniciada. Sincronizando…');
+        runSync('auth');
+      } catch (e) {
+        btn.disabled = false; btn.textContent = signup ? 'Crear cuenta' : 'Entrar';
+        err.textContent = /invalid login|invalid credentials/i.test(e?.message || '')
+          ? 'Correo o contraseña incorrectos.'
+          : /already registered|already exists/i.test(e?.message || '')
+            ? 'Ese correo ya tiene cuenta: entra con tu contraseña.'
+            : /email not confirmed/i.test(e?.message || '')
+              ? 'Falta confirmar el correo: mira tu bandeja de entrada.'
+              : syncErrorText(e);
+      }
+    };
+    $('#auth-go', sheet).onclick = go;
+    $('#auth-pass', sheet).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  });
+}
+const syncStatusText = () => {
+  const m = syncMeta();
+  const when = m.lastSyncedAt
+    ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncedAt))
+    : null;
+  return syncStatus === 'syncing' ? 'Sincronizando…'
+    : syncStatus === 'offline' ? 'Sin conexión: cambios en cola, subirán solos.'
+    : syncStatus === 'error' ? 'No se pudo sincronizar: se reintentará solo.'
+    : m.dirty ? 'Cambios pendientes de subir…'
+    : when ? `Sincronizado · ${when}` : 'Conectado, aún sin sincronizar.';
+};
 // --- API del modelo con respaldo local (paridad antes/después de model.js) ---
 const localHolidayEntries = () => {
   const lh = state.settings.localHolidays;
@@ -174,6 +328,7 @@ const save = () => {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
     localStorage.removeItem(LEGACY_STORE_KEY);
+    markLocalChange();
     return true;
   } catch {
     // Avisar siempre: si un guardado anterior falló y otro salió bien, un
@@ -948,7 +1103,7 @@ function renderHoy() {
     : 'Sin comparación con el mes anterior todavía';
 
   const lastExport = Number(safeGet('aine-last-export') || safeGet('argent-last-export') || 0);
-  const backupStale = state.onboarded && (!lastExport || Date.now() - lastExport > 30 * 864e5);
+  const backupStale = state.onboarded && !syncClient.session && (!lastExport || Date.now() - lastExport > 30 * 864e5);
   const alerts = `${corruptDecisionPending ? `<section class="card alert-card"><h2>Datos guardados dañados</h2>
       <p class="muted">Áine no ha sobrescrito nada: el texto original quedó guardado aparte${corruptBackupKey ? '' : ' (sin sitio para el respaldo, expórtalo ahora)'}
       y lo que ves es lo que se pudo recuperar. Exporta el texto original o importa una copia antes de seguir; si lo recuperado te vale, confírmalo.</p>
@@ -1049,11 +1204,13 @@ function onboardingCard() {
     <div class="welcome-mark" aria-hidden="true">${icon('trisquel')}</div>
     <p class="welcome-kicker">Finanzas y calendario laboral</p>
     <h2>Bienvenido a Áine</h2>
-    <p class="muted">Tu dinero, tu bote, tus turnos y tu bolsa de horas, guardados solo en este dispositivo.
-    Empieza fijando tu dinero real o importa tu copia si vienes de Argent en Muse.</p>
+    <p class="muted">Tu dinero, tu bote, tus turnos y tu bolsa de horas. Empieza fijando
+    tu dinero real, importa tu copia si vienes de Argent en Muse, o entra con tu
+    cuenta para recuperar tus datos de la nube.</p>
     <div class="btn-row"><button class="btn" data-action="setup">Fijar mi dinero</button>
     <button class="btn secondary" data-action="import">Importar copia</button></div>
-    <p class="muted small welcome-note">Sin cuentas y sin servidor: cada persona usa Áine con sus propios datos.</p>
+    ${syncClient.session ? '' : '<button class="btn secondary" data-action="sync-login" style="margin-top:10px">Entrar con mi cuenta</button>'}
+    <p class="muted small welcome-note">Cada persona usa Áine con sus propios datos: sin cuenta viven solo en este dispositivo; con cuenta se sincronizan en la nube.</p>
   </section>`;
 }
 function openSetup() {
@@ -1628,6 +1785,22 @@ function renderAjustes() {
       <button class="btn secondary" style="flex:none;width:auto;min-height:52px" data-action="add-category">Añadir</button>
     </div>
   </section>
+  <section class="card settings-card"><h2>Cuenta y sincronización</h2>
+    ${syncClient.session ? `
+    <p class="desc">Sesión iniciada como <strong>${esc(syncClient.session.user.email || 'tu cuenta')}</strong>.
+    Tus cambios se suben solos a la nube; si entras en otro aparato con la misma cuenta, se descargan allí.</p>
+    <p class="desc" aria-live="polite">${esc(syncStatusText())}</p>
+    <div class="backup-grid">
+      <button class="btn" data-action="sync-now">Sincronizar ahora</button>
+      <button class="btn secondary" data-action="sync-logout">Cerrar sesión</button>
+    </div>` : `
+    <p class="desc">Sin cuenta, tus datos viven solo en este dispositivo. Con cuenta se guardan
+    también en la nube y Áine los sincroniza sola entre aparatos. Cada persona ve solo lo suyo.</p>
+    <div class="backup-grid">
+      <button class="btn" data-action="sync-login">Entrar</button>
+      <button class="btn secondary" data-action="sync-signup">Crear cuenta</button>
+    </div>`}
+  </section>
   <section class="card settings-card"><h2>Copia de seguridad</h2>
     <p class="desc">${stale
       ? 'Tu última copia es antigua o no has exportado ninguna en este aparato. Exporta una y guárdala donde quieras.'
@@ -1643,7 +1816,7 @@ function renderAjustes() {
     <p class="desc" id="storage-usage" style="margin-top:14px">Calculando el espacio que usa Áine…</p>
   </section>
   <p class="footer-counts">${state.movements.length} ${state.movements.length === 1 ? 'movimiento' : 'movimientos'} · ${dias(state.bote.length)} de bote · ${dias(state.shifts.length)} marcados<br>
-  Áine guarda tus datos solo en este dispositivo.</p>`;
+  ${syncClient.session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
 }
 
 // ---------- Hojas de acción ----------
@@ -2895,6 +3068,15 @@ document.addEventListener('click', e => {
       render();
     },
     'save-settings': () => {},
+    'sync-login': () => openAuthSheet('in'),
+    'sync-signup': () => openAuthSheet('up'),
+    'sync-now': () => runSync('manual'),
+    'sync-logout': async () => {
+      await syncClient.signOut();
+      syncStatus = 'local';
+      toast('Sesión cerrada. Tus datos siguen en este dispositivo.');
+      render();
+    },
     'add-category': () => {
       const v = $('#new-category').value.trim();
       state.categories = M.normalizeCategories(state.categories);
@@ -3024,6 +3206,11 @@ addEventListener('pageshow', refreshIfNewDay);
 setInterval(refreshIfNewDay, 60000);
 // Pedir almacenamiento persistente: que el sistema no desaloje los datos.
 try { navigator.storage?.persist?.()?.catch?.(() => {}); } catch { /* sin persistencia */ }
+if (syncClient.session) runSync('start');
+addEventListener('online', () => scheduleSync(300));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && syncClient.session && syncMeta().dirty) scheduleSync(300);
+});
 if (corruptRaw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { duration: 8000 });
 if ('serviceWorker' in navigator) {
   let swUpdating = false, swReloaded = false;

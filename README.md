@@ -1,8 +1,9 @@
 # Áine (PWA)
 
 Tus finanzas y tu calendario laboral en una web instalable. Cada persona la usa
-con **sus propios datos, guardados solo en su dispositivo** (localStorage):
-sin servidor, sin cuentas y sin coste de alojamiento.
+con **sus propios datos**. Sin cuenta viven solo en su dispositivo
+(localStorage); con cuenta opcional (correo y contraseña) se sincronizan
+en la nube vía Supabase, con una fila por persona protegida por RLS.
 
 ## Qué contiene
 
@@ -17,7 +18,8 @@ sin servidor, sin cuentas y sin coste de alojamiento.
 - `manifest.webmanifest` + `sw.js` + iconos — PWA instalable. El service worker
   es atómico y versionado: la versión nueva entra entera o no entra, y la app
   avisa («Nueva versión · Actualizar») para actualizar cuando tú decidas.
-- `tests/model.test.mjs` y `tests/ui.test.mjs` — pruebas automáticas (93).
+- `sync.js` — cuenta y sincronización con Supabase (Auth + PostgREST, sin SDK).
+- `tests/model.test.mjs`, `tests/ui.test.mjs` y `tests/sync.test.mjs` — pruebas automáticas (99).
 - `CHANGELOG.md` — qué se ha hecho, qué está parcial y qué no, con motivos.
 
 ## Probar en local
@@ -32,7 +34,7 @@ Pruebas (solo necesitan Node; los tests de UI leen los archivos del proyecto,
 sin navegador ni DOM):
 
 ```bash
-node --test tests/model.test.mjs tests/ui.test.mjs
+node --test tests/model.test.mjs tests/ui.test.mjs tests/sync.test.mjs
 ```
 
 > La PWA necesita HTTPS (o localhost) para instalarse y para el service worker.
