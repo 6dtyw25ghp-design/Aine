@@ -31,6 +31,8 @@ function finanzasCon(nMovimientos, finShow) {
     getFinFilter: () => ({ accountId: '', category: '', range: 'todo', pendingOnly: false }),
     swipeRow: (inner, actions) => `<div class="swipe">${inner}${actions}</div>`,
     getFinShow: () => finShow,
+    getFinView: () => 'movimientos', // Fase 2: la lista vive en su vista
+    getFinFiltersOpen: () => false,
   });
   return view.renderFinanzas();
 }
@@ -39,7 +41,7 @@ test('Fase 5 Finanzas: pinta movimientos sin ReferenceError (swipeRow inyectado)
   const html = finanzasCon(3, 120);
   assert.equal((html.match(/movement-row/g) || []).length, 3);
   assert.match(app, /getFinShow: \(\) => finShow, swipeRow,/);
-  assert.match(app, /getFinFilter, swipeRow, getFinShow \} = ctx;/);
+  assert.match(app, /getFinFilter, swipeRow, getFinShow, getFinFiltersOpen \} = ctx;/);
 });
 
 test('Fase 5 Finanzas: lista larga se limita a 120 filas con «Mostrar más»', () => {
@@ -53,8 +55,8 @@ test('Fase 5 Finanzas: lista larga se limita a 120 filas con «Mostrar más»', 
   assert.equal((todo.match(/movement-row/g) || []).length, 300);
   assert.doesNotMatch(todo, /fin-more/);
   // Cambiar filtro/mes reinicia el límite; «Mostrar más» amplía de 120 en 120.
-  assert.match(app, /'fin-more': \(\) => dispatch\(\{ undo: false, persist: false, mutate: \(\) => \{ finShow \+= 120; \} \}\)/);
-  assert.match(app, /finFilter = \{ \.\.\.finFilter, \[key\]: e\.target\.value \}; finShow = 120;/);
+  assert.match(app, /'fin-more': el => dispatch\(\{ undo: false, persist: false, mutate: \(\) => \{ nav\.finShow \+= 120; \} \}\)/);
+  assert.match(app, /nav\.finFilter = \{ \.\.\.nav\.finFilter, \[key\]: e\.target\.value \}; nav\.finShow = 120;/);
 });
 
 test('Fase 5 modelo: filtrar 10.000 movimientos sigue siendo barato', () => {

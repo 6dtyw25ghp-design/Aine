@@ -237,9 +237,9 @@ test('decideSync: empates, sin dirty y base común al día', () => {
   // Dirty pero la nube no se ha movido desde la base: sube sin conflicto.
   assert.equal(decideSync({ ...both, localUpdatedAt: 3000, cloudUpdatedAt: 2000,
     lastSyncedAt: 2000, dirty: true }), 'upload');
-  // Dirty sin base y sin marcas (ambos a 0): no se pisa en silencio.
+  // Dirty sin base y sin marcas (ambos a 0): decide la persona.
   assert.equal(decideSync({ ...both, localUpdatedAt: 0, cloudUpdatedAt: 0,
-    lastSyncedAt: 0, dirty: true }), 'conflict-upload');
+    lastSyncedAt: 0, dirty: true }), 'needs-decision');
   // Sin datos locales manda la nube aunque haya dirty/futuro; y al revés.
   assert.equal(decideSync({ localHasData: false, cloudHasData: true,
     cloudUpdatedAt: 999999999, dirty: true, now: 100000 }), 'download');
@@ -259,9 +259,9 @@ test('decideSync: reloj futuro, umbral exacto y futuro sin dirty', () => {
   // Nube futura SIN cambios locales: baja normal si hay base común…
   assert.equal(decideSync({ ...both, localUpdatedAt: 90000,
     cloudUpdatedAt: now + 86400000, lastSyncedAt: 90000 }), 'download');
-  // …y conflicto de descarga si no hay base (primera entrada).
+  // …y decisión de la persona si no hay base (primera entrada).
   assert.equal(decideSync({ ...both, localUpdatedAt: 90000,
-    cloudUpdatedAt: now + 86400000, lastSyncedAt: 0 }), 'conflict-download');
+    cloudUpdatedAt: now + 86400000, lastSyncedAt: 0 }), 'needs-decision');
   // Reloj local adelantado con base al día: sube, no bloquea.
   assert.equal(decideSync({ ...both, localUpdatedAt: now + 86400000,
     cloudUpdatedAt: 2000, lastSyncedAt: 2000, dirty: true }), 'upload');

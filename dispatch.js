@@ -6,7 +6,7 @@
 // scheduleSync ya va dentro de save() vía store.onLocalChange, como
 // antes; dispatch no añade ningún efecto nuevo.
 export function createDispatch(ctx) {
-  const { withUndo, save, render, toast, onAction } = ctx;
+  const { withUndo, save, render, toast, onAction, snapshot, setState } = ctx;
   /**
    * @param {{mutate: Function, msg?: string, undo?: boolean,
    *   persist?: boolean, renderAfter?: boolean, after?: Function}} action
@@ -20,11 +20,16 @@ export function createDispatch(ctx) {
       after?.();
       return true;
     }
+    // Sin deshacer también hay red (v11 Fase 5.2): si guardar falla,
+    // se restaura la foto previa en vez de rollback a mano por acción
+    // (sin sitio: no se finge guardado).
+    const before = persist && snapshot ? snapshot() : null;
     mutate();
     const saved = persist ? save() : true;
+    if (!saved && before !== null && setState) setState(JSON.parse(before));
     if (renderAfter) render();
     if (!saved) return false;
-    if (msg) { toast(msg); if (persist) onAction?.(msg); }
+    if (msg) { toast(msg, null, { kind: 'ok' }); if (persist) onAction?.(msg); }
     after?.();
     return saved;
   }

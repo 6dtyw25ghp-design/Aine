@@ -7,25 +7,27 @@
 // mientras la decisión sobre datos dañados esté pendiente.
 // onLocalChange (sync) y notify (toast) se inyectan con enlace tardío:
 // ninguno existe aún cuando el store se crea, y save() solo se llama
-// después, como antes. getTab/getCalView leen la navegación de app.js
+// después, como antes. getTab lee la navegación de app.js
 // sin capturarla.
 import * as M from './model.js';
 
 export function createStore(ctx) {
-  const { onLocalChange, notify, getTab, getCalView } = ctx;
+  const { onLocalChange, notify, getTab } = ctx;
   const STORE_KEY = 'aine-data-v1';
   const PREF_KEY = 'aine-prefs-v1';
   const LEGACY_STORE_KEY = 'argent-data-v1';
   const LEGACY_PREF_KEY = 'argent-prefs-v1';
 
   const safeGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  const corrupt = { raw: null, backupKey: null, decisionPending: false };
+  const corrupt = { raw: null, backupKey: null, decisionPending: false, report: null };
+  let loadedRawText = null;
   const loadJSON = (keys, { warnCorrupt = true } = {}) => {
     for (const k of keys) {
       const raw = safeGet(k);
       if (!raw) continue;
       try {
         const parsed = JSON.parse(raw);
+        if (warnCorrupt) loadedRawText = raw;
         // Datos de una versión futura: se conserva el texto original antes de
         // que el guardado de arranque lo sobrescriba con el formato de hoy.
         // La versión actual (schemaVersion 2) NO es futura: marcarla dañada
@@ -50,7 +52,13 @@ export function createStore(ctx) {
     }
     return null;
   };
-  let state = M.normalizeState(loadJSON([STORE_KEY, LEGACY_STORE_KEY]));
+  const loaded = M.normalizeStateWithReport(loadJSON([STORE_KEY, LEGACY_STORE_KEY]));
+  let state = loaded.state;
+  corrupt.report = loaded.report;
+  // Filas descartadas al normalizar: mismo trato que datos dañados
+  // (original respaldado, aviso en Hoy y save() bloqueado hasta decidir).
+  if (!corrupt.raw && loadedRawText && M.droppedTotal(loaded.report) > 0)
+    corrupt.raw = loadedRawText;
   corrupt.decisionPending = !!corrupt.raw;
   if (corrupt.raw) {
     // Respaldo con marca de tiempo y sin sobrescribir ninguno anterior: si ya
@@ -88,16 +96,24 @@ export function createStore(ctx) {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
     if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) prefs = {};
     if (!['hoy','calendario','finanzas','ajustes'].includes(prefs.tab)) prefs.tab = 'hoy';
-    if (!['mes','semana'].includes(prefs.calView)) prefs.calView = 'mes';
+    delete prefs.calView; // v11 Fase 4: Calendario siempre es el mes
+    // Recordatorio de copia (Fase 2): pref local, nunca dato ni sync.
+    if (!Number.isFinite(prefs.backupRemindAt) || prefs.backupRemindAt < 0) prefs.backupRemindAt = 0;
     return prefs;
   };
-  const save = () => {
+  // save({stamp:false}) para aplicar lo descargado de la nube tal cual:
+  // sellarlo aquí lo haría «más nuevo» que ediciones reales de otro
+  // aparato. El resto de guardados sellan filas/tombstones (Fase 3.2).
+  const save = ({ stamp = true } = {}) => {
     if (corrupt.decisionPending) {
       // Nada se sobrescribe hasta que Adri decida qué hacer con el texto dañado.
-      setTimeout(() => notify('Tus datos guardados están dañados: decide en el aviso de Hoy o en Ajustes antes de guardar cambios.'), 0);
+      setTimeout(() => notify('Tus datos guardados están dañados: decide en el aviso de Hoy o en Ajustes antes de guardar cambios.', null, { kind: 'error' }), 0);
       return false;
     }
     try {
+      if (stamp && lastSaved) {
+        try { M.stampStateChanges(JSON.parse(lastSaved), state); } catch { /* sellar nunca bloquea guardar */ }
+      }
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORE_KEY, serialized);
       localStorage.removeItem(LEGACY_STORE_KEY);
@@ -106,23 +122,176 @@ export function createStore(ctx) {
     } catch {
       // Avisar siempre: si un guardado anterior falló y otro salió bien, un
       // fallo nuevo no puede quedar en silencio.
-      setTimeout(() => notify('No se ha podido guardar: almacenamiento lleno o no disponible.'), 0);
+      setTimeout(() => notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' }), 0);
       return false;
     }
   };
-  // Copia automática con rotación de dos huecos: la anterior pasa a
-  // aine-auto-backup-prev antes de escribir la nueva, para que un segundo
-  // conflicto/importación no destruya el salvavidas del primero.
-  const saveAutoBackup = text => {
-    const prev = safeGet('aine-auto-backup');
-    if (prev && prev !== text) localStorage.setItem('aine-auto-backup-prev', prev);
-    localStorage.setItem('aine-auto-backup', text);
+  // Copia automática con rotación de tres huecos (v11 Fase 1): vive en
+  // IndexedDB para no competir con aine-data-v1 por el tope de
+  // localStorage (~5M caracteres: datos + 3 copias lo agotaban con
+  // ~6-7k movimientos). La nueva se escribe en temporal y se confirma
+  // leyéndola antes de rotar; sin IndexedDB se sigue en localStorage
+  // con aviso. Las copias antiguas de localStorage se migran al abrir:
+  // leer, escribir en IndexedDB, confirmar y solo entonces borrar.
+  const AUTO_BACKUP_KEYS = ['aine-auto-backup', 'aine-auto-backup-prev', 'aine-auto-backup-prev2'];
+  let autoBackend = 'localStorage';
+  let autoWarning = '';
+  let autoCache = []; // [{at, text}] de la más nueva a la más vieja
+  let autoInitPromise = null;
+  const autoBackupMeta = () => {
+    try {
+      const rows = JSON.parse(safeGet('aine-auto-backup-meta') || '[]');
+      return Array.isArray(rows) ? rows.filter(r => r && typeof r.at === 'string') : [];
+    } catch { return []; }
   };
-  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calView: getCalView(), calcOpen: prefs.calcOpen })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
+  const localAutoRows = () => {
+    const meta = autoBackupMeta();
+    return AUTO_BACKUP_KEYS.map((k, i) => ({ text: safeGet(k) || (i === 0 ? safeGet('argent-auto-backup') : null),
+      at: meta[i]?.at || '' })).filter(r => r.text);
+  };
+  const idbOpen = () => new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined' || !indexedDB) return reject(new Error('sin IndexedDB'));
+    let req;
+    try { req = indexedDB.open('aine-backups', 1); } catch (e) { return reject(e); }
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('auto'))
+        req.result.createObjectStore('auto');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB no disponible'));
+    req.onblocked = () => reject(new Error('IndexedDB bloqueado'));
+  });
+  const idbReq = req => new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB falló'));
+  });
+  const idbGet = async key => {
+    const db = await idbOpen();
+    try { return await idbReq(db.transaction('auto', 'readonly').objectStore('auto').get(key)); }
+    finally { db.close?.(); }
+  };
+  const idbPut = async (key, value) => {
+    const db = await idbOpen();
+    try { await idbReq(db.transaction('auto', 'readwrite').objectStore('auto').put(value, key)); }
+    finally { db.close?.(); }
+  };
+  const idbDelete = async key => {
+    const db = await idbOpen();
+    try { await idbReq(db.transaction('auto', 'readwrite').objectStore('auto').delete(key)); }
+    finally { db.close?.(); }
+  };
+  const writeIdbSlots = async rows => {
+    await idbPut('slots', rows);
+    const back = await idbGet('slots');
+    if (JSON.stringify(back) !== JSON.stringify(rows))
+      throw new Error('copia automática no confirmada');
+  };
+  const initAutoBackups = () => {
+    if (autoInitPromise) return autoInitPromise;
+    autoInitPromise = (async () => {
+      try {
+        const stored = await idbGet('slots');
+        let rows = Array.isArray(stored)
+          ? stored.filter(r => r && typeof r.text === 'string').slice(0, 3) : [];
+        const legacy = localAutoRows();
+        if (legacy.length) {
+          const seen = new Set(rows.map(r => r.text));
+          rows = [...rows, ...legacy.filter(r => !seen.has(r.text))].slice(0, 3);
+          await writeIdbSlots(rows); // confirmar antes de borrar el origen
+          for (const k of [...AUTO_BACKUP_KEYS, 'aine-auto-backup-meta', 'argent-auto-backup'])
+            try { localStorage.removeItem(k); } catch { /* ya migrada */ }
+        }
+        autoCache = rows;
+        autoBackend = 'indexedDB';
+        autoWarning = '';
+      } catch {
+        autoBackend = 'localStorage';
+        autoWarning = 'IndexedDB no está disponible en este aparato: las copias automáticas siguen en el almacenamiento local y ocupan sitio junto a tus datos.';
+        autoCache = localAutoRows();
+      }
+      return autoCache;
+    })();
+    return autoInitPromise;
+  };
+  const saveAutoBackupLocal = text => {
+    const current = AUTO_BACKUP_KEYS.map(k => safeGet(k));
+    if (current[0] === text) return autoBackupMeta()[0] || null;
+    const at = new Date().toISOString();
+    const tmpKey = `aine-auto-backup-tmp-${at.replace(/[:.]/g, '-')}`;
+    try {
+      localStorage.setItem(tmpKey, text);
+      if (safeGet(tmpKey) !== text) throw new Error('copia automática no confirmada');
+      const nextMeta = [{ at }, ...autoBackupMeta()].slice(0, AUTO_BACKUP_KEYS.length);
+      for (let i = AUTO_BACKUP_KEYS.length - 1; i >= 1; i--)
+        if (current[i - 1] && current[i - 1] !== text)
+          localStorage.setItem(AUTO_BACKUP_KEYS[i], current[i - 1]);
+      localStorage.setItem(AUTO_BACKUP_KEYS[0], text);
+      if (safeGet(AUTO_BACKUP_KEYS[0]) !== text)
+        throw new Error('copia automática no confirmada');
+      localStorage.setItem('aine-auto-backup-meta', JSON.stringify(nextMeta));
+      autoCache = localAutoRows();
+      return nextMeta[0];
+    } finally {
+      try { localStorage.removeItem(tmpKey); } catch { /* temporal huérfano */ }
+    }
+  };
+  // Misma copia aunque cambie exportedAt: no rota ni gasta huecos.
+  const sameBackup = (a, b) => a === b ||
+    String(a || '').replace(/"exportedAt": "[^"]*",?/, '') ===
+    String(b || '').replace(/"exportedAt": "[^"]*",?/, '');
+  const saveAutoBackup = async text => {
+    await initAutoBackups();
+    if (sameBackup(autoCache[0]?.text, text)) return { at: autoCache[0].at }; // misma: no rota
+    if (autoBackend !== 'indexedDB') return saveAutoBackupLocal(text);
+    const at = new Date().toISOString();
+    try {
+      await idbPut('tmp', { at, text });
+      const tmp = await idbGet('tmp');
+      if (tmp?.text !== text) throw new Error('copia automática no confirmada');
+      const rows = [{ at, text }, ...autoCache].slice(0, 3);
+      await writeIdbSlots(rows);
+      autoCache = rows;
+      await idbDelete('tmp').catch(() => {});
+      return { at };
+    } catch (e) {
+      // Fallback honesto: si IndexedDB falla al escribir, se intenta en
+      // localStorage y queda el aviso; si tampoco cabe, quien llama aborta.
+      autoBackend = 'localStorage';
+      autoWarning = 'IndexedDB falló al guardar la copia automática: se ha guardado en el almacenamiento local, junto a tus datos.';
+      autoCache = localAutoRows();
+      return saveAutoBackupLocal(text);
+    }
+  };
+  const getAutoBackups = async () => {
+    await initAutoBackups();
+    if (autoBackend === 'localStorage') autoCache = localAutoRows();
+    return autoCache.map(r => ({ ...r }));
+  };
+  const autoBackupInfo = () => ({ backend: autoBackend, warning: autoWarning,
+    rows: autoCache.map(r => ({ at: r.at || '' })) });
+  const storageUsage = async () => {
+    await initAutoBackups();
+    let localChars = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('aine-') || k.startsWith('argent-')))
+          localChars += k.length + (localStorage.getItem(k) || '').length;
+      }
+    } catch { /* sin acceso */ }
+    const idbChars = autoBackend === 'indexedDB'
+      ? autoCache.reduce((n, r) => n + (r.text?.length || 0) + (r.at?.length || 0), 0) : 0;
+    return { localChars, idbChars, backend: autoBackend, warning: autoWarning };
+  };
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, backupRemindAt: prefs.backupRemindAt || 0 })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {
-    STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup,
+    STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
+    initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
     corrupt, loadPrefs, save, savePrefs,
     getState: () => state,
     setState: next => { state = next; return state; },
+    // Otra pestaña guardó y este estado ya es lo guardado: la base de
+    // comparación se pone al día para no re-sellar sus filas como nuevas.
+    adoptBaseline: () => { lastSaved = JSON.stringify(state); },
   };
 }

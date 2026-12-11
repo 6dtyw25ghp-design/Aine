@@ -110,13 +110,13 @@ test('importación snake_case enlaza bote y pagos sin doble conteo', () => {
   assert.equal(hoursBankMinutes(st), -60);
 });
 
-test('parseEUR es-ES estricto y fmtEURCell con miles', () => {
+test('parseEUR es-ES estricto y fmtEURCell compacto', () => {
   assert.equal(parseEUR('1.115'), 111500);
   assert.equal(parseEUR('1.115,15'), 111515);
   assert.equal(parseEUR('12,5'), 1250);
   assert.equal(parseEUR('1e3'), null);
   assert.equal(parseEUR('0x10'), null);
-  assert.equal(fmtEURCell(123456), '1.234,56 €');
+  assert.equal(fmtEURCell(123456), '1,2\u00A0k\u00A0€'); // compacto desde 1.000 €
 });
 
 test('vencidos de varios meses no se olvidan y crear no inventa vencido', () => {
@@ -648,7 +648,7 @@ test('perfil, límites, esquema y uid con crypto', () => {
   assert.equal(SCHEMA_VERSION, 2);
   const st = emptyState();
   assert.equal(st.schemaVersion, 2);
-  assert.equal(st.settings.vacationDays, 49);
+  assert.equal(st.settings.vacationDays, 0);
   assert.equal(st.settings.vacationCountMode, 'naturales');
   assert.equal(st.settings.municipality, '');
   assert.deepEqual(st.settings.localHolidays, {});
@@ -823,9 +823,9 @@ test('assertInvariants no lanza y caza incoherencias; formatos finos', () => {
   const problems = assertInvariants(st);
   assert.ok(problems.some(p => /duplicado/.test(p)));
   assert.ok(problems.some(p => /cuenta desconocida/.test(p)));
-  assert.equal(fmtEURCell(1250), '12,50 €'); // no recorta el cero
-  assert.equal(fmtEURCell(1200), '12 €');
-  assert.equal(fmtEURCell(1205), '12,05 €');
+  assert.equal(fmtEURCell(1250), '12,5\u00A0€'); // un decimal si el segundo es cero
+  assert.equal(fmtEURCell(1200), '12\u00A0€');
+  assert.equal(fmtEURCell(1205), '12,05\u00A0€');
   assert.equal(parseEUR(1.005), 101); // por texto, no por binario
   assert.equal(parseEUR(-1.005), -101);
   assert.equal(parseEUR(2.675), 268);
@@ -1118,7 +1118,7 @@ test('auditoría 5.9: allPaymentsForMonth y yearStats toleran filas sin fecha', 
 });
 
 test('auditoría 5.10: sin cero negativo en importes ni horas', () => {
-  assert.equal(fmtEURCell(-0), '0 €');
+  assert.equal(fmtEURCell(-0), '0\u00A0€');
   assert.equal(fmtEUR(-0), fmtEUR(0));
   assert.equal(fmtHours(-0.4), '0 h');
   assert.equal(fmtHours(-0.5), '−0:01 h');

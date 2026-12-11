@@ -27,17 +27,49 @@ export const uid = () => {
     Math.random().toString(36).slice(2, 6);
 };
 
-// --- Festivos: nacionales ES + Comunitat Valenciana, por reglas ---
-// Candidatos: fijos nacionales (1 y 6 ene, 1 may, 15 ago, 12 oct, 1 nov,
-// 6 y 8 dic, 25 dic), Viernes Santo (Pascua − 2), y valencianos (San José
-// 19 mar, Lunes de Pascua, San Juan 24 jun, 9 oct). Reglas de elección
-// observadas en el DOGV: el festivo que cae en domingo no se traslada, se
-// pierde; y no hay más de 12 festivos autonómicos/nacionales (los 2 locales
-// van aparte, en settings.localHolidays, nunca hardcodeados aquí). Si sobra
-// uno, el que cae es San Juan (2026 entra; 2027 no); si aun así sobra, cae
-// la Inmaculada si cae en sábado. 2026 y 2027 salen así tal cual se
-// publicaron; 2028-2030 son por regla/estimados hasta que salga el DOGV de
-// cada año: si difieren, se corrigen aquí o con festivos locales.
+// --- Festivos: tablas oficiales por año y heurística estimada ---
+// 2026: Decreto 100/2025, de 1 de julio, del Consell (DOGV núm. 10145,
+// 7-7-2025, CVE DOGV-C-2025-24690), contrastado fecha a fecha.
+// 2027: Decreto 42/2026, de 20 de marzo, del Consell (DOGV núm. 10329,
+// 25-3-2026, CVE DOGV-C-2026-8641), contrastado fecha a fecha.
+// Solo esos años son oficiales. Para años futuros sin DOGV publicado se
+// usa una heurística marcada «estimado» en la UI: candidatos nacionales
+// y valencianos, domingo perdido y máximo 12 (si sobra uno cae San Juan;
+// si aun así sobra, la Inmaculada si cae en sábado). No se presenta como
+// dato oficial: al publicarse el DOGV de un año, se añade su tabla aquí.
+// Los 2 locales van aparte en settings.localHolidays, nunca aquí.
+export const HOLIDAY_REGIONS = Object.freeze({
+  'comunitat-valenciana': 'Comunitat Valenciana',
+  nacionales: 'Solo nacionales',
+});
+export const holidayRegion = settings =>
+  Object.hasOwn(HOLIDAY_REGIONS, settings?.region) ? settings.region : 'comunitat-valenciana';
+const official = rows => Object.freeze(Object.fromEntries(rows));
+export const HOLIDAYS_OFFICIAL = Object.freeze({
+  2026: official([
+    ['2026-01-01', 'Año Nuevo'], ['2026-01-06', 'Epifanía del Señor'],
+    ['2026-03-19', 'San José'], ['2026-04-03', 'Viernes Santo'],
+    ['2026-04-06', 'Lunes de Pascua'], ['2026-05-01', 'Fiesta del Trabajo'],
+    ['2026-06-24', 'San Juan'], ['2026-08-15', 'Asunción de la Virgen'],
+    ['2026-10-09', 'Día de la Comunidad Valenciana'],
+    ['2026-10-12', 'Fiesta Nacional Española'],
+    ['2026-12-08', 'Inmaculada Concepción'],
+    ['2026-12-25', 'Natividad del Señor'],
+  ]),
+  2027: official([
+    ['2027-01-01', 'Año Nuevo'], ['2027-01-06', 'Epifanía del Señor'],
+    ['2027-03-19', 'San José'], ['2027-03-26', 'Viernes Santo'],
+    ['2027-03-29', 'Lunes de Pascua'], ['2027-05-01', 'Fiesta del Trabajo'],
+    ['2027-10-09', 'Día de la Comunidad Valenciana'],
+    ['2027-10-12', 'Fiesta Nacional Española'],
+    ['2027-11-01', 'Día de Todos los Santos'],
+    ['2027-12-06', 'Día de la Constitución'],
+    ['2027-12-08', 'Inmaculada Concepción'],
+    ['2027-12-25', 'Natividad del Señor'],
+  ]),
+});
+export const isHolidayYearOfficial = (year, settings = null) =>
+  holidayRegion(settings) === 'comunitat-valenciana' && Object.hasOwn(HOLIDAYS_OFFICIAL, Number(year));
 const easterSunday = year => { // cómputo gregoriano anónimo
   const a = year % 19, b = Math.floor(year / 100), c = year % 100;
   const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
@@ -50,41 +82,50 @@ const easterSunday = year => { // cómputo gregoriano anónimo
   const day = ((h + l - 7 * m + 114) % 31) + 1;
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
-function holidaysByRule(year) {
+function holidaysByRule(year, region = 'comunitat-valenciana') {
   const y = String(year).padStart(4, '0');
   const easter = easterSunday(year);
   const shift = (date, n) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + n);
     const q = x => String(x).padStart(2, '0');
     return `${d.getFullYear()}-${q(d.getMonth() + 1)}-${q(d.getDate())}`; };
-  const candidates = [
+  const national = [
     [`${y}-01-01`, 'Año Nuevo'], [`${y}-01-06`, 'Epifanía del Señor'],
-    [`${y}-03-19`, 'San José'], [shift(easter, -2), 'Viernes Santo'],
-    [shift(easter, 1), 'Lunes de Pascua'], [`${y}-05-01`, 'Fiesta del Trabajo'],
-    [`${y}-06-24`, 'San Juan'], [`${y}-08-15`, 'Asunción de la Virgen'],
-    [`${y}-10-09`, 'Día de la Comunidad Valenciana'],
+    [shift(easter, -2), 'Viernes Santo'], [`${y}-05-01`, 'Fiesta del Trabajo'],
+    [`${y}-08-15`, 'Asunción de la Virgen'],
     [`${y}-10-12`, 'Fiesta Nacional Española'],
     [`${y}-11-01`, 'Día de Todos los Santos'],
     [`${y}-12-06`, 'Día de la Constitución'],
     [`${y}-12-08`, 'Inmaculada Concepción'], [`${y}-12-25`, 'Natividad del Señor'],
-  ].filter(([date]) => new Date(date + 'T12:00:00').getDay() !== 0); // domingo: se pierde
+  ];
+  const candidates = (region === 'nacionales' ? national : [
+    ...national.slice(0, 2), [`${y}-03-19`, 'San José'], national[2],
+    [shift(easter, 1), 'Lunes de Pascua'], national[3],
+    [`${y}-06-24`, 'San Juan'], national[4],
+    [`${y}-10-09`, 'Día de la Comunidad Valenciana'], ...national.slice(5),
+  ]).filter(([date]) => new Date(date + 'T12:00:00').getDay() !== 0);
   let rows = candidates;
-  if (rows.length > 12) rows = rows.filter(([date]) => date !== `${y}-06-24`);
-  if (rows.length > 12) rows = rows.filter(([date]) =>
+  if (region !== 'nacionales' && rows.length > 12)
+    rows = rows.filter(([date]) => date !== `${y}-06-24`);
+  if (region !== 'nacionales' && rows.length > 12) rows = rows.filter(([date]) =>
     !(date === `${y}-12-08` && new Date(date + 'T12:00:00').getDay() === 6));
   return Object.fromEntries(rows.sort((a, b) => a[0].localeCompare(b[0])));
 }
 export const HOLIDAY_YEARS_LOADED = Object.freeze([2026, 2027, 2028, 2029, 2030]);
 export const HOLIDAYS = Object.freeze(Object.fromEntries(
-  HOLIDAY_YEARS_LOADED.map(year => [year, Object.freeze(holidaysByRule(year))])));
-// Compatibilidad con la UI anterior; ya sin festivos locales de Benidorm
-// (esos viven ahora en settings.localHolidays si Adri los apunta).
+  HOLIDAY_YEARS_LOADED.map(year => [year,
+    HOLIDAYS_OFFICIAL[year] || Object.freeze(holidaysByRule(year))])));
 export const HOLIDAYS_2027 = HOLIDAYS[2027];
+const baseHolidays = (year, settings) => {
+  const region = holidayRegion(settings);
+  return region === 'comunitat-valenciana' && HOLIDAYS_OFFICIAL[year]
+    ? HOLIDAYS_OFFICIAL[year] : holidaysByRule(year, region);
+};
 // Festivos de un año con los locales del usuario encima: un local con el
 // mismo día renombra, y con nombre vacío suprime el festivo de ese día.
 export function holidaysForYear(year, settings = null) {
   const y = Number(year);
   if (!Number.isInteger(y) || y < 1 || y > 9999) return {};
-  const out = { ...(HOLIDAYS[y] || holidaysByRule(y)) };
+  const out = { ...baseHolidays(y, settings) };
   const local = settings?.localHolidays;
   if (local && typeof local === 'object') {
     for (const [date, name] of Object.entries(local)) {
@@ -102,8 +143,7 @@ export function holidayName(date, settings = null) {
     const name = local[date];
     return typeof name === 'string' && name.trim() ? name.trim() : null;
   }
-  const year = Number(date.slice(0, 4));
-  return (HOLIDAYS[year] || holidaysByRule(year))[date] || null;
+  return baseHolidays(Number(date.slice(0, 4)), settings)[date] || null;
 }
 export const todayStr = (d = new Date()) => {
   const p = n => String(n).padStart(2, '0');
@@ -125,13 +165,27 @@ export const fmtEUR = cents => {
     style: 'currency', currency: 'EUR', minimumFractionDigits: 2, useGrouping: 'always',
   }).format(v);
 };
+// Formateador compacto único para celdas (calendario, barras, rápidos):
+// céntimos enteros, sin pasar por float. Enteros sin decimales
+// («25 €»), un decimal si el segundo es cero («58,9 €»), dos en el
+// resto («58,95 €») y desde 1.000 € en miles con un decimal
+// («1,2 k €»). El separador ante €/k es NBSP y se conserva tal cual:
+// recortarlo con regex sobre fmtEUR era lo que rompía la celda.
 export const fmtEURCell = cents => {
-  let v = (Number.isFinite(cents) ? cents : 0) / 100;
-  if (Math.abs(v) < 0.005) v = 0; // nunca «-0 €»
-  const txt = Number.isInteger(v)
-    ? new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(v)
-    : new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }).format(v); // 12,50 no se recorta a 12,5
-  return txt + ' €';
+  const total = Number.isFinite(cents) ? Math.round(cents) : 0;
+  const sign = total < 0 ? '-' : '';
+  const abs = Math.abs(total);
+  const NBSP = '\u00A0';
+  if (abs >= 100000) { // ≥ 1.000 €: décimas de k, mitad alejándose del cero
+    const tenths = Math.floor((abs + 5000) / 10000);
+    const whole = Math.floor(tenths / 10), digit = tenths % 10;
+    const grouped = new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(whole);
+    return `${sign}${grouped}${digit ? ',' + digit : ''}${NBSP}k${NBSP}€`;
+  }
+  const euros = Math.floor(abs / 100), rest = abs % 100;
+  const decimals = rest === 0 ? '' : rest % 10 === 0 ? ',' + (rest / 10)
+    : ',' + String(rest).padStart(2, '0');
+  return `${sign}${euros}${decimals}${NBSP}€`;
 };
 // Número (euros) a céntimos por su texto decimal, no por el binario:
 // 1.005 en binario es 1.0049999… y Math.round daría 100; por texto, 101.
@@ -192,7 +246,7 @@ export function emptyState() {
     ],
     movements: [], bote: [], shifts: [], recurring: [], scheduled: [], hora: [],
     categories: { gasto: ['Comida', 'Transporte', 'Casa', 'Ocio', 'Salud', 'Compras', 'Suscripciones', 'Otros'], ingreso: ['Nómina', 'Otros ingresos'] },
-    settings: { workdayMinutes: PROFILE.workdayMinutes, vacationDays: PROFILE.vacationDays,
+    settings: { workdayMinutes: PROFILE.workdayMinutes, vacationDays: 0,
       vacationCountMode: PROFILE.vacationCountMode, municipality: PROFILE.municipality,
       localHolidays: {}, theme: 'dark', vibration: true, boteIncome: PROFILE.boteIncome, salaryCents: null,
       budgets: { gasto: {}, ingreso: {} } },
@@ -358,14 +412,25 @@ export function accountBalance(st, account) {
   for (const m of st.movements) if (m.accountId === account.id) total += signedCents(m);
   return total;
 }
-export const totalBalance = st => {
-  // Una sola pasada por los movimientos, no una por cuenta (años de datos).
+const balancesByAccount = st => {
   const byAccount = new Map(st.accounts.map(a =>
     [a.id, (a.openingCents || 0) - (a.openingBaselineCents || 0)]));
   for (const m of st.movements)
     if (byAccount.has(m.accountId)) byAccount.set(m.accountId, byAccount.get(m.accountId) + signedCents(m));
-  return [...byAccount.values()].reduce((sum, v) => sum + v, 0);
+  return byAccount;
 };
+export const totalBalance = st =>
+  [...balancesByAccount(st).values()].reduce((sum, v) => sum + v, 0);
+// v10: saldo que cuenta en «puedes gastar». excludeFromSpendable es
+// opcional (ausente = false = comportamiento de siempre): el ahorro
+// marcado fuera no infla la previsión, pero sí suma en el total.
+export const spendableBalance = st => {
+  const byAccount = balancesByAccount(st);
+  return st.accounts.filter(a => !a.excludeFromSpendable)
+    .reduce((sum, a) => sum + (byAccount.get(a.id) || 0), 0);
+};
+export const excludedFromSpendable = st =>
+  st.accounts.filter(a => a.excludeFromSpendable);
 
 export function adjustAccount(st, accountId, desiredCents, date = todayStr()) {
   const a = st.accounts.find(x => x.id === accountId);
@@ -381,6 +446,21 @@ export function adjustAccount(st, accountId, desiredCents, date = todayStr()) {
   delete a.openingCutoffIds; delete a.openingCutoffAmounts;
   a.confirmed = true;
   return a;
+}
+
+// Aviso (v11 Fase 2.3): apuntar un movimiento con fecha anterior o igual
+// a la del saldo fijado mueve el saldo, porque ese saldo ya incluía ese
+// día. No cambia el cálculo: solo avisa antes de guardar. La propuesta de
+// cambiar la semántica (que lo anterior al corte no mueva el saldo) queda
+// documentada en el CHANGELOG, sin aplicar.
+export function openingBalanceWarning(st, { accountId, date, kind, amountCents } = {}) {
+  const a = (st.accounts || []).find(x => String(x.id) === String(accountId));
+  if (!a || !isDateStr(a.openingDate) || !isDateStr(date) || date > a.openingDate)
+    return null;
+  if (!Number.isInteger(amountCents) || amountCents <= 0) return null;
+  const deltaCents = kind === 'ingreso' ? amountCents : -amountCents;
+  return { accountId: a.id, accountName: a.name, openingDate: a.openingDate, deltaCents,
+    text: `ese saldo ya incluía ese día; al apuntarlo ${deltaCents < 0 ? 'bajará' : 'subirá'} ${fmtEUR(Math.abs(deltaCents))}` };
 }
 
 // Al borrar movimientos, ninguna referencia de bote/pagos puede quedar
@@ -567,6 +647,72 @@ export function setBoteIncome(st, enabled, applyExisting = false) {
   return { enabled: !!enabled, created, removed };
 }
 
+// Gasto de «Cerrar el día»: se identifica por origin, no por la nota
+// (v11 Fase 2.5). Un movimiento manual con la misma nota no se toca; los
+// antiguos sin origin se marcan al cargar (ver importBackup).
+export const dayExpenseMovement = (st, date) =>
+  (st.movements || []).find(m => m.date === date && m.kind === 'gasto' &&
+    m.origin === 'cierre-dia' && !m.link) || null;
+
+// Cerrar el día en el modelo: turno + bote + gasto opcional, con las
+// mismas reglas que tenía la hoja. La UI valida y pregunta; aquí se
+// aplica sin pisar vacaciones/baja/festivo ni el gasto manual.
+export function closeDay(st, { date, worked = true, start = null, end = null,
+    shiftMode = 'seguido', start2 = null, end2 = null, breakMinutes = 0,
+    boteCents = null, method = 'efectivo', cashCents = null, cardCents = null,
+    expenseCents = null, expenseCategory = 'Otros', expenseAccountId = null,
+    clearExpense = false } = {}) {
+  if (!isDateStr(date)) throw new Error('Fecha no válida');
+  if (!worked && boteCents > 0)
+    throw new Error('Con bote, el día queda como trabajado: activa «¿Has trabajado?» o quita el bote.');
+  if (!worked && st.bote.some(b => b.date === date))
+    throw new Error('Ese día tiene bote: queda como trabajado. Borra el bote si no trabajaste.');
+  const target = st.shifts.find(s => s.date === date);
+  if (worked && target && ['vacaciones', 'baja', 'festivo'].includes(target.type) &&
+      !st.bote.some(b => b.date === date))
+    throw new Error(`Ese día está como ${target.type}: cerrar el día no lo pisa.`);
+  if (expenseCents !== null && expenseCents !== undefined &&
+      (!Number.isInteger(expenseCents) || expenseCents < 0 || expenseCents > LIMITS.MAX_CENTS))
+    throw new Error('Importe del gasto no válido');
+  st.shifts = st.shifts.filter(s => s.date !== date);
+  const shift = { ...(target || {}), id: target?.id || uid(), date,
+    type: worked ? 'trabajado'
+      : (target && ['vacaciones', 'baja', 'festivo', 'libre'].includes(target.type)
+        ? target.type : 'libre'),
+    previousType: worked && target && !['trabajado', 'previsto'].includes(target.type)
+      ? target.type : (worked ? (target?.previousType || null) : null),
+    convertedFromPrevisto: !!(worked &&
+      (target?.type === 'previsto' || target?.convertedFromPrevisto)),
+    confirmedFromPrevisto: !!(worked && target?.confirmedFromPrevisto),
+    start: worked ? start : null, end: worked ? end : null,
+    shiftMode: worked ? shiftMode : 'seguido',
+    start2: worked && shiftMode === 'partido' ? start2 : null,
+    end2: worked && shiftMode === 'partido' ? end2 : null,
+    breakMinutes: worked
+      ? Math.min(LIMITS.MAX_BREAK_MINUTES, Math.max(0, Math.round(breakMinutes) || 0)) : 0,
+    note: target?.note ?? '', auto: target?.auto ?? false };
+  st.shifts.push(shift);
+  let bote = null;
+  if (boteCents !== null && boteCents !== undefined && boteCents >= 0) {
+    const prev = st.bote.find(b => b.date === date);
+    bote = upsertBote(st, { date, amountCents: boteCents, status: 'cobrado', method,
+      cashCents, cardCents, note: prev?.note || '' }, { historical: !!prev?.historical });
+  }
+  let expenseMovement = dayExpenseMovement(st, date);
+  if (expenseCents > 0) {
+    const data = { date, kind: 'gasto', amountCents: expenseCents,
+      accountId: expenseAccountId || cashAccount(st).id,
+      category: expenseCategory || 'Otros', note: 'Gasto del día',
+      origin: 'cierre-dia', link: null };
+    if (expenseMovement) Object.assign(expenseMovement, data);
+    else { expenseMovement = { id: uid(), ...data }; st.movements.push(expenseMovement); }
+  } else if (clearExpense && expenseMovement) {
+    st.movements = st.movements.filter(m => m !== expenseMovement);
+    expenseMovement = null;
+  }
+  return { shift, bote, expenseMovement };
+}
+
 // --- Turnos y bolsa ---
 const segmentIntervals = (start, end) => {
   if (!isTimeStr(start) || !isTimeStr(end) || start === end) return [];
@@ -710,9 +856,12 @@ export function recurringDueDate(rec, period) {
   if (isDateStr(rec.endDate) && rec.endDate.slice(0, 7) === period && due > rec.endDate) return rec.endDate;
   return due;
 }
+export const isSkippedPeriod = (rec, period) =>
+  Array.isArray(rec?.skippedPeriods) && rec.skippedPeriods.includes(period);
 export function recurringStatus(st, rec, period, today = todayStr()) {
   if (rec.paidPeriods?.[period]) return 'pagado';
   if (!isRecurringPeriod(rec, period)) return 'no-toca';
+  if (isSkippedPeriod(rec, period)) return 'omitido';
   const due = recurringDueDate(rec, period);
   if (due < today) return 'vencido';
   if (due === today) return 'hoy';
@@ -748,7 +897,28 @@ export function payRecurring(st, recId, period, amountCentsOverride = null) {
   };
   st.movements.push(m);
   rec.paidPeriods[period] = m.id;
+  if (Array.isArray(rec.skippedPeriods))
+    rec.skippedPeriods = rec.skippedPeriods.filter(p => p !== period);
   return m;
+}
+// Omitir un mes (v11 Fase 2.4): ese periodo no vence ni descuenta de la
+// previsión, sin apagar el pago. Campo opcional skippedPeriods; el
+// deshacer de la UI restaura la foto anterior, como el resto.
+export function skipRecurring(st, recId, period) {
+  const rec = st.recurring.find(r => r.id === recId);
+  if (!rec) throw new Error('Pago no encontrado');
+  if (!isPeriodStr(period) || period.startsWith('0000')) throw new Error('Periodo no válido');
+  if (rec.paidPeriods?.[period]) throw new Error('Ese mes ya está apuntado: desapúntalo antes de omitirlo.');
+  if (!isRecurringPeriod(rec, period)) throw new Error('Ese periodo no toca: este pago no es mensual.');
+  rec.skippedPeriods = [...new Set([...(Array.isArray(rec.skippedPeriods)
+    ? rec.skippedPeriods : []), period])].sort();
+  return rec;
+}
+export function unskipRecurring(st, recId, period) {
+  const rec = st.recurring.find(r => r.id === recId);
+  if (!rec || !Array.isArray(rec.skippedPeriods)) return rec || null;
+  rec.skippedPeriods = rec.skippedPeriods.filter(p => p !== period);
+  return rec;
 }
 export function unpayRecurring(st, recId, period) {
   const rec = st.recurring.find(r => r.id === recId);
@@ -782,33 +952,41 @@ export function unpayScheduled(st, id) {
   p.paidMovementId = null;
   scrubMovementRefs(st, [mid]);
 }
-// Pagos pendientes con vencimiento <= fin de mes (incluye vencidos y hoy).
-export function pendingPayments(st, today = todayStr()) {
+// Pagos pendientes con vencimiento <= una fecha (incluye vencidos y hoy).
+// pendingPayments es el caso «hasta fin de mes» de siempre; el horizonte
+// de «puedes gastar» (Fase 2.1) pide unos días más con paymentsUntil.
+export function paymentsUntil(st, today = todayStr(), until = null) {
   const out = [];
   const [y, m] = today.split('-').map(Number);
   const current = today.slice(0, 7);
   const monthEnd = `${current}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  const limit = isDateStr(until) ? until : monthEnd;
   for (const rec of st.recurring) {
     // Vencidos desde recurringStartPeriod (ventana acotada a 50 años) y
     // saltando de ciclo en ciclo: un trimestral de 2010 no recorre 600 meses.
     const every = normalizeEveryMonths(rec.everyMonths);
     for (let period = recurringStartPeriod(rec, today);
-         periodIndex(period) <= periodIndex(current); period = addPeriods(period, every)) {
-      if (rec.paidPeriods?.[period]) continue;
+         periodIndex(period) <= periodIndex(limit.slice(0, 7)); period = addPeriods(period, every)) {
+      if (rec.paidPeriods?.[period] || isSkippedPeriod(rec, period)) continue;
       const due = recurringDueDate(rec, period);
       if (isDateStr(rec.createdAt) && due < rec.createdAt) continue; // creado tras vencer: apuntable en Finanzas, no vencido ni en previsión
       if (isPeriodStr(rec.anchorPeriod) && period < rec.anchorPeriod) continue;
       if (rec.endDate && due > rec.endDate) continue;
-      if (due > monthEnd) continue;
+      if (due > limit) continue;
       const status = due < today ? 'vencido' : due === today ? 'hoy' : 'pendiente';
       out.push({ type: 'recurring', id: rec.id, period, name: rec.name, amountCents: rec.amountCents, date: due, status, kind: rec.kind || 'gasto' });
     }
   }
   for (const p of st.scheduled) {
     if (p.paidMovementId || !isDateStr(p.date)) continue;
-    if (p.date <= monthEnd) out.push({ type: 'scheduled', id: p.id, name: p.name, amountCents: p.amountCents, date: p.date, status: p.date < today ? 'vencido' : p.date === today ? 'hoy' : 'pendiente', kind: p.kind || 'gasto' });
+    if (p.date <= limit) out.push({ type: 'scheduled', id: p.id, name: p.name, amountCents: p.amountCents, date: p.date, status: p.date < today ? 'vencido' : p.date === today ? 'hoy' : 'pendiente', kind: p.kind || 'gasto' });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+export function pendingPayments(st, today = todayStr()) {
+  const [y, m] = today.split('-').map(Number);
+  const monthEnd = `${today.slice(0, 7)}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  return paymentsUntil(st, today, monthEnd);
 }
 // Pagos vencidos agrupados por fecha de vencimiento, para el punto
 // discreto del calendario. Solo vencidos de verdad (fecha pasada y sin
@@ -842,7 +1020,7 @@ export function allPaymentsForMonth(st, period, today = todayStr()) {
     if (!paid && isDateStr(rec.endDate) && due > rec.endDate) continue;
     // Vencimiento anterior al alta en el mismo mes: apuntable a mano, pero
     // no vencido (la previsión tampoco lo descuenta).
-    const status = !paid && isDateStr(rec.createdAt) && due < rec.createdAt ? 'pendiente' : recurringStatus(st, rec, period, today);
+    const status = !paid && !isSkippedPeriod(rec, period) && isDateStr(rec.createdAt) && due < rec.createdAt ? 'pendiente' : recurringStatus(st, rec, period, today);
     const paidMov = paid ? movements.find(mv => mv?.id === rec.paidPeriods[period]) : null;
     out.push({ type: 'recurring', id: rec.id, period, name: rec.name, amountCents: paidMov ? paidMov.amountCents : rec.amountCents, date: isDateStr(paidMov?.date) ? paidMov.date : due, kind: rec.kind || 'gasto', status });
   }
@@ -897,7 +1075,7 @@ export function filterMovements(st, { period = null, from = null, to = null,
     const calTo = hi && hi <= '9999-12-31' ? hi
       : `${today.slice(0, 7)}-${String(daysInMonth(...today.slice(0, 7).split('-').map(Number))).padStart(2, '0')}`;
     pending = paymentCalendar(st, calFrom, calTo, today)
-      .filter(p => p.status !== 'pagado'
+      .filter(p => p.status !== 'pagado' && p.status !== 'omitido'
         && (!kind || (p.kind || 'gasto') === kind)
         && (!category || normalizeText(
           (p.type === 'recurring' ? st.recurring.find(r => r.id === p.id)
@@ -917,6 +1095,11 @@ export function filterMovements(st, { period = null, from = null, to = null,
   return { movements, pending };
 }
 // --- Export CSV (además del JSON): ; y coma decimal, listo para Excel es-ES ---
+// Un movimiento es «de bote» si enlaza con una fila de bote, venga el
+// enlace como link, boteId o el boteEntryId heredado de Argent. Una
+// sola definición para modelo y vistas (v11 Fase 5.1).
+export const isBoteMovement = m =>
+  !!(m && (m.boteId || m.boteEntryId || m.link?.type === 'bote'));
 const csvCell = v => {
   let t = String(v ?? '');
   if (/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; // anti-fórmulas; -170,00 numérico no
@@ -927,7 +1110,7 @@ export function movementsCSV(st) {
   const accountName = id => st.accounts.find(a => String(a.id) === String(id))?.name || '';
   const rows = [['Fecha', 'Tipo', 'Categoría', 'Cuenta', 'Nota', 'Importe (€)']];
   for (const m of [...(st.movements || [])].sort((a, b) => a.date.localeCompare(b.date))) {
-    const esBote = !!(m.boteId || m.boteEntryId || m.link?.type === 'bote');
+    const esBote = isBoteMovement(m);
     rows.push([m.date, m.link?.type === 'transfer' ? 'Transferencia'
       : esBote ? 'Bote' : m.kind === 'ingreso' ? 'Ingreso' : 'Gasto',
       m.category || 'Otros', accountName(m.accountId), m.note || '',
@@ -985,32 +1168,185 @@ export function monthSummary(st, period) {
   }
   return { entra, sale, queda: entra - sale, bote: boteInRange(st, from, to) };
 }
+// Media de bote por día con bote (v11 Fase 2.2): últimos 90 días si hay
+// al menos 5 días con bote cobrado; si no, la del mes en curso; si tampoco
+// hay, 0 y no se proyecta nada. El pendiente no cuenta: aún no es dinero.
+export function boteAveragePerDay(st, today = todayStr()) {
+  if (!isDateStr(today)) return 0;
+  const rows = (st.bote || []).filter(b => b.status !== 'pendiente' && b.amountCents > 0);
+  const from90 = addDays(today, -89);
+  const recent = rows.filter(b => b.date >= from90 && b.date <= today);
+  if (recent.length >= 5)
+    return recent.reduce((sum, b) => sum + b.amountCents, 0) / recent.length;
+  const month = rows.filter(b => b.date >= `${today.slice(0, 7)}-01` && b.date <= today);
+  return month.length ? month.reduce((sum, b) => sum + b.amountCents, 0) / month.length : 0;
+}
+// Detalle de «Entra» del mes (v11 Fase 5.1, antes en view-finanzas):
+// ingresos apuntados frente a bote cobrado, sin mezclar la nómina. El
+// bote que suma en Entra es el cobrado no incomeOff y solo si el
+// ajuste está encendido. Devuelve cifras y el texto ya compuesto.
+export function monthEntraDetail(st, period) {
+  const ms = monthSummary(st, period);
+  const boteRows = (st.bote || []).filter(b => b.date.startsWith(period) &&
+    b.status !== 'pendiente' && b.amountCents > 0);
+  const boteCobrado = boteRows.reduce((sum, b) => sum + b.amountCents, 0);
+  const boteEnEntra = st.settings?.boteIncome
+    ? boteRows.filter(b => !b.incomeOff).reduce((sum, b) => sum + b.amountCents, 0) : 0;
+  const ingresosApuntados = ms.entra - boteEnEntra;
+  const botePendiente = (st.bote || []).filter(b => b.date.startsWith(period) &&
+    b.status === 'pendiente' && b.amountCents > 0)
+    .reduce((sum, b) => sum + b.amountCents, 0);
+  const text = !boteCobrado
+    ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · sin bote cobrado este mes${botePendiente ? ` · bote pendiente de cobrar ${fmtEUR(botePendiente)}` : ''}`
+    : !st.settings?.boteIncome
+      ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (no suma: el bote no cuenta como ingreso)`
+      : boteEnEntra < boteCobrado
+        ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (parte cobrada con el ajuste apagado, no suma)`
+        : `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (aparte de tu nómina)`;
+  return { ingresosApuntados, boteCobrado, boteEnEntra, botePendiente, text };
+}
+// Previsión de bote al cierre del mes en curso (v11 Fase 5.1): bote ya
+// cobrado + media por día trabajado × turnos previstos que quedan.
+// Fuera del mes en curso, sin media o sin previstos: null, no se pinta.
+export function forecastBote(st, period, today = todayStr()) {
+  if (period !== today.slice(0, 7)) return null;
+  const avg = boteAveragePerDay(st, today);
+  const previstos = (st.shifts || []).filter(sh => sh.type === 'previsto' &&
+    sh.date >= today && sh.date.startsWith(period) &&
+    !(sh.date === today && (st.bote || []).some(b => b.date === today &&
+      b.status !== 'pendiente' && b.amountCents > 0))).length;
+  if (!(avg > 0) || !previstos) return null;
+  return monthSummary(st, period).bote.totalCents + Math.round(avg * previstos);
+}
+// Copiar la semana que empieza en `base` a la siguiente (v11 Fase 5.1,
+// antes en app.js): lo trabajado pasa a previsto y un día con bote o
+// ya marcado no se pisa. Devuelve cuántos días se copiaron.
+export function copyWeek(st, base) {
+  if (!isDateStr(base)) return 0;
+  let copied = 0;
+  for (let i = 0; i < 7; i++) {
+    const from = addDays(base, i), to = addDays(base, i + 7);
+    const sh = (st.shifts || []).find(x => x.date === from);
+    if (!sh || st.shifts.some(x => x.date === to)) continue;
+    if ((st.bote || []).some(b => b.date === to)) continue;
+    st.shifts.push({ id: uid(), date: to,
+      type: sh.type === 'trabajado' ? 'previsto' : sh.type,
+      start: sh.start ?? null, end: sh.end ?? null,
+      shiftMode: sh.shiftMode || 'seguido',
+      start2: sh.start2 || null, end2: sh.end2 || null,
+      breakMinutes: sh.breakMinutes || 0, note: sh.note || '', auto: false });
+    copied++;
+  }
+  return copied;
+}
+// Plan de vacaciones por rango (v11 Fase 5.1): recuento antes de marcar
+// (nuevos, ya vacaciones, con bote que quedan trabajados y días que
+// gastan según el modo) y marcado efectivo. holidayName se inyecta
+// para contar laborables con festivos locales incluidos.
+export function vacationRangePlan(st, from, to, { mode = 'naturales', holidayName: isHoliday = () => null } = {}) {
+  const span = Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 86400000) + 1;
+  let marked = 0, skippedBote = 0, already = 0, countable = 0, weekendHoliday = 0;
+  const countableByYear = {};
+  for (let i = 0; i < span; i++) {
+    const d = addDays(from, i);
+    const dow = new Date(d + 'T12:00:00').getDay();
+    const isCountable = mode === 'naturales' || (![0, 6].includes(dow) && !isHoliday(d));
+    if ((st.bote || []).some(b => b.date === d)) { skippedBote++; continue; }
+    const isAlready = (st.shifts || []).some(x => x.date === d && x.type === 'vacaciones');
+    if (isAlready) already++; else marked++;
+    if (isCountable && !isAlready) {
+      countable++; const y = d.slice(0, 4);
+      countableByYear[y] = (countableByYear[y] || 0) + 1;
+    } else if (!isCountable) weekendHoliday++;
+  }
+  return { span, marked, skippedBote, already, countable, weekendHoliday, countableByYear };
+}
+export function markVacationRange(st, from, to) {
+  const plan = vacationRangePlan(st, from, to);
+  for (let i = 0; i < plan.span; i++) {
+    const d = addDays(from, i);
+    if (!isDateStr(d) || (st.bote || []).some(b => b.date === d)) continue;
+    const prev = st.shifts.find(x => x.date === d);
+    st.shifts = st.shifts.filter(x => x.date !== d);
+    st.shifts.push({ ...(prev || {}), id: prev?.id || uid(), date: d, type: 'vacaciones',
+      start: null, end: null, start2: null, end2: null, breakMinutes: 0,
+      note: prev?.note || '', auto: prev?.auto ?? false });
+  }
+  return plan;
+}
+// Horizonte de «puedes gastar» (v11 Fase 2.1). Por defecto: hasta fin de
+// mes, pero descontando también los pagos que vencen en los 7 días
+// siguientes (el alquiler del 1 ene ya pesa el 31 dic). Opcional en
+// Ajustes: hasta tu próximo cobro (settings.spendHorizon='payday' y
+// settings.nextPayDate; si la fecha pasó, rueda mes a mes). Campos
+// opcionales: ausentes = comportamiento por defecto.
+export function spendHorizon(st, today = todayStr()) {
+  const [y, m] = today.split('-').map(Number);
+  const monthEnd = `${today.slice(0, 7)}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  const s = st.settings || {};
+  if (s.spendHorizon === 'payday' && isDateStr(s.nextPayDate)) {
+    const wantedDay = Number(s.nextPayDate.slice(8, 10));
+    let [py, pm] = s.nextPayDate.split('-').map(Number);
+    let pay = s.nextPayDate;
+    for (let guard = 0; pay <= today && guard < 240; guard++) {
+      pm++; if (pm === 13) { pm = 1; py++; }
+      if (py > 9999) break;
+      pay = `${String(py).padStart(4, '0')}-${String(pm).padStart(2, '0')}-${String(Math.min(wantedDay, daysInMonth(py, pm))).padStart(2, '0')}`;
+    }
+    if (pay > today)
+      return { mode: 'payday', monthEnd, nextPayDate: pay, date: addDays(pay, -1) };
+  }
+  const date = (y === 9999 && m === 12) ? monthEnd : addDays(monthEnd, 7);
+  return { mode: 'month', monthEnd, nextPayDate: null, date };
+}
 export function forecast(st, today = todayStr(), pendingList = null) {
   const total = totalBalance(st);
-  const allPending = pendingList || pendingPayments(st, today);
-  const pending = allPending.filter(p => p.kind === 'gasto');
-  const pendingCents = pending.reduce((s, p) => s + p.amountCents, 0);
+  const horizon = spendHorizon(st, today);
+  const monthPending = pendingList || pendingPayments(st, today);
+  const horizonAll = paymentsUntil(st, today, horizon.date);
+  // Con lista pasada por la UI manda esa lista dentro del mes; el extra
+  // del horizonte (tras fin de mes) se añade sin duplicar.
+  const keyOf = p => `${p.type}:${p.id}:${p.period || ''}:${p.date}`;
+  const monthKeys = new Set(monthPending.map(keyOf));
+  const horizonPending = pendingList
+    ? [...monthPending.filter(p => p.date <= horizon.date),
+       ...horizonAll.filter(p => p.date > horizon.monthEnd && !monthKeys.has(keyOf(p)))]
+    : horizonAll;
+  const pending = horizonPending.filter(p => p.kind === 'gasto');
+  const horizonPendingCents = pending.reduce((s, p) => s + p.amountCents, 0);
+  const horizonExtra = pending.filter(p => p.date > horizon.monthEnd);
+  const pendingCents = monthPending.filter(p => p.kind === 'gasto')
+    .reduce((s, p) => s + p.amountCents, 0);
   // Ingresos ya apuntados con fecha (no una nómina media): no engordan el
   // «puedes gastar» de hoy, pero sí el cierre previsto de fin de mes.
-  const pendingIncomeCents = allPending.filter(p => p.kind === 'ingreso')
+  const pendingIncomeCents = monthPending.filter(p => p.kind === 'ingreso')
     .reduce((s, p) => s + p.amountCents, 0);
-  const puedesGastar = total - pendingCents;
+  const spendable = spendableBalance(st);
+  const puedesGastar = spendable - horizonPendingCents;
   const [y, m, d] = today.split('-').map(Number);
   const dim = daysInMonth(y, m);
-  const daysLeft = dim - d + 1; // incluyendo hoy
-  // Ritmo de bote por día trabajado del mes y turnos previstos restantes.
-  const monthBote = boteInRange(st, `${today.slice(0, 7)}-01`, today);
-  const avgPerDay = monthBote.days ? monthBote.totalCents / monthBote.days : 0;
+  const daysLeft = horizon.mode === 'payday'
+    ? Math.max(1, Math.round((new Date(horizon.date + 'T12:00:00') -
+        new Date(today + 'T12:00:00')) / 86400000) + 1)
+    : dim - d + 1; // incluyendo hoy
+  // Ritmo de bote (media de 90 días o del mes) y turnos previstos que
+  // quedan en el mes: el cierre sigue siendo el de fin de mes.
+  const avgPerDay = boteAveragePerDay(st, today);
   const plannedLeft = st.shifts.filter(s => s.type === 'previsto' && s.date >= today && monthKey(s.date) === today.slice(0, 7) &&
     !(s.date === today && st.bote.some(b => b.date === today && b.status !== 'pendiente' && b.amountCents > 0))).length;
   const projectedBote = st.settings?.boteIncome === false ? 0 : Math.round(avgPerDay * plannedLeft);
   // Bote ya trabajado y pendiente de cobrar: no engorda el «puedes gastar»
   // de hoy, pero sí el cierre previsto (como un ingreso ya apuntado).
-  const monthEnd = `${today.slice(0, 7)}-${String(dim).padStart(2, '0')}`;
   const pendingBoteCents = st.settings?.boteIncome === false ? 0 : st.bote
-    .filter(b => b.status === 'pendiente' && b.amountCents > 0 && b.date <= monthEnd)
+    .filter(b => b.status === 'pendiente' && b.amountCents > 0 && b.date <= horizon.monthEnd)
     .reduce((s, b) => s + b.amountCents, 0);
-  return { total, pending, pendingCents, pendingIncomeCents, pendingBoteCents, puedesGastar, perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote, cierre: puedesGastar + pendingIncomeCents + pendingBoteCents + projectedBote };
+  return { total, spendable, excludedCents: total - spendable, pending, pendingCents,
+    pendingIncomeCents, pendingBoteCents, puedesGastar,
+    perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote,
+    boteAvgPerDay: avgPerDay,
+    horizonMode: horizon.mode, horizonDate: horizon.date,
+    nextPayDate: horizon.nextPayDate, horizonPendingCents, horizonExtra,
+    cierre: spendable - pendingCents + pendingIncomeCents + pendingBoteCents + projectedBote };
 }
 export function sameSpanComparison(st, today = todayStr()) {
   const prev = prevPeriod(today.slice(0, 7));
@@ -1178,6 +1514,10 @@ export function assertInvariants(st) {
       bad(`schemaVersion ${st.schemaVersion} es más nueva que la soportada (${SCHEMA_VERSION}).`);
     const collections = ['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora'];
     for (const k of collections) if (!Array.isArray(st[k])) bad(`Falta la colección ${k}.`);
+    if (st.tombstones != null && !Array.isArray(st.tombstones)) bad('tombstones no es una lista.');
+    for (const t of Array.isArray(st.tombstones) ? st.tombstones : [])
+      if (!t || !['accounts','movements','bote','shifts','recurring','scheduled','hora'].includes(t.c) ||
+          !t.id || !(t.at > 0)) bad('Tombstone mal formado.');
     const accounts = Array.isArray(st.accounts) ? st.accounts : [];
     const movements = Array.isArray(st.movements) ? st.movements : [];
     const bote = Array.isArray(st.bote) ? st.bote : [];
@@ -1203,6 +1543,8 @@ export function assertInvariants(st) {
         bad(`Movimiento ${m.id} con importe no válido: ${m.amountCents}.`);
       if (!['gasto', 'ingreso'].includes(m.kind)) bad(`Movimiento ${m.id} con tipo no válido: ${m.kind}.`);
       if (!accountIds.has(String(m.accountId))) bad(`Movimiento ${m.id} en cuenta desconocida: ${m.accountId}.`);
+      if (m.origin != null && !['cierre-dia', 'manual'].includes(m.origin))
+        bad(`Movimiento ${m.id} con origin no válido: ${m.origin}.`);
       if (m.link?.id != null) {
         const dest = m.link.type === 'scheduled' ? scheduled
           : m.link.type === 'recurring' ? recurring
@@ -1249,6 +1591,20 @@ export function assertInvariants(st) {
         bad(`Día con bote no marcado como trabajado: ${b.date}.`);
     }
     for (const rec of recurring) {
+      if (rec.skippedPeriods != null) {
+        if (!Array.isArray(rec.skippedPeriods))
+          bad(`Pago fijo ${rec.name || rec.id} con skippedPeriods que no es lista.`);
+        else {
+          const seenSkip = new Set();
+          for (const per of rec.skippedPeriods) {
+            if (!isPeriodStr(per)) bad(`Pago fijo ${rec.name || rec.id} con periodo omitido no válido: ${per}.`);
+            if (seenSkip.has(per)) bad(`Pago fijo ${rec.name || rec.id} con periodo omitido duplicado: ${per}.`);
+            seenSkip.add(per);
+            if (rec.paidPeriods?.[per])
+              bad(`Pago fijo ${rec.name || rec.id} apuntado y omitido en ${per}.`);
+          }
+        }
+      }
       if (rec.everyMonths != null && !EVERY_MONTHS_OPTIONS.includes(rec.everyMonths))
         bad(`Pago fijo ${rec.name || rec.id} con everyMonths no válido: ${rec.everyMonths}.`);
       if (rec.anchorPeriod != null && !isPeriodStr(rec.anchorPeriod))
@@ -1296,6 +1652,10 @@ export function assertInvariants(st) {
       if (s.salaryCents != null && (!Number.isInteger(s.salaryCents) ||
           s.salaryCents < 0 || s.salaryCents > LIMITS.MAX_CENTS))
         bad(`salaryCents no válido: ${s.salaryCents}.`);
+      if (s.spendHorizon != null && !['month', 'payday'].includes(s.spendHorizon))
+        bad(`spendHorizon no válido: ${s.spendHorizon}.`);
+      if (s.nextPayDate != null && !isDateStr(s.nextPayDate))
+        bad(`nextPayDate no válida: ${s.nextPayDate}.`);
       if (s.vacationCountMode != null && !['naturales', 'laborables'].includes(s.vacationCountMode))
         bad(`vacationCountMode no válido: ${s.vacationCountMode}.`);
       if (s.vacationDays != null && (!Number.isFinite(s.vacationDays) || s.vacationDays < 0 || s.vacationDays > LIMITS.MAX_VACATION_DAYS))
@@ -1357,7 +1717,17 @@ const centsOf = row => {
 };
 const pick = (obj, keys) => { for (const k of keys) if (Array.isArray(obj?.[k])) return obj[k]; return []; };
 
-export function importBackup(jsonText) {
+// Importación completa con alias heredados (Argent, Muse, v3–v10):
+// parsea el texto y construye el estado. La carga del estado propio
+// ya guardado usa migrateState, que se salta el rodeo JSON cuando el
+// estado ya viene en formato canónico (v11 Fase 5.8).
+const COLLECTIONS = ['accounts','cuentas','movements','money_movements','moneyMovements','movimientos',
+  'bote','bote_entries','boteEntries','tips','shifts','turnos','days','dias',
+  'recurring','recurring_payments','recurringPayments','pagos_fijos',
+  'scheduled','scheduled_payments','scheduledPayments','pagos_programados',
+  'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso','tombstones'];
+const KNOWN = [...COLLECTIONS, 'categories','categorias','settings'];
+export function importLegacy(jsonText) {
   let parsed;
   try { parsed = JSON.parse(String(jsonText ?? '').replace(/^\uFEFF/, '')); } catch { throw new Error('El archivo no es un JSON válido.'); }
   // Copia de una Áine más nueva (version del envoltorio o schemaVersion del
@@ -1373,12 +1743,9 @@ export function importBackup(jsonText) {
   }
   const src = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
   if (!src || typeof src !== 'object' || Array.isArray(src)) throw new Error('La copia no tiene datos reconocibles.');
-  const COLLECTIONS = ['accounts','cuentas','movements','money_movements','moneyMovements','movimientos',
-    'bote','bote_entries','boteEntries','tips','shifts','turnos','days','dias',
-    'recurring','recurring_payments','recurringPayments','pagos_fijos',
-    'scheduled','scheduled_payments','scheduledPayments','pagos_programados',
-    'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso'];
-  const KNOWN = [...COLLECTIONS, 'categories','categorias','settings'];
+  return buildState(src);
+}
+function buildState(src) {
   // Una colección presente que no es una lista no se descarta en silencio
   // (eso perdería datos al importar): la copia se rechaza entera.
   for (const k of COLLECTIONS)
@@ -1400,6 +1767,14 @@ export function importBackup(jsonText) {
   if (!DATA_KEYS.some(k => Array.isArray(src[k]) && src[k].length))
     throw new Error('La copia no parece de Áine ni de Argent: no se ha importado nada.');
   const st = emptyState();
+  // Informe de carga (v11 Fase 1): qué filas se descartan al normalizar,
+  // para que ninguna ruta pierda datos en silencio. No se persiste:
+  // viaja como propiedad no enumerable del estado devuelto.
+  const report = { dropped: { accounts: 0, movements: 0, bote: 0, shifts: 0,
+    recurring: 0, scheduled: 0, hora: 0 }, repaired: [] };
+  const countDropped = (key, rows, keep) => {
+    report.dropped[key] += rows.filter(r => !keep(r)).length;
+  };
   const str = (v, max = LIMITS.MAX_TEXT_CHARS) => typeof v === 'string' ? v.slice(0, max) : '';
   const intOr = (v, d) => { const n = numericValue(v); return n === null ? d : roundHalfAway(n); };
   const kindOf = v => ['ingreso','income','entrada','abono','credito'].includes(normalizeText(v).trim()) ? 'ingreso' : 'gasto';
@@ -1420,6 +1795,14 @@ export function importBackup(jsonText) {
       out.period = link.period;
     }
     return out;
+  };
+  // updatedAt (v11 Fase 3.2): marca de edición por fila para la fusión
+  // entre aparatos. Opcional: las copias antiguas no la traen y se
+  // conservan sin ella (la fusión trata su ausencia como conflicto si
+  // el contenido difiere, nunca como «más nuevo»).
+  const upd = row => {
+    const v = numericValue(row?.updatedAt ?? row?.updated_at);
+    return v !== null && v > 0 ? { updatedAt: Math.round(v) } : {};
   };
   // Copia absurda (no cabe en el dispositivo): se rechaza entera, no a medias.
   for (const k of KNOWN) if (Array.isArray(src[k]) && src[k].length > LIMITS.MAX_ROWS_PER_COLLECTION)
@@ -1459,7 +1842,10 @@ export function importBackup(jsonText) {
   // no se inventa una «Cuenta 1» que haga pasar el archivo por copia válida.
   const ACCOUNT_FIELDS = ['id', 'name', 'nombre', 'type', 'tipo', 'kind', 'openingCents', 'opening_cents',
     'openingEuros', 'opening_euros', 'openingDate', 'opening_date',
-    'openingBaselineCents', 'opening_baseline_cents'];
+    'openingBaselineCents', 'opening_baseline_cents', 'excludeFromSpendable',
+    'exclude_from_spendable'];
+  countDropped('accounts', accounts, a => a && typeof a === 'object' && !Array.isArray(a) &&
+    ACCOUNT_FIELDS.some(k => a[k] !== undefined && a[k] !== null && a[k] !== ''));
   const meaningfulAccounts = accounts.filter(a => a && typeof a === 'object' && !Array.isArray(a) &&
     ACCOUNT_FIELDS.some(k => a[k] !== undefined && a[k] !== null && a[k] !== ''));
   if (meaningfulAccounts.length) {
@@ -1477,6 +1863,10 @@ export function importBackup(jsonText) {
         openingDate: dateOf(a.openingDate || a.opening_date),
         openingBaselineCents: baseline === null ? null : clampCents(baseline),
         confirmed: a.confirmed !== false,
+        // v10: solo se guarda si es true; ausente = cuenta en «puedes gastar».
+        ...((a.excludeFromSpendable ?? a.exclude_from_spendable) === true
+          ? { excludeFromSpendable: true } : {}),
+        ...upd(a),
       };
     });
     dedupe(st.accounts);
@@ -1515,10 +1905,20 @@ export function importBackup(jsonText) {
     const valid = links.filter(Boolean);
     return valid.length === 1 && links.length === 1 ? valid[0] : null;
   };
+  countDropped('movements', pick(src, ['movements', 'money_movements', 'moneyMovements', 'movimientos']),
+    m => m && dateOf(m.date || m.fecha));
   st.movements = pick(src, ['movements', 'money_movements', 'moneyMovements', 'movimientos'])
     .filter(m => m && dateOf(m.date || m.fecha))
     .map(m => ({
       id: idOf(m.id), date: dateOf(m.date || m.fecha),
+      // origin (v11 Fase 2.5): 'cierre-dia' es el gasto de Cerrar el día y
+      // 'manual' un movimiento apuntado a mano con esa misma nota. Los
+      // antiguos sin origin y con la nota exacta se marcan al cargar.
+      ...((m.origin === 'cierre-dia' || m.origin === 'manual')
+        ? { origin: m.origin }
+        : (!movementLink(m) && (m.kind || m.tipo ? kindOf(m.kind || m.tipo) : 'gasto') === 'gasto' &&
+           str(m.note || m.nota || m.name) === 'Gasto del día'
+          ? { origin: 'cierre-dia' } : {})),
       // Sin tipo explícito, una pata de bote es un ingreso (Argent a veces
       // no trae kind); con tipo explícito manda el tipo, aunque descuadre.
       kind: (m.kind || m.tipo) ? kindOf(m.kind || m.tipo)
@@ -1527,7 +1927,7 @@ export function importBackup(jsonText) {
       amountCents: Math.abs(centsOf(m)), accountId: accountId(m.accountId ?? m.account_id),
       _rawAccountId: m.accountId ?? m.account_id,
       category: str(m.category || m.categoria, LIMITS.MAX_NAME_CHARS) || 'Otros', note: str(m.note || m.nota || m.name),
-      link: movementLink(m),
+      link: movementLink(m), ...upd(m),
     }));
   dedupe(st.movements);
   const movementIds = new Set(st.movements.map(m => m.id));
@@ -1540,6 +1940,8 @@ export function importBackup(jsonText) {
     if (!candidates.length) return null;
     return (candidates.length === 1 ? candidates[0] : bestOf(candidates, score)).id;
   };
+  countDropped('bote', pick(src, ['bote', 'bote_entries', 'boteEntries', 'tips']),
+    b => b && dateOf(b.date || b.fecha));
   st.bote = pick(src, ['bote', 'bote_entries', 'boteEntries', 'tips'])
     .filter(b => b && dateOf(b.date || b.fecha))
     .map(b => {
@@ -1563,6 +1965,7 @@ export function importBackup(jsonText) {
         movementIds: [...new Set((Array.isArray(b.movementIds || b.movement_ids) ? (b.movementIds || b.movement_ids) : [])
           .map(raw => movementRef(raw, legScore)).filter(Boolean))],
         movementId: movementRef(b.movementId ?? b.movement_id, legScore),
+        ...upd(b),
       };
     });
   dedupe(st.bote);
@@ -1576,6 +1979,7 @@ export function importBackup(jsonText) {
       droppedBote.push(prev); boteByDate.set(b.date, b);
     } else droppedBote.push(b);
   }
+  report.dropped.bote += droppedBote.length;
   st.bote = [...boteByDate.values()];
   const droppedBoteIds = new Set(droppedBote.map(b => b.id));
   const boteGroups = origGroups([...st.bote, ...droppedBote]);
@@ -1668,6 +2072,8 @@ export function importBackup(jsonText) {
     else { b.cashCents = b.amountCents; b.cardCents = 0; }
   }
   const typeMap = { seguido: 'trabajado', partido: 'trabajado', trabajado: 'trabajado', libre: 'libre', descanso: 'libre', vacaciones: 'vacaciones', vacacion: 'vacaciones', baja: 'baja', enfermo: 'baja', festivo: 'festivo', previsto: 'previsto', planned: 'previsto', worked: 'trabajado', off: 'libre', holiday: 'festivo', public_holiday: 'festivo', vacation: 'vacaciones', pto: 'vacaciones' };
+  countDropped('shifts', pick(src, ['shifts', 'turnos', 'days', 'dias']),
+    s2 => s2 && dateOf(s2.date || s2.fecha));
   st.shifts = pick(src, ['shifts', 'turnos', 'days', 'dias'])
     .filter(s2 => s2 && dateOf(s2.date || s2.fecha))
     .map(s2 => ({
@@ -1686,10 +2092,13 @@ export function importBackup(jsonText) {
       previousType: (typeMap[normalizeText(s2.type || s2.tipo || s2.kind)] === 'trabajado' &&
         typeMap[normalizeText(s2.previousType || s2.previous_type)] !== 'trabajado')
         ? (typeMap[normalizeText(s2.previousType || s2.previous_type)] || null) : null,
+      ...upd(s2),
     }));
   dedupe(st.shifts);
   const seenShift = new Set();
+  const shiftsBeforeDedupe = st.shifts.length;
   st.shifts = st.shifts.filter(s2 => (seenShift.has(s2.date) ? false : seenShift.add(s2.date)));
+  report.dropped.shifts += shiftsBeforeDedupe - st.shifts.length;
   for (const s2 of st.shifts) if (!['trabajado', 'previsto'].includes(s2.type)) {
     s2.start = null; s2.end = null; s2.start2 = null; s2.end2 = null;
     s2.shiftMode = 'seguido'; s2.breakMinutes = 0;
@@ -1708,6 +2117,8 @@ export function importBackup(jsonText) {
       }
     }
   }
+  countDropped('recurring', pick(src, ['recurring', 'recurring_payments', 'recurringPayments', 'pagos_fijos']),
+    r => r && typeof r === 'object');
   st.recurring = pick(src, ['recurring', 'recurring_payments', 'recurringPayments', 'pagos_fijos'])
     .filter(r => r && typeof r === 'object')
     .map(r => {
@@ -1718,6 +2129,14 @@ export function importBackup(jsonText) {
       const category = str(r.category || r.categoria, LIMITS.MAX_NAME_CHARS) || 'Otros';
       const pp = r.paidPeriods || r.paid_periods;
       const paidPeriods = {};
+      // skippedPeriods (v11 Fase 2.4): lista de periodos omitidos; también
+      // se acepta como mapa periodo->true de copias ajenas.
+      const rawSkipped = r.skippedPeriods ?? r.skipped_periods ?? r.omitidos;
+      const skippedPeriods = [...new Set(
+        (Array.isArray(rawSkipped) ? rawSkipped
+          : rawSkipped && typeof rawSkipped === 'object'
+            ? Object.keys(rawSkipped).filter(k => rawSkipped[k]) : [])
+          .filter(per => isPeriodStr(per) && !per.startsWith('0000')))].sort();
       if (pp && typeof pp === 'object' && !Array.isArray(pp)) for (const [per, mid] of Object.entries(pp)) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(per)) continue;
         const due = recurringDueDate({ day, lastDay: isLastDayRecurring(r), endDate: dateOf(r.endDate || r.end_date || r.endsOn || r.ends_on) }, per);
@@ -1746,6 +2165,8 @@ export function importBackup(jsonText) {
         anchorPeriod: isPeriodStr(r.anchorPeriod || r.anchor_period || r.startPeriod || r.firstPeriod)
           ? (r.anchorPeriod || r.anchor_period || r.startPeriod || r.firstPeriod) : null,
         paidPeriods,
+        ...(skippedPeriods.length ? { skippedPeriods } : {}),
+        ...upd(r),
       };
     });
   dedupe(st.recurring);
@@ -1781,6 +2202,8 @@ export function importBackup(jsonText) {
       (normalizeText(a.name).trim().length > 2 && text.includes(normalizeText(a.name).trim()) ? 30 : 0) +
       (text.includes(a.type) ? 20 : 0));
   }
+  countDropped('scheduled', pick(src, ['scheduled', 'scheduled_payments', 'scheduledPayments', 'pagos_programados']),
+    p2 => p2 && dateOf(p2.date || p2.fecha));
   st.scheduled = pick(src, ['scheduled', 'scheduled_payments', 'scheduledPayments', 'pagos_programados'])
     .filter(p2 => p2 && dateOf(p2.date || p2.fecha))
     .map(p2 => {
@@ -1800,6 +2223,7 @@ export function importBackup(jsonText) {
           (mv.kind === kind ? 30 : -30) +
           (String(mv._rawAccountId) === String(p2.accountId ?? p2.account_id) ? 20 : 0) +
           (mv.note === name ? 20 : 0) + (mv.category === category ? 10 : 0)),
+        ...upd(p2),
       };
     });
   dedupe(st.scheduled);
@@ -1829,6 +2253,8 @@ export function importBackup(jsonText) {
       (normalizeText(a.name).trim().length > 2 && text.includes(normalizeText(a.name).trim()) ? 30 : 0) +
       (text.includes(a.type) ? 20 : 0));
   }
+  countDropped('hora', pick(src, ['hora', 'horas', 'hora_movements', 'horaMovements', 'bolsa']),
+    h => h && dateOf(h.date || h.fecha));
   st.hora = pick(src, ['hora', 'horas', 'hora_movements', 'horaMovements', 'bolsa'])
     .filter(h => h && dateOf(h.date || h.fecha))
     .map(h => ({
@@ -1836,7 +2262,7 @@ export function importBackup(jsonText) {
       minutes: Math.min(LIMITS.MAX_HORA_MINUTES, Math.max(-LIMITS.MAX_HORA_MINUTES, intOr(h.minutes ?? h.minutos ??
         (() => { const hrs = numericValue(h.hours ?? h.horas ?? h.movementHours);
                  return hrs === null ? undefined : hrs * 60; })(), 0))),
-      note: str(h.note || h.nota || h.concept),
+      note: str(h.note || h.nota || h.concept), ...upd(h),
     }));
   dedupe(st.hora);
   if ('categories' in src || 'categorias' in src || 'categories_gasto' in src || 'categories_ingreso' in src) {
@@ -1878,9 +2304,17 @@ export function importBackup(jsonText) {
       return v === null ? null : Math.min(LIMITS.MAX_CENTS, Math.max(0, Math.round(v))); })(),
     // Presupuestos: copia anterior sin el campo -> {} (migración suave).
     budgets: normalizeBudgets(s.budgets ?? s.presupuestos ?? s.sobres),
+    // Horizonte de «puedes gastar» (v11 Fase 2.1): opcional, ausente =
+    // fin de mes + 7 días. Solo se guarda si es un valor reconocible.
+    ...(Object.hasOwn(HOLIDAY_REGIONS, s.region) ? { region: s.region } : {}),
+    ...(['month', 'payday'].includes(s.spendHorizon ?? s.spend_horizon)
+      ? { spendHorizon: s.spendHorizon ?? s.spend_horizon } : {}),
+    ...(dateOf(s.nextPayDate ?? s.next_pay_date ?? s.paydayDate)
+      ? { nextPayDate: dateOf(s.nextPayDate ?? s.next_pay_date ?? s.paydayDate) } : {}),
   };
   // Reconciliación: duplicados por enlace fuera, pendiente sin patas, referencias colgantes limpias.
   const seenLink = new Set();
+  const movementsBeforeLinkDedupe = st.movements.length;
   st.movements = st.movements.filter(m => {
     if (!m.link?.type) return true;
     const key = m.link.type === 'recurring' ? `recurring:${m.link.id}:${m.link.period}`
@@ -1891,12 +2325,15 @@ export function importBackup(jsonText) {
     if (seenLink.has(key)) return false;
     seenLink.add(key); return true;
   });
+  report.dropped.movements += movementsBeforeLinkDedupe - st.movements.length;
   // Las patas de un bote descartado por fecha duplicada no crean dinero.
   const droppedLegIds = new Set(droppedBote.flatMap(b => [...(b.movementIds || []), ...(b.movementId ? [b.movementId] : [])]));
   const keptLegIds = new Set(st.bote.flatMap(b => [...(b.movementIds || []), ...(b.movementId ? [b.movementId] : [])]));
+  const movementsBeforeLegDrop = st.movements.length;
   st.movements = st.movements.filter(m =>
     !(m.link?.type === 'bote' && droppedBoteIds.has(String(m.link.id))) &&
     !(droppedLegIds.has(m.id) && !keptLegIds.has(m.id)));
+  report.dropped.movements += movementsBeforeLegDrop - st.movements.length;
   const liveIds = new Set(st.movements.map(m => m.id));
   const liveMovementById = new Map(st.movements.map(m => [m.id, m]));
   for (const b of st.bote) {
@@ -2071,7 +2508,13 @@ export function importBackup(jsonText) {
       : m.link.type === 'bote' ? st.bote : null;
     if (dest && !dest.some(r => String(r.id) === String(m.link.id))) m.link = null;
   }
-  for (const rec of st.recurring) delete rec.kindExplicit;
+  for (const rec of st.recurring) {
+    delete rec.kindExplicit;
+    if (Array.isArray(rec.skippedPeriods)) {
+      rec.skippedPeriods = rec.skippedPeriods.filter(per => !rec.paidPeriods?.[per]);
+      if (!rec.skippedPeriods.length) delete rec.skippedPeriods;
+    }
+  }
   for (const p2 of st.scheduled) delete p2.kindExplicit;
   // Grafía canónica de categoría en las filas: «comida» y «COMIDA» son la
   // misma categoría que «Comida» de la lista, también en los resúmenes.
@@ -2101,17 +2544,78 @@ export function importBackup(jsonText) {
                      ...st.recurring, ...st.scheduled, ...st.hora]) {
     delete row._origId; delete row._rawAccountId;
   }
+  Object.defineProperty(st, 'normalizeReport', { value: report, enumerable: false });
+  // Marcas de ajustes por clave y tombstones (v11 Fase 3.2): opcionales,
+  // se conservan tal cual si vienen bien formados; la purga de 90 días
+  // la hace la fusión, no la carga (una copia vieja no pierde borrados).
+  const rawSettingsAt = src.settingsUpdatedAt;
+  if (rawSettingsAt && typeof rawSettingsAt === 'object' && !Array.isArray(rawSettingsAt)) {
+    const clean = {};
+    for (const [k, v] of Object.entries(rawSettingsAt)) {
+      const n = numericValue(v);
+      if (n !== null && n > 0 && k.length <= LIMITS.MAX_NAME_CHARS) clean[k] = Math.round(n);
+    }
+    if (Object.keys(clean).length) st.settingsUpdatedAt = clean;
+  }
+  if (Array.isArray(src.tombstones)) {
+    const seenTomb = new Map();
+    for (const t of src.tombstones) {
+      if (!t || typeof t !== 'object') continue;
+      const c = str(t.c, LIMITS.MAX_NAME_CHARS);
+      const id = (typeof t.id === 'string' && t.id) || typeof t.id === 'number' ? String(t.id) : '';
+      const at = numericValue(t.at);
+      if (!['accounts','movements','bote','shifts','recurring','scheduled','hora'].includes(c) ||
+          !id || at === null || at <= 0) continue;
+      const key = c + ':' + id;
+      const prev = seenTomb.get(key);
+      if (!prev || at > prev.at) seenTomb.set(key, { c, id, at: Math.round(at) });
+    }
+    if (seenTomb.size) st.tombstones = [...seenTomb.values()].slice(0, LIMITS.MAX_ROWS_PER_COLLECTION);
+  }
   st.onboarded = src.onboarded !== false;
   st.version = SCHEMA_VERSION; // migrado a la versión actual
   st.schemaVersion = SCHEMA_VERSION;
   return st;
 }
-// Normaliza un estado guardado (posiblemente antiguo o parcial) sin perder lo válido.
-export function normalizeState(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyState();
+export const importBackup = importLegacy;
+// ¿Trae el estado alguna clave heredada (alias) o settings como tabla?
+// Si no, es formato canónico propio y migrateState lo construye sin
+// serializarlo entero a texto y volver a parsearlo en cada arranque.
+const LEGACY_KEYS = ['cuentas', 'money_movements', 'moneyMovements', 'movimientos',
+  'bote_entries', 'boteEntries', 'tips', 'turnos', 'days', 'dias',
+  'recurring_payments', 'recurringPayments', 'pagos_fijos',
+  'scheduled_payments', 'scheduledPayments', 'pagos_programados',
+  'horas', 'hora_movements', 'horaMovements', 'bolsa', 'categorias',
+  'categories_gasto', 'categories_ingreso'];
+export function migrateState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    return importLegacy(JSON.stringify(raw ?? null));
+  const legacy = LEGACY_KEYS.some(k => k in raw) || Array.isArray(raw.settings) ||
+    (raw.data && typeof raw.data === 'object');
+  // Canónico: el mismo constructor de importLegacy, alimentado con el
+  // objeto ya parseado (buildState no muta la fuente: crea filas nuevas).
+  return legacy ? importLegacy(JSON.stringify(raw)) : buildState(raw);
+}
+// Normaliza un estado guardado (posiblemente antiguo o parcial) sin perder
+// lo válido, y devuelve además el informe de lo descartado/reparado
+// (v11 Fase 1): ninguna ruta de carga pierde filas en silencio.
+const emptyReport = () => ({ dropped: { accounts: 0, movements: 0, bote: 0,
+  shifts: 0, recurring: 0, scheduled: 0, hora: 0 }, repaired: [] });
+export function droppedTotal(report) {
+  return report ? Object.values(report.dropped || {}).reduce((a, b) => a + (b || 0), 0) : 0;
+}
+export function normalizeStateWithReport(raw) {
+  const done = (state, report) => {
+    try { Object.defineProperty(state, 'normalizeReport',
+      { value: report, enumerable: false, configurable: true }); } catch { /* estado congelado */ }
+    return { state, report };
+  };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    return done(emptyState(), emptyReport());
   // Estado guardado por una Áine más nueva: no se normaliza ni se vacía, se
   // devuelve tal cual para no perder datos (importar sí lo rechaza).
-  if (Number(raw.schemaVersion) > SCHEMA_VERSION || Number(raw.version) > SCHEMA_VERSION) return raw;
+  if (Number(raw.schemaVersion) > SCHEMA_VERSION || Number(raw.version) > SCHEMA_VERSION)
+    return done(raw, emptyReport());
   // Estado propio enorme (>200k filas en una colección): importar lo
   // rechazaría por tamaño, pero al cargar no se vacía lo guardado; se
   // devuelve tal cual, como el de una versión futura.
@@ -2121,25 +2625,198 @@ export function normalizeState(raw) {
                    'recurringPayments', 'pagos_fijos', 'scheduled', 'scheduled_payments',
                    'scheduledPayments', 'pagos_programados', 'hora', 'hora_movements',
                    'horaMovements', 'bolsa', 'horas'])
-    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION) return raw;
+    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION)
+      return done(raw, emptyReport());
   try {
-    const st = importBackup(JSON.stringify(raw));
+    const st = migrateState(raw);
     st.onboarded = raw.onboarded === true;
-    return st;
+    return done(st, st.normalizeReport || emptyReport());
   } catch {
     // Una colección dañada no vacía el resto: se descarta solo esa
     // colección y se conserva lo válido (cuentas, ajustes, demás filas).
+    // El descarte queda en el informe para avisar y respaldar el original.
     try {
       const salvaged = { ...raw };
+      const report = emptyReport();
+      const canon = { cuentas: 'accounts', movimientos: 'movements', turnos: 'shifts',
+        pagos_fijos: 'recurring', pagos_programados: 'scheduled', horas: 'hora' };
       for (const k of Object.keys(salvaged))
         if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora',
              'cuentas', 'movimientos', 'turnos', 'pagos_fijos', 'pagos_programados', 'horas']
-            .includes(k) && !Array.isArray(salvaged[k])) delete salvaged[k];
+            .includes(k) && !Array.isArray(salvaged[k])) {
+          report.dropped[canon[k] || k] += 1;
+          delete salvaged[k];
+        }
       if (!Array.isArray(salvaged.accounts) || !salvaged.accounts.length)
         salvaged.accounts = emptyState().accounts;
-      const st = importBackup(JSON.stringify(salvaged));
+      const st = migrateState(salvaged);
       st.onboarded = raw.onboarded === true;
-      return st;
-    } catch { return emptyState(); }
+      const inner = st.normalizeReport || emptyReport();
+      for (const k of Object.keys(report.dropped)) report.dropped[k] += inner.dropped[k] || 0;
+      report.repaired = inner.repaired || [];
+      return done(st, report);
+    } catch {
+      const report = emptyReport();
+      for (const k of Object.keys(report.dropped))
+        if (Array.isArray(raw[k])) report.dropped[k] = raw[k].length;
+      return done(emptyState(), report);
+    }
   }
+}
+export function normalizeState(raw) {
+  return normalizeStateWithReport(raw).state;
+}
+
+// --- Fusión por registro entre aparatos (v11 Fase 3.2) ---
+// Cada fila lleva `updatedAt` opcional (lo sella store.js al guardar
+// comparando con lo último guardado) y los borrados dejan un tombstone
+// {c, id, at} que se purga a los 90 días. mergeStates es puro: unión
+// por id (turnos y bote por fecha, que es su identidad única), gana la
+// edición más reciente, un borrado gana si es posterior a la fila y
+// los ajustes se fusionan por clave con settingsUpdatedAt. Si la misma
+// fila difiere sin marca que desempate (misma marca o legado sin
+// marca), es conflicto: no se decide a ciegas y quien llama pregunta.
+// `changed` cuenta lo adoptado de la nube que difiere de lo local.
+export const MERGE_COLLECTIONS = Object.freeze(
+  ['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora']);
+const mergeKeyOf = (c, row) =>
+  (c === 'shifts' || c === 'bote') ? String(row?.date || '') : String(row?.id ?? '');
+const rowContent = row => {
+  if (!row || typeof row !== 'object') return '';
+  const { updatedAt, ...rest } = row;
+  return JSON.stringify(rest);
+};
+const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
+export function mergeStates(local, cloud, now = Date.now()) {
+  const L = cloneJSON(local) || emptyState();
+  const C = cloneJSON(cloud) || emptyState();
+  const conflicts = [];
+  let changed = 0;
+  const out = cloneJSON(L);
+  // Tombstones: unión quedándose con el más reciente por fila y purga.
+  const tomb = new Map();
+  for (const t of [...(L.tombstones || []), ...(C.tombstones || [])]) {
+    if (!t || !MERGE_COLLECTIONS.includes(t.c) || !t.id || !(t.at > 0)) continue;
+    if (now - t.at > 90 * 864e5) continue; // purga a los 90 días
+    const key = t.c + ':' + t.id;
+    if (!tomb.has(key) || t.at > tomb.get(key).at)
+      tomb.set(key, { c: t.c, id: String(t.id), at: Math.round(t.at) });
+  }
+  for (const c of MERGE_COLLECTIONS) {
+    const localRows = new Map((L[c] || []).map(r => [mergeKeyOf(c, r), r]));
+    const cloudRows = new Map((C[c] || []).map(r => [mergeKeyOf(c, r), r]));
+    const merged = [];
+    for (const key of new Set([...localRows.keys(), ...cloudRows.keys()])) {
+      const l = localRows.get(key), cl = cloudRows.get(key);
+      let winner = null, fromCloud = false;
+      if (l && cl) {
+        if (rowContent(l) === rowContent(cl)) {
+          winner = (cl.updatedAt || 0) > (l.updatedAt || 0) ? cl : l;
+          fromCloud = winner === cl && (cl.updatedAt || 0) !== (l.updatedAt || 0);
+        } else if (l.updatedAt && cl.updatedAt && l.updatedAt !== cl.updatedAt) {
+          winner = cl.updatedAt > l.updatedAt ? cl : l;
+          fromCloud = winner === cl;
+        } else {
+          conflicts.push({ c, id: key, local: l, cloud: cl });
+          winner = l; // provisional: quien llama pregunta antes de aplicar
+        }
+      } else if (cl) { winner = cl; fromCloud = true; }
+      else winner = l;
+      if (!winner) continue;
+      // Borrado posterior (o fila legada sin marca frente a tombstone):
+      // la fila no resucita. Edición posterior al borrado: se queda.
+      const t = tomb.get(c + ':' + key) ||
+        (winner.id != null ? tomb.get(c + ':' + winner.id) : null);
+      if (t && (!winner.updatedAt || t.at >= winner.updatedAt)) {
+        if (l && !fromCloud) changed += 0; // borrado ya conocido en local
+        else if (cl && fromCloud) changed++;
+        continue;
+      }
+      if (fromCloud && (!l || rowContent(l) !== rowContent(winner) ||
+          (l.updatedAt || 0) !== (winner.updatedAt || 0))) changed++;
+      merged.push(winner);
+    }
+    out[c] = merged;
+  }
+  // Ajustes por clave (categories cuenta como una clave más).
+  const lAt = L.settingsUpdatedAt || {}, cAt = C.settingsUpdatedAt || {};
+  out.settings = { ...(L.settings || {}) };
+  out.settingsUpdatedAt = { ...lAt };
+  const settingKeys = new Set([...Object.keys(L.settings || {}),
+    ...Object.keys(C.settings || {}), 'categories']);
+  for (const k of settingKeys) {
+    const lv = k === 'categories' ? L.categories : L.settings?.[k];
+    const cv = k === 'categories' ? C.categories : C.settings?.[k];
+    if (JSON.stringify(lv) === JSON.stringify(cv)) {
+      const at = Math.max(lAt[k] || 0, cAt[k] || 0);
+      if (at) out.settingsUpdatedAt[k] = at;
+      continue;
+    }
+    if (lAt[k] && cAt[k] && lAt[k] === cAt[k]) {
+      conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv });
+      continue;
+    }
+    if ((cAt[k] || 0) > (lAt[k] || 0)) {
+      if (k === 'categories') out.categories = cloneJSON(cv);
+      else if (cv === undefined) delete out.settings[k];
+      else out.settings[k] = cloneJSON(cv);
+      out.settingsUpdatedAt[k] = cAt[k];
+      changed++;
+    } else if (!lAt[k] && !cAt[k] && cv !== undefined && lv !== undefined) {
+      // Legado sin marcas y valores distintos: conflicto, no adivinanza.
+      conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv });
+    }
+  }
+  if (!Object.keys(out.settingsUpdatedAt).length) delete out.settingsUpdatedAt;
+  out.onboarded = !!(L.onboarded || C.onboarded);
+  out.tombstones = [...tomb.values()].sort((a, b) => a.at - b.at);
+  if (!out.tombstones.length) delete out.tombstones;
+  // Reconciliar enlaces (patas de bote, pagos apuntados) con la misma
+  // normalización de siempre, conservando marcas y tombstones.
+  const normalized = normalizeState(out);
+  normalized.onboarded = out.onboarded;
+  return { state: normalized, conflicts, changed };
+}
+
+// Sella lo que cambió entre lo último guardado y el estado nuevo:
+// filas nuevas o editadas reciben updatedAt=now, las borradas dejan
+// tombstone y los ajustes cambiados marcan su clave. Lo llama store.js
+// en cada save(); deshacer también pasa por aquí (es una edición más:
+// resucitar una fila la sella más nueva que su tombstone).
+export function stampStateChanges(prev, next, now = Date.now()) {
+  if (!prev || !next || typeof next !== 'object') return 0;
+  let changed = 0;
+  const tomb = new Map((next.tombstones || []).map(t => [t.c + ':' + t.id, t]));
+  for (const c of MERGE_COLLECTIONS) {
+    const before = new Map((prev[c] || []).map(r => [mergeKeyOf(c, r), r]));
+    const afterKeys = new Set();
+    for (const row of next[c] || []) {
+      const key = mergeKeyOf(c, row);
+      afterKeys.add(key);
+      const old = before.get(key);
+      if (!old || rowContent(old) !== rowContent(row)) {
+        row.updatedAt = now;
+        changed++;
+      }
+    }
+    for (const [key, old] of before) {
+      if (afterKeys.has(key)) continue;
+      const id = (c === 'shifts' || c === 'bote') ? key : String(old.id ?? key);
+      tomb.set(c + ':' + id, { c, id, at: now });
+      changed++;
+    }
+  }
+  const prevSettings = { ...(prev.settings || {}), categories: prev.categories };
+  const nextSettings = { ...(next.settings || {}), categories: next.categories };
+  for (const k of new Set([...Object.keys(prevSettings), ...Object.keys(nextSettings)])) {
+    if (JSON.stringify(prevSettings[k]) === JSON.stringify(nextSettings[k])) continue;
+    next.settingsUpdatedAt = next.settingsUpdatedAt || {};
+    next.settingsUpdatedAt[k] = now;
+    changed++;
+  }
+  // Purga de tombstones viejos también al guardar.
+  const kept = [...tomb.values()].filter(t => now - t.at <= 90 * 864e5);
+  if (kept.length) next.tombstones = kept.sort((a, b) => a.at - b.at);
+  else delete next.tombstones;
+  return changed;
 }

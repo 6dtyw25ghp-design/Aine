@@ -15,10 +15,11 @@ export function createToast(ctx) {
     const label = opts.actionLabel || 'Deshacer';
     // Un solo sistema: ✓ guardado, i aviso, ! algo que revisar. Nunca un
     // check verde sobre un error.
-    const kind = opts.kind || (/^(No |Revisa|Falta|Pon |Ponle|Elige|Ese día|Ya tienes|Importe|Fecha|La contraseña|Las dos|Fija al menos|Sin conexión|Algo |.*no válido|.*demasiado grande|.*dañad)/.test(msg) ? 'error'
-      : /sincronizando|enviado|descargados|subidos|Había cambios/i.test(msg) ? 'info' : 'ok');
+    // kind explícito en cada llamada (v11 Fase 5.7): el tipo ya no se
+    // adivina con una regex sobre el texto. Sin kind = ok (guardado).
+    const kind = ['ok', 'info', 'error'].includes(opts.kind) ? opts.kind : 'ok';
     const glyph = kind === 'ok' ? '✓' : kind === 'error' ? '!' : 'i';
-    root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span style="flex:1">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
+    root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span class="toast-msg">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
     const node = root.firstChild;
     if (undo) $('#toast-undo').onclick = () => {
       bumpChain();

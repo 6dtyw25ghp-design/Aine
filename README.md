@@ -47,9 +47,22 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   es atómico y versionado: la versión nueva entra entera o no entra, y la app
   avisa («Nueva versión · Actualizar») para actualizar cuando tú decidas.
 - `sync.js` — cuenta y sincronización con Supabase (Auth + PostgREST, sin SDK).
-- `tests/` — pruebas automáticas (163): modelo, interfaz, sync, módulos e interacción (DOM mínimo propio, sin jsdom ni dependencias), con `tests/sources.mjs` como helper que lee las fuentes en cualquiera de las dos disposiciones (plana o con carpetas).
-- `SUPABASE.md` — contrato de la tabla `aine_data`, SQL, RLS y claves.
-- `CHANGELOG.md` — qué se ha hecho, qué está parcial y qué no, con motivos.
+- `crypto.js` — cifrado de extremo a extremo opcional de lo que sube a la nube (WebCrypto).
+- `diagnostics.js` — registro local circular de errores sin datos financieros e interruptor de gestos avanzados.
+- `tests/` — pruebas automáticas sin dependencias (DOM mínimo propio, sin
+  jsdom). El conteo no se escribe a mano: lo genera el runner con
+  `node tests/count-tests.mjs`, que separa los de comportamiento de los
+  marcados `[texto]` (solo regex/copys sobre fuentes en `ui.test.mjs` y
+  `fase4.test.mjs`; no cuentan como cobertura). Incluye el seed desde el
+  modelo (`tests/seed.mjs`, el mismo de E2E y preview), la fixture de
+  copia antigua (`tests/fixture-v3.json`, compatibilidad v3→v10) y la
+  suite E2E en `tests/e2e/` (solo tests: fuera de ASSETS y del zip).
+- `SUPABASE.md` — contrato de la tabla `aine_data`, RLS, claves y endurecimiento.
+- `schema.sql` — SQL real del proyecto Supabase, en la raíz (no en una
+  carpeta `supabase/`) para que la subida plana desde el iPhone no dependa
+  de carpetas; es el que se pega en SQL Editor.
+- `CHANGELOG.md` — la v11 por fases: qué se ha hecho, qué está parcial y qué
+  no, con motivos. El histórico anterior vive en `CHANGELOG-archive.md`.
 
 ## Probar en local
 
@@ -59,12 +72,32 @@ python3 -m http.server 8080
 # abre http://localhost:8080
 ```
 
-Pruebas (solo necesitan Node; los tests de UI leen los archivos del proyecto,
-sin navegador ni DOM):
+Pruebas (solo necesitan Node; sin navegador ni DOM):
 
 ```bash
-node --test tests/*.mjs
+node --test tests/*.test.mjs
+node tests/count-tests.mjs   # conteo generado: comportamiento vs [texto]
 ```
+
+Tipos en desarrollo (opcional, no entra en la app): con TypeScript
+instalado, `tsc --noEmit --checkJs` usando `jsconfig.json`. Hoy aún
+marca errores heredados de tipado implícito; no es puerta en verde.
+CI opcional en `.github/workflows/ci.yml` (solo la suite de Node).
+
+E2E con Playwright (opcional, solo tests; si no está instalado se salta
+con aviso y código 0, sin tocar la app ni la suite de Node):
+
+```bash
+cd tests/e2e
+npm install
+npx playwright-core install chromium   # o AINE_E2E_EXECUTABLE=/ruta/a/chromium
+npm test
+```
+
+Cubre arranque sembrado, barrido sin `undefined`/`NaN`, tipos de turno,
+importes con teclado, cerrar día, pagar un vencido, persistencia tras
+recarga, offline con service worker y la decisión de sincronización sin
+base común (Supabase interceptado, nunca el real).
 
 > La PWA necesita HTTPS (o localhost) para instalarse y para el service worker.
 
@@ -72,8 +105,8 @@ node --test tests/*.mjs
 
 ### GitHub Pages
 1. Sube los archivos de Áine a un repositorio de GitHub (en plano, sin carpetas,
-   si subes desde el móvil). El paquete `aine-plano.zip` lleva **41 archivos**
-   (31 de la app en la raíz + 10 en `tests/`): desde el iPhone hay que
+   si subes desde el móvil). El paquete `aine-plano.zip` lleva los archivos de la raíz más
+   `tests/` (sin `tests/e2e/` ni `.github/`): desde el iPhone hay que
    seleccionar **todos los sueltos de la raíz**; la carpeta `tests/` no hace
    falta para que la app funcione, pero si la subes, que sea entera. Si falta
    un solo módulo JS, la caché atómica no activa la versión nueva y la
@@ -113,18 +146,46 @@ la publicación recomendada es GitHub Pages, que no pone insignia.
 3. «Añadir a pantalla de inicio» → «Añadir».
 4. Áine se abre a pantalla completa, con su icono del trisquel plateado.
 
+Sin imagen de arranque propia (`apple-touch-startup-image`): iOS exige
+un PNG exacto por cada tamaño de pantalla y orientación, y este paquete
+se sube plano desde el móvil, así que serían una docena de archivos
+más para un instante de pantalla de arranque. En su lugar iOS muestra
+el fondo negro del manifiesto (`background_color`) con el icono, que
+es el mismo negro de la app: la transición queda limpia sin cargar el
+paquete. Si algún día se publica desde un ordenador con carpetas, se
+pueden generar las imágenes por tamaño y enlazarlas en `index.html`.
+
 ### Android (Chrome)
 1. Abre la URL en Chrome.
 2. Menú ⋮ → «Añadir a pantalla de inicio» o «Instalar aplicación».
 3. Confirma. Queda como una app más.
 
-## Datos y copia de seguridad
+## Privacidad y copia de seguridad
 
-- Todo se guarda en el dispositivo de cada persona (`localStorage`, clave
-  `aine-data-v1`); nada sale de ahí. Sin servidor, sin cuentas, sin analítica.
+- **Sin cuenta**, tus datos no salen del aparato: viven en su
+  `localStorage` (clave `aine-data-v1`) y Áine no los manda a ningún
+  sitio. No hay publicidad ni rastreadores.
+- **Con cuenta** (opcional), tus datos se guardan también en Supabase
+  para sincronizar entre aparatos. **Por defecto sin cifrado de extremo a extremo**: quien administra el proyecto puede leerlos desde su
+  panel. Las demás cuentas no pueden ver los tuyos (RLS: cada sesión
+  solo accede a su fila). Puedes activar el **cifrado de extremo a
+  extremo** en Ajustes con una frase tuya, distinta de la contraseña
+  de la cuenta: lo de la nube va cifrado y ni quien administra el
+  proyecto puede abrirlo. Al activarlo te da un código de recuperación
+  que solo se muestra una vez; **sin frase ni código no se pueden
+  recuperar los datos de la nube**.
+- Puedes **exportar** tus datos cuando quieras (Ajustes → Copia de
+  seguridad) y **borrar tus datos de la nube** desde Ajustes → Cuenta y
+  sincronización. Borrar la nube no borra la cuenta de acceso: el correo
+  y la contraseña siguen existiendo y, si vuelves a entrar, lo local se
+  sube de nuevo. Para eliminar también la cuenta, pide a quien
+  administra el proyecto que la borre desde el panel de Supabase
+  (Authentication → Users); al hacerlo se borra también tu fila de datos.
 - En **Ajustes → Copia de seguridad** puedes exportar un JSON: en iPhone se
   comparte como archivo (Guardar en Archivos, WhatsApp, correo…) y en el resto
-  se descarga. Áine avisa en Hoy si tu última copia tiene más de 30 días.
+  se descarga. Áine avisa en Hoy si nunca has exportado una copia o si la
+  última tiene más de 30 días. Una copia o un CSV contiene tus cifras:
+  guárdalo donde guardarías un extracto del banco.
 - Antes de importar se guarda una copia automática de lo que había, restaurable
   desde Ajustes. Una copia irreconocible se rechaza sin tocar tus datos.
 - La copia que exporta **Argent en Muse** se puede importar aquí para migrar
@@ -133,23 +194,58 @@ la publicación recomendada es GitHub Pages, que no pone insignia.
 
 ## Festivos
 
-- Nacionales y de la Comunitat Valenciana **2026–2030** por reglas; los de
-  2028–2030 son estimados hasta que salga el DOGV oficial, y Áine lo indica.
+- Comunitat Valenciana: tablas oficiales `HOLIDAYS_OFFICIAL` para 2026
+  (Decreto 100/2025, DOGV de 7 de julio de 2025) y 2027 (Decreto
+  42/2026, DOGV de 25 de marzo de 2026), contrastadas fecha a fecha.
+  De 2028 en adelante, heurística marcada **estimado** hasta que salga
+  el DOGV oficial. En Ajustes puedes elegir «Solo nacionales»
+  (`settings.region` opcional; ausente = Comunitat Valenciana).
 - Los festivos locales de tu municipio se añaden y quitan en **Ajustes**
   (nombre de municipio configurable). No vienen hardcodeados: por ejemplo,
   las Fiestas de Benidorm las añades tú si las quieres ver marcadas.
-- Si navegas a un año fuera de 2026–2030, Áine avisa de que no hay calendario
-  oficial cargado para ese año y muestra solo tus festivos locales.
+- Si navegas a un año fuera de 2026–2030, Áine calcula los festivos por
+  las mismas reglas y avisa de que no hay calendario oficial cargado para
+  ese año; tus festivos locales se siguen mostrando.
+- **Revisión anual (mantenimiento)**: cuando salga el DOGV con el
+  calendario laboral del año siguiente, añadir fecha a fecha la tabla de ese año a `HOLIDAYS_OFFICIAL` en
+  `model.js` con la referencia del decreto; solo entonces deja de
+  marcarse como estimado. Los locales de tu municipio se revisan en Ajustes.
+
+## Actualizar la app (service worker)
+
+- Cada versión sube la caché (`aine-vNN` en `sw.js`) y la instalación es
+  atómica: entra entera o no entra, y la anterior sigue sirviendo.
+- Al abrir Áine con una versión nueva publicada, avisa («Nueva versión ·
+  Actualizar»); no se actualiza sola a mitad de uso. Al aceptar, recarga
+  limpio con la versión nueva y tus datos intactos (viven en
+  `localStorage`/tu cuenta, no en la caché).
+- Si tras publicar no llega el aviso: cierra la PWA del todo y ábrela de
+  nuevo con conexión; comprueba en Ajustes que la versión ha cambiado.
+  Si falta un archivo al subir, la versión nueva no entra (fallo seguro):
+  vuelve a subir **todos** los archivos de la raíz.
+
+## Copias en el iPhone (rutina)
+
+1. Ajustes → Copia de seguridad → Exportar; en la hoja de compartir,
+   «Guardar en Archivos» (o mándatela por correo/WhatsApp).
+2. Hazlo al menos una vez al mes: Hoy avisa si nunca exportaste o si la
+   última copia tiene más de 30 días («Recordármelo en 7 días» solo
+   aplaza el aviso, no hace la copia).
+3. Antes de importar una copia, Áine guarda una automática de lo que
+   había; aun así, guarda la exportada fuera del móvil: es tu red si el
+   aparato se pierde y no usas cuenta.
+4. Una copia contiene tus cifras en claro: trátala como un extracto.
 
 ## Notas
 
 - La barra inferior es la cápsula plateada deslizable; el Liquid Glass original
   de iOS solo existe en apps nativas.
-- En iPhone la web no puede vibrar; el ajuste de vibración solo actúa donde
-  la plataforma lo permite.
+- En iPhone la web no puede vibrar; el interruptor de vibración solo
+  aparece donde la plataforma lo permite (`'vibrate' in navigator`).
 - El cierre previsto de Hoy es una estimación (media de bote del mes × turnos
   previstos que quedan), no un dato contable, y la app lo dice donde lo muestra.
-- Cambios y estado honesto de cada mejora: ver [`CHANGELOG.md`](CHANGELOG.md).
+- Cambios y estado honesto de cada mejora: ver [`CHANGELOG.md`](CHANGELOG.md)
+  (v11) y [`CHANGELOG-archive.md`](CHANGELOG-archive.md) (histórico).
 
 ## QA manual en iPhone (pendiente de probar en dispositivo)
 
@@ -159,6 +255,18 @@ la publicación recomendada es GitHub Pages, que no pone insignia.
 - [ ] Hojas encadenadas y gesto atrás sin salir de la app.
 - [ ] Modo avión tras instalar: la app abre y funciona sin conexión.
 - [ ] Tema claro: contraste de chips y textos secundarios, barra de estado legible.
+- [ ] Hoy/Finanzas/Calendario/Ajustes en oscuro y claro: sin solapes, la
+      cápsula de la barra desliza suave y el mes pagina sin desalinearse.
+- [ ] Cerrar día y Apuntar bote con el teclado de importe: sin saltos y
+      el botón de guardar no tapa el método.
+- [ ] Con cuenta: sincronizar, cerrar y reabrir; «Sincronizar ahora» sin
+      errores y sin que un aparato pise al otro sin preguntar.
+- [ ] Cerrar hojas tirando del cuerpo y swipe de filas; si fallan, apagar
+      «Gestos avanzados» en Diagnóstico y comprobar asa/cabecera/⋯.
+- [ ] VoiceOver: pestañas, hoja del día, pagos y Ajustes sin nombres raros.
+- [ ] Zoom 200 % y texto grande: sin solapes ni botones fuera de pantalla.
+- [ ] Instalación nueva: el paso 3 pide vacaciones sin precargar 49.
+- [ ] Festivos: Comunitat Valenciana frente a «Solo nacionales».
 
 ## Arquitectura (Fase 1, cerrada)
 
@@ -176,9 +284,9 @@ pide fresco con `getState()`):
   `sheets-dia/dinero/misc.js` (constructores HTML; el binding sigue en
   `app.js` a propósito, hasta que una vista demuestre necesitar el suyo).
 
-La copia `argent-pwa/` es la misma app con carpetas (`js/`, `css/`,
-`icons/`); se sincroniza desde la plana con `sync-aine-argent.sh` (fuera del
-paquete) y se verifica archivo a archivo con `cmp`.
+La misma app existe también en disposición con carpetas (`js/`, `css/`,
+`icons/`); se sincroniza desde la plana con el script de sincronización
+(fuera del paquete) y se verifica archivo a archivo con `cmp`.
 
 ## Rendimiento (Fase 5)
 
@@ -205,7 +313,7 @@ con las listas acotadas y el calendario fijo, no es el cuello en uso real.
   donde aporta y tests como red.
 - **Sin selección múltiple en Finanzas** (Fase 3): swipe/editar por fila ya
   lo resuelve sin complicar la lista.
-- **Háptica en iPhone web**: `navigator.vibrate` no existe; se dice en
-  Ajustes sin fingirla. Ídem Liquid Glass: solo nativo.
+- **Háptica en iPhone web**: `navigator.vibrate` no existe; el
+  interruptor ni siquiera aparece ahí. Ídem Liquid Glass: solo nativo.
 - **QA en dispositivo pendiente**: la lista de abajo sigue sin marcar
   hasta probarla en el iPhone; los tests no reproducen gestos iOS.

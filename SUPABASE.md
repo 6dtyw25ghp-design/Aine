@@ -1,11 +1,14 @@
 # Áine · Supabase (cuenta y sincronización)
 
 Contrato entre Áine y su proyecto Supabase. La cuenta es **opcional**: sin
-sesión, Áine es local como siempre (localStorage, clave `aine-data-v1`) y
-nada sale del dispositivo. Con sesión, cada guardado sube con debounce y al
-volver a la app se descarga si la nube es más nueva. El cliente vive en
-`sync.js` (Auth + PostgREST por REST, sin SDK) y su pegamento con la
-interfaz en `sync-ui.js`.
+cuenta, Áine es local como siempre (localStorage, clave `aine-data-v1`) y
+los datos no salen del aparato. Con cuenta, cada guardado sube con debounce
+y al volver a la app se descarga si la nube es más nueva.
+**Por defecto sin cifrado de extremo a extremo**: los datos van en claro al
+proyecto y quien administra el proyecto puede leerlos desde el panel; las
+demás cuentas no pueden ver los ajenos (RLS). Desde la v11 Fase 3 se puede
+activar el cifrado opcional (ver «Cifrado de extremo a extremo»). El cliente vive en `sync.js` (Auth + PostgREST por REST,
+sin SDK) y su pegamento con la interfaz en `sync-ui.js`.
 
 ## La tabla: `public.aine_data`
 
@@ -16,16 +19,31 @@ fila por movimiento ni por cuenta).
 |--------------|---------------|---------------------------------------------------|
 | `user_id`    | `uuid` PK     | FK a `auth.users(id)`, `on delete cascade`.       |
 | `data`       | `jsonb`       | El estado completo de Áine (ver abajo).           |
-| `updated_at` | `timestamptz` | Marca de la última subida; la pone el cliente.    |
+| `updated_at` | `timestamptz` | Marca de la última subida; la pone el servidor (trigger). |
 
 Operaciones del cliente (`sync.js`), siempre con el JWT del usuario:
 
 - **Leer**: `GET /rest/v1/aine_data?user_id=eq.<uid>&select=data,updated_at`
   — como mucho una fila; si no existe, la nube está vacía.
-- **Subir**: `POST /rest/v1/aine_data?on_conflict=user_id` con
-  `Prefer: resolution=merge-duplicates` (upsert sobre la PK) y cuerpo
-  `{ user_id, data, updated_at }`.
+- **Subir con fila existente**: `PATCH /rest/v1/aine_data?user_id=eq.<uid>&updated_at=eq.<marca leída>`
+  con `Prefer: return=representation` y cuerpo `{ data }` (sin
+  `updated_at`: lo fija el trigger `aine_data_touch_updated_at`, y el
+  cliente usa la marca devuelta como base exacta de la siguiente
+  subida). La
+  condición sobre la marca leída hace la escritura atómica frente a otro
+  aparato: si la fila cambió entre la lectura y la escritura, el PATCH no
+  toca ninguna fila y el cliente redecide (nunca pisa en silencio).
+- **Subir sin fila** (no había fila al leer): `POST /rest/v1/aine_data` con
+  `Prefer: return=representation` y cuerpo `{ user_id, data }`, un
+  insert pelado: si otro aparato creó la fila entretanto, la PK devuelve
+  409 y también se redecide.
 - **Borrar la nube**: `DELETE /rest/v1/aine_data?user_id=eq.<uid>`.
+
+Antes de subir, el cliente compara el hash canónico del estado local con
+el de lo leído en la nube (`stateHash` en `sync.js`, claves ordenadas
+porque `jsonb` las reordena): si el contenido es el mismo, no se resube el
+estado entero. También mide el tamaño (`stateBytes`) y se niega a subir
+por encima de 5 MiB, el mismo tope que impone el CHECK de `schema.sql`.
 
 ### Qué guarda `data`
 
@@ -48,21 +66,61 @@ Supabase Auth. En el dispositivo solo quedan la sesión
 
 ## SQL completo
 
-El mismo de `aine-supabase.sql` (fuera del paquete). Se pega entero en
-**SQL Editor** del proyecto y se pulsa Run; es idempotente (se puede
-volver a ejecutar sin romper nada).
+El mismo de `schema.sql`, en la raíz del paquete (no en una carpeta
+`supabase/`, para que la subida plana desde el iPhone no dependa de
+carpetas). Se pega entero en **SQL Editor** del proyecto y se pulsa Run;
+es idempotente (se puede volver a ejecutar sin romper nada, incluido el
+CHECK de tamaño si la tabla ya existía). Si este bloque y `schema.sql`
+difirieran alguna vez, manda `schema.sql`.
 
 ```sql
 -- Áine · sincronización en la nube (Supabase)
 -- Pega todo esto en SQL Editor de tu proyecto y pulsa Run.
 -- Crea la tabla de datos y las reglas para que cada persona
 -- solo pueda leer y escribir su propia fila.
+-- Es idempotente: se puede volver a ejecutar sin romper nada.
+-- Vive en la raíz del paquete (schema.sql), no en supabase/, para que
+-- la subida plana desde el iPhone no dependa de carpetas.
 
 create table if not exists public.aine_data (
   user_id uuid primary key references auth.users (id) on delete cascade,
   data jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+-- Tope de tamaño por fila: ~5 MiB de jsonb. El cliente mide antes de
+-- subir y avisa en claro; esto es la red de seguridad en el servidor.
+-- Si la tabla ya existía sin el CHECK, se añade sin tocar los datos.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'aine_data_data_size'
+      and conrelid = 'public.aine_data'::regclass
+  ) then
+    alter table public.aine_data
+      add constraint aine_data_data_size
+      check (pg_column_size(data) <= 5242880);
+  end if;
+end $$;
+
+-- updated_at lo pone el servidor (v11 Fase 3.1), no el reloj de cada
+-- aparato: así la marca que devuelve la subida es la base exacta del
+-- siguiente PATCH condicional y un reloj adelantado no manda.
+create or replace function public.aine_data_touch()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists aine_data_touch_updated_at on public.aine_data;
+create trigger aine_data_touch_updated_at
+  before insert or update on public.aine_data
+  for each row execute function public.aine_data_touch();
 
 alter table public.aine_data enable row level security;
 
@@ -134,6 +192,41 @@ Hacen falta **las dos cosas**, y no son intercambiables:
   para nada; si alguna vez se filtra, hay que rotarla en el panel de
   Supabase.
 
+## Endurecimiento del proyecto (uso privado)
+
+La clave publishable es pública y el alta de cuentas, si está abierta,
+permite a cualquiera crear una cuenta en tu proyecto (no puede ver datos
+ajenos por RLS, pero consume cuota y ensucia el proyecto). Si Áine es solo
+para ti o para unas pocas personas conocidas:
+
+1. **Desactivar el alta abierta** una vez creadas las cuentas que hagan
+   falta: en el panel, **Authentication → Sign In / Providers → Email**,
+   apagar «Allow new users to sign up». Quien ya tiene cuenta sigue
+   entrando igual; para dar de alta a alguien nuevo se reactiva un momento
+   o se crea el usuario desde **Authentication → Users**.
+2. Si el alta debe seguir abierta, activar **captcha** (Authentication →
+   Bot and Abuse Protection) y mantener la confirmación por correo.
+3. Contraseñas: Áine pide mínimo 8 caracteres al crear o cambiar la contraseña (entrar con una antigua de 6 sigue valiendo); el panel permite exigir
+   más (Authentication → Policies / password requirements). Para una
+   cuenta con tus finanzas, usa una contraseña larga y única.
+4. Nunca compartir la clave `service_role` (ver arriba) y revisar de vez
+   en cuando **Authentication → Users** por si aparece una cuenta que no
+   reconoces.
+
+## Tamaño y crecimiento
+
+Cada subida manda el estado entero en un solo `jsonb`. Según la auditoría
+de la v9, el estado crece unos **385 KB por año** de uso, así que a los
+cinco años cada guardado subiría unos **1,9 MB**. El hash canónico evita
+resubir cuando el contenido no cambió, pero no reduce el tamaño cuando sí
+cambia. El límite duro es el CHECK de `schema.sql`
+(`pg_column_size(data) <= 5242880`, 5 MiB) y el cliente avisa antes de
+llegar a él; con el crecimiento estimado hay margen para más de una
+década. Plan si algún día se acerca: trocear el estado (por colección o
+por año) o comprimir antes de subir, con migración y tests, nunca
+recortando datos. El medidor de Ajustes (caracteres en localStorage
+frente a ~5M) da la señal temprana en el propio aparato.
+
 ## Auth: Site URL y Redirect URLs
 
 En el panel de Supabase, **Authentication → URL Configuration**:
@@ -162,12 +255,17 @@ edición local y la última sincronización conocida):
 - Nube más nueva → baja. Local más nuevo o con cambios pendientes →
   sube. Sin conexión, los cambios quedan en cola y reintentan solos con
   espera creciente.
-- **Conflicto** (ambos lados editaron desde la última sync, o no hay
-  base común): gana el lado más nuevo, pero el perdedor **no se pisa en
-  silencio**: antes de sobrescribir se guarda en la copia automática
-  (`aine-auto-backup`, restaurable desde Ajustes) y se avisa con un
-  toast. Si la copia automática no se puede guardar, no se sobrescribe
-  nada.
+- **Conflicto con base común** (ambos lados editaron desde la última
+  sync): se fusiona por registro (`mergeStates` en `model.js`): cada
+  fila lleva `updatedAt` opcional, los borrados dejan tombstones
+  `{c, id, at}` con purga a los 90 días, gana la edición más reciente
+  y los ajustes se fusionan por clave. Si se fusiona sin conflictos se
+  avisa con un resumen («Se unieron N cambios de tu otro aparato»); si
+  la misma fila se editó en ambos sin marca que desempate, se pregunta
+  qué datos mandan. Siempre hay copia automática previa de ambos lados;
+  si no se puede guardar, no se sobrescribe nada.
+- **Sin base común** (primera sync en un aparato con datos en ambos
+  lados): se pregunta qué datos mandan, con copia previa de lo pisado.
 - Otra cuenta en el mismo aparato: lo local no se da por suyo; manda la
   nube (con copia automática previa) y solo si está vacía se sube.
 - Reloj adelantado en otro aparato: una marca futura no bloquea para
@@ -180,10 +278,13 @@ edición local y la última sincronización conocida):
   `aine_data` y cierra la sesión. Lo local queda intacto, la cuenta de
   Auth sigue existiendo, y si se vuelve a entrar, los datos locales se
   suben de nuevo.
-- **Borrar la cuenta** no está implementado en el cliente (exigiría la
-  clave `service_role`, que nunca va en la app). Se hace desde el panel
-  de Supabase (Authentication → Users); al borrar el usuario, la FK con
-  `on delete cascade` se lleva su fila de `aine_data` con él.
+- **Borrar la cuenta de acceso** no está implementado en el cliente
+  (exigiría la clave `service_role`, que nunca va en la app). Si no
+  administras el proyecto, pide a quien lo administra que borre tu
+  usuario; si lo administras tú, se hace desde el panel de Supabase
+  (Authentication → Users). Al borrar el usuario, la FK con
+  `on delete cascade` se lleva su fila de `aine_data` con él. Exporta
+  una copia antes si quieres conservar tus datos.
 
 ## Límites del plan gratuito
 
@@ -193,3 +294,20 @@ pausa por inactividad…). El uso de Áine es mínimo —una fila `jsonb` por
 persona y peticiones solo al guardar/abrir—, pero si la sync empieza a
 fallar sin cambios de código, lo primero es mirar el estado y los
 límites del proyecto en el panel de Supabase antes de tocar la app.
+
+
+## Cifrado de extremo a extremo (opcional, apagado por defecto)
+
+Desde Ajustes → Cuenta y sincronización se puede activar. La frase de
+cifrado es **distinta de la contraseña de la cuenta** (esa llega al
+servidor de Auth; la frase no sale del aparato y solo vive en memoria:
+al recargar hay que desbloquear). En `data` va entonces un sobre
+`{ v:1, salt, iv, ct, iter, rec }`: clave derivada con PBKDF2-SHA256
+(600.000 iteraciones) y AES-GCM-256 (`crypto.js`, WebCrypto). `rec`
+guarda la frase cifrada con el código de recuperación que se muestra
+una vez al activar y se puede exportar; con el código se recupera la
+frase. **Sin frase ni código no se pueden recuperar los datos de la
+nube**, ni siquiera quien administra el proyecto. Activar cifra la
+fila y desactivar la resube en claro; el tope de 5 MB mide el sobre
+cifrado. En el aparato los datos siguen en claro bajo `aine-data-v1`:
+el cifrado protege la nube, no el móvil desbloqueado.

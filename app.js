@@ -1,5 +1,5 @@
 import * as M from './model.js';
-import { $, esc, fmtDate, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate } from './util.js';
+import { $, esc, fmtDate, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
 import { createStore } from './store.js';
 import { createSyncUI } from './sync-ui.js';
 import { createSheets } from './sheets.js';
@@ -14,6 +14,9 @@ import { createViewAjustes } from './view-ajustes.js';
 import { createSheetsDia } from './sheets-dia.js';
 import { createSheetsDinero } from './sheets-dinero.js';
 import { createSheetsMisc } from './sheets-misc.js';
+import { createActions } from './actions.js';
+import { VERSION } from './constants.js';
+import { createErrorLog, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
 
 // Almacén local (store.js): carga el estado y respalda el texto dañado
 // antes que nada, como antes. onLocalChange/notify enlazan tarde con
@@ -24,13 +27,18 @@ const store = createStore({
   onLocalChange: () => syncUI.markLocalChange(),
   notify: (...args) => toast(...args),
   getTab: () => tab,
-  getCalView: () => calView,
 });
 let state = store.getState();
 const setState = next => { state = store.setState(next); };
 const corrupt = store.corrupt;
-const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup } = store;
+let storagePersisted = null; // resultado de navigator.storage.persist()
+const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup,
+  getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
 
+
+const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
+const recordError = (err, source = '') => errorLog.record(err, source);
+const gesturesOff = () => !gesturesEnabled(localStorage);
 
 // Cuenta y sincronización (sync-ui.js): se crea en el mismo punto del
 // arranque que antes; lo que aún no existe (toast, field, hojas) se
@@ -48,7 +56,8 @@ const syncUI = createSyncUI({
 });
 const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet,
-  openNewPasswordSheet, openDeleteCloudSheet, syncPill, syncStatusText,
+  openNewPasswordSheet, openDeleteCloudSheet, openE2ESheet, e2eState,
+  syncPill, syncStatusText,
   syncMeta, setSyncStatus, bumpSyncGeneration,
 } = syncUI;
 
@@ -95,16 +104,18 @@ const recordHistory = label => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(rows));
   } catch { /* sin sitio: el histórico es opcional */ }
 };
+const clearHistory = () => {
+  try { localStorage.removeItem(HISTORY_KEY); } catch { /* opcional */ }
+};
 const prefs = store.loadPrefs();
 let tab = prefs.tab || 'hoy';
-let calView = prefs.calView || 'mes';
+let pendingScroll = null; // sección destino al cambiar de pestaña (Fase 4)
 let calMonth = M.todayStr().slice(0, 7);
-let calWeekBase = null; // lunes de la semana mostrada (navegable)
 let horaShow = 8;
 let finCatKind = 'gasto';
+let finFiltersOpen = false; // filtros de Movimientos plegados tras «Filtrar»
 let finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false };
 let finShow = 120; // filas de Finanzas pintadas (Fase 5: DOM, no modelo)
-let catKind = 'gasto';
 let finMonth = M.todayStr().slice(0, 7);
 let chartSel = null;
 let prevTabIdx = null;  // dirección de la transición entre pestañas
@@ -141,7 +152,7 @@ const {
   openSheet, closeSheet, openSheetAfterClose, chainSheet, labelGroups,
   armGhostClickShield, bumpChainToken,
 } = createSheets({
-  render,
+  render, gesturesOff,
   consumeDayRefresh: () => {
     const pending = dayRefreshPending; dayRefreshPending = false; return pending;
   },
@@ -157,8 +168,7 @@ const {
   getTab: () => tab,
   setTab: next => { tab = next; },
   savePrefs, render, openAddMenu: (...args) => openAddMenu(...args), vibrate,
-  armGhostClickShield, bumpChainToken,
-  onSwipeWeek: (dir, opts) => shiftWeek(dir, opts?.paged),
+  armGhostClickShield, bumpChainToken, gesturesOff,
   onSwipeMonth: (dir, opts) => {
     monthSlide = opts?.paged ? 0 : dir;
     calMonth = shiftPeriod(calMonth, dir);
@@ -178,10 +188,11 @@ const { toast, withUndo, clearUndo, snapshot, pushUndo } = createToast({
 });
 
 // Comandos (dispatch.js, Paso 10): mutación -> save -> render -> undo.
-const { dispatch } = createDispatch({ withUndo, save, render, toast, onAction: recordHistory });
+const { dispatch } = createDispatch({ withUndo, save, render, toast,
+  onAction: recordHistory, snapshot, setState });
 
 const signField = (label, id, attrs = '') => field(label,
-  `<span class="suffix-wrap" style="display:block"><input id="${id}" inputmode="decimal" ${attrs}>` +
+  `<span class="suffix-wrap block"><input id="${id}" inputmode="decimal" ${attrs}>` +
   `<button type="button" class="sign-btn" data-sign="${id}" aria-label="Cambiar el signo de ${label}">±</button></span>`);
 const field = (label, inner) => {
   const id = inner.match(/id="([^"]+)"/)?.[1];
@@ -203,7 +214,7 @@ const { amountKeypadHTML, bindAmountKeypad } = createAmountKeypad({
 
 
 // ---------- Cabecera ----------
-const TAB_TITLES = { hoy: 'Tu dinero', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
+const TAB_TITLES = { hoy: 'Hoy', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
 function header(title, { dateLine = '', hoy = false, search = true } = {}) {
   return `<header class="top"><div>${dateLine ? `<p class="date-line">${esc(dateLine)}</p>` : ''}
     <h1${hoy ? ' class="hoy-title"' : ''}>${esc(title)}</h1></div>
@@ -217,7 +228,16 @@ function header(title, { dateLine = '', hoy = false, search = true } = {}) {
 // capturar nada ni crear ciclos de imports. El binding de eventos sigue
 // en renderInner/acciones, como hasta ahora.
 const extracted = {};
-const late = name => (...args) => extracted[name](...args);
+// late() solo envuelve funciones entre módulos. Una constante aquí
+// (TYPE_LABEL, LEGEND) se indexaría como objeto y daría undefined:
+// las constantes viven en constants.js y se importan directamente.
+const late = name => (...args) => {
+  const fn = extracted[name];
+  if (typeof fn !== 'function')
+    throw new Error(`late("${name}"): el destino no es una función (${typeof fn}); ` +
+      'las constantes se importan de constants.js, no pasan por late().');
+  return fn(...args);
+};
 const appCtx = {
   getState: store.getState, setState, save, savePrefs, render, toast,
   dispatch, withUndo, clearUndo, snapshot, pushUndo,
@@ -230,46 +250,78 @@ const appCtx = {
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
   prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet,
-  syncPill, syncStatusText, syncMeta, openAuthSheet,
-  getTab: () => tab, setTab: next => { tab = next; },
-  getCalView: () => calView,
+  syncPill, syncStatusText, syncMeta, openAuthSheet, e2eState,
+  getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; },
   getCalMonth: () => calMonth, setCalMonth: next => { calMonth = next; },
-  getCalWeekBase: () => calWeekBase, setCalWeekBase: next => { calWeekBase = next; },
   getHoraShow: () => horaShow,
   getFinMonth: () => finMonth, setFinMonth: next => { finMonth = next; },
   getFinCatKind: () => finCatKind, getChartSel: () => chartSel,
   getFinFilter: () => finFilter, setFinFilter: next => { finFilter = { ...finFilter, ...next }; },
+  getFinFiltersOpen: () => finFiltersOpen,
   getFinShow: () => finShow, swipeRow,
-  readHistory, syncClient, localHolidayEntries, saveAutoBackup,
-  getCatKind: () => catKind, setCatKind: next => { catKind = next; },
+  readHistory, readErrorLog: errorLog.read, exportErrorLog: errorLog.exportText,
+  clearErrorLog: errorLog.clear, gesturesOff,
+  setGesturesOff: off => setGesturesEnabled(localStorage, !off),
+  syncClient, localHolidayEntries, saveAutoBackup, getAutoBackups, autoBackupInfo,
   setMonthSlide: next => { monthSlide = next; },
   setSkipTypedOnce: next => { skipTypedOnce = next; },
   getLastExportAt: () => extracted.getLastExportAt(),
+  setCatKind: next => { finCatKind = next; },
+  clearHistory,
+  nav: {
+    get tab() { return tab; }, set tab(v) { tab = v; },
+    get calMonth() { return calMonth; }, set calMonth(v) { calMonth = v; },
+    get finMonth() { return finMonth; }, set finMonth(v) { finMonth = v; },
+    get finCatKind() { return finCatKind; }, set finCatKind(v) { finCatKind = v; },
+    get finFiltersOpen() { return finFiltersOpen; },
+    set finFiltersOpen(v) { finFiltersOpen = v; },
+    get finFilter() { return finFilter; }, set finFilter(v) { finFilter = v; },
+    get finShow() { return finShow; }, set finShow(v) { finShow = v; },
+    get horaShow() { return horaShow; }, set horaShow(v) { horaShow = v; },
+    get chartSel() { return chartSel; }, set chartSel(v) { chartSel = v; },
+    get monthSlide() { return monthSlide; }, set monthSlide(v) { monthSlide = v; },
+    get pendingScroll() { return pendingScroll; },
+    set pendingScroll(v) { pendingScroll = v; },
+  },
 };
-for (const name of ['pendingItems', 'dayType', 'TYPE_LABEL', 'renderHoy',
-  'onboardingCard', 'openSetup', 'dayCell', 'overdueOn', 'LEGEND', 'monthNav',
-  'renderCalendario', 'miniLine', 'weekBars', 'shiftWeek', 'openMonthJump',
+// Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
+// lista explícita de nombres que desestructura; un test comprueba que
+// ninguna recibe el appCtx entero.
+const pickCtx = names => Object.fromEntries(names.map(n => [n, appCtx[n]]));
+const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
+  'onboardingCard', 'openSetup', 'dayCell', 'overdueOn', 'monthNav',
+  'renderCalendario', 'miniLine', 'weekBars', 'openMonthJump',
   'paymentRow', 'allPaymentsForMonth', 'renderFinanzas', 'renderAjustes',
   'openHoraAdjust', 'openBoteSheet', 'openShiftSheet', 'openCloseDay',
   'openDaySheet', 'openContextMenu', 'openDayContext', 'openTransferSheet',
   'openAddAccount', 'openMovementContext', 'deleteMovement',
-  'openMovementSheet', 'openRecurringSheet', 'confirmDeletePayment',
+  'openMovementSheet', 'openRecurringSheet', 'confirmDeletePayment', 'openPaymentContext',
   'openPaySheet', 'openScheduledSheet', 'openAdjustSheet',
   'openCategoryMenu', 'openDeleteCategory', 'openAddMenu', 'openSearch',
   'shareOrDownload', 'exportBackup', 'exportCSV', 'exportRawText', 'importFromFile',
-  'restoreAutoBackup']) appCtx[name] = late(name);
+  'restoreAutoBackup'];
+for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
-  createViewHoy(appCtx), createViewCalendario(appCtx),
-  createViewFinanzas(appCtx), createViewAjustes(appCtx),
-  createSheetsDia(appCtx), createSheetsDinero(appCtx),
-  createSheetsMisc(appCtx));
+  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet syncPill setTab setFinMonth openBoteSheet openDaySheet syncClient'.split(' '))),
+  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidayName holidaysForYear holidayYearsLoaded vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayType dayCell overdueOn'.split(' '))),
+  createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen'.split(' '))),
+  createViewAjustes(pickCtx('getState field header holidayYearsLoaded vacMode today dias corrupt safeGet syncPill syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
+  createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
+  createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
+  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
+// Al arrancar, no al primer toque: cada entrada late() debe resolver a
+// una función de verdad; si un módulo deja de exportarla, error claro.
+for (const name of LATE_NAMES)
+  if (typeof extracted[name] !== 'function')
+    throw new Error(`late("${name}"): el destino no es una función (${typeof extracted[name]}); ` +
+      'las constantes se importan de constants.js, no pasan por late().');
 const {
-  pendingItems, renderHoy, openSetup, renderCalendario, shiftWeek,
+  pendingItems, renderHoy, openSetup, renderCalendario,
   openMonthJump, renderFinanzas, renderAjustes, openHoraAdjust,
   openBoteSheet, openShiftSheet, openCloseDay, openDaySheet,
-  openDayContext, openTransferSheet, openAddAccount, openMovementContext,
+  openDayContext, openContextMenu, openTransferSheet, openAddAccount, openMovementContext,
   deleteMovement, openMovementSheet, openRecurringSheet,
-  confirmDeletePayment, openPaySheet, openScheduledSheet, openAdjustSheet,
+  confirmDeletePayment, openPaymentContext, openPaySheet, openScheduledSheet, openAdjustSheet,
   openCategoryMenu, openDeleteCategory, openAddMenu, openSearch,
   exportBackup, exportCSV, exportRawText, importFromFile, restoreAutoBackup,
 } = extracted;
@@ -282,24 +334,24 @@ function showRescue(err) {
   rescueShown = true;
   const app = $('#app');
   if (!app) return;
-  app.innerHTML = `<section class="card alert-card" style="margin-top:24px"><h2>Áine ha tropezado</h2>
+  app.innerHTML = `<section class="card alert-card mt-24"><h2>Áine ha tropezado</h2>
     <p class="muted">Algo ha fallado al pintar la pantalla. Tus datos guardados no se han tocado:
     exporta el texto crudo tal cual está en este aparato o recarga la app.</p>
     <div class="btn-row"><button class="btn" id="rescue-export">Exportar datos crudos</button>
     <button class="btn secondary" id="rescue-reload">Recargar</button></div>
-    ${err?.message ? `<p class="muted small" style="margin-top:12px">${esc(err.message)}</p>` : ''}</section>`;
+    ${err?.message ? `<p class="muted small mt-12">${esc(err.message)}</p>` : ''}</section>`;
   $('#rescue-reload', app).onclick = () => location.reload();
   $('#rescue-export', app).onclick = () =>
     exportRawText(safeGet(STORE_KEY) || safeGet(LEGACY_STORE_KEY) || corrupt.raw || '', `aine-datos-crudos-${today()}.json`);
 }
 function render() {
   try { renderInner(); rescueShown = false; window.__aineBooted = true; clearTimeout(window.__aineBootTimer); }
-  catch (err) { console.error(err); showRescue(err); }
+  catch (err) { console.error(err); recordError(err, 'render'); showRescue(err); }
 }
 function renderInner() {
   const ae = document.activeElement;
   const focusKey = ae?.dataset?.action ? Object.fromEntries(
-    ['action', 'id', 'v', 'date', 'period', 'd', 'c', 'i', 'tab', 'type']
+    ['action', 'id', 'v', 'date', 'period', 'd', 'c', 'i', 'tab', 'type', 'scroll', 'kind']
       .filter(k => ae.dataset[k] !== undefined).map(k => [k, ae.dataset[k]])) : null;
   // La barra y la cabecera compacta también se repintan: sin esto, activar
   // una pestaña con teclado dejaba el foco en el body.
@@ -337,6 +389,7 @@ function renderInner() {
     : tab === 'calendario' ? renderCalendario()
     : tab === 'finanzas' ? renderFinanzas()
     : renderAjustes()}</div>`;
+  applyGeometry(app);
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
   for (const [id, value] of Object.entries(typed)) {
@@ -351,6 +404,10 @@ function renderInner() {
   });
   app.querySelectorAll('[data-action="movement"]').forEach(el => {
     bindLongPress(el, () => openMovementContext(el.dataset.id));
+  });
+  app.querySelectorAll('[data-action="edit-payment"][data-period]').forEach(el => {
+    if (el.dataset.period) bindLongPress(el, () =>
+      openPaymentContext(el.dataset.type, el.dataset.id, el.dataset.period));
   });
   if (ae !== document.body && !$('.sheet')) {
     let restored = null;
@@ -388,6 +445,8 @@ function renderInner() {
       thumb.style.transform = `translateX(${cur * 100}%)`;
     }));
   });
+  if (pendingScroll) { const target = document.getElementById(pendingScroll); pendingScroll = null;
+    target?.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' }); }
   labelGroups(app);
   // Estado accesible en segmentados y chips
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
@@ -397,291 +456,54 @@ function renderInner() {
   if (calc) calc.ontoggle = () => { prefs.calcOpen = calc.open; savePrefs(); };
   const usage = $('#storage-usage', app);
   if (usage) {
-    const paintUsage = (used, quota) => {
-      if (!usage.isConnected) return;
-      const mb = n => (n / 1048576).toFixed(n < 1048576 ? 2 : 1).replace('.', ',');
-      if (quota > 0) {
-        const pct = Math.round(used / quota * 100);
-        usage.innerHTML = `Áine usa unos ${mb(used)} MB de ${mb(quota)} MB disponibles (${pct} %).`
-          + (pct >= 70 ? ' <strong style="color:var(--amber)">Ojo: pasa del 70 %; exporta una copia y libera espacio si puedes.</strong>' : '');
-      } else usage.textContent = `Áine usa unos ${mb(used)} MB en este aparato.`;
-    };
-    if (navigator.storage?.estimate) navigator.storage.estimate()
-      .then(e => paintUsage(e.usage || 0, e.quota || 0)).catch(() => paintUsage((safeGet(STORE_KEY) || '').length, 0));
-    else paintUsage((safeGet(STORE_KEY) || '').length, 0);
+    // Medidor honesto (v11 Fase 1): localStorage frente a su tope
+    // práctico y copias automáticas en IndexedDB aparte, sin mezclar
+    // la caché de la app. Y si el sistema protege el almacenamiento.
+    const LIMIT = 5_000_000;
+    const miles = n => n.toLocaleString('es-ES');
+    Promise.all([storageUsage(),
+      Promise.resolve(navigator.storage?.persisted?.()).catch(() => null)])
+      .then(([u, persisted]) => {
+        if (!usage.isConnected) return;
+        const pct = Math.round(u.localChars / LIMIT * 100);
+        const protegido = persisted === true || storagePersisted === true;
+        usage.innerHTML = `Áine guarda unos ${miles(u.localChars)} caracteres en el almacenamiento local, `
+          + `de unos ${miles(LIMIT)} de tope práctico (${pct} %).`
+          + (u.idbChars ? ` Las copias automáticas ocupan unos ${miles(u.idbChars)} caracteres en IndexedDB, aparte.` : '')
+          + ` Almacenamiento protegido: ${protegido ? 'sí' : 'no'}.`
+          + (pct >= 70 ? ' <strong class="text-amber">Ojo: pasa del 70 %; exporta una copia y libera espacio si puedes.</strong>' : '');
+      }).catch(() => {});
   }
 }
+// Tabla de acciones (actions.js, v11 Fase 5.3): creada una sola vez;
+// aquí solo se escucha el clic y se despacha por nombre.
+const { actions, handleChange } = createActions(pickCtx((
+  'getState save savePrefs render toast dispatch nav prefs corrupt today ' +
+  'clampPeriod shiftPeriod vacMode vacUsedCount holidayName dias vibrate ' +
+  'pendingItems openSheet closeSheet openSheetAfterClose openSearch ' +
+  'openSetup openAdjustSheet openBoteSheet openCloseDay openDaySheet ' +
+  'openShiftSheet openMovementSheet openTransferSheet openAddAccount ' +
+  'openRecurringSheet openScheduledSheet openCategoryMenu ' +
+  'openDeleteCategory openHoraAdjust openMonthJump openContextMenu ' +
+  'openPaymentContext openMovementContext deleteMovement ' +
+  'confirmDeletePayment openPaySheet exportBackup exportCSV ' +
+  'exportRawText importFromFile restoreAutoBackup openAuthSheet ' +
+  'openDeleteCloudSheet openE2ESheet runSync syncClient setSyncStatus ' +
+  'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff').split(' ')));
 document.addEventListener('click', e => {
   if (isClickSuppressed() && e.target.closest('#cal-track,#week-track')) return;
   closeOpenSwipeOutside(e.target);
   const el = e.target.closest('[data-action]');
   if (!el) return;
   bumpChainToken();
-  const a = el.dataset.action;
-  const actions = {
-    search: openSearch,
-    setup: openSetup,
-    import: () => { document.getElementById('import-file')?.click(); },
-    export: exportBackup,
-    'export-csv-movements': () => exportCSV('movements'),
-    'export-csv-bote': () => exportCSV('bote'),
-    'fin-pending': () => dispatch({ undo: false, persist: false,
-      mutate: () => { finFilter.pendingOnly = !finFilter.pendingOnly; finShow = 120; } }),
-    'fin-clear-filters': () => dispatch({ undo: false, persist: false,
-      mutate: () => { finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false }; finShow = 120; } }),
-    'fin-more': () => dispatch({ undo: false, persist: false, mutate: () => { finShow += 120; } }),
-    'history-clear': () => { try { localStorage.removeItem(HISTORY_KEY); } catch { /* opcional */ }
-      toast('Histórico borrado.'); render(); },
-    'restore-auto': () => restoreAutoBackup(),
-    'restore-auto-prev': () => restoreAutoBackup('prev'),
-    adjust: () => openAdjustSheet(el.dataset.id),
-    'bote-hoy': () => openBoteSheet(today()),
-    'week-bote': () => openBoteSheet(el.dataset.date),
-    'close-day': () => openCloseDay(today()),
-    'open-day': () => openDaySheet(today()),
-    'add-shift-today': () => openShiftSheet(today()),
-    'quick-gasto': () => openMovementSheet(null, 'gasto'),
-    'quick-ingreso': () => openMovementSheet(null, 'ingreso'),
-    transfer: () => openTransferSheet(),
-    'add-account': () => openAddAccount(),
-    'cat-kind': () => dispatch({ undo: false, persist: false, mutate: () => { catKind = el.dataset.v; } }),
-    'copy-week': () => {
-      const base = el.dataset.base;
-      const copyable = Array.from({ length: 7 }, (_, i) => i).some(i =>
-        state.shifts.some(x => x.date === M.addDays(base, i)) &&
-        !state.shifts.some(x => x.date === M.addDays(base, i + 7)) &&
-        !state.bote.some(b => b.date === M.addDays(base, i + 7)));
-      if (!copyable) { toast('Nada que copiar: la semana siguiente ya está marcada.'); return; }
-      let copied = 0;
-      dispatch({ msg: 'Semana copiada a la siguiente.', mutate: () => {
-        for (let i = 0; i < 7; i++) {
-          const from = M.addDays(base, i), to = M.addDays(base, i + 7);
-          const sh = state.shifts.find(x => x.date === from);
-          if (!sh || state.shifts.some(x => x.date === to)) continue;
-          if (state.bote.some(b => b.date === to)) continue; // día con bote = trabajado, no se pisa
-          state.shifts.push({ id: M.uid(), date: to,
-            type: sh.type === 'trabajado' ? 'previsto' : sh.type,
-            start: sh.start, end: sh.end, shiftMode: sh.shiftMode || 'seguido',
-            start2: sh.start2 || null, end2: sh.end2 || null,
-            breakMinutes: sh.breakMinutes || 0, note: sh.note || '', auto: false });
-          copied++;
-        }
-      } });
-    },
-    pending: () => pendingItems()[Number(el.dataset.i)]?.action(),
-    goto: () => dispatch({ undo: false, persist: false, mutate: () => { tab = el.dataset.tab; savePrefs(); },
-      after: () => window.scrollTo({ top: 0, behavior: 'instant' }) }),
-    day: () => openDaySheet(el.dataset.date),
-    calview: () => { monthSlide = el.dataset.v === 'semana' ? 1 : -1; calView = el.dataset.v;
-      if (calView === 'semana') { const f = calMonth + '-01'; calWeekBase = calMonth === today().slice(0, 7)
-        ? M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7))
-        : M.addDays(f, -((new Date(f + 'T12:00:00').getDay() + 6) % 7)); }
-      savePrefs(); render(); },
-    week: () => shiftWeek(Number(el.dataset.d)),
-    'week-today': () => { const monday = M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7));
-      monthSlide = (calWeekBase || monday) < monday ? 1 : -1;
-      calWeekBase = monday; calMonth = today().slice(0, 7); render(); },
-    'hora-more': () => dispatch({ undo: false, persist: false, mutate: () => { horaShow += 12; } }),
-    'hora-edit': () => openHoraAdjust(state.hora.find(h => h.id === el.dataset.id)),
-    month: () => dispatch({ undo: false, persist: false, mutate: () => { monthSlide = Number(el.dataset.d) > 0 ? 1 : -1; calMonth = shiftPeriod(calMonth, Number(el.dataset.d)); calWeekBase = null; },
-      after: () => announce(capFirst(monthName(calMonth))) }),
-    'month-jump': openMonthJump,
-    today: () => dispatch({ undo: false, persist: false, mutate: () => { monthSlide = calMonth < today().slice(0, 7) ? 1 : -1; calMonth = today().slice(0, 7); calWeekBase = null; },
-      after: () => announce(capFirst(monthName(calMonth))) }),
-    'chart-month': () => { monthSlide = el.dataset.period > calMonth ? 1 : el.dataset.period < calMonth ? -1 : 0;
-      chartSel = el.dataset.period; calMonth = clampPeriod(el.dataset.period); calWeekBase = null; render();
-      announce(capFirst(monthName(calMonth))); },
-    'hora-adjust': () => openHoraAdjust(),
-    'vac-range': () => openSheet(`<h2>Vacaciones por rango</h2>
-      ${field('Desde', `<input type="date" id="v-from" value="${today()}">`)}
-      ${field('Hasta', `<input type="date" id="v-to" value="${today()}">`)}
-      <p class="muted small">Cuentan como días ${vacMode()} (se cambia en Ajustes). Antes de marcar verás el recuento.</p>
-      <button class="btn" id="v-save">Revisar y marcar</button>`, sheet => {
-      $('#v-save', sheet).onclick = () => {
-        const from = $('#v-from', sheet).value, to = $('#v-to', sheet).value;
-        if (!M.isDateStr(from) || !M.isDateStr(to) || to < from) { toast('Rango no válido.'); return; }
-        const span = Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 86400000) + 1;
-        if (span > 366) { toast('El rango no puede superar un año.'); return; }
-        let marked = 0, skippedBote = 0, already = 0, countable = 0, weekendHoliday = 0;
-        const countableByYear = {};
-        for (let i = 0; i < span; i++) {
-          const d = M.addDays(from, i);
-          const dow = new Date(d + 'T12:00:00').getDay();
-          const isCountable = vacMode() === 'naturales' || (![0, 6].includes(dow) && !holidayName(d));
-          if (state.bote.some(b => b.date === d)) { skippedBote++; continue; }
-          const isAlready = state.shifts.some(x => x.date === d && x.type === 'vacaciones');
-          if (isAlready) already++; else marked++;
-          if (isCountable && !isAlready) { countable++; const y = d.slice(0, 4); countableByYear[y] = (countableByYear[y] || 0) + 1; }
-          else if (!isCountable) weekendHoliday++;
-        }
-        if (!marked && !already) { toast('Nada que marcar: esos días tienen bote y quedan como trabajados.'); return; }
-        const yearLines = Object.entries(countableByYear).sort()
-          .map(([y, n]) => `En ${y} pasarías a ${vacUsedCount(Number(y)) + n} de ${dias(state.settings.vacationDays)} usados.`)
-          .join('<br>') || 'No gastan días nuevos.';
-        openSheetAfterClose(() => openSheet(`<h2>Confirmar vacaciones</h2>
-          <p class="muted">Del ${fmtDate(from)} al ${fmtDate(to)}: <strong style="color:var(--text)">${dias(span)}</strong> en total.</p>
-          <div class="bolsa-lines">
-            Se marcan ${dias(marked)} nuevos${already ? ` · ${dias(already)} ya eran vacaciones` : ''}.<br>
-            Gastan <strong style="color:var(--text)">${dias(countable)} ${vacMode()}</strong>${weekendHoliday && vacMode() === 'laborables' ? ` (${dias(weekendHoliday)} de fin de semana o festivo no gastan)` : ''}.<br>
-            ${skippedBote ? `${dias(skippedBote)} con bote quedan como trabajados.<br>` : ''}
-            ${yearLines}
-          </div>
-          <button class="btn" id="v-confirm" style="margin-top:14px">Marcar vacaciones</button>
-          <button class="btn secondary" id="v-cancel" style="margin-top:10px">Cancelar</button>`, s2 => {
-          $('#v-cancel', s2).onclick = () => closeSheet();
-          $('#v-confirm', s2).onclick = () => {
-            dispatch({ msg: skippedBote ? `Vacaciones marcadas (${skippedBote} con bote quedan trabajados).` : 'Vacaciones marcadas.', mutate: () => {
-              for (let i = 0; i < span; i++) {
-                const d = M.addDays(from, i);
-                if (!M.isDateStr(d) || state.bote.some(b => b.date === d)) continue;
-                const prev = state.shifts.find(x => x.date === d);
-                state.shifts = state.shifts.filter(x => x.date !== d);
-                state.shifts.push({ ...(prev || {}), id: prev?.id || M.uid(), date: d, type: 'vacaciones',
-                  start: null, end: null, start2: null, end2: null, breakMinutes: 0,
-                  note: prev?.note || '', auto: prev?.auto ?? false });
-              }
-            } });
-            closeSheet();
-          };
-        }));
-      };
-    }),
-    'fin-month': () => { monthSlide = Number(el.dataset.d) > 0 ? 1 : -1; finMonth = shiftPeriod(finMonth, Number(el.dataset.d)); finShow = 120; render(); announce(capFirst(monthName(finMonth))); },
-    'fin-month-jump': () => openSheet(`<h2>Ir a un mes</h2>
-      ${field('Mes', `<input type="month" id="fj-month" value="${finMonth}" placeholder="AAAA-MM" autocomplete="off">`)}
-      <button class="btn" id="fj-go">Ir</button>`, sheet => {
-      $('#fj-go', sheet).onclick = () => {
-        const v = $('#fj-month', sheet).value;
-        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '0001-01') { monthSlide = v > finMonth ? 1 : -1; finMonth = clampPeriod(v); finShow = 120; closeSheet(); render(); announce(capFirst(monthName(finMonth))); }
-      };
-    }),
-    movement: () => openMovementSheet(state.movements.find(m => m.id === el.dataset.id)),
-    'delete-movement': () => deleteMovement(el.dataset.id),
-    'add-movement': () => openMovementSheet(),
-    'add-recurring': () => openRecurringSheet(),
-    'add-scheduled': () => openScheduledSheet(),
-    'fin-cat-kind': () => dispatch({ undo: false, persist: false, mutate: () => { finCatKind = el.dataset.v; } }),
-    'category-menu': () => openCategoryMenu(el.dataset.kind, el.dataset.c),
-    'payment-menu': () => openSheetAfterClose(() => actions['edit-payment']()),
-    pay: () => openPaySheet(el.dataset.type, el.dataset.id, el.dataset.period),
-    unpay: () => {
-      const paid = el.dataset.type === 'recurring'
-        ? !!state.recurring.find(r => r.id === el.dataset.id)?.paidPeriods?.[el.dataset.period]
-        : !!state.scheduled.find(p => p.id === el.dataset.id)?.paidMovementId;
-      if (!paid) return;
-      dispatch({ msg: 'Pago desapuntado.', mutate: () => el.dataset.type === 'recurring'
-        ? M.unpayRecurring(state, el.dataset.id, el.dataset.period)
-        : M.unpayScheduled(state, el.dataset.id) });
-    },
-    'edit-payment': () => el.dataset.type === 'recurring'
-      ? openRecurringSheet(state.recurring.find(r => r.id === el.dataset.id))
-      : openScheduledSheet(state.scheduled.find(p => p.id === el.dataset.id)),
-    'delete-payment': () => {
-      const pay = el.dataset.type === 'recurring'
-        ? state.recurring.find(r => r.id === el.dataset.id)
-        : state.scheduled.find(p => p.id === el.dataset.id);
-      if (pay) confirmDeletePayment(el.dataset.type, pay.id, pay.name);
-    },
-    theme: () => { const prev = state.settings.theme; state.settings.theme = el.dataset.v;
-      if (!save()) state.settings.theme = prev; render(); },
-    vibration: () => { state.settings.vibration = !state.settings.vibration;
-      if (!save()) state.settings.vibration = !state.settings.vibration; render(); vibrate(); },
-    'bote-income': () => {
-      const enabled = !state.settings.boteIncome;
-      openContextMenu(enabled ? 'El bote contará como ingreso' : 'El bote dejará de contar como ingreso', [
-        { ico: 'check', label: 'Aplicar también a los botes ya apuntados', fn: () => dispatch({ msg: 'Ajuste del bote aplicado a todo.', mutate: () => {
-            M.setBoteIncome(state, enabled, true);
-          } }) },
-        { ico: 'clock', label: 'Solo desde ahora', fn: () => dispatch({ msg: 'Ajuste del bote aplicado desde ahora.', mutate: () => {
-            M.setBoteIncome(state, enabled, false);
-          } }) },
-      ]);
-    },
-    'vac-mode': () => { const prev = state.settings.vacationCountMode; state.settings.vacationCountMode = el.dataset.v;
-      if (save()) toast('Modo de vacaciones guardado.'); else state.settings.vacationCountMode = prev; render(); },
-    'add-local-holiday': () => {
-      const d = $('#lh-date')?.value, n = $('#lh-name')?.value.trim().slice(0, 80);
-      if (!M.isDateStr(d) || !n) { toast('Pon fecha y nombre del festivo.'); return; }
-      $('#lh-name').value = ''; // que el repintado no resucite el nombre ya añadido
-      dispatch({ msg: 'Festivo local añadido.', mutate: () => {
-        const lh = state.settings.localHolidays;
-        if (Array.isArray(lh)) {
-          const ex = lh.find(x => (Array.isArray(x) ? x[0] : x?.date) === d);
-          if (ex) { if (Array.isArray(ex)) ex[1] = n; else ex.name = n; }
-          else lh.push({ date: d, name: n });
-        } else if (lh && typeof lh === 'object') lh[d] = n;
-        else state.settings.localHolidays = { [d]: n };
-      } });
-    },
-    'del-local-holiday': () => dispatch({ msg: 'Festivo local quitado.', mutate: () => {
-      const lh = state.settings.localHolidays, d = el.dataset.date;
-      if (Array.isArray(lh)) state.settings.localHolidays = lh.filter(x => (Array.isArray(x) ? x[0] : x?.date) !== d);
-      else if (lh && typeof lh === 'object') delete lh[d];
-    } }),
-    'export-corrupt': () => exportRawText(corrupt.raw, `aine-texto-original-${today()}.txt`),
-    'corrupt-accept': () => {
-      corrupt.decisionPending = false;
-      if (save()) toast('Seguimos con lo recuperado. El texto original queda guardado aparte.');
-      render();
-    },
-    'sync-login': () => openAuthSheet('in'),
-    'sync-signup': () => openAuthSheet('up'),
-    'sync-now': () => runSync('manual'),
-    'sync-delete-cloud': () => openDeleteCloudSheet(),
-    'sync-logout': async () => {
-      bumpSyncGeneration(); // un sync en vuelo no aplica tras cerrar sesión
-      await syncClient.signOut();
-      setSyncStatus('local');
-      toast('Sesión cerrada. Tus datos siguen en este dispositivo.');
-      render();
-    },
-    'add-category': () => {
-      const v = $('#new-category').value.trim();
-      state.categories = M.normalizeCategories(state.categories);
-      if (v && !state.categories[catKind].some(c => M.normalizeText(c) === M.normalizeText(v))) {
-        state.categories[catKind].push(v.slice(0, 80));
-        if (save()) $('#new-category').value = '';
-        else state.categories[catKind].pop(); // sin sitio: no queda a medias en memoria
-        render();
-      }
-      else if (v) toast('Esa categoría ya existe.');
-    },
-    'del-category': () => openDeleteCategory(catKind, el.dataset.c),
-  };
-  actions[a]?.();
-});
-document.addEventListener('change', e => {
-  if (['fin-f-account', 'fin-f-category', 'fin-f-range'].includes(e.target.id)) {
-    const key = { 'fin-f-account': 'accountId', 'fin-f-category': 'category', 'fin-f-range': 'range' }[e.target.id];
-    finFilter = { ...finFilter, [key]: e.target.value }; finShow = 120;
-    render();
+  const handler = actions[el.dataset.action];
+  if (!handler) {
+    console.warn(`Acción desconocida: ${el.dataset.action}`);
     return;
   }
-  if (e.target.id === 'import-file' && e.target.files[0]) { importFromFile(e.target.files[0]); e.target.value = ''; return; }
-  // Ajustes con guardado inmediato al salir del campo, sin botón Guardar.
-  const id = e.target.id;
-  if (!['set-work', 'set-vac', 'set-salary', 'set-municipality'].includes(id)) return;
-  const v = e.target.value;
-  const prevSettings = { ...state.settings };
-  if (id === 'set-work') {
-    const w = parseFloat(String(v).replace(',', '.'));
-    if (!(w > 0)) { toast('Jornada no válida: no se ha guardado.'); render(); return; }
-    state.settings.workdayMinutes = Math.min(1440, Math.max(1, Math.round(w * 60)));
-  } else if (id === 'set-vac') {
-    const n = parseInt(v, 10);
-    if (!(n >= 0)) { toast('Vacaciones no válidas: no se ha guardado.'); render(); return; }
-    state.settings.vacationDays = Math.min(366, n);
-  } else if (id === 'set-salary') {
-    const cents = v.trim() ? M.parseEUR(v) : null;
-    if (v.trim() && (cents === null || cents < 0)) { toast('Salario no válido: no se ha guardado.'); render(); return; }
-    state.settings.salaryCents = cents;
-  } else {
-    state.settings.municipality = v.trim().slice(0, 60);
-  }
-  if (save()) toast('Ajuste guardado.');
-  else Object.assign(state.settings, prevSettings); // sin sitio: no se finge guardado
-  render();
+  handler(el);
 });
+document.addEventListener('change', handleChange);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { bumpChainToken(); closeSheet(); }
   if (e.key === 'Enter' && e.target.id === 'new-category') {
@@ -693,7 +515,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') {
     const sheet = $('.sheet');
     if (!sheet) return;
-    const focusables = [...sheet.querySelectorAll('button,input,select,textarea,[tabindex]')]
+    const focusables = [...sheet.querySelectorAll('button,input,select,textarea,summary,[tabindex]')]
       .filter(el => !el.disabled && el.tabIndex >= 0 &&
         (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null));
     if (!focusables.length) return;
@@ -719,6 +541,9 @@ addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
 if (!corrupt.decisionPending) save(); // con datos dañados, nada se sobrescribe hasta decidir
 render();
+// Copias automáticas: migrar a IndexedDB al abrir (confirmar y borrar
+// el origen); si Ajustes está a la vista, repintar con el resultado.
+initAutoBackups().then(() => { if (tab === 'ajustes') render(); }).catch(() => {});
 const openHashShortcut = () => {
   if (location.hash === '#cerrar-dia') openCloseDay(today());
   else if (location.hash === '#bote') openBoteSheet(today());
@@ -730,24 +555,41 @@ addEventListener('hashchange', openHashShortcut);
 // Errores globales: pantalla de rescate si la app no llegó a pintar; si ya
 // funciona, aviso honesto sin tirar la pantalla que Adri está usando.
 addEventListener('error', e => {
+  recordError(e.error || new Error(e.message || 'Error de arranque'), e.filename ? `${e.filename}:${e.lineno || ''}` : 'error');
   if (!window.__aineBooted) showRescue(e.error || new Error(e.message || 'Error de arranque'));
-  else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.');
+  else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 addEventListener('unhandledrejection', e => {
+  recordError(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')), 'unhandledrejection');
   if (!window.__aineBooted) showRescue(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')));
+  else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 // Otra pestaña de Áine guarda: esta se pone al día sin recargar.
 addEventListener('storage', e => {
   if (![STORE_KEY, LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
   if (e.newValue === JSON.stringify(state)) return;
   try {
-    const next = M.normalizeState(JSON.parse(e.newValue));
+    const { state: next, report } = M.normalizeStateWithReport(JSON.parse(e.newValue));
     if (!next) return;
+    if (M.droppedTotal(report) > 0) {
+      // Otra pestaña guardó algo que aquí no se lee entero: no se aplica
+      // en silencio; el original queda respaldado y se avisa en Hoy.
+      corrupt.raw = e.newValue; corrupt.report = report;
+      corrupt.decisionPending = true;
+      try {
+        corrupt.backupKey = `aine-corrupt-backup-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+        localStorage.setItem(corrupt.backupKey, e.newValue);
+      } catch { corrupt.backupKey = null; }
+      render();
+      toast('Datos de otra pestaña con filas ilegibles: no se ha aplicado nada; revisa el aviso en Hoy.', null, { kind: 'error', duration: 8000 });
+      return;
+    }
     setState(ensureStateShape(next));
+    store.adoptBaseline();
     // Lo guardado en otra pestaña manda: el deshacer de esta apuntaba a un
     // estado anterior a ese guardado y lo habría pisado entero.
     clearUndo();
-    corrupt.decisionPending = false; corrupt.raw = null;
+    corrupt.decisionPending = false; corrupt.raw = null; corrupt.report = null;
     skipTypedOnce = true;
     if ($('.sheet')) closeSheet(false, true); // la hoja editaba objetos del estado anterior
     render();
@@ -770,14 +612,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 addEventListener('pageshow', refreshIfNewDay);
 setInterval(refreshIfNewDay, 60000);
 // Pedir almacenamiento persistente: que el sistema no desaloje los datos.
-try { navigator.storage?.persist?.()?.catch?.(() => {}); } catch { /* sin persistencia */ }
+// El resultado se muestra en Ajustes («Almacenamiento protegido: sí/no»).
+try { navigator.storage?.persist?.()
+  .then(v => { storagePersisted = v === true; }).catch(() => {}); } catch { /* sin persistencia */ }
 // Enlace de recuperación del correo: #access_token=…&type=recovery.
 // Se limpia de la URL antes de nada y se pide la contraseña nueva.
 let recoveryPending = false;
 if (location.hash.includes('access_token=') && !location.hash.includes('type=recovery')) {
   // Confirmación de cuenta: el token no debe quedarse en la URL.
   history.replaceState(null, '', location.pathname + location.search);
-  toast('Correo confirmado. Entra con tu contraseña.', null, { duration: 7000 });
+  toast('Correo confirmado. Entra con tu contraseña.', null, { kind: 'info', duration: 7000 });
 }
 if (location.hash.includes('type=recovery')) {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -785,7 +629,7 @@ if (location.hash.includes('type=recovery')) {
   recoveryPending = true;
   syncClient.adoptRecoverySession(params)
     .then(ok => { if (ok) { render(); openNewPasswordSheet(); } })
-    .catch(e => toast(syncErrorText(e), null, { duration: 9000 }))
+    .catch(e => toast(syncErrorText(e), null, { kind: 'error', duration: 9000 }))
     .finally(() => { recoveryPending = false; });
 }
 if (syncClient.session && !recoveryPending) runSync('start');
@@ -801,7 +645,7 @@ document.addEventListener('visibilitychange', () => {
   lastForegroundSync = Date.now();
   scheduleSync(300);
 });
-if (corrupt.raw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { duration: 8000 });
+if (corrupt.raw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { kind: 'error', duration: 8000 });
 if ('serviceWorker' in navigator) {
   let swUpdating = false, swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -815,7 +659,7 @@ if ('serviceWorker' in navigator) {
       swUpdating = true;
       worker.postMessage({ type: 'SKIP_WAITING' });
       return false;
-    }, { actionLabel: 'Actualizar', duration: 30000, keepUndo: true, noRender: true });
+    }, { kind: 'info', actionLabel: 'Actualizar', duration: 30000, keepUndo: true, noRender: true });
   };
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
     if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);

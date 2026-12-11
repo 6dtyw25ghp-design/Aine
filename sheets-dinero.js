@@ -8,7 +8,7 @@
 import * as M from './model.js';
 import { $, esc, fmtDate, announce } from './util.js';
 
-/** @param <class 'object'> ctx contexto inyectado desde app.js */
+/** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsDinero(ctx) {
   const { getState, toast, dispatch, openSheet, closeSheet, openSheetAfterClose, amountKeypadHTML,
     bindAmountKeypad, field, signField, accountOptions, categoryOptions, renameCategoryEverywhere,
@@ -26,8 +26,8 @@ export function createSheetsDinero(ctx) {
         const from = $('#t-from', sheet).value, to = $('#t-to', sheet).value;
         const cents = M.parseEUR($('#t-amount', sheet).value);
         const date = $('#t-date', sheet).value;
-        if (from === to) { toast('Elige dos cuentas distintas.'); return; }
-        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.'); return; }
+        if (from === to) { toast('Elige dos cuentas distintas.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
         const nameOf = id => getState().accounts.find(a => a.id === id)?.name || '';
         dispatch({ msg: 'Dinero movido.', mutate: () => {
           const linkId = M.uid();
@@ -42,14 +42,21 @@ export function createSheetsDinero(ctx) {
   }
   function openAddAccount() {
     let type = 'tarjeta';
+    let exclude = false;
     openSheet(`<h2>Otra cuenta</h2>
       ${field('Nombre', `<input id="ac-name" placeholder="Tarjeta de ahorro, otra tarjeta…">`)}
-      <div class="field"><label>Tipo</label><div class="segmented" id="ac-type" style="margin:0">
+      <div class="field"><label>Tipo</label><div class="segmented m-0" id="ac-type">
         ${[['tarjeta', 'Tarjeta'], ['otra', 'Otra']].map(([v, l]) =>
           `<button type="button" data-ac-type="${v}" class="${type === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
       ${field('Saldo de hoy (€)', `<input id="ac-amount" inputmode="decimal" placeholder="0,00">`)}
+      <div class="row plain"><span class="grow"><span class="title lg">No contar en «puedes gastar»</span>
+        <span class="detail lg">Útil para ahorro o dinero que no quieres tocar</span></span>
+        <button type="button" class="switch" id="ac-exclude" role="switch" aria-label="No contar en «puedes gastar»" aria-checked="false"></button></div>
       <button class="btn" id="ac-save">Añadir cuenta</button>`, sheet => {
+      $('#ac-exclude', sheet).onclick = e => { exclude = !exclude;
+        e.currentTarget.classList.toggle('on', exclude);
+        e.currentTarget.setAttribute('aria-checked', String(exclude)); };
       sheet.querySelectorAll('[data-ac-type]').forEach(b => b.onclick = () => {
         type = b.dataset.acType;
         sheet.querySelectorAll('[data-ac-type]').forEach(x => x.classList.toggle('active', x === b));
@@ -57,14 +64,15 @@ export function createSheetsDinero(ctx) {
       $('#ac-save', sheet).onclick = () => {
         const name = $('#ac-name', sheet).value.trim();
         const cents = M.parseEUR($('#ac-amount', sheet).value);
-        if (!name) { toast('Ponle un nombre a la cuenta.'); return; }
+        if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); return; }
         if (getState().accounts.some(a => M.normalizeText(a.name) === M.normalizeText(name))) {
-          toast('Ya tienes una cuenta con ese nombre.'); return;
+          toast('Ya tienes una cuenta con ese nombre.', null, { kind: 'error' }); return;
         }
         dispatch({ msg: 'Cuenta añadida.', mutate: () => getState().accounts.push({
           id: M.uid(), name, type,
           openingCents: cents || 0, openingDate: cents === null ? null : today(),
           openingBaselineCents: 0, confirmed: cents !== null,
+          ...(exclude ? { excludeFromSpendable: true } : {}),
         }) });
         closeSheet();
       };
@@ -109,29 +117,51 @@ export function createSheetsDinero(ctx) {
       ${field('Concepto', `<input id="m-note" value="${esc(m.note)}" placeholder="Nómina, compra…">`)}
       ${field('Fecha', `<input type="date" id="m-date" value="${m.date}">`)}
       ${field('Cuenta', `<select id="m-account">${accountOptions(m.accountId)}</select>`)}
+      <p class="muted small" id="m-opening-warn" role="status" hidden></p>
       ${field('Categoría', `<select id="m-category">${categoryOptions(m.category, kind)}</select>`)}
       <button class="btn" id="m-save">Guardar</button>
-      ${existing ? '<button class="btn danger" id="m-delete" style="margin-top:10px">Borrar movimiento</button>' : ''}`, sheet => {
-      const amount = bindAmountKeypad(sheet, 'm', { initialCents: existing ? m.amountCents : 0, source: kind });
+      ${existing ? '<button class="btn danger mt-10" id="m-delete">Borrar movimiento</button>' : ''}`, sheet => {
+      // Aviso de saldo fijado (Fase 2.3): fecha anterior o igual al corte.
+      let amount = null; // bindAmountKeypad avisa antes de devolver (importe vacío)
+      const paintOpeningWarn = cents => {
+        const box = $('#m-opening-warn', sheet);
+        if (!box) return;
+        const warn = M.openingBalanceWarning(getState(), {
+          accountId: $('#m-account', sheet)?.value || m.accountId,
+          date: $('#m-date', sheet)?.value || m.date, kind,
+          amountCents: cents ?? amount?.cents() ?? m.amountCents });
+        const yaEstaba = existing && warn &&
+          existing.date <= warn.openingDate &&
+          String(existing.accountId) === String(warn.accountId);
+        box.hidden = !warn || !!yaEstaba;
+        if (warn && !yaEstaba)
+          box.textContent = `Ojo: el saldo fijado de ${warn.accountName} (${fmtDate(warn.openingDate)}) ${warn.text}.`;
+      };
+      amount = bindAmountKeypad(sheet, 'm', { initialCents: existing ? m.amountCents : 0,
+        source: kind, onChange: paintOpeningWarn });
+      paintOpeningWarn();
+      $('#m-date', sheet).addEventListener('change', () => paintOpeningWarn());
+      $('#m-account', sheet).addEventListener('change', () => paintOpeningWarn());
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
         kind = b.dataset.kind;
         sheet.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('active', x === b));
         amount.setSource(kind); // rápidos aprendidos de ese tipo
         const catSel = $('#m-category', sheet);
         if (catSel) catSel.innerHTML = categoryOptions(catSel.value, kind);
+        paintOpeningWarn();
       });
       const delBtn = $('#m-delete', sheet);
       if (delBtn) delBtn.onclick = () => { deleteMovement(existing.id); closeSheet(); };
       $('#m-save', sheet).onclick = () => {
         const cents = amount.cents();
         const date = $('#m-date', sheet).value;
-        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.'); return; }
+        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
         const linkType = existing?.link?.type;
         if (linkType && kind !== existing.kind) {
-          toast('Ese movimiento está enlazado a un pago o transferencia: no puede cambiar de gasto a ingreso.'); return;
+          toast('Ese movimiento está enlazado a un pago o transferencia: no puede cambiar de gasto a ingreso.', null, { kind: 'error' }); return;
         }
         if (linkType === 'transfer' && $('#m-account', sheet).value !== existing.accountId) {
-          toast('Para cambiar la cuenta, borra la transferencia y créala de nuevo.'); return;
+          toast('Para cambiar la cuenta, borra la transferencia y créala de nuevo.', null, { kind: 'error' }); return;
         }
         dispatch({ msg: 'Movimiento guardado.', mutate: () => {
           const data = { date, kind, amountCents: cents, accountId: $('#m-account', sheet).value, category: $('#m-category', sheet).value, note: $('#m-note', sheet).value.trim() };
@@ -152,7 +182,7 @@ export function createSheetsDinero(ctx) {
               if (pay) Object.assign(pay, { amountCents: cents, date,
                 accountId: data.accountId, category: data.category, name: data.note || pay.name });
             }
-          } else getState().movements.push({ id: M.uid(), ...data, link: null });
+          } else getState().movements.push({ id: M.uid(), ...data, origin: 'manual', link: null });
         } });
         closeSheet();
       };
@@ -179,7 +209,7 @@ export function createSheetsDinero(ctx) {
       ${field('Categoría', `<select id="r-category">${categoryOptions(r.category, kind)}</select>`)}
       ${field('Último pago (opcional)', `<input type="date" id="r-end" value="${r.endDate || ''}">`)}
       <button class="btn" id="r-save">Guardar</button>
-      ${existing ? '<button class="btn danger" id="r-delete" style="margin-top:10px">Borrar pago fijo</button>' : ''}`, sheet => {
+      ${existing ? '<button class="btn danger mt-10" id="r-delete">Borrar pago fijo</button>' : ''}`, sheet => {
       sheet.querySelectorAll('[data-rkind]').forEach(b => b.onclick = () => {
         kind = b.dataset.rkind;
         sheet.querySelectorAll('[data-rkind]').forEach(x => x.classList.toggle('active', x === b));
@@ -198,14 +228,14 @@ export function createSheetsDinero(ctx) {
         const cents = M.parseEUR($('#r-amount', sheet).value);
         const day = Math.min(31, Math.max(1, parseInt($('#r-day', sheet).value, 10) || 1));
         const anchor = $('#r-anchor', sheet).value;
-        if (!(cents > 0) || !$('#r-name', sheet).value.trim()) { toast('Revisa el nombre y el importe.'); return; }
-        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(anchor)) { toast('Revisa el primer mes.'); return; }
+        if (!(cents > 0) || !$('#r-name', sheet).value.trim()) { toast('Revisa el nombre y el importe.', null, { kind: 'error' }); return; }
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); return; }
         // Cambiar gasto↔ingreso con meses apuntados dejaba esos movimientos
         // del tipo contrario y al recargar se desapuntaban solos: el pago
         // volvía a pendiente y se podía apuntar dos veces.
         if (existing && kind !== (existing.kind || 'gasto') &&
             Object.keys(existing.paidPeriods || {}).length) {
-          toast('Ya tiene meses apuntados: desapúntalos antes de cambiarlo de gasto a ingreso.'); return;
+          toast('Ya tiene meses apuntados: desapúntalos antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return;
         }
         dispatch({ msg: 'Pago fijo guardado.', mutate: () => {
           const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
@@ -220,7 +250,7 @@ export function createSheetsDinero(ctx) {
     openSheetAfterClose(() => openSheet(`<h2>Borrar pago</h2>
       <p class="muted">¿Borrar «${esc(name || 'este pago')}»? Los movimientos ya apuntados se quedan en tu historial.</p>
       <button class="btn danger" id="dp-yes">Sí, borrar</button>
-      <button class="btn secondary" id="dp-no" style="margin-top:10px">Cancelar</button>`, sheet => {
+      <button class="btn secondary mt-10" id="dp-no">Cancelar</button>`, sheet => {
       $('#dp-no', sheet).onclick = () => closeSheet();
       $('#dp-yes', sheet).onclick = () => {
         dispatch({ msg: 'Pago borrado.', mutate: () => {
@@ -230,6 +260,40 @@ export function createSheetsDinero(ctx) {
         closeSheet();
       };
     }));
+  }
+  // Menú del pago (pulsación larga en su fila): apuntar, omitir este mes
+  // con deshacer, editar y borrar, sin depender solo del swipe.
+  function openPaymentContext(type, id, period) {
+    const pay = type === 'recurring'
+      ? getState().recurring.find(r => r.id === id)
+      : getState().scheduled.find(p => p.id === id);
+    if (!pay) return;
+    const status = type === 'recurring' && period
+      ? M.recurringStatus(getState(), pay, period, today())
+      : pay.paidMovementId ? 'pagado' : 'pendiente';
+    const items = [];
+    if (status === 'pagado')
+      items.push({ ico: 'check', label: 'Desapuntar', fn: () => dispatch({
+        msg: 'Pago desapuntado.', mutate: () => type === 'recurring'
+          ? M.unpayRecurring(getState(), id, period)
+          : M.unpayScheduled(getState(), id) }) });
+    else if (status === 'omitido')
+      items.push({ ico: 'check', label: 'Volver a contar este mes', fn: () => dispatch({
+        msg: 'Pago contado otra vez.', mutate: () => M.unskipRecurring(getState(), id, period) }) });
+    else {
+      items.push({ ico: 'check', label: type === 'recurring' ? 'Apuntar con otro importe' : 'Apuntar', fn: () => openPaySheet(type, id, period) });
+      if (type === 'recurring' && period)
+        items.push({ ico: 'clock', label: 'Omitir este mes', fn: () => {
+          try { dispatch({ msg: 'Mes omitido.',
+            mutate: () => M.skipRecurring(getState(), id, period) }); }
+          catch (err) { toast(err.message, null, { kind: 'error' }); }
+        } });
+    }
+    items.push({ ico: 'wallet', label: 'Editar pago', fn: () => type === 'recurring'
+      ? openRecurringSheet(pay) : openScheduledSheet(pay) });
+    items.push({ ico: 'trash', label: 'Borrar pago', danger: true,
+      fn: () => confirmDeletePayment(type, id, pay.name) });
+    openContextMenu(pay.name, items);
   }
   function openPaySheet(type, id, period) {
     const pay = type === 'recurring' ? getState().recurring.find(r => r.id === id) : getState().scheduled.find(p => p.id === id);
@@ -242,7 +306,7 @@ export function createSheetsDinero(ctx) {
       <button class="btn" id="pay-confirm">Apuntar</button>`, sheet => {
       $('#pay-confirm', sheet).onclick = () => {
         const cents = M.parseEUR($('#pay-amount', sheet).value);
-        if (!(cents > 0)) { toast('Importe no válido.'); return; }
+        if (!(cents > 0)) { toast('Importe no válido.', null, { kind: 'error' }); return; }
         try {
           dispatch({ msg: 'Pago apuntado.', mutate: () => {
             if (type === 'recurring') {
@@ -257,7 +321,7 @@ export function createSheetsDinero(ctx) {
             }
           } });
           closeSheet();
-        } catch (err) { toast(err.message); }
+        } catch (err) { toast(err.message, null, { kind: 'error' }); }
       };
     });
   }
@@ -273,7 +337,7 @@ export function createSheetsDinero(ctx) {
       ${field('Cuenta', `<select id="p-account">${accountOptions(p.accountId)}</select>`)}
       ${field('Categoría', `<select id="p-category">${categoryOptions(p.category, kind)}</select>`)}
       <button class="btn" id="p-save">Guardar</button>
-      ${existing ? '<button class="btn danger" id="p-delete" style="margin-top:10px">Borrar pago</button>' : ''}`, sheet => {
+      ${existing ? '<button class="btn danger mt-10" id="p-delete">Borrar pago</button>' : ''}`, sheet => {
       sheet.querySelectorAll('[data-pkind]').forEach(b => b.onclick = () => {
         kind = b.dataset.pkind;
         sheet.querySelectorAll('[data-pkind]').forEach(x => x.classList.toggle('active', x === b));
@@ -284,8 +348,8 @@ export function createSheetsDinero(ctx) {
       $('#p-save', sheet).onclick = () => {
         const cents = M.parseEUR($('#p-amount', sheet).value);
         const date = $('#p-date', sheet).value;
-        if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.'); return; }
-        if (existing?.paidMovementId && kind !== (existing.kind || 'gasto')) { toast('Ya está apuntado: desapúntalo antes de cambiarlo de gasto a ingreso.'); return; }
+        if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.', null, { kind: 'error' }); return; }
+        if (existing?.paidMovementId && kind !== (existing.kind || 'gasto')) { toast('Ya está apuntado: desapúntalo antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return; }
         dispatch({ msg: 'Pago guardado.', mutate: () => {
           const data = { name: $('#p-name', sheet).value.trim(), amountCents: cents, date, kind, accountId: $('#p-account', sheet).value, category: $('#p-category', sheet).value };
           if (existing) {
@@ -302,6 +366,7 @@ export function createSheetsDinero(ctx) {
     const a = getState().accounts.find(x => x.id === accountId);
     if (!a) return;
     let type = a.type;
+    let exclude = !!a.excludeFromSpendable;
     const blocker = M.accountDeleteBlocker(getState(), a.id);
     const soleCash = a.type === 'efectivo' &&
       !getState().accounts.some(x => x.id !== a.id && x.type === 'efectivo');
@@ -314,16 +379,19 @@ export function createSheetsDinero(ctx) {
           !['efectivo', 'banco'].includes(v) ||
           !getState().accounts.some(x => x.id !== a.id && x.type === v));
     openSheet(`<h2>${esc(a.name)}</h2>
-      <p class="muted">Saldo actual en Áine: <strong style="color:var(--text)">${M.fmtEUR(M.accountBalance(getState(), a))}</strong>.
+      <p class="muted">Saldo actual en Áine: <strong class="text-strong">${M.fmtEUR(M.accountBalance(getState(), a))}</strong>.
       ${a.openingDate ? `Saldo de partida desde el ${fmtDate(a.openingDate)}.` : 'Todavía sin fijar.'}</p>
       ${signField('Tu saldo real hoy (€)', 'a-amount', 'placeholder="0,00"')}
       <button class="btn" id="a-save">Ajustar al saldo real</button>
       ${field('Nombre', `<input id="a-name" value="${esc(a.name)}">`)}
-      <div class="field"><label>Tipo</label><div class="segmented" id="a-type" style="grid-template-columns:repeat(${typeOptions.length},1fr);margin:0">
+      <div class="field"><label>Tipo</label><div class="segmented seg-${typeOptions.length}" id="a-type">
         ${typeOptions.map(([v, l]) =>
           `<button type="button" data-a-type="${v}" class="${type === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
-      <button class="btn secondary" id="a-rename" style="margin-bottom:10px">Guardar nombre y tipo</button>
+      <div class="row plain"><span class="grow"><span class="title lg">No contar en «puedes gastar»</span>
+        <span class="detail lg">Útil para ahorro o dinero que no quieres tocar</span></span>
+        <button type="button" class="switch ${exclude ? 'on' : ''}" id="a-exclude" role="switch" aria-label="No contar en «puedes gastar»" aria-checked="${exclude}"></button></div>
+      <button class="btn secondary mb-10" id="a-rename">Guardar nombre y tipo</button>
       ${blocker
         ? `<p class="muted small">${esc(blocker)}</p>`
         : '<button class="btn danger" id="a-delete">Borrar cuenta</button>'}`, sheet => {
@@ -331,19 +399,22 @@ export function createSheetsDinero(ctx) {
         type = b.dataset.aType;
         sheet.querySelectorAll('[data-a-type]').forEach(x => x.classList.toggle('active', x === b));
       });
+      $('#a-exclude', sheet).onclick = e => { exclude = !exclude;
+        e.currentTarget.classList.toggle('on', exclude);
+        e.currentTarget.setAttribute('aria-checked', String(exclude)); };
       $('#a-save', sheet).onclick = () => {
         const cents = M.parseEUR($('#a-amount', sheet).value);
-        if (cents === null) { toast('Importe no válido.'); return; }
+        if (cents === null) { toast('Importe no válido.', null, { kind: 'error' }); return; }
         dispatch({ msg: `${a.name} ajustado.`, mutate: () => M.adjustAccount(getState(), a.id, cents) }); announce(`Saldo de ${a.name} ajustado a ${M.fmtEUR(cents)}.`);
         closeSheet();
       };
       $('#a-rename', sheet).onclick = () => {
         const name = $('#a-name', sheet).value.trim();
-        if (!name) { toast('Ponle un nombre a la cuenta.'); return; }
+        if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); return; }
         if (getState().accounts.some(x => x.id !== a.id && M.normalizeText(x.name) === M.normalizeText(name))) {
-          toast('Ya tienes otra cuenta con ese nombre.'); return;
+          toast('Ya tienes otra cuenta con ese nombre.', null, { kind: 'error' }); return;
         }
-        dispatch({ msg: 'Cuenta actualizada.', mutate: () => { a.name = name; a.type = type; } });
+        dispatch({ msg: 'Cuenta actualizada.', mutate: () => { a.name = name; a.type = type; if (exclude) a.excludeFromSpendable = true; else delete a.excludeFromSpendable; } });
         closeSheet();
       };
       const del = $('#a-delete', sheet);
@@ -351,7 +422,7 @@ export function createSheetsDinero(ctx) {
         try {
           dispatch({ msg: 'Cuenta borrada.', mutate: () => M.deleteAccount(getState(), a.id) });
           closeSheet();
-        } catch (err) { toast(err.message); }
+        } catch (err) { toast(err.message, null, { kind: 'error' }); }
       };
     });
   }
@@ -362,10 +433,10 @@ export function createSheetsDinero(ctx) {
         <p class="muted">Un techo mensual suave: Áine te avisa al acercarte y al pasarte, sin bloquear nada.</p>
         ${field('Techo al mes (€)', `<input id="budget-amount" inputmode="decimal" placeholder="Sin sobre" value="${currentBudget ? (currentBudget / 100).toFixed(2).replace('.', ',') : ''}">`)}
         <button class="btn" id="budget-save">Guardar sobre</button>
-        ${currentBudget ? '<button class="btn secondary" id="budget-clear" style="margin-top:10px">Quitar sobre</button>' : ''}`, sheet => {
+        ${currentBudget ? '<button class="btn secondary mt-10" id="budget-clear">Quitar sobre</button>' : ''}`, sheet => {
         $('#budget-save', sheet).onclick = () => {
           const cents = M.parseEUR($('#budget-amount', sheet).value);
-          if (!(cents > 0)) { toast('Pon un importe mayor que cero, o quita el sobre.'); return; }
+          if (!(cents > 0)) { toast('Pon un importe mayor que cero, o quita el sobre.', null, { kind: 'error' }); return; }
           dispatch({ msg: 'Sobre guardado.', mutate: () => M.setBudget(getState(), kind, name, cents) });
           closeSheet();
         };
@@ -380,10 +451,10 @@ export function createSheetsDinero(ctx) {
         <button class="btn" id="cat-rename">Renombrar en todo</button>`, sheet => {
         $('#cat-rename', sheet).onclick = () => {
           const v = $('#cat-new', sheet).value.trim().slice(0, 80);
-          if (!v) { toast('Ponle un nombre.'); return; }
+          if (!v) { toast('Ponle un nombre.', null, { kind: 'error' }); return; }
           if (M.normalizeText(v) !== M.normalizeText(name)
             && M.normalizeCategories(getState().categories)[kind].some(c => M.normalizeText(c) === M.normalizeText(v))) {
-            toast('Ya existe una categoría con ese nombre.'); return;
+            toast('Ya existe una categoría con ese nombre.', null, { kind: 'error' }); return;
           }
           dispatch({ msg: 'Categoría renombrada.', mutate: () => renameCategoryEverywhere(kind, name, v) });
           closeSheet();
@@ -401,11 +472,11 @@ export function createSheetsDinero(ctx) {
       <button class="btn danger" id="cat-del">Borrar y reasignar</button>`, sheet => {
       $('#cat-del', sheet).onclick = () => {
         const target = $('#cat-target', sheet).value;
-        if (!target) { toast('No queda otra categoría a la que reasignar.'); return; }
+        if (!target) { toast('No queda otra categoría a la que reasignar.', null, { kind: 'error' }); return; }
         dispatch({ msg: 'Categoría borrada y reasignada.', mutate: () => deleteCategoryReassignEverywhere(kind, name, target) });
         closeSheet();
       };
     }));
   }
-  return { openTransferSheet, openAddAccount, openMovementContext, deleteMovement, openMovementSheet, openRecurringSheet, confirmDeletePayment, openPaySheet, openScheduledSheet, openAdjustSheet, openCategoryMenu, openDeleteCategory };
+  return { openTransferSheet, openAddAccount, openMovementContext, deleteMovement, openMovementSheet, openRecurringSheet, confirmDeletePayment, openPaymentContext, openPaySheet, openScheduledSheet, openAdjustSheet, openCategoryMenu, openDeleteCategory };
 }

@@ -4,10 +4,10 @@
 // render para el refresco pendiente al cerrar y consumeDayRefresh para
 // leer/limpiar ese aviso sin capturar estado de app.js. chainToken vive
 // aquí; fuera solo se invalida con bumpChainToken().
-import { $, esc, reducedMotion, icon, currentTranslate } from './util.js';
+import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry } from './util.js';
 
 export function createSheets(ctx) {
-  const { render, consumeDayRefresh } = ctx;
+  const { render, consumeDayRefresh, gesturesOff = () => false } = ctx;
   // Escudo anti-ghost-tap: si una hoja se abre/cambia durante un gesto de
   // puntero (soltar en la barra, pulsación larga, arrastrar para cerrar), el
   // navegador aún despacha después el click sintético de ese mismo dedo. Sin
@@ -88,6 +88,7 @@ export function createSheets(ctx) {
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))
       : 'Menú');
     root.innerHTML = `<div class="scrim"></div><section class="sheet${opts.context ? ' context' : ''}${chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
+    applyGeometry(root);
     $('.scrim', root).onclick = () => closeSheet();
     $('.scrim', root).addEventListener('touchmove', e => e.preventDefault(), { passive: false });
     const closeBtn = $('[data-sheet-close]', root);
@@ -96,7 +97,7 @@ export function createSheets(ctx) {
     root.onkeydown = e => {
       if (e.key !== 'Tab') return;
       const focusables = [...root.querySelectorAll(
-        'button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex]:not([tabindex="-1"])')]
+        'button:not([disabled]),input:not([disabled]),select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])')]
         .filter(el => el.offsetParent !== null || el === document.activeElement);
       if (!focusables.length) return;
       const firstEl = focusables[0], lastEl = focusables[focusables.length - 1];
@@ -175,53 +176,82 @@ export function createSheets(ctx) {
       if (b.dataset.busy) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
       b.dataset.busy = '1'; setTimeout(() => delete b.dataset.busy, 300);
     }, true));
-    // Arrastrar la hoja hacia abajo para cerrar, como iOS.
-    const grabZone = sheetEl.querySelector('.grab')?.parentElement === sheetEl ? sheetEl : null;
-    if (grabZone) {
-      let sy = 0, dy = 0, baseDy = 0, draggingSheet = false, dragT = 0, dragVel = 0, lastY = 0, dragId = null, captured = false;
+    // Arrastrar la hoja hacia abajo para cerrar, como iOS: desde el asa,
+    // la cabecera Y el cuerpo (menú del +, hoja del día, formularios…).
+    // Antes solo nacía en asa/cabecera y el dedo, que cae en el cuerpo,
+    // lo capturaba el scroll: parecía que no se podía cerrar con gesto.
+    // Táctil va por touch events: con touch-action:pan-y el navegador
+    // manda pointercancel en cuanto decide hacer scroll, pero el
+    // touchmove no pasivo permite reclamar el gesto cuando el cuerpo
+    // está arriba del todo y el dedo tira hacia abajo; si el cuerpo
+    // está desplazado o el dedo sube, manda el scroll interno intacto.
+    // Ratón/lápiz va por pointer events con la misma máquina.
+    {
+      let sx = 0, sy = 0, dy = 0, baseDy = 0, draggingSheet = false,
+        dragT = 0, dragVel = 0, lastY = 0, dragId = null, captured = false,
+        dragSource = null, dragAbandoned = false;
       const scrimEl = $('.scrim', root);
-      sheetEl.addEventListener('pointerdown', e => {
-        if (draggingSheet || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        if (scrollEl.scrollTop > 0) return;
-        // En el menú contextual se arrastra desde cualquier punto (como el
-        // action sheet de iOS); en hojas normales, desde el asa/cabecera.
-        if (!opts.context && !e.target.closest('.grab,.sheet-head')) return;
-        // Sin captura todavía: capturar aquí reasigna el click a la hoja y el
-        // botón ✕ de la cabecera dejaría de responder al toque.
+      // Controles con gesto propio: campos, teclado, segmentados, chips,
+      // interruptores, rápidos y botones principales. Las filas de menú
+      // y el resto del cuerpo sí arrastran (el toque sigue funcionando:
+      // solo se captura tras superar el umbral y el click fantasma se
+      // consume con el escudo).
+      const DRAG_EXCLUDE = 'input,select,textarea,[contenteditable="true"],' +
+        '.keypad button,.segmented button,.chip,.switch,' +
+        '.quick-amounts button,[data-sign],summary,.btn';
+      const canStartDrag = target => {
+        if (!target?.closest || target.closest(DRAG_EXCLUDE)) return false;
+        // Con el cuerpo desplazado manda el scroll interno; asa y
+        // cabecera (fuera del scroll) siempre pueden cerrar.
+        if (scrollEl.scrollTop > 0 && target.closest('.sheet-scroll')) return false;
+        // Interruptor interno (Fase 7.5): si el gesto de cuerpo falla en
+        // iPhone, solo asa y cabecera cierran arrastrando.
+        if (gesturesOff() && target.closest('.sheet-scroll')) return false;
+        return true;
+      };
+      const startDrag = (x, y, id, source) => {
         baseDy = Math.max(0, currentTranslate(sheetEl).y);
-        sy = e.clientY; dy = baseDy; draggingSheet = true; dragId = e.pointerId; captured = false;
-        dragT = performance.now(); lastY = e.clientY; dragVel = 0;
-      });
-      sheetEl.addEventListener('pointermove', e => {
-        if (!draggingSheet || e.pointerId !== dragId) return;
-        if (!captured && Math.abs(e.clientY - sy) > 8) {
-          captured = true;
-          sheetEl.style.transition = 'none'; sheetEl.style.animation = 'none';
-          try { sheetEl.setPointerCapture?.(e.pointerId); } catch { /* sin captura sigue */ }
+        sx = x; sy = y; dy = baseDy; draggingSheet = true;
+        dragId = id; dragSource = source; captured = false; dragAbandoned = false;
+        dragT = performance.now(); lastY = y; dragVel = 0;
+      };
+      // Devuelve true si el gesto ya es de la hoja (hay que reclamarlo).
+      const moveDrag = (x, y) => {
+        const mx = x - sx, my = y - sy;
+        if (!captured) {
+          if (dragAbandoned) return false;
+          // Dirección clara hacia abajo: se captura. Hacia arriba u
+          // horizontal: se abandona y manda scroll/otro gesto.
+          if (my > 8 && my > Math.abs(mx)) {
+            captured = true;
+            sheetEl.style.transition = 'none'; sheetEl.style.animation = 'none';
+          } else if (my < -8 || Math.abs(mx) > 12) {
+            dragAbandoned = true; return false;
+          } else return false;
         }
         const now = performance.now();
-        if (now > dragT) dragVel = dragVel * .65 + ((e.clientY - lastY) / (now - dragT)) * .35;
-        dragT = now; lastY = e.clientY;
-        const rawDy = baseDy + e.clientY - sy;
+        if (now > dragT) dragVel = dragVel * .65 + ((y - lastY) / (now - dragT)) * .35;
+        dragT = now; lastY = y;
+        const rawDy = baseDy + my;
         dy = rawDy >= 0 ? rawDy : -18 * (1 - Math.exp(rawDy / 18)); // goma hacia arriba
-        if (!captured) return; // aún puede ser un toque: la hoja no se mueve
         sheetEl.style.transform = `translate3d(0,${dy}px,0)`;
         sheetEl.style.opacity = String(Math.max(.55, 1 - Math.max(0, dy) / 700));
         if (scrimEl) scrimEl.style.opacity = String(Math.max(.25, 1 - Math.max(0, dy) / 520));
-      });
-      const endDrag = e => {
-        if (!draggingSheet || (e.pointerId !== undefined && e.pointerId !== dragId)) return;
-        draggingSheet = false; dragId = null;
-        if (!captured) { // fue un toque (p. ej. ✕): sin rastro del gesto
+        return true;
+      };
+      const endDrag = (type, x, y) => {
+        if (!draggingSheet) return;
+        draggingSheet = false; dragId = null; dragSource = null;
+        if (!captured) { // fue un toque (p. ej. ✕ o fila): sin rastro
           sheetEl.style.transform = ''; sheetEl.style.opacity = '';
           if (scrimEl) scrimEl.style.opacity = '';
           return;
         }
-        // Hubo arrastre: el click que sigue a soltar no activa la fila de
-        // debajo (en menús contextuales se arrastra desde la propia fila).
-        if (e.clientX !== undefined) armGhostClickShield(e.clientX, e.clientY);
+        // Hubo arrastre: el click que sigue a soltar no activa la fila
+        // de debajo (se arrastra desde la propia fila del menú).
+        if (x !== undefined) armGhostClickShield(x, y);
         const vel = performance.now() - dragT > 90 ? 0 : dragVel; // flick + pausa no cierra
-        if (e.type !== 'pointercancel' && (dy > 110 || (dy > 45 && vel > 0.55))) {
+        if (type !== 'cancel' && (dy > 110 || (dy > 45 && vel > 0.55))) {
           sheetEl.style.animation = 'none';
           // Cierre rápido y smooth: continúa con la velocidad del dedo,
           // sin cola muerta (140–220 ms según inercia y recorrido).
@@ -245,9 +275,54 @@ export function createSheets(ctx) {
         setTimeout(() => { sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetEl.style.animation = '';
           if (scrimEl) scrimEl.style.transition = ''; }, backMs + 20);
       };
-      sheetEl.addEventListener('pointerup', endDrag);
-      sheetEl.addEventListener('pointercancel', endDrag);
-      sheetEl.addEventListener('lostpointercapture', e => { if (draggingSheet) endDrag({ type: 'pointercancel', pointerId: e.pointerId }); });
+      // Táctil: touch events (ver cabecera del bloque).
+      sheetEl.addEventListener('touchstart', e => {
+        if (draggingSheet || e.touches.length !== 1) return;
+        if (!canStartDrag(e.target)) return;
+        const t = e.changedTouches[0];
+        startDrag(t.clientX, t.clientY, t.identifier, 'touch');
+      }, { passive: true });
+      sheetEl.addEventListener('touchmove', e => {
+        if (!draggingSheet || dragSource !== 'touch') return;
+        if (e.touches.length > 1) { endDrag('cancel'); return; }
+        const t = [...e.changedTouches].find(x => x.identifier === dragId);
+        if (!t) return;
+        if (moveDrag(t.clientX, t.clientY)) e.preventDefault(); // gesto de la hoja, no scroll
+      }, { passive: false });
+      const endTouch = e => {
+        if (!draggingSheet || dragSource !== 'touch') return;
+        const t = [...e.changedTouches].find(x => x.identifier === dragId);
+        if (!t) return;
+        endDrag(e.type === 'touchcancel' ? 'cancel' : 'end', t.clientX, t.clientY);
+      };
+      sheetEl.addEventListener('touchend', endTouch, { passive: true });
+      sheetEl.addEventListener('touchcancel', endTouch, { passive: true });
+      // Ratón y lápiz: pointer events (el táctil ya va por touch; si
+      // también entrara por aquí, el gesto se contaría dos veces).
+      sheetEl.addEventListener('pointerdown', e => {
+        if (draggingSheet || e.pointerType === 'touch' || e.isPrimary === false ||
+            (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (!canStartDrag(e.target)) return;
+        // Sin captura todavía: capturar aquí reasigna el click a la hoja
+        // y la ✕/filas dejarían de responder al toque.
+        startDrag(e.clientX, e.clientY, e.pointerId, 'pointer');
+      });
+      sheetEl.addEventListener('pointermove', e => {
+        if (!draggingSheet || dragSource !== 'pointer' || e.pointerId !== dragId) return;
+        const wasCaptured = captured;
+        if (moveDrag(e.clientX, e.clientY) && !wasCaptured) {
+          try { sheetEl.setPointerCapture?.(e.pointerId); } catch { /* sin captura sigue */ }
+        }
+      });
+      const endPointer = e => {
+        if (!draggingSheet || dragSource !== 'pointer' || e.pointerId !== dragId) return;
+        endDrag(e.type === 'pointercancel' ? 'cancel' : 'end', e.clientX, e.clientY);
+      };
+      sheetEl.addEventListener('pointerup', endPointer);
+      sheetEl.addEventListener('pointercancel', endPointer);
+      sheetEl.addEventListener('lostpointercapture', e => {
+        if (draggingSheet && dragSource === 'pointer') endDrag('cancel');
+      });
     }
     sheetEl.querySelectorAll('.segmented').forEach(seg => {
       const btns = [...seg.querySelectorAll('button')];

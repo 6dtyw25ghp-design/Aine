@@ -1,0 +1,268 @@
+// Fase 2 v9: reestructurar la interfaz sin tocar datos ni sync.
+// Tests de comportamiento: pintan las vistas reales con un seed fijo
+// (2026-12-11) y comprueban orden, duplicados y enlaces en el HTML.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { app, css, sw, projectFileExists, readProject } from './sources.mjs';
+
+const plano = projectFileExists('app.js');
+const imp = name => import(plano ? `../${name}` : `../js/${name}`);
+const M = await imp('model.js');
+const { createViewHoy } = await imp('view-hoy.js');
+const { createViewFinanzas } = await imp('view-finanzas.js');
+const { createViewCalendario } = await imp('view-calendario.js');
+const { createViewAjustes } = await imp('view-ajustes.js');
+
+const TODAY = '2026-12-11';
+function seed() {
+  const st = M.emptyState();
+  st.onboarded = true;
+  st.accounts[0].confirmed = true; st.accounts[0].openingCents = 20000;
+  st.accounts[1].confirmed = true; st.accounts[1].openingCents = 111515;
+  st.movements = [
+    { id: 'm1', date: '2026-12-02', kind: 'gasto', category: 'Comida', accountId: 'banco', amountCents: 4230, note: 'Mercado' },
+    { id: 'm2', date: '2026-12-02', kind: 'ingreso', category: 'Nómina', accountId: 'banco', amountCents: 145000, note: 'Nómina' },
+    { id: 'm3', date: '2026-12-09', kind: 'gasto', category: 'Transporte', accountId: 'banco', amountCents: 3000, note: 'Gasolina' },
+  ];
+  st.bote = [
+    { id: 'b1', date: '2026-12-08', amountCents: 0, status: 'pendiente', method: 'efectivo' },
+    { id: 'b2', date: '2026-12-10', amountCents: 5860, status: 'cobrado', method: 'efectivo' },
+  ];
+  st.shifts = [
+    { id: 's1', date: '2026-12-10', type: 'trabajado', start: '09:00', end: '17:00' },
+    { id: 's2', date: '2026-12-12', type: 'previsto', start: '09:00', end: '17:00' },
+    { id: 's3', date: '2026-12-13', type: 'previsto', start: '09:00', end: '17:00' },
+  ];
+  st.recurring = [
+    { id: 'r1', name: 'Coche', day: 5, amountCents: 32735, kind: 'gasto', accountId: 'banco', category: 'Transporte', paidPeriods: {}, createdAt: '2026-01-01' },
+    { id: 'r2', name: 'Préstamo', day: 30, amountCents: 3913, kind: 'gasto', accountId: 'banco', category: 'Casa', paidPeriods: { '2026-11': 'mx' }, createdAt: '2026-01-01' },
+    { id: 'r3', name: 'Gimnasio', day: 2, amountCents: 2999, kind: 'gasto', accountId: 'banco', category: 'Salud', paidPeriods: { '2026-12': 'm1' }, createdAt: '2026-01-01' },
+  ];
+  st.scheduled = [
+    { id: 'p1', name: 'Dentista', date: '2026-12-20', amountCents: 13177, kind: 'gasto', accountId: 'banco', category: 'Salud', paidMovementId: null },
+  ];
+  st.settings.budgets = { gasto: { Comida: 30000, Ocio: 10000 }, ingreso: {} };
+  return st;
+}
+const header = (title, opts = {}) =>
+  `<header class="top">${opts.dateLine ? `<p class="date-line">${opts.dateLine}</p>` : ''}<h1>${title}</h1></header>`;
+const field = (label, inner) => `<div class="field"><label>${label}</label>${inner}</div>`;
+const base = st => ({
+  getState: () => st, save: () => true, render: () => {}, toast: () => {},
+  openSheet: () => {}, closeSheet: () => {}, field, header,
+  holidayName: () => null, holidaysForYear: () => [['2026-12-25', 'Navidad']],
+  holidayYearsLoaded: () => [2026], vacMode: () => 'naturales',
+  vacUsedCount: () => 0, today: () => TODAY,
+  fmtSignedEUR: (c, s) => c ? `${s}${M.fmtEUR(Math.abs(c))}` : M.fmtEUR(0),
+  dias: n => `${n} ${n === 1 ? 'día' : 'días'}`,
+  prefs: {}, corrupt: {}, safeGet: () => null, syncPill: () => '',
+  syncStatusText: () => '', syncClient: { session: null },
+  clampPeriod: p => p, announce: () => {},
+});
+const count = (html, needle) => html.split(needle).length - 1;
+const order = (html, needles) => {
+  const idx = needles.map(n => html.indexOf(n));
+  idx.forEach((i, k) => assert.ok(i >= 0, `falta «${needles[k]}»`));
+  assert.deepEqual([...idx].sort((a, b) => a - b), idx, `orden: ${needles.join(' → ')}`);
+};
+const noUndefined = html => assert.doesNotMatch(html, /undefined|NaN/);
+
+function hoyView(st, extra = {}) {
+  const nav = {};
+  const view = createViewHoy({ ...base(st),
+    setTab: (v, scroll) => { nav.tab = v; nav.scroll = scroll; }, setFinMonth: v => { nav.finMonth = v; },
+    openBoteSheet: () => {}, openDaySheet: () => {}, ...extra });
+  return { view, nav };
+}
+
+test('2.1 Hoy: cabecera, orden, sin duplicados y aviso de copia en una fila', () => {
+  const { view } = hoyView(seed());
+  const html = view.renderHoy();
+  noUndefined(html);
+  assert.match(html, /<h1>Hoy<\/h1>/);
+  assert.match(html, /11 de diciembre/i);
+  order(html, ['backup-row', 'Tu día', 'Puedes gastar', 'Tienes en total',
+    'Pendientes', 'Tu semana', 'Siguiente pago', 'Este mes']);
+  // Aviso de copia: una fila compacta con las dos salidas.
+  const row = html.slice(html.indexOf('backup-row'), html.indexOf('Tu día'));
+  assert.match(row, /data-action="export"/);
+  assert.match(row, /data-action="backup-remind"/);
+  assert.match(row, /Recordármelo en 7 días/);
+  assert.doesNotMatch(html, /Exportar copia ahora|alert-card/);
+  // Primarias dentro de Tu día; secundarias solo en el + (sin duplicar).
+  const dia = html.slice(html.indexOf('Tu día'), html.indexOf('Puedes gastar'));
+  assert.match(dia, /Cerrar el día/);
+  assert.match(dia, /Apuntar bote/);
+  assert.equal(count(html, 'data-action="close-day"'), 1);
+  assert.equal(count(html, 'data-action="bote-hoy"'), 1);
+  assert.doesNotMatch(html, /add-shift-today|quick-gasto/);
+  // Cada dato una vez: fuera tarjetas El mes/Bote y el próximo pago repetido.
+  assert.doesNotMatch(html, /<h2[^>]*>El mes<\/h2>|<h2[^>]*>Bote<\/h2>|Próximo pago|Bote por cobrar/);
+  assert.equal(count(html, 'Bolsa de horas'), 1);
+  assert.match(html, /data-action="goto" data-tab="finanzas"[^>]*>[\s\S]*?Este mes/);
+  assert.match(html, /data-scroll="fin-pagos"/);
+  // Con seed completo, Hoy cabe en ~2 pantallas: pocas secciones.
+  assert.ok(count(html, '<section') <= 7, `secciones: ${count(html, '<section')}`);
+  assert.match(css, /\.backup-row\{[^}]*min-height:56px/);
+  assert.match(css, /\.today-actions\{[^}]*grid-template-columns:1fr 1fr/);
+});
+
+test('2.1 recordatorio de copia: pref local de 7 días, sin tocar datos', () => {
+  const future = hoyView(seed(), { prefs: { backupRemindAt: Date.now() + 864e5 } });
+  assert.doesNotMatch(future.view.renderHoy(), /backup-row/);
+  const past = hoyView(seed(), { prefs: { backupRemindAt: Date.now() - 864e5 } });
+  assert.match(past.view.renderHoy(), /backup-row/);
+  // Persistencia en aine-prefs-v1 (store), nunca en aine-data-v1/sync.
+  assert.match(app, /'backup-remind':/);
+  assert.match(app, /prefs\.backupRemindAt = Date\.now\(\) \+ 7 \* 864e5/);
+  assert.match(app, /backupRemindAt: prefs\.backupRemindAt/);
+  assert.doesNotMatch(readProject(projectFileExists('app.js') ? 'model.js' : 'js/model.js'), /backupRemindAt/);
+});
+
+test('corrección final v9: «Sin copia» y píldora «sin fijar» sin truncar a 320–390', () => {
+  // Hoy: subtítulo y botón cortos caben en una fila; el texto completo
+  // del recordatorio queda en el aria-label.
+  const row = hoyView(seed()).view.renderHoy();
+  assert.match(row, /<strong>Sin copia<\/strong>\s*<small>nunca exportada<\/small>/);
+  assert.match(row, /aria-label="Recordármelo en 7 días">En 7 días<\/button>/);
+  // El subtítulo ya no se elipsa: parte en dos líneas antes que cortarse.
+  assert.match(css, /\.backup-text small\{[^}]*overflow-wrap:anywhere/);
+  assert.doesNotMatch(css, /\.backup-text (?:strong|small)\{[^}]*text-overflow:ellipsis/);
+  // Finanzas: píldora corta «sin fijar» (la pista completa, en el
+  // aria-label de la fila) y nombre en su propio span elipsable.
+  const st = seed(); st.accounts[0].confirmed = false;
+  const html = finView(st).renderFinanzas();
+  assert.match(html, /<span class="aname-main">Efectivo<\/span><span class="unfixed-pill">sin fijar<\/span>/);
+  assert.doesNotMatch(html, /unfixed-pill">sin fijar ·/);
+  assert.match(html, /aria-label="Efectivo: saldo sin fijar, toca para fijarlo\. 200,00\s€"/);
+  // CSS: la píldora no se encoge ni se corta; a 320 baja de línea
+  // (flex-wrap) en vez de elipsarse con el nombre.
+  assert.match(css, /\.account-row \.aname\{display:flex;flex-wrap:wrap/);
+  assert.match(css, /\.account-row \.aname-main\{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/);
+  assert.match(css, /\.unfixed-pill\{[^}]*flex:none[^}]*white-space:nowrap/);
+  assert.doesNotMatch(css, /\.account-row \.aname\{white-space:nowrap/);
+});
+
+test('2.1/2.2 Pendientes de Hoy enlaza a Finanzas · Pagos', () => {
+  const { view, nav } = hoyView(seed());
+  const vencido = view.pendingItems().find(p => p.kind === 'vencido');
+  assert.ok(vencido, 'el coche vencido es pendiente');
+  vencido.action();
+  assert.equal(nav.tab, 'finanzas');
+  assert.equal(nav.scroll, 'fin-pagos');
+});
+
+function finView(st, { filtersOpen = false, filter = {} } = {}) {
+  return createViewFinanzas({ ...base(st),
+    categorySummaryRows: (p, k) => M.categorySummary(st, p, k).filter(x => x.totalCents > 0),
+    freqLabel: r => `Día ${r.day} de cada mes`,
+    getFinMonth: () => '2026-12', getFinCatKind: () => 'gasto',
+    getFinFiltersOpen: () => filtersOpen,
+    monthNav: () => '<div class="month-nav"></div>',
+    getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false, ...filter }),
+    swipeRow: inner => inner, getFinShow: () => 120 });
+}
+
+test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
+  assert.doesNotMatch(app, /let finView/);
+  const html = finView(seed()).renderFinanzas();
+  noUndefined(html);
+  assert.doesNotMatch(html, /data-action="fin-view"/);
+  order(html, ['Balance del mes', 'Pagos del mes',
+    'Por categoría', 'id="fin-movimientos"', 'Entre todas tus cuentas']);
+  assert.doesNotMatch(html, />Queda</);
+  assert.doesNotMatch(html, /Sobres del mes|envelope-card/);
+  assert.equal(count(html, 'Por categoría'), 1);
+  const comida = html.slice(html.indexOf('Comida'), html.indexOf('Transporte'));
+  assert.match(comida, /envelope-track/);
+  assert.match(comida, /Sobre: te quedan/);
+  assert.match(html, /Ocio/);
+  assert.match(html, /Gestionar categorías/);
+});
+
+test('2.2 Movimientos: filtros plegados tras Filtrar y chip de pendientes', () => {
+  const closed = finView(seed()).renderFinanzas();
+  noUndefined(closed);
+  assert.match(closed, /data-action="fin-filters" aria-expanded="false"/);
+  assert.doesNotMatch(closed, /fin-f-account|fin-f-category|fin-f-range/);
+  assert.match(closed, /data-action="fin-pending" aria-pressed="false"[^>]*>Solo pendientes/);
+  // Lista por día.
+  assert.match(closed, /day-group-title[^<]*<\/div>/);
+  assert.match(closed, /Mercado/);
+  const open = finView(seed(), { filtersOpen: true }).renderFinanzas();
+  assert.match(open, /aria-expanded="true"/);
+  assert.match(open, /id="fin-f-account"/);
+  assert.match(open, /id="fin-f-category"/);
+  assert.match(open, /id="fin-f-range"/);
+  const pend = finView(seed(), { filter: { pendingOnly: true } }).renderFinanzas();
+  assert.match(pend, /data-action="fin-pending" aria-pressed="true"/);
+});
+
+test('2.2 Pagos: vencidos y pendientes primero, apuntados y fecha fija después', () => {
+  const html = finView(seed()).renderFinanzas();
+  noUndefined(html);
+  order(html, ['>Vencidos<', '>Pendientes<', '>Ya apuntados<', '>Con fecha fija<']);
+  const vencidos = html.slice(html.indexOf('>Vencidos<'), html.indexOf('>Pendientes<'));
+  assert.match(vencidos, /Coche/);
+  const pendientes = html.slice(html.indexOf('>Pendientes<'), html.indexOf('>Ya apuntados<'));
+  assert.match(pendientes, /Dentista/);
+  assert.match(pendientes, /Préstamo/);
+  assert.doesNotMatch(pendientes, /Coche/); // vencido no se repite como pendiente
+  assert.doesNotMatch(html, /Vencimientos próximos/);
+});
+
+function calView(st) {
+  return createViewCalendario({ ...base(st),
+    getCalMonth: () => '2026-12', setCalMonth: () => {},
+    getHoraShow: () => 8, getChartSel: () => null, setMonthSlide: () => {},
+    shiftPeriod: (p, d) => d > 0 ? M.nextPeriod(p) : M.prevPeriod(p),
+    dayType: () => null,
+    dayCell: d => `<button class="day" data-action="day" data-date="${d}">${Number(d.slice(8))}</button>`,
+    overdueOn: () => [] });
+}
+
+test('2.3 Calendario: siempre mes y resumen bajo la rejilla (Fase 4)', () => {
+  const mes = calView(seed()).renderCalendario();
+  noUndefined(mes);
+  assert.doesNotMatch(mes, /data-action="calview"|week-track/);
+  order(mes, ['id="cal-track"', 'class="legend"', 'Festivos', 'Trabajados',
+    'El bote por meses', 'El año en cifras', 'Tu bolsa de horas',
+    'Turnos de', 'Bote del mes<span', 'Ajustes de bolsa']);
+  assert.match(mes, /<details class="fold[^"]*">[\s\S]*?Festivos[\s\S]*?Navidad/);
+  assert.match(mes, /Copiar esta semana a la siguiente/);
+});
+
+test('2.4 Ajustes: orden de secciones y festivo apilado sin recorte', () => {
+  const st = seed();
+  const html = createViewAjustes({ ...base(st),
+    getCatKind: () => 'gasto', localHolidayEntries: () => [], readHistory: () => [] })
+    .renderAjustes();
+  noUndefined(html);
+  order(html, ['<h2>Cuenta y sincronización</h2>', '<h2>Datos</h2>',
+    '<h2>Calendario laboral</h2>', 'Festivos locales', '<h2>Dinero</h2>',
+    '<h2>Apariencia</h2>', '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
+  assert.doesNotMatch(html, /<h2>Categorías<\/h2>/);
+  const form = html.slice(html.indexOf('id="lh-date"') - 200, html.indexOf('add-local-holiday'));
+  assert.match(form, /holiday-form/);
+  assert.doesNotMatch(form, /grid2/);
+  assert.match(html, /id="lh-name" placeholder="Fiestas patronales…"/);
+  assert.match(css, /\.holiday-form[^{]*\{[^}]*display:grid/);
+  assert.match(css, /\.holiday-form input\{[^}]*min-width:0/);
+});
+
+test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => {
+  const alpha = re => Number(css.match(re)?.[1]);
+  const darkA = [...css.matchAll(/--bar-bg:rgba\(18,18,20,([\d.]+)\)/g)].pop();
+  const lightA = [...css.matchAll(/--bar-bg:rgba\(252,252,253,([\d.]+)\)/g)].pop();
+  assert.ok(Number(darkA[1]) >= 0.94, `bar-bg oscuro ${darkA[1]}`);
+  assert.ok(Number(lightA[1]) >= 0.94, `bar-bg claro ${lightA[1]}`);
+  assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(/);
+  assert.match(css, /#tabbar\{[^}]*-webkit-backdrop-filter:blur\(/);
+  // Padding inferior del contenido ≥ barra (70) + margen (12) + safe-area.
+  const pads = [...css.matchAll(/#app\{padding-bottom:calc\((\d+)px \+ env\(safe-area-inset-bottom\)\)\}/g)];
+  assert.ok(Number(pads.pop()[1]) >= 96);
+  // Etiquetas: color propio legible en ambos temas (no el dim genérico).
+  assert.match(css, /#tabbar \.tab\{[^}]*color:#b9b9c0/);
+  assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:#55555c\}/);
+  assert.match(sw, /aine-v69/);
+});

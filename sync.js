@@ -1,49 +1,140 @@
 // Sincronización con Supabase (Auth + PostgREST) sin SDK externo.
 // La clave publishable es pública por diseño: la seguridad la ponen las
 // políticas RLS de la tabla aine_data (cada usuario solo ve su fila).
+import { PROFILE, DEFAULT_CATEGORIES } from './model.js';
+
 export const SUPABASE_URL = 'https://maektudgytoaygyetsoj.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JeclZ279ShUS7SySpeRhUw_1gKyCE7c';
 export const SESSION_KEY = 'aine-supabase-session-v1';
+// Tope de la fila en la nube: el CHECK de schema.sql limita
+// pg_column_size(data) a 5 MiB; el cliente mide antes de subir para
+// avisar en claro en vez de recibir un rechazo del servidor.
+export const MAX_CLOUD_BYTES = 5 * 1024 * 1024;
+// Huella canónica del estado: claves ordenadas en cada nivel, para que
+// el mismo contenido dé el mismo hash aunque jsonb reordene las claves
+// al guardarlo. Dos hashes de 32 bits + longitud; solo decide si hace
+// falta resubir, nunca sustituye a la comparación de marcas/conflictos.
+const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+  : v && typeof v === 'object'
+    ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined)
+        .map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`
+    : JSON.stringify(v) ?? 'null';
+export function stateHash(state) {
+  const text = canonical(state);
+  let fnv = 0x811c9dc5, djb = 5381;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    fnv = Math.imul(fnv ^ c, 0x01000193) >>> 0;
+    djb = (Math.imul(djb, 33) ^ c) >>> 0;
+  }
+  return `${text.length.toString(36)}.${fnv.toString(36)}.${djb.toString(36)}`;
+}
+export const stateBytes = state => {
+  const text = JSON.stringify(state) || '';
+  return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text).length : text.length;
+};
 export const SYNC_META_KEY = 'aine-sync-meta-v1';
 
-export const hasData = st => !!st && (st.onboarded === true ||
+// ¿Hay datos de verdad? `onboarded` solo no cuenta: terminar la puesta
+// en marcha sin fijar nada no puede pisar la nube de otro aparato.
+// Cuenta un movimiento, turno, bote o pago (fijo o a plazos), un ajuste
+// de bolsa, una cuenta extra, un saldo ≠ 0 o fijado (ajuste de saldo,
+// aunque sea 0), y ajustes/categorías distintos de los de partida
+// (PROFILE/DEFAULT_CATEGORIES del modelo, sin duplicarlos aquí).
+export const hasData = st => !!st && (
+  (Array.isArray(st.tombstones) && st.tombstones.length > 0) ||
   ['movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora']
     .some(k => Array.isArray(st[k]) && st[k].length > 0) ||
   (Array.isArray(st.accounts) && (st.accounts.length > 2 ||
-    st.accounts.some(a => a.openingCents || a.confirmed))) ||
-  !!(st.settings && (st.settings.salaryCents || st.settings.municipality ||
-    (st.settings.budgets && ['gasto','ingreso'].some(k =>
+    st.accounts.some(a => a && (a.confirmed ||
+      (Number(a.openingCents) || 0) - (Number(a.openingBaselineCents) || 0) !== 0)))) ||
+  !!(st.settings && (st.settings.salaryCents ||
+    (st.settings.municipality && st.settings.municipality !== PROFILE.municipality) ||
+    (st.settings.budgets && ['gasto', 'ingreso'].some(k =>
       st.settings.budgets[k] && Object.keys(st.settings.budgets[k]).length)) ||
-    (st.settings.vacationDays && st.settings.vacationDays !== 49) ||
-    (st.settings.workdayMinutes && st.settings.workdayMinutes !== 480) ||
+    (st.settings.vacationDays != null && ![0, PROFILE.vacationDays].includes(st.settings.vacationDays)) ||
+    st.settings.region === 'nacionales' ||
+    (st.settings.vacationCountMode && st.settings.vacationCountMode !== PROFILE.vacationCountMode) ||
+    (st.settings.workdayMinutes != null && st.settings.workdayMinutes !== PROFILE.workdayMinutes) ||
     (st.settings.localHolidays && Object.keys(st.settings.localHolidays).length))) ||
   !!(st.categories && ['gasto', 'ingreso'].some(k =>
-    Array.isArray(st.categories[k]) && (st.categories[k].length > 8 ||
-      st.categories[k].some(c => !['Comida','Transporte','Casa','Ocio','Salud','Compras','Suscripciones','Otros','Nómina','Otros ingresos'].includes(c))))));
+    Array.isArray(st.categories[k]) &&
+    (st.categories[k].length !== DEFAULT_CATEGORIES[k].length ||
+      st.categories[k].some(c => !DEFAULT_CATEGORIES[k].includes(c))))));
 
 // Decisión pura de sincronización. Tiempos en ms epoch (0 = desconocido).
 // - Sin nube y con datos locales: subir. Sin datos locales y con nube: bajar.
 // - Nube más nueva que lo local: bajar (con copia automática previa si hay
 //   cambios locales sin subir o marcas desconocidas: conflicto).
 // - Local más nuevo o cambios pendientes sin nube más nueva: subir.
+// - Ambos con datos y sin base común (lastSyncedAt=0): needs-decision.
 export function decideSync({ localHasData, cloudHasData, localUpdatedAt = 0,
   cloudUpdatedAt = 0, lastSyncedAt = 0, dirty = false, now = Date.now() }) {
   if (!cloudHasData) return localHasData ? 'upload' : 'none';
   if (!localHasData) return 'download';
+  // Ambos con datos y sin base común (primera sync en este aparato o
+  // cuenta cambiada): nadie pisa a nadie por marca de tiempo; decide
+  // la persona en la hoja de sync-ui, con copia previa con sello.
+  if (!lastSyncedAt) return 'needs-decision';
   // Reloj adelantado en otro aparato: la marca futura no puede bloquear
   // para siempre las ediciones de aquí; gana lo local guardando la nube.
   if (dirty && cloudUpdatedAt > now + 300000) return 'conflict-upload';
   if (cloudUpdatedAt > localUpdatedAt)
-    return (dirty || !lastSyncedAt) ? 'conflict-download' : 'download';
-  // Ambos editaron desde la última sincronización (o no hay base común):
-  // conflicto también si lo local es más nuevo; no pisar en silencio.
-  if (dirty && (cloudUpdatedAt > lastSyncedAt || !lastSyncedAt)) return 'conflict-upload';
+    return dirty ? 'conflict-download' : 'download';
+  // Ambos editaron desde la última sincronización: conflicto también
+  // si lo local es más nuevo; no pisar en silencio.
+  if (dirty && cloudUpdatedAt > lastSyncedAt) return 'conflict-upload';
   if (dirty || localUpdatedAt > cloudUpdatedAt) return 'upload';
   return 'none';
 }
 
 const errMsg = (body, fallback) =>
   body?.msg || body?.message || body?.error_description || body?.error || fallback;
+
+// Contraseña de la cuenta (v11 Fase 3.4): mínimo 8 al crearla o
+// cambiarla. Entrar no pasa por aquí: quien ya tiene una de 6 sigue
+// entrando igual.
+export const MIN_PASSWORD = 8;
+export const passwordProblem = password =>
+  String(password ?? '').length < MIN_PASSWORD
+    ? `La contraseña necesita al menos ${MIN_PASSWORD} caracteres.` : null;
+
+// Espera creciente entre reintentos de sync (3.5): 5 s, 15 s, 45 s y
+// techo de 60 s. Pura para poder testearla sin temporizadores.
+export const syncRetryDelay = attempt =>
+  Math.min(5000 * 3 ** Math.max(0, Math.floor(attempt) || 0), 60000);
+
+// Error de sync accionable (3.5): qué pasó, qué hacer y si merece
+// reintento automático. Los permanentes (permiso, tabla, datos
+// dañados, límite) no se reintentan en bucle.
+export function syncErrorInfo(e) {
+  const msg = e?.message || '';
+  if (e?.code === '42501' || /permission denied/i.test(msg))
+    return { kind: 'permission', retry: false,
+      text: 'Falta el permiso de la tabla en Supabase: pega el SQL actualizado de Áine en SQL Editor y vuelve a intentarlo.' };
+  if (e?.status === 404 || e?.code === 'PGRST205' || e?.code === '42P01' ||
+      /schema cache|relation .* does not exist/i.test(msg))
+    return { kind: 'missing-table', retry: false,
+      text: 'Falta crear la tabla en Supabase: pega el SQL de Áine en SQL Editor y vuelve a intentarlo.' };
+  if (/failed to fetch|network|load failed|sin conexión/i.test(msg) ||
+      e?.name === 'TimeoutError' || e?.name === 'AbortError')
+    return { kind: 'offline', retry: true,
+      text: 'Sin conexión: tus cambios quedan en cola en este aparato y subirán solos cuando vuelva la red.' };
+  if (e?.status === 401 || e?.status === 403)
+    return { kind: 'auth', retry: false,
+      text: 'Tu sesión ha caducado: entra de nuevo en Ajustes > Cuenta y sincronización. Tus datos de este aparato no se han tocado.' };
+  if (e?.status === 429)
+    return { kind: 'rate', retry: true,
+      text: 'Supabase está limitando las peticiones: Áine lo reintentará solo en un rato.' };
+  if (e?.status >= 500)
+    return { kind: 'server', retry: true,
+      text: 'Supabase ha fallado ahora mismo: tus cambios quedan en cola y Áine lo reintentará solo.' };
+  if (/dañados|no se ha sobrescrito|pasan del límite|no abre tus datos|frase de cifrado/i.test(msg))
+    return { kind: 'data', retry: false, text: msg };
+  return { kind: 'unknown', retry: true,
+    text: msg ? `${msg} Áine lo reintentará solo; si sigue fallando, toca «Sincronizar ahora» en Ajustes.`
+      : 'No se pudo sincronizar: Áine lo reintentará solo.' };
+}
 
 export function createSyncClient({ fetchFn = (...a) => fetch(...a),
   storage, now = () => Date.now(), url = SUPABASE_URL,
@@ -147,6 +238,8 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
     get meta() { return meta; },
     setMeta(patch) { meta = { ...meta, ...patch }; saveMeta(); },
     async signUp(email, password) {
+      const problem = passwordProblem(password);
+      if (problem) throw new Error(problem);
       const data = await request('/auth/v1/signup', {
         method: 'POST', body: { email, password },
       });
@@ -184,6 +277,8 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
       return true;
     },
     async updatePassword(password) {
+      const problem = passwordProblem(password);
+      if (problem) throw new Error(problem);
       await authed('/auth/v1/user', { method: 'PUT', body: { password } });
     },
     async deleteCloud() {
@@ -212,35 +307,37 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
     // entre la lectura y esta escritura, no se pisa; se lanza
     // AINE_SYNC_RACE y sync-ui redecide (con su copia automática si toca).
     // expectedUpdatedAtRaw: marca exacta leída; null = no había fila.
-    async pushCloud(state, updatedAt = now(), expectedUpdatedAtRaw = undefined) {
+    async pushCloud(state, updatedAt = now(), expectedUpdatedAtRaw = null) {
       if (!session?.user?.id) throw new Error('Sin sesión.');
-      const iso = new Date(updatedAt).toISOString();
+      // El tope mide lo que viaja: con cifrado E2E, el sobre cifrado.
+      if (stateBytes(state) > MAX_CLOUD_BYTES)
+        throw new Error('Tus datos pasan del límite de 5 MB de la nube: exporta una copia y avisa a quien administra el proyecto. Lo de este aparato no se ha tocado.');
       const race = () => { const e = new Error('La nube cambió mientras sincronizabas.'); e.code = 'AINE_SYNC_RACE'; return e; };
-      if (expectedUpdatedAtRaw === undefined) { // llamante antiguo: upsert
-        await authed('/rest/v1/aine_data?on_conflict=user_id', {
-          method: 'POST',
-          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: { user_id: session.user.id, data: state, updated_at: iso },
-        });
-        return updatedAt;
-      }
+      // updated_at lo pone el servidor (trigger en schema.sql, Fase
+      // 3.1): el cliente ya no manda su reloj y usa la marca devuelta
+      // como base exacta del siguiente PATCH condicional.
+      const stampOf = rows => {
+        const raw = Array.isArray(rows) ? rows[0]?.updated_at : null;
+        return raw ? { updatedAt: Date.parse(raw) || updatedAt, updatedAtRaw: raw }
+          : { updatedAt, updatedAtRaw: new Date(updatedAt).toISOString() };
+      };
       if (expectedUpdatedAtRaw === null) { // no había fila: insertar, no fusionar
         try {
-          await authed('/rest/v1/aine_data', {
-            method: 'POST', headers: { Prefer: 'return=minimal' },
-            body: { user_id: session.user.id, data: state, updated_at: iso },
+          const rows = await authed('/rest/v1/aine_data', {
+            method: 'POST', headers: { Prefer: 'return=representation' },
+            body: { user_id: session.user.id, data: state },
           });
+          return stampOf(rows);
         } catch (e) { if (e.status === 409) throw race(); throw e; }
-        return updatedAt;
       }
       const rows = await authed(
         `/rest/v1/aine_data?user_id=eq.${encodeURIComponent(session.user.id)}` +
         `&updated_at=eq.${encodeURIComponent(expectedUpdatedAtRaw)}`, {
           method: 'PATCH', headers: { Prefer: 'return=representation' },
-          body: { data: state, updated_at: iso },
+          body: { data: state },
         });
       if (!Array.isArray(rows) || !rows.length) throw race();
-      return updatedAt;
+      return stampOf(rows);
     },
   };
 }

@@ -19,9 +19,9 @@ test('decideSync: nube vacía sube, local vacío baja, nube nueva manda', () => 
   // Conflicto: cambios locales sin subir y nube más nueva.
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
     localUpdatedAt: 150, cloudUpdatedAt: 200, lastSyncedAt: 100, dirty: true }), 'conflict-download');
-  // Primera entrada con datos en ambos y sin marcas: no se pisa la nube.
+  // Primera entrada con datos en ambos y sin base común: decide la persona.
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
-    localUpdatedAt: 0, cloudUpdatedAt: 200, lastSyncedAt: 0 }), 'conflict-download');
+    localUpdatedAt: 0, cloudUpdatedAt: 200, lastSyncedAt: 0 }), 'needs-decision');
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
     localUpdatedAt: 300, cloudUpdatedAt: 200, lastSyncedAt: 200, dirty: true }), 'upload');
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
@@ -31,7 +31,7 @@ test('decideSync: nube vacía sube, local vacío baja, nube nueva manda', () => 
 test('hasData distingue app vacía de app con datos', () => {
   assert.equal(hasData({ onboarded: false, movements: [], bote: [], shifts: [],
     recurring: [], scheduled: [], hora: [], accounts: [{ openingCents: 0 }] }), false);
-  assert.equal(hasData({ onboarded: true }), true);
+  assert.equal(hasData({ onboarded: true }), false); // onboarded solo no es dato
   assert.equal(hasData({ bote: [{ amountCents: 100 }] }), true);
   assert.equal(hasData(null), false);
   assert.equal(hasData({ settings: { budgets: { gasto: { Comida: 100 } } } }), true);
@@ -65,12 +65,12 @@ test('auth REST: entrar guarda sesión persistente y salir la borra', async () =
 test('crear cuenta con confirmación por correo no finge sesión', async () => {
   const c = createSyncClient({ storage: memStorage(),
     fetchFn: async () => jsonRes({ id: 'u2', email: 'a@b.es' }) });
-  const r = await c.signUp('a@b.es', 'secreta');
+  const r = await c.signUp('a@b.es', 'secreta-larga'); // mínimo 8 desde Fase 3.4
   assert.equal(r.needsConfirmation, true);
   assert.equal(c.session, null);
 });
 
-test('subir y bajar datos usa RLS: apikey + Bearer y upsert por user_id', async () => {
+test('subir y bajar datos usa RLS: apikey + Bearer e insert condicionado por user_id', async () => {
   const calls = [];
   const storage = memStorage();
   const fetchFn = async (url, opts) => {
@@ -86,8 +86,11 @@ test('subir y bajar datos usa RLS: apikey + Bearer y upsert por user_id', async 
   await c.pushCloud({ onboarded: true }, 6000);
   const [, pushOpts] = calls.at(-1);
   assert.equal(pushOpts.headers.Authorization, 'Bearer at');
-  assert.match(pushOpts.headers.Prefer, /merge-duplicates/);
+  assert.equal(pushOpts.method, 'POST');
+  assert.match(pushOpts.headers.Prefer, /return=representation/); // Fase 3.1: marca del servidor
+  assert.doesNotMatch(calls.at(-1)[0], /on_conflict/);
   assert.equal(JSON.parse(pushOpts.body).user_id, 'u1');
+  assert.equal(JSON.parse(pushOpts.body).updated_at, undefined); // lo pone el trigger
   const cloud = await c.fetchCloud();
   assert.equal(cloud.data.onboarded, true);
   assert.equal(cloud.updatedAt, Date.parse('2026-12-11T00:00:00Z'));
@@ -176,7 +179,7 @@ test('conflicto en ambos sentidos y reloj adelantado no bloquea', () => {
   const base = { localHasData: true, cloudHasData: true, dirty: true, now: 100000 };
   assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 500 }), 'conflict-upload');
   assert.equal(decideSync({ ...base, localUpdatedAt: 1000, cloudUpdatedAt: 2000, lastSyncedAt: 500 }), 'conflict-download');
-  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 0 }), 'conflict-upload');
+  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 0 }), 'needs-decision');
   assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 1000 }), 'upload');
   assert.equal(decideSync({ ...base, localUpdatedAt: 90000, cloudUpdatedAt: 100000 + 86400000, lastSyncedAt: 500 }), 'conflict-upload');
 });

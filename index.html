@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://maektudgytoaygyetsoj.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://maektudgytoaygyetsoj.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Áine</title>
 <meta name="description" content="Tus finanzas y tu calendario laboral, en tu móvil.">
 <meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -16,6 +17,31 @@
 <meta name="apple-mobile-web-app-title" content="Áine">
 <script src="theme-boot.js"></script>
 <link rel="stylesheet" href="styles.css">
+<!-- Precarga de módulos (v11 Fase 5.10): sin build, el navegador
+     los pide en paralelo en vez de descubrirlos en cascada. -->
+<link rel="modulepreload" href="actions.js">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="constants.js">
+<link rel="modulepreload" href="crypto.js">
+<link rel="modulepreload" href="diagnostics.js">
+<link rel="modulepreload" href="dispatch.js">
+<link rel="modulepreload" href="gestures.js">
+<link rel="modulepreload" href="keypad.js">
+<link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="sheets-dia.js">
+<link rel="modulepreload" href="sheets-dinero.js">
+<link rel="modulepreload" href="sheets-misc.js">
+<link rel="modulepreload" href="sheets.js">
+<link rel="modulepreload" href="store.js">
+<link rel="modulepreload" href="sync-ui.js">
+<link rel="modulepreload" href="sync.js">
+<link rel="modulepreload" href="toast.js">
+<link rel="modulepreload" href="types.js">
+<link rel="modulepreload" href="util.js">
+<link rel="modulepreload" href="view-ajustes.js">
+<link rel="modulepreload" href="view-calendario.js">
+<link rel="modulepreload" href="view-finanzas.js">
+<link rel="modulepreload" href="view-hoy.js">
 </head>
 <body>
 <div id="compact-bar"></div>
@@ -25,7 +51,7 @@
 <div id="toast-root" aria-live="polite"></div>
 <div id="announcer" class="sr-only" role="status"></div>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
-<noscript><p style="padding:24px;font-family:sans-serif">Áine necesita JavaScript para funcionar.</p></noscript>
+<noscript><p class="noscript">Áine necesita JavaScript para funcionar.</p></noscript>
 <script src="boot.js"></script>
 <script type="module" src="app.js"></script>
 </body>

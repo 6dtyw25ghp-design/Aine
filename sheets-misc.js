@@ -7,6 +7,7 @@
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
+import { TYPE_LABEL } from './constants.js';
 
 // Problemas graves tras importar: importBackup ya reconcilia casi todo
 // (patas, enlaces, duplicados…), así que lo que quede aquí es una copia
@@ -18,11 +19,11 @@ import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
 const graveImportProblems = st =>
   M.assertInvariants(st).filter(p => !/apuntado fuera de ciclo/.test(p));
 
-/** @param <class 'object'> ctx contexto inyectado desde app.js */
+/** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsMisc(ctx) {
   const { getState, setState, save, render, toast, snapshot, pushUndo, openSheet, closeSheet, chainSheet,
-    holidayName, freqLabel, today, dias, corrupt, safeGet, saveAutoBackup, getTab, setTab, setCalMonth,
-    setCalWeekBase, setCatKind, setSkipTypedOnce, TYPE_LABEL, openHoraAdjust, openBoteSheet,
+    holidayName, freqLabel, today, dias, corrupt, safeGet, saveAutoBackup, getAutoBackups, getTab, setTab, setCalMonth,
+    setCatKind, setSkipTypedOnce, openHoraAdjust, openBoteSheet,
     openShiftSheet, openCloseDay, openDaySheet, openTransferSheet, openMovementSheet,
     openRecurringSheet, openScheduledSheet } = ctx;
   // ---------- Hojas de acción ----------
@@ -45,7 +46,7 @@ export function createSheetsMisc(ctx) {
     openSheet(`<h2>¿Qué apuntas?</h2>
       <button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
         <span class="grow">Cerrar el día<span class="menu-detail">Turno, bote y gasto en un paso</span></span>
-        <span class="chev" aria-hidden="true" style="color:inherit">›</span></button>
+        <span class="chev text-inherit" aria-hidden="true">›</span></button>
       <p class="menu-context">${contextLabel}</p>
       ${order.slice(0, 4).map(k => all[k]).join('')}
       <p class="menu-context secondary">También puedes</p>
@@ -118,9 +119,9 @@ export function createSheetsMisc(ctx) {
         results.innerHTML = groups.length
           ? groups.map(([title, rows]) => {
               const limit = limits[title] || 8;
-              return `<h3 style="color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em">${title}</h3>
+              return `<h3 class="search-group-title">${title}</h3>
                 ${rows.slice(0, limit).join('')}
-                ${rows.length > limit ? `<button class="btn secondary small-btn" data-more="${title}" style="margin:6px 0 12px">Ver más (${rows.length - limit} restantes)</button>` : ''}`;
+                ${rows.length > limit ? `<button class="btn secondary small-btn search-more" data-more="${title}">Ver más (${rows.length - limit} restantes)</button>` : ''}`;
             }).join('')
           : '<div class="empty"><p class="empty-title">Nada con ese texto</p><p>Prueba con un importe, una categoría o una fecha como «12 diciembre».</p></div>';
         results.querySelectorAll('[data-more]').forEach(b => b.onclick = () => {
@@ -134,7 +135,7 @@ export function createSheetsMisc(ctx) {
               if (b.dataset.type === 'recurring') openRecurringSheet(getState().recurring.find(r => r.id === b.dataset.id));
               else openScheduledSheet(getState().scheduled.find(x => x.id === b.dataset.id));
             }
-            else if (b.dataset.go === 'day') { setCalMonth(b.dataset.date.slice(0, 7)); setCalWeekBase(null); setTab('calendario'); render(); openDaySheet(b.dataset.date); }
+            else if (b.dataset.go === 'day') { setCalMonth(b.dataset.date.slice(0, 7)); setTab('calendario'); render(); openDaySheet(b.dataset.date); }
             else if (b.dataset.go === 'ajustes') { setCatKind(b.dataset.kind); setTab('ajustes'); render(); }
           });
         });
@@ -168,9 +169,9 @@ export function createSheetsMisc(ctx) {
     lastExportAt = Date.now();
     const blob = new Blob([M.exportBackup(getState())], { type: 'application/json' });
     const result = await shareOrDownload(blob, `aine-copia-${today()}.json`);
-    if (result === 'cancelled') { toast('Exportación cancelada: no se ha guardado ninguna copia.'); return; }
+    if (result === 'cancelled') { toast('Exportación cancelada: no se ha guardado ninguna copia.', null, { kind: 'error' }); return; }
     try { localStorage.setItem('aine-last-export', String(Date.now())); } catch { /* sin marca */ }
-    toast(result === 'shared' ? 'Copia compartida. Guárdala donde quieras.' : 'Copia exportada.'); announce('Copia de seguridad exportada.');
+    toast(result === 'shared' ? 'Copia compartida. Guárdala donde quieras.' : 'Copia exportada.', null, { kind: 'ok' }); announce('Copia de seguridad exportada.');
     render();
   }
   async function exportCSV(kind) {
@@ -180,12 +181,13 @@ export function createSheetsMisc(ctx) {
     const result = await shareOrDownload(blob,
       `aine-${isBote ? 'bote' : 'movimientos'}-${today()}.csv`);
     toast(result === 'cancelled' ? 'Exportación cancelada.'
-      : isBote ? 'CSV del bote exportado.' : 'CSV de movimientos exportado.');
+      : isBote ? 'CSV del bote exportado.' : 'CSV de movimientos exportado.',
+      null, { kind: result === 'cancelled' ? 'info' : 'ok' });
   }
   async function exportRawText(raw, filename) {
-    if (!raw) { toast('No hay texto original que exportar.'); return; }
+    if (!raw) { toast('No hay texto original que exportar.', null, { kind: 'error' }); return; }
     const result = await shareOrDownload(new Blob([raw], { type: 'text/plain' }), filename);
-    toast(result === 'cancelled' ? 'Exportación cancelada.' : 'Texto original exportado, tal cual estaba guardado.');
+    toast(result === 'cancelled' ? 'Exportación cancelada.' : 'Texto original exportado, tal cual estaba guardado.', null, { kind: result === 'cancelled' ? 'info' : 'ok' });
   }
   // Importar/restaurar reemplaza todo: primero resumen y confirmación.
   // Lo actual queda en la copia automática (intercambio al restaurar) y
@@ -193,16 +195,18 @@ export function createSheetsMisc(ctx) {
   function confirmReplace(next, title, doneMsg) {
     const total = M.totalBalance(next);
     openSheet(`<h2>${title}</h2>
-      <p class="muted">La copia trae <strong style="color:var(--text)">${next.movements.length} movimientos</strong>,
-      <strong style="color:var(--text)">${dias(next.bote.length)} de bote</strong> y un saldo total de
-      <strong style="color:var(--text)">${M.fmtEUR(total)}</strong>. Sustituye a lo que tienes ahora en este aparato;
+      <p class="muted">La copia trae <strong class="text-strong">${next.movements.length} movimientos</strong>,
+      <strong class="text-strong">${dias(next.bote.length)} de bote</strong> y un saldo total de
+      <strong class="text-strong">${M.fmtEUR(total)}</strong>. Sustituye a lo que tienes ahora en este aparato;
       lo actual queda guardado como copia automática por si quieres volver.</p>
+      ${M.droppedTotal(next.normalizeReport) > 0 ? `<p class="muted"><strong class="text-amber">Ojo:</strong>
+      ${M.droppedTotal(next.normalizeReport)} filas de esta copia no se han podido leer y no entrarán.</p>` : ''}
       <button class="btn" id="imp-yes">Sí, sustituir mis datos</button>
-      <button class="btn secondary" id="imp-no" style="margin-top:10px">Cancelar</button>`, sheet => {
+      <button class="btn secondary mt-10" id="imp-no">Cancelar</button>`, sheet => {
       $('#imp-no', sheet).onclick = () => closeSheet();
-      $('#imp-yes', sheet).onclick = () => {
-        try { saveAutoBackup(M.exportBackup(getState())); }
-        catch { toast('No se pudo guardar la copia automática previa: no se ha sustituido nada.'); return; }
+      $('#imp-yes', sheet).onclick = async () => {
+        try { await saveAutoBackup(M.exportBackup(getState())); }
+        catch { toast('No se pudo guardar la copia automática previa: no se ha sustituido nada.', null, { kind: 'error' }); return; }
         const before = snapshot();
         const wasCorruptPending = corrupt.decisionPending;
         setState(next);
@@ -219,24 +223,25 @@ export function createSheetsMisc(ctx) {
     });
   }
   function importFromFile(file) {
-    if (file.size > 15 * 1024 * 1024) { toast('El archivo es demasiado grande para ser una copia de Áine.'); return; }
+    if (file.size > 15 * 1024 * 1024) { toast('El archivo es demasiado grande para ser una copia de Áine.', null, { kind: 'error' }); return; }
     file.text().then(text => {
       let next;
       try { next = M.importBackup(text); }
-      catch (e) { toast(e.message || 'No se pudo importar la copia.'); return; }
+      catch (e) { toast(e.message || 'No se pudo importar la copia.', null, { kind: 'error' }); return; }
       const grave = graveImportProblems(next);
-      if (grave.length) { toast(`La copia está dañada (${grave[0]}) No se ha importado nada.`); return; }
+      if (grave.length) { toast(`La copia está dañada (${grave[0]}) No se ha importado nada.`, null, { kind: 'error' }); return; }
       confirmReplace(next, 'Importar esta copia',
         `Copia importada: ${next.movements.length} ${next.movements.length === 1 ? 'movimiento' : 'movimientos'}, ${dias(next.bote.length)} de bote.`);
-    }).catch(() => toast('No se pudo leer el archivo.'));
+    }).catch(() => toast('No se pudo leer el archivo.', null, { kind: 'error' }));
   }
-  function restoreAutoBackup(which) {
-    const raw = which === 'prev' ? safeGet('aine-auto-backup-prev')
-      : safeGet('aine-auto-backup') || safeGet('argent-auto-backup');
-    if (!raw) { toast('No hay copia automática guardada.'); return; }
+  async function restoreAutoBackup(which) {
+    const rows = getAutoBackups ? await getAutoBackups() : [];
+    const raw = rows[which === 'prev2' ? 2 : which === 'prev' ? 1 : 0]?.text
+      || (which ? null : safeGet('argent-auto-backup'));
+    if (!raw) { toast('No hay copia automática guardada.', null, { kind: 'error' }); return; }
     let next;
-    try { next = M.importBackup(raw); } catch { toast('La copia automática no es válida.'); return; }
-    if (graveImportProblems(next).length) { toast('La copia automática está dañada: no se ha restaurado nada.'); return; }
+    try { next = M.importBackup(raw); } catch { toast('La copia automática no es válida.', null, { kind: 'error' }); return; }
+    if (graveImportProblems(next).length) { toast('La copia automática está dañada: no se ha restaurado nada.', null, { kind: 'error' }); return; }
     confirmReplace(next, 'Restaurar copia automática', 'Copia automática restaurada.');
   }
   const getLastExportAt = () => lastExportAt;

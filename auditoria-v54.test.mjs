@@ -66,15 +66,15 @@ test('v54 store: parseable pero dañado bloquea save y respalda el texto', () =>
   assert.equal(ok.save(), true);
 });
 
-test('v54 store: copia automática rota a dos huecos sin perder la anterior', () => {
+test('v54 store: copia automática rota a dos huecos sin perder la anterior', async () => {
   globalThis.localStorage = fakeStorage();
   const store = createStore({ onLocalChange: () => {}, notify: () => {},
     getTab: () => 'hoy', getCalView: () => 'mes' });
-  store.saveAutoBackup('primera');
-  store.saveAutoBackup('segunda');
+  await store.saveAutoBackup('primera');
+  await store.saveAutoBackup('segunda');
   assert.equal(localStorage.getItem('aine-auto-backup'), 'segunda');
   assert.equal(localStorage.getItem('aine-auto-backup-prev'), 'primera');
-  store.saveAutoBackup('segunda'); // misma: no rota ni destruye
+  await store.saveAutoBackup('segunda'); // misma: no rota ni destruye
   assert.equal(localStorage.getItem('aine-auto-backup-prev'), 'primera');
 });
 
@@ -129,7 +129,7 @@ test('v54 dispatch: persist/renderAfter se respetan también con deshacer', () =
 test('v54 interfaz: vencido legible, foco en text-input, barras sin re-animar', () => {
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(css, /html\[data-theme="dark"\] \.overdue-label\{color:#ff9d8a\}/);
-  assert.match(css, /\.week-row\.trabajado \.overdue-label[^{]*\{color:#8f1d14\}/);
+  assert.doesNotMatch(css, /\.week-row/); // semana eliminada (Fase 4)
   assert.match(css, /\.text-input:focus-visible/);
   // Las barras solo crecen al entrar en la pestaña, no en cada render.
   assert.match(css, /\.page\.enter \.bar,\.page\.tab-in-right \.bar/);

@@ -54,3 +54,15 @@ export const currentTranslate = el => {
   catch { return { x: 0, y: 0 }; }
 };
 export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
+
+// Geometría dinámica (barras, sobres, mini-líneas): las plantillas llevan
+// data-w/data-h/data-left/data-i y aquí se aplica por CSSOM. Así no hace
+// falta style="" en el HTML ni 'unsafe-inline' en style-src.
+export const applyGeometry = (root = document) => {
+  root.querySelectorAll?.('[data-w],[data-h],[data-left],[data-i]').forEach(el => {
+    if (el.dataset.w !== undefined) el.style.width = `${el.dataset.w}%`;
+    if (el.dataset.h !== undefined) el.style.height = `${el.dataset.h}%`;
+    if (el.dataset.left !== undefined) el.style.left = `${el.dataset.left}%`;
+    if (el.dataset.i !== undefined) el.style.setProperty('--i', el.dataset.i);
+  });
+};

@@ -10,7 +10,7 @@ import { $, icon, reducedMotion } from './util.js';
 export function createAmountKeypad({ getState, vibrate }) {
   const centsToText = cents => cents ? (cents / 100).toFixed(2).replace('.', ',') : '';
   function amountKeypadHTML(prefix, { label = '', compact = false } = {}) {
-    return `${label ? `<div class="field" style="margin-bottom:0"><label>${label}</label></div>` : ''}
+    return `${label ? `<div class="field mb-0"><label>${label}</label></div>` : ''}
       <div class="amount-display${compact ? ' compact' : ''}" role="status" aria-live="polite" aria-label="Importe: 0 euros"><span class="amt" id="${prefix}-display" aria-hidden="true">0</span><span class="eur" aria-hidden="true">€</span></div>
       <div class="quick-amounts" id="${prefix}-quick" role="group" aria-label="Importes rápidos"></div>
       <div class="keypad${compact ? ' compact' : ''}" id="${prefix}-keypad" role="group" aria-label="Teclado de importe">
@@ -18,7 +18,7 @@ export function createAmountKeypad({ getState, vibrate }) {
           `<button type="button" data-key="${k}" aria-label="${k === 'del' ? 'Borrar último dígito' : k === ',' ? 'Coma decimal' : `Dígito ${k}`}">${k === 'del' ? icon('backspace') : k}</button>`).join('')}
       </div>`;
   }
-  function bindAmountKeypad(sheet, prefix, { initialCents = 0, source = 'bote' } = {}) {
+  function bindAmountKeypad(sheet, prefix, { initialCents = 0, source = 'bote', onChange = null } = {}) {
     let text = centsToText(initialCents);
     let quickSource = source;
     const display = $(`#${prefix}-display`, sheet);
@@ -34,6 +34,7 @@ export function createAmountKeypad({ getState, vibrate }) {
           { duration: 160, easing: 'cubic-bezier(.28,1.03,.36,1)' });
       }
       display.textContent = nextText;
+      if (onChange) onChange(M.parseEUR(text));
       display.parentElement.setAttribute('aria-label', `Importe: ${display.textContent} euros`);
       const cents = M.parseEUR(text);
       quickBox.querySelectorAll('[data-quick]').forEach(b => {

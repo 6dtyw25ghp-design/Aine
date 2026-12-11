@@ -8,7 +8,10 @@
 // hojas se enlazan tarde porque aún no existen cuando esto se crea, en
 // el mismo punto del arranque que antes. sync.js no se toca.
 import * as M from './model.js';
-import { createSyncClient, decideSync, hasData } from './sync.js';
+import { createSyncClient, decideSync, hasData, stateHash, passwordProblem,
+  syncRetryDelay, syncErrorInfo } from './sync.js';
+import { encryptState, unlockState, isEncryptedData,
+  generateRecoveryCode } from './crypto.js';
 import { $, esc, announce } from './util.js';
 
 // Igual que en sheets-misc: tras descargar, un estado con problemas graves
@@ -29,10 +32,16 @@ export function createSyncUI(ctx) {
   // guardado sube con debounce; sin conexión queda en cola y reintenta.
   const syncClient = createSyncClient();
   let syncStatus = syncClient.session ? 'idle' : 'local'; // local|idle|syncing|pending|offline|error
-  let syncTimer = null, syncRetryMs = 5000, syncRunning = false, syncQueued = false;
+  let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
+  // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
+  // hay que desbloquear. e2eEnvelope conserva `rec` entre subidas.
+  let e2ePassphrase = '', e2eEnvelope = null, pendingEncryptUpload = false;
+  const e2eEnabled = () => !!syncMeta().e2e;
   let suppressSyncMark = false;
+  let syncChoiceOpen = false; // hoja de decisión sin base común en pantalla
+  let syncChoiceDismissedFor = ''; // cancelada: no reabrir sola en auto
   let syncGeneration = 0; // logout/borrado invalidan un sync en vuelo
-  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); };
+  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; pendingEncryptUpload = false; };
   const syncMeta = () => syncClient.meta || {};
   function markLocalChange() {
     if (suppressSyncMark) return;
@@ -44,14 +53,7 @@ export function createSyncUI(ctx) {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => runSync('auto'), delay);
   }
-  const syncErrorText = e =>
-    e?.code === '42501' || /permission denied/i.test(e?.message || '')
-      ? 'Falta el permiso de la tabla en Supabase: pega el SQL actualizado de Áine en SQL Editor y vuelve a intentarlo.'
-      : e?.status === 404 || e?.code === 'PGRST205' || e?.code === '42P01' || /schema cache|relation .* does not exist/i.test(e?.message || '')
-      ? 'Falta crear la tabla en Supabase: pega el SQL de Áine en SQL Editor y vuelve a intentarlo.'
-      : /failed to fetch|network|load failed/i.test(e?.message || '')
-        ? 'Sin conexión: tus cambios quedan en cola y subirán solos.'
-        : (e?.message || 'No se pudo sincronizar.');
+  const syncErrorText = e => syncErrorInfo(e).text;
   async function runSync(reason = 'auto') {
     if (!syncClient.session || isCorruptDecisionPending()) return;
     if (syncRunning) { syncQueued = true; return; }
@@ -65,37 +67,77 @@ export function createSyncUI(ctx) {
       const userId = syncClient.session.user.id;
       let meta = syncMeta();
       if (meta.userId && meta.userId !== userId) {
-        // Otra cuenta en este aparato: lo local no se da por suyo; manda la
-        // nube (con copia automática previa) y solo si está vacía se sube.
-        syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false });
+        // Otra cuenta en este aparato: lo local no se da por suyo y no hay
+        // base común con su nube; si ambos tienen datos, decide la persona.
+        syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false, lastSyncedHash: '' });
         meta = syncMeta();
       }
-      const cloud = await syncClient.fetchCloud();
+      const cloudRaw = await syncClient.fetchCloud();
       if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return; // sesión cambió en vuelo
-      const decision = decideSync({
+      // Cifrado E2E: lo de la nube puede ser un sobre {v:1,salt,iv,ct}.
+      // Sin frase en memoria no se sube ni se baja nada (y jamás se
+      // sube en claro por encima de un sobre): se pide desbloquear.
+      let cloud = cloudRaw;
+      if (cloudRaw && isEncryptedData(cloudRaw.data)) {
+        e2eEnvelope = cloudRaw.data;
+        if (!syncMeta().e2e) syncClient.setMeta({ e2e: true });
+        if (!e2ePassphrase) {
+          syncStatus = 'locked';
+          if (reason === 'manual' || reason === 'auth') openUnlockSheet();
+          return;
+        }
+        const unlocked = await unlockState(cloudRaw.data, e2ePassphrase);
+        e2ePassphrase = unlocked.passphrase;
+        cloud = { ...cloudRaw, data: unlocked.state };
+      } else if (e2eEnabled() && !e2ePassphrase && syncMeta().dirty) {
+        // Cifrado activado pero bloqueado y cambios por subir: no se
+        // sube en claro; queda en cola hasta desbloquear.
+        syncStatus = 'locked';
+        if (reason === 'manual' || reason === 'auth') openUnlockSheet();
+        return;
+      }
+      // Mismo contenido que la nube (hash canónico, normalizando lo
+      // bajado): no se resube el estado entero ni se pregunta qué manda.
+      // Pasa al deshacer un cambio o al entrar en otro aparato ya al día.
+      const localHash = stateHash(getState());
+      const sameAsCloud = !!cloud?.data &&
+        localHash === stateHash(M.normalizeState(cloud.data));
+      let decision = sameAsCloud ? 'none' : decideSync({
         localHasData: hasData(getState()), cloudHasData: !!cloud && hasData(cloud.data),
         localUpdatedAt: Number(meta.localUpdatedAt) || 0,
         cloudUpdatedAt: cloud?.updatedAt || 0,
         lastSyncedAt: Number(meta.lastSyncedAt) || 0, dirty: !!meta.dirty,
       });
-      if (decision === 'upload' || decision === 'conflict-upload') {
-        if (decision === 'conflict-upload' && cloud?.data) {
-          // Lo de la nube no se pisa en silencio: queda en la copia automática.
-          try { saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data))); }
+      // Subir/bajar reutilizables: la hoja de decisión sin base común
+      // usa los mismos caminos, siempre con copia automática con sello
+      // de lo que se va a pisar antes de tocar nada.
+      const applyUpload = async (backupCloud, doneMsg) => {
+        if (backupCloud && cloud?.data) {
+          const cloudNorm = M.normalizeStateWithReport(cloud.data);
+          // Si al normalizar la nube se descartara algo, la copia previa
+          // guarda el texto crudo de la nube, no la versión recortada.
+          try { await saveAutoBackup(M.droppedTotal(cloudNorm.report) > 0
+            ? JSON.stringify(cloud.data) : M.exportBackup(cloudNorm.state)); }
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
-        const at = Math.max(Number(meta.localUpdatedAt) || 0, Date.now(), (cloud?.updatedAt || 0) + 1);
-        await syncClient.pushCloud(getState(), at, cloud ? cloud.updatedAtRaw : null);
-        const stillDirty = (Number(syncMeta().localUpdatedAt) || 0) > at;
-        syncClient.setMeta({ userId, localUpdatedAt: at, lastSyncedAt: at, dirty: stillDirty });
-        if (stillDirty) scheduleSync(800);
-        if (decision === 'conflict-upload')
-          toast('Había cambios en la nube y en este aparato: mandan los de aquí. Lo de la nube quedó en la copia automática previa (Ajustes).', null, { duration: 8000 });
-      } else if (decision === 'download' || decision === 'conflict-download') {
-        // Edición local durante la espera: no pisarla; se redecide enseguida.
-        if ((Number(syncMeta().localUpdatedAt) || 0) !== startStamp && syncMeta().dirty) {
-          syncQueued = true; return;
+        const pushedHash = stateHash(getState());
+        let payload = getState();
+        if (e2eEnabled()) {
+          if (!e2ePassphrase) throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
+          payload = await encryptState(getState(), e2ePassphrase, null, e2eEnvelope);
+          e2eEnvelope = payload;
         }
+        // updated_at lo pone el servidor: su marca devuelta es la base.
+        const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
+        pendingEncryptUpload = false;
+        const at = pushed.updatedAt;
+        const stillDirty = stateHash(getState()) !== pushedHash;
+        syncClient.setMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
+          lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash });
+        if (stillDirty) scheduleSync(800);
+        if (doneMsg) toast(doneMsg, null, { kind: 'ok', duration: 8000 });
+      };
+      const applyDownload = async doneMsg => {
         // Validar antes de tocar nada; copia automática de lo local primero.
         const next = M.importBackup(JSON.stringify(
           { app: 'Áine', version: M.SCHEMA_VERSION, schemaVersion: M.SCHEMA_VERSION, data: cloud.data }));
@@ -103,46 +145,163 @@ export function createSyncUI(ctx) {
         if (grave.length)
           throw new Error(`Los datos de tu cuenta están dañados (${grave[0]}) No se ha sobrescrito nada de este aparato.`);
         if (hasData(getState())) {
-          try { saveAutoBackup(M.exportBackup(getState())); }
+          try { await saveAutoBackup(M.exportBackup(getState())); }
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
         const before = JSON.stringify(getState());
         setState(ensureStateShape(next));
         suppressSyncMark = true;
-        const ok = save();
+        const ok = save({ stamp: false });
         suppressSyncMark = false;
         if (!ok) { setState(ensureStateShape(M.normalizeState(JSON.parse(before)))); throw new Error('No se pudo guardar lo descargado.'); }
         clearUndo();
         if ($('.sheet')) closeSheet(); // la hoja editaba el estado anterior
         syncClient.setMeta({ userId, localUpdatedAt: cloud.updatedAt,
-          lastSyncedAt: cloud.updatedAt, dirty: false });
+          lastSyncedAt: cloud.updatedAt, lastSyncOkAt: Date.now(),
+          dirty: false, lastSyncedHash: stateHash(getState()) });
         setSkipTypedOnce(true);
-        toast(decision === 'conflict-download'
-          ? 'Había cambios más nuevos en la nube y mandan ellos. Lo de este aparato quedó en la copia automática previa (Ajustes).'
-          : 'Datos descargados de tu cuenta.', null, { duration: 7000 });
+        const droppedCloud = M.droppedTotal(next.normalizeReport);
+        toast(droppedCloud > 0
+          ? `${doneMsg} Ojo: ${droppedCloud} filas de la nube no se pudieron leer; lo de este aparato quedó en la copia automática previa.`
+          : doneMsg, null, { kind: droppedCloud > 0 ? 'error' : 'ok', duration: 7000 });
         announce('Datos sincronizados desde tu cuenta.');
         render();
+      };
+      // Fusión por registro (Fase 3.2): solo en conflictos con base
+      // común. Si se fusiona sin conflictos, resumen sin hoja; si la
+      // misma fila se editó en ambos sin desempate, hoja de decisión.
+      // Siempre copia automática previa de ambos lados.
+      if ((decision === 'conflict-upload' || decision === 'conflict-download') && cloud?.data) {
+        const merged = M.mergeStates(getState(), M.normalizeState(cloud.data));
+        const grave = graveProblems(merged.state);
+        if (!merged.conflicts.length && !grave.length) {
+          if ((Number(syncMeta().localUpdatedAt) || 0) !== startStamp && syncMeta().dirty) {
+            syncQueued = true; return;
+          }
+          try {
+            await saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data)));
+            await saveAutoBackup(M.exportBackup(getState()));
+          } catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
+          setState(ensureStateShape(merged.state));
+          suppressSyncMark = true;
+          const okMerge = save({ stamp: false });
+          suppressSyncMark = false;
+          if (!okMerge) throw new Error('No se pudo guardar la fusión. No se ha subido nada.');
+          clearUndo();
+          await applyUpload(false, merged.changed > 0
+            ? `Se unieron ${merged.changed} ${merged.changed === 1 ? 'cambio' : 'cambios'} de tu otro aparato. Lo de antes quedó en las copias automáticas previas (Ajustes).`
+            : 'Cambios de ambos aparatos unidos sin perder nada. Lo de antes quedó en las copias automáticas previas (Ajustes).');
+          render();
+          syncStatus = syncMeta().dirty ? 'pending' : 'idle';
+          syncRetryAttempt = 0;
+          return;
+        }
+        decision = 'needs-decision'; // misma fila en ambos: decide la persona
+      }
+      if (decision === 'needs-decision') {
+        // Sin base común y datos en ambos lados: no se sube ni se baja
+        // nada hasta que la persona elija. Cancelar no toca ni la nube
+        // ni este aparato, y la hoja no se reabre sola en automático
+        // (con «Sincronizar ahora» vuelve a salir).
+        const choiceKey = `${userId}:${cloud?.updatedAtRaw || cloud?.updatedAt || 0}:${Number(meta.localUpdatedAt) || 0}`;
+        syncStatus = 'pending';
+        // Cerrada deslizando o con atrás: no queda bloqueada para siempre.
+        if (syncChoiceOpen && !$('.sheet')) syncChoiceOpen = false;
+        if (!syncChoiceOpen && !(reason === 'auto' && syncChoiceDismissedFor === choiceKey)) {
+          syncChoiceOpen = true;
+          openSheet(`<h2>¿Qué datos mandan?</h2>
+            <p class="muted">Este aparato y tu cuenta tienen datos y Áine aún no sabe
+            si son los mismos. Elige cuáles se quedan: antes de sustituir nada se
+            guarda una copia automática con sello de lo que se pise, restaurable
+            desde Ajustes.</p>
+            <button class="btn" id="sync-choose-cloud">Usar la nube</button>
+            <button class="btn secondary mt-10" id="sync-choose-device">Usar este aparato</button>
+            <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>`, sheet => {
+            const choose = async apply => {
+              if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return;
+              try {
+                await apply();
+                syncChoiceOpen = false;
+                syncChoiceDismissedFor = '';
+                syncStatus = syncMeta().dirty ? 'pending' : 'idle';
+                closeSheet(); render();
+              } catch (e) {
+                if (e?.code === 'AINE_SYNC_RACE') {
+                  // La nube cambió mientras decidías: nada se pisó y se
+                  // vuelve a preguntar con lo nuevo.
+                  syncChoiceOpen = false; closeSheet();
+                  syncStatus = 'pending'; scheduleSync(300); return;
+                }
+                toast(syncErrorText(e), null, { kind: 'error', duration: 7000 });
+              }
+            };
+            $('#sync-choose-cloud', sheet).onclick = () => choose(() =>
+              applyDownload('Datos de tu cuenta en este aparato. Lo que había aquí quedó en la copia automática previa (Ajustes).'));
+            $('#sync-choose-device', sheet).onclick = () => choose(() =>
+              applyUpload(true, 'Datos de este aparato en tu cuenta. Lo que había en la nube quedó en la copia automática previa (Ajustes).'));
+            $('#sync-choose-cancel', sheet).onclick = () => {
+              syncChoiceOpen = false;
+              syncChoiceDismissedFor = choiceKey;
+              closeSheet();
+              toast('Sin cambios: ni la nube ni este aparato se han tocado. Cuando quieras, «Sincronizar ahora» en Ajustes vuelve a preguntar.', null, { kind: 'info', duration: 7000 });
+            };
+          });
+        }
+        return;
+      }
+      if (decision === 'upload' || decision === 'conflict-upload') {
+        await applyUpload(decision === 'conflict-upload',
+          decision === 'conflict-upload'
+            ? 'Había cambios en la nube y en este aparato: mandan los de aquí. Lo de la nube quedó en la copia automática previa (Ajustes).'
+            : null);
+      } else if (decision === 'download' || decision === 'conflict-download') {
+        // Edición local durante la espera: no pisarla; se redecide enseguida.
+        if ((Number(syncMeta().localUpdatedAt) || 0) !== startStamp && syncMeta().dirty) {
+          syncQueued = true; return;
+        }
+        await applyDownload(decision === 'conflict-download'
+          ? 'Había cambios más nuevos en la nube y mandan ellos. Lo de este aparato quedó en la copia automática previa (Ajustes).'
+          : 'Datos descargados de tu cuenta.');
+        if (pendingEncryptUpload && e2eEnabled() !== isEncryptedData(cloudRaw.data)) {
+          pendingEncryptUpload = false;
+          await applyUpload(false, e2eEnabled()
+            ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
+            : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
+          if (!e2eEnabled()) { e2ePassphrase = ''; e2eEnvelope = null; }
+        }
+      } else if (pendingEncryptUpload && cloud && e2eEnabled() !== isEncryptedData(cloudRaw.data)) {
+        // Activar/desactivar cifrado con el contenido ya al día: se
+        // resube el mismo estado en el nuevo formato.
+        pendingEncryptUpload = false;
+        await applyUpload(false, e2eEnabled()
+          ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
+          : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
+        if (!e2eEnabled()) { e2ePassphrase = ''; e2eEnvelope = null; }
       } else {
-        syncClient.setMeta({ userId, lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });
+        pendingEncryptUpload = false;
+        syncClient.setMeta({ userId, dirty: false, lastSyncedHash: localHash,
+          lastSyncOkAt: Date.now(),
+          lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });
       }
       syncStatus = syncMeta().dirty ? 'pending' : 'idle';
-      syncRetryMs = 5000;
-      if (reason === 'manual' && decision === 'none') toast('Ya estaba todo sincronizado.');
-      if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.');
+      syncRetryAttempt = 0;
+      if (reason === 'manual' && decision === 'none') toast('Ya estaba todo sincronizado.', null, { kind: 'ok' });
+      if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.', null, { kind: 'ok' });
     } catch (e) {
       if (e?.code === 'AINE_SYNC_RACE') {
         // Otro aparato subió entre lectura y escritura: nada se pisó;
         // se redecide enseguida con lo nuevo de la nube.
         syncStatus = 'pending'; scheduleSync(300); return;
       }
-      syncStatus = /failed to fetch|network|load failed/i.test(e?.message || '') ? 'offline' : 'error';
-      if (reason === 'manual' || reason === 'auth') toast(syncErrorText(e), null, { duration: 7000 });
-      // Cola: reintento con espera creciente; errores permanentes
-      // (permiso/tabla/datos dañados) no se reintentan en bucle.
-      const permanent = e?.code === '42501' || e?.status === 404 ||
-        e?.code === 'PGRST205' || e?.code === '42P01' || /dañados|no se ha sobrescrito/.test(e?.message || '');
-      if (!permanent) scheduleSync(syncRetryMs);
-      syncRetryMs = Math.min(syncRetryMs * 3, 60000);
+      const info = syncErrorInfo(e);
+      syncStatus = /no abre tus datos|cifrado bloqueado/i.test(e?.message || '') ? 'locked'
+        : info.kind === 'offline' ? 'offline' : 'error';
+      if (reason === 'manual' || reason === 'auth') toast(info.text, null, { kind: 'error', duration: 7000 });
+      if (syncStatus === 'locked' && (reason === 'manual' || reason === 'auth') && !$('.sheet'))
+        openUnlockSheet();
+      // Cola: reintento con espera creciente (5 s → 60 s); los
+      // permanentes no se reintentan en bucle.
+      if (info.retry) scheduleSync(syncRetryDelay(syncRetryAttempt++));
     } finally {
       syncRunning = false;
       if (syncStatus === 'syncing')
@@ -154,14 +313,17 @@ export function createSyncUI(ctx) {
   function openAuthSheet(mode = 'in') {
     const signup = mode === 'up';
     openSheet(`<h2>${signup ? 'Crear tu cuenta' : 'Entrar en tu cuenta'}</h2>
-      <p class="muted">Con cuenta, tus datos se guardan también en la nube y Áine los
-      sincroniza sola. Sin cuenta, todo sigue solo en este dispositivo.</p>
+      <p class="muted">Sin cuenta, tus datos no salen de este aparato. Con cuenta se
+      guardan también en Supabase y Áine los sincroniza sola. Por defecto sin
+      cifrado de extremo a extremo: quien administra el proyecto puede leerlos.
+      Puedes activar el cifrado en Ajustes con una frase tuya. Las demás
+      cuentas no pueden ver los tuyos.</p>
       ${field('Correo', `<input id="auth-email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.es">`)}
-      ${field('Contraseña', `<input id="auth-pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${signup ? 'Mínimo 6 caracteres' : 'Tu contraseña'}">`)}
-      <p class="muted small" id="auth-error" role="alert" style="color:var(--danger,#e5484d);margin:0;min-height:1.2em"></p>
+      ${field('Contraseña', `<input id="auth-pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${signup ? 'Mínimo 8 caracteres' : 'Tu contraseña'}">`)}
+      <p class="muted small auth-error" id="auth-error" role="alert"></p>
       <button class="btn" id="auth-go">${signup ? 'Crear cuenta' : 'Entrar'}</button>
-      <button class="btn secondary" id="auth-toggle" style="margin-top:10px">${signup ? 'Ya tengo cuenta: entrar' : 'No tengo cuenta: crearla'}</button>
-      ${signup ? '' : '<button class="btn secondary" id="auth-recover" style="margin-top:10px">He olvidado mi contraseña</button>'}`, sheet => {
+      <button class="btn secondary mt-10" id="auth-toggle">${signup ? 'Ya tengo cuenta: entrar' : 'No tengo cuenta: crearla'}</button>
+      ${signup ? '' : '<button class="btn secondary mt-10" id="auth-recover">He olvidado mi contraseña</button>'}`, sheet => {
       $('#auth-toggle', sheet).onclick = () => openAuthSheet(signup ? 'in' : 'up');
       $('#auth-recover', sheet)?.addEventListener('click', async () => {
         const email = $('#auth-email', sheet).value.trim();
@@ -172,7 +334,7 @@ export function createSyncUI(ctx) {
         try {
           await syncClient.recoverPassword(email, location.origin + location.pathname);
           closeSheet();
-          toast('Te hemos enviado un correo para poner una contraseña nueva.', null, { duration: 9000 });
+          toast('Te hemos enviado un correo para poner una contraseña nueva.', null, { kind: 'info', duration: 9000 });
         } catch (e) {
           btn.disabled = false; btn.textContent = 'He olvidado mi contraseña';
           err.textContent = syncErrorText(e);
@@ -183,7 +345,9 @@ export function createSyncUI(ctx) {
         const pass = $('#auth-pass', sheet).value;
         const err = $('#auth-error', sheet);
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Pon un correo válido.'; return; }
-        if (pass.length < 6) { err.textContent = 'La contraseña necesita al menos 6 caracteres.'; return; }
+        // Mínimo 8 solo al crear: entrar con una antigua de 6 sigue valiendo.
+        if (signup && passwordProblem(pass)) { err.textContent = passwordProblem(pass); return; }
+        if (!pass) { err.textContent = 'Pon tu contraseña.'; return; }
         const btn = $('#auth-go', sheet);
         btn.disabled = true; btn.textContent = signup ? 'Creando…' : 'Entrando…';
         try {
@@ -191,13 +355,13 @@ export function createSyncUI(ctx) {
             const r = await syncClient.signUp(email, pass);
             if (r.needsConfirmation) {
               closeSheet(); render();
-              toast('Cuenta creada: confirma el correo que te hemos enviado y luego entra con tu contraseña.', null, { duration: 9000 });
+              toast('Cuenta creada: confirma el correo que te hemos enviado y luego entra con tu contraseña.', null, { kind: 'info', duration: 9000 });
               return;
             }
           } else await syncClient.signIn(email, pass);
           syncStatus = 'pending';
           closeSheet(); render();
-          toast('Sesión iniciada. Sincronizando…');
+          toast('Sesión iniciada. Sincronizando…', null, { kind: 'info' });
           runSync('auth');
         } catch (e) {
           btn.disabled = false; btn.textContent = signup ? 'Crear cuenta' : 'Entrar';
@@ -217,14 +381,14 @@ export function createSyncUI(ctx) {
   function openNewPasswordSheet() {
     openSheet(`<h2>Contraseña nueva</h2>
       <p class="muted">Elige la contraseña con la que entrarás en tu cuenta de Áine.</p>
-      ${field('Contraseña nueva', '<input id="np-pass" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">')}
+      ${field('Contraseña nueva', '<input id="np-pass" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres">')}
       ${field('Repítela', '<input id="np-pass2" type="password" autocomplete="new-password" placeholder="La misma otra vez">')}
-      <p class="muted small" id="np-error" role="alert" style="color:var(--danger,#e5484d);margin:0;min-height:1.2em"></p>
+      <p class="muted small auth-error" id="np-error" role="alert"></p>
       <button class="btn" id="np-go">Guardar contraseña</button>`, sheet => {
       $('#np-go', sheet).onclick = async () => {
         const pass = $('#np-pass', sheet).value, pass2 = $('#np-pass2', sheet).value;
         const err = $('#np-error', sheet);
-        if (pass.length < 6) { err.textContent = 'La contraseña necesita al menos 6 caracteres.'; return; }
+        if (passwordProblem(pass)) { err.textContent = passwordProblem(pass); return; }
         if (pass !== pass2) { err.textContent = 'Las dos contraseñas no coinciden.'; return; }
         const btn = $('#np-go', sheet);
         btn.disabled = true; btn.textContent = 'Guardando…';
@@ -232,7 +396,7 @@ export function createSyncUI(ctx) {
           await syncClient.updatePassword(pass);
           syncStatus = 'pending';
           closeSheet(); render();
-          toast('Contraseña cambiada. Sincronizando…');
+          toast('Contraseña cambiada. Sincronizando…', null, { kind: 'info' });
           runSync('auth');
         } catch (e) {
           btn.disabled = false; btn.textContent = 'Guardar contraseña';
@@ -245,9 +409,10 @@ export function createSyncUI(ctx) {
     openSheet(`<h2>Borrar tus datos de la nube</h2>
       <p class="muted">Se borra la copia de tu cuenta en Supabase y se cierra la sesión.
       Tus datos de este dispositivo se quedan como están. Si vuelves a entrar,
-      se subirán de nuevo.</p>
+      se subirán de nuevo. Esto no borra tu cuenta de acceso: para eliminarla,
+      pide a quien administra el proyecto que la borre.</p>
       <button class="btn danger" id="dc-yes">Sí, borrar de la nube</button>
-      <button class="btn secondary" id="dc-no" style="margin-top:10px">Cancelar</button>`, sheet => {
+      <button class="btn secondary mt-10" id="dc-no">Cancelar</button>`, sheet => {
       $('#dc-no', sheet).onclick = () => closeSheet();
       $('#dc-yes', sheet).onclick = async () => {
         const btn = $('#dc-yes', sheet);
@@ -256,42 +421,144 @@ export function createSyncUI(ctx) {
           bumpSyncGeneration();
           await syncClient.deleteCloud();
           await syncClient.signOut();
-          syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false });
+          syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
           syncStatus = 'local';
           closeSheet(); render();
-          toast('Datos borrados de la nube. En este dispositivo siguen intactos.', null, { duration: 7000 });
+          toast('Datos borrados de la nube. En este dispositivo siguen intactos.', null, { kind: 'ok', duration: 7000 });
         } catch (e) {
           btn.disabled = false; btn.textContent = 'Sí, borrar de la nube';
-          toast(syncErrorText(e), null, { duration: 7000 });
+          toast(syncErrorText(e), null, { kind: 'error', duration: 7000 });
         }
+      };
+    });
+  }
+
+  // ---------- Cifrado de extremo a extremo (Fase 3.3) ----------
+  const e2eState = () => !syncClient.session ? 'local'
+    : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked';
+  function openUnlockSheet() {
+    openSheet(`<h2>Desbloquear tus datos cifrados</h2>
+      <p class="muted">Lo de tu cuenta va cifrado con tu frase. Ponla aquí o usa tu
+      código de recuperación. La frase no sale de este aparato y se olvida al
+      cerrar Áine. Sin frase ni código no se pueden recuperar los datos de la nube.</p>
+      ${field('Frase de cifrado o código de recuperación', '<input id="e2e-secret" type="password" autocomplete="off" placeholder="Tu frase o tu código">')}
+      <p class="muted small auth-error" id="e2e-error" role="alert"></p>
+      <button class="btn" id="e2e-unlock-go">Desbloquear y sincronizar</button>`, sheet => {
+      $('#e2e-unlock-go', sheet).onclick = () => {
+        const secret = $('#e2e-secret', sheet).value.trim();
+        if (!secret) { $('#e2e-error', sheet).textContent = 'Pon tu frase o tu código.'; return; }
+        e2ePassphrase = secret;
+        closeSheet(); render();
+        runSync('auth');
+      };
+    });
+  }
+  function openE2ESheet() {
+    if (e2eEnabled()) {
+      openSheet(`<h2>Cifrado de extremo a extremo</h2>
+        <p class="muted">Está activado: lo de la nube va cifrado con tu frase y quien
+        administra el proyecto no puede leerlo. En este aparato tus datos siguen
+        como siempre.</p>
+        ${e2ePassphrase ? '' : '<button class="btn" id="e2e-unlock">Desbloquear con mi frase</button>'}
+        <button class="btn secondary mt-10" id="e2e-off">Desactivar el cifrado</button>
+        <button class="btn secondary mt-10" id="e2e-close">Cerrar</button>`, sheet => {
+        $('#e2e-close', sheet).onclick = () => closeSheet();
+        $('#e2e-unlock', sheet)?.addEventListener('click', () => openUnlockSheet());
+        $('#e2e-off', sheet).onclick = () => {
+          if (!e2ePassphrase) { openUnlockSheet(); return; }
+          // Desactivar descifra la nube: se resube en claro y se olvida la frase.
+          syncClient.setMeta({ e2e: false });
+          pendingEncryptUpload = true;
+          closeSheet(); render();
+          toast('Desactivando el cifrado: lo de la nube se resube en claro…', null, { kind: 'info' });
+          runSync('auth');
+        };
+      });
+      return;
+    }
+    openSheet(`<h2>Activar el cifrado</h2>
+      <p class="muted">Con el cifrado, lo que sube a Supabase va cifrado con una frase
+      tuya, <strong>distinta de la contraseña de tu cuenta</strong> (esa llega al
+      servidor; esta no sale de este aparato). Quien administra el proyecto ya no
+      podrá leer tus datos. Al activar te daremos un código de recuperación:
+      guárdalo donde guardarías una llave. <strong>Sin frase ni código no se
+      pueden recuperar los datos de la nube</strong>, ni siquiera pidiéndolo.</p>
+      ${field('Frase de cifrado', '<input id="e2e-pass" type="password" autocomplete="new-password" placeholder="Una frase larga que recuerdes">')}
+      ${field('Repítela', '<input id="e2e-pass2" type="password" autocomplete="new-password" placeholder="La misma otra vez">')}
+      <p class="muted small auth-error" id="e2e-error" role="alert"></p>
+      <button class="btn" id="e2e-on-go">Activar el cifrado</button>`, sheet => {
+      $('#e2e-on-go', sheet).onclick = async () => {
+        const pass = $('#e2e-pass', sheet).value, pass2 = $('#e2e-pass2', sheet).value;
+        const err = $('#e2e-error', sheet);
+        if (pass.trim().length < 8) { err.textContent = 'La frase necesita al menos 8 caracteres; mejor una frase larga.'; return; }
+        if (pass !== pass2) { err.textContent = 'Las dos frases no coinciden.'; return; }
+        const recovery = generateRecoveryCode();
+        e2ePassphrase = pass.trim();
+        // El sobre de recuperación se crea con la primera subida cifrada:
+        // se guarda en memoria hasta que applyUpload lo use vía e2eEnvelope.
+        try {
+          e2eEnvelope = await encryptState(getState(), e2ePassphrase, recovery);
+        } catch (e) { err.textContent = syncErrorText(e); return; }
+        syncClient.setMeta({ e2e: true });
+        pendingEncryptUpload = true;
+        openSheet(`<h2>Tu código de recuperación</h2>
+          <p class="muted">Apúntalo o expórtalo ahora: solo se muestra esta vez. Con él
+          puedes abrir tus datos si olvidas la frase. Sin frase ni código no hay
+          forma de recuperar lo de la nube.</p>
+          <p class="recovery-code">${esc(recovery)}</p>
+          <button class="btn" id="e2e-rec-export">Exportar el código</button>
+          <button class="btn secondary mt-10" id="e2e-rec-done">Ya lo he guardado</button>`, sheet2 => {
+          $('#e2e-rec-export', sheet2).onclick = () => {
+            const blob = new Blob([`Áine · código de recuperación del cifrado\n${recovery}\nGuárdalo donde guardarías una llave. Sin frase ni código no se pueden recuperar los datos de la nube.\n`],
+              { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'aine-codigo-recuperacion.txt';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          };
+          $('#e2e-rec-done', sheet2).onclick = () => {
+            closeSheet(); render();
+            toast('Cifrando lo de la nube…', null, { kind: 'info' });
+            runSync('auth');
+          };
+        });
       };
     });
   }
   const syncPill = () => {
     if (!syncClient.session) return '';
     const m = syncMeta();
-    const cls = syncStatus === 'error' || syncStatus === 'offline' ? 'bad'
+    const cls = syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'locked' ? 'bad'
       : syncStatus === 'syncing' || m.dirty ? 'warn' : 'ok';
+    const okAt = m.lastSyncOkAt
+      ? new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncOkAt))
+      : null;
     const label = syncStatus === 'syncing' ? 'Sincronizando…'
+      : syncStatus === 'locked' ? 'Cifrado bloqueado'
       : syncStatus === 'offline' ? 'Sin conexión · en cola'
       : syncStatus === 'error' ? 'Sync con problemas'
-      : m.dirty ? 'Cambios por subir' : 'Sincronizado';
+      : m.dirty ? 'Cambios por subir'
+      : okAt ? `Sincronizado · ${okAt}` : 'Sincronizado';
     return `<button class="sync-pill ${cls}" data-action="goto" data-tab="ajustes" aria-label="Estado de sincronización: ${esc(syncStatusText())}. Tocar para ver tu cuenta"><i aria-hidden="true"></i>${label}</button>`;
   };
   const syncStatusText = () => {
     const m = syncMeta();
-    const when = m.lastSyncedAt
-      ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncedAt))
+    const when = m.lastSyncOkAt
+      ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncOkAt))
       : null;
+    const lastOk = when ? ` Última sincronización correcta: ${when}.` : '';
     return syncStatus === 'syncing' ? 'Sincronizando…'
-      : syncStatus === 'offline' ? 'Sin conexión: cambios en cola, subirán solos.'
-      : syncStatus === 'error' ? 'No se pudo sincronizar: se reintentará solo.'
-      : m.dirty ? 'Cambios pendientes de subir…'
+      : syncStatus === 'locked' ? `Cifrado bloqueado: pon tu frase en Ajustes para sincronizar.${lastOk}`
+      : syncStatus === 'offline' ? `Sin conexión: cambios en cola, subirán solos.${lastOk}`
+      : syncStatus === 'error' ? `No se pudo sincronizar: se reintentará solo.${lastOk}`
+      : m.dirty ? `Cambios pendientes de subir…${lastOk}`
       : when ? `Sincronizado · ${when}` : 'Conectado, aún sin sincronizar.';
   };
   return {
     syncClient, markLocalChange, scheduleSync, runSync, syncErrorText,
     openAuthSheet, openNewPasswordSheet, openDeleteCloudSheet,
+    openE2ESheet, openUnlockSheet, e2eState,
     syncPill, syncStatusText, syncMeta,
     bumpSyncGeneration,
     getSyncStatus: () => syncStatus,

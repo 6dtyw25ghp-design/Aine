@@ -17,7 +17,12 @@
         retried = last && Date.now() - last < 60000;
       } catch (e) {}
     }
-    if (!retried) {
+    // Sin conexión no se borra ninguna caché: es justo lo que permite
+    // abrir Áine sin red, y borrarla dejaría la app sin nada que servir
+    // hasta recuperar conexión. Se pasa directo a la pantalla de rescate,
+    // que no toca los datos guardados.
+    var offline = navigator.onLine === false;
+    if (!retried && !offline) {
       try { sessionStorage.setItem('aine-boot-retry', '1'); } catch (e) {}
       try { localStorage.setItem('aine-boot-retry-at', String(Date.now())); } catch (e) {}
       var done = function () { location.reload(); };
@@ -34,11 +39,11 @@
     }
     var app = document.getElementById('app');
     if (!app || app.innerHTML) return;
-    app.innerHTML = '<section style="margin:24px 0;padding:20px;border-radius:26px;background:#1c1c1e;color:#f5f5f7;font-family:-apple-system,sans-serif">'
-      + '<h2 style="margin:0 0 8px">Áine no ha podido arrancar</h2>'
-      + '<p style="color:#a7a7ae;line-height:1.5">Tus datos guardados no se han tocado. Exporta el texto crudo tal cual está en este aparato o recarga.</p>'
-      + '<button id="boot-export" style="min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#c9ccd1;color:#17181a;font-weight:800">Exportar datos crudos</button> '
-      + '<button id="boot-reload" style="min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#2c2c2e;color:#f5f5f7;font-weight:700">Recargar</button></section>';
+    app.innerHTML = '<section class="boot-card">'
+      + '<h2>Áine no ha podido arrancar</h2>'
+      + '<p>Tus datos guardados no se han tocado. Exporta el texto crudo tal cual está en este aparato o recarga.</p>'
+      + '<button id="boot-export" class="boot-btn">Exportar datos crudos</button> '
+      + '<button id="boot-reload" class="boot-btn secondary">Recargar</button></section>';
     document.getElementById('boot-reload').onclick = function () { location.reload(); };
     document.getElementById('boot-export').onclick = function () {
       var raw = '';

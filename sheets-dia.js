@@ -7,27 +7,50 @@
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, icon } from './util.js';
+import { TYPE_LABEL } from './constants.js';
 
-/** @param <class 'object'> ctx contexto inyectado desde app.js */
+/** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsDia(ctx) {
   const { getState, toast, dispatch, openSheet, closeSheet, chainSheet, amountKeypadHTML,
     bindAmountKeypad, field, signField, accountOptions, categoryOptions, holidayName, vibrate,
-    today, dayType, TYPE_LABEL } = ctx;
+    today, dayType } = ctx;
+  // Plantilla de horario (Fase 3 v9): el turno de ese día si lo hay
+  // (previsto o trabajado, con horas); si no, el último trabajado con
+  // horas hasta esa fecha —o el más reciente si todos son futuros—.
+  // 09-17 queda solo como reserva sin histórico: tu horario real manda.
+  function shiftTemplate(date) {
+    const shifts = getState().shifts;
+    const own = shifts.find(s => s.date === date && s.start && s.end);
+    if (own) return own;
+    const worked = shifts
+      .filter(s => s.type === 'trabajado' && s.start && s.end)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return worked.find(s => s.date <= date) || worked[0] || null;
+  }
+  // Fecha plegada cuando es hoy (Fase 3 v9): un resumen tocable de 44px
+  // que despliega el campo; otro día el campo va visible como siempre.
+  // El input sigue en el DOM con su id: guardar no cambia.
+  function dateField(id, date) {
+    const input = `<input type="date" id="${id}" value="${date}">`;
+    if (date !== today()) return field('Fecha', input);
+    const label = capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }));
+    return `<details class="date-fold"><summary>Fecha · hoy, ${label.toLowerCase()}<span class="chev" aria-hidden="true">›</span></summary>${field('Fecha', input)}</details>`;
+  }
   function openHoraAdjust(existing = null) {
     const bank = M.hoursBankMinutes(getState());
     openSheet(`<h2>${existing ? 'Editar ajuste de bolsa' : 'Ajustar bolsa'}</h2>
-      <p class="muted">Saldo actual: <strong style="color:var(--text)">${M.fmtHours(bank)}</strong>.
+      <p class="muted">Saldo actual: <strong class="text-strong">${M.fmtHours(bank)}</strong>.
       ${bank < 0 ? 'Debes tiempo.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}</p>
       <div class="quick-amounts" role="group" aria-label="Atajos de horas">
         ${[[-120, '−2 h'], [-60, '−1 h'], [-30, '−30 min'], [30, '+30 min'], [60, '+1 h'], [120, '+2 h']].map(([v, l]) =>
           `<button type="button" data-hora-quick="${v}">${l}</button>`).join('')}
       </div>
-      ${bank !== 0 ? `<button type="button" class="btn secondary" id="h-zero" style="margin-bottom:14px">Dejar la bolsa a cero (${M.fmtHours(-bank)})</button>` : ''}
+      ${bank !== 0 ? `<button type="button" class="btn secondary mb-14" id="h-zero">Dejar la bolsa a cero (${M.fmtHours(-bank)})</button>` : ''}
       ${signField('Horas (+ a tu favor, − debes)', 'h-amount', `placeholder="-1" value="${existing ? String(Math.round(existing.minutes / 60 * 10000) / 10000).replace('.', ',') : ''}"`)}
       ${field('Fecha', `<input type="date" id="h-date" value="${existing?.date || today()}">`)}
       ${field('Concepto', `<input id="h-note" placeholder="Hora debida…" value="${esc(existing?.note || '')}">`)}
       <button class="btn" id="h-save">Guardar ajuste</button>
-      ${existing ? '<button class="btn danger" id="h-delete" style="margin-top:10px">Borrar ajuste</button>' : ''}`, sheet => {
+      ${existing ? '<button class="btn danger mt-10" id="h-delete">Borrar ajuste</button>' : ''}`, sheet => {
       const amount = $('#h-amount', sheet);
       const markQuick = () => {
         const v = parseFloat(String(amount.value).replace(',', '.'));
@@ -55,8 +78,8 @@ export function createSheetsDia(ctx) {
         const raw = String(amount.value).trim();
         const v = /^-?\d+([.,]\d{1,4})?$/.test(raw) ? parseFloat(raw.replace(',', '.')) : NaN;
         const date = $('#h-date', sheet).value;
-        if (!Number.isFinite(v) || v === 0 || Math.abs(v) > 744) { toast('Importe de horas no válido.'); return; }
-        if (!M.isDateStr(date)) { toast('Fecha no válida.'); return; }
+        if (!Number.isFinite(v) || v === 0 || Math.abs(v) > 744) { toast('Importe de horas no válido.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(date)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
         dispatch({ msg: 'Bolsa ajustada.', mutate: () => {
           if (existing) Object.assign(existing, { date, minutes: Math.round(v * 60), note: $('#h-note', sheet).value.trim() });
           else getState().hora.push({ id: M.uid(), date, minutes: Math.round(v * 60), note: $('#h-note', sheet).value.trim() });
@@ -72,7 +95,7 @@ export function createSheetsDia(ctx) {
     openSheet(`<h2>Bote</h2>
       ${amountKeypadHTML('b')}
       ${field('Fecha', `<input type="date" id="b-date" value="${date}">`)}
-      <div class="field"><label>Método</label><div class="segmented" id="b-method" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
+      <div class="field"><label>Método</label><div class="segmented seg-3" id="b-method">
         ${[['efectivo','Efectivo'],['tarjeta','Tarjeta'],['mixto','Mixto']].map(([v,l]) =>
           `<button type="button" data-method="${v}" class="${method === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
@@ -81,12 +104,12 @@ export function createSheetsDia(ctx) {
         <p class="muted small">El resto entra por tarjeta en Banco.</p>
       </div>
       ${field('Nota (opcional)', `<input id="b-note" value="${esc(existing?.note || '')}" placeholder="Nota del bote…">`)}
-      <div class="field"><label>Estado</label><div class="segmented" id="b-status" style="margin:0">
+      <div class="field"><label>Estado</label><div class="segmented m-0" id="b-status">
         <button type="button" data-status="cobrado" class="${pending ? '' : 'active'}">Ya cobrado</button>
         <button type="button" data-status="pendiente" class="${pending ? 'active' : ''}">Pendiente</button>
       </div></div>
       <button class="btn" id="b-save">Guardar bote</button>
-      ${existing ? '<button class="btn danger" id="b-delete" style="margin-top:10px">Borrar bote</button>' : ''}`, sheet => {
+      ${existing ? '<button class="btn danger mt-10" id="b-delete">Borrar bote</button>' : ''}`, sheet => {
       const amount = bindAmountKeypad(sheet, 'b', { initialCents: existing?.amountCents || 0, source: 'bote' });
       sheet.querySelectorAll('[data-method]').forEach(b => b.onclick = () => {
         method = b.dataset.method;
@@ -101,15 +124,15 @@ export function createSheetsDia(ctx) {
         const d = $('#b-date', sheet).value;
         // Pendiente puede ir sin importe: aún no sabes cuánto te darán.
         const cents = amount.cents() ?? (pending ? 0 : null);
-        if (!M.isDateStr(d) || cents === null || cents < 0 || (!pending && cents <= 0)) { toast('Revisa la fecha y el importe.'); return; }
+        if (!M.isDateStr(d) || cents === null || cents < 0 || (!pending && cents <= 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
         if (existing && d !== date && getState().bote.some(b => b.date === d)) {
-          toast('Ese día ya tiene bote: edítalo o bórralo antes de mover este.'); return;
+          toast('Ese día ya tiene bote: edítalo o bórralo antes de mover este.', null, { kind: 'error' }); return;
         }
         // Mover un bote que ya tenía movimientos no puede perderlos por el
         // camino: histórico solo si nunca creó dinero.
         const historical = existing?.status !== 'pendiente' && !!existing?.historical && !existing?.movementId && !existing?.movementIds?.length;
         const cashCents = method === 'mixto' ? M.parseEUR($('#b-cash', sheet).value) : null;
-        if (method === 'mixto' && (cashCents === null || cashCents < 0 || cashCents > cents)) { toast('Revisa cuánto va en efectivo.'); return; }
+        if (method === 'mixto' && (cashCents === null || cashCents < 0 || cashCents > cents)) { toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return; }
         dispatch({ msg: 'Bote apuntado.', mutate: () => {
           if (existing && d !== date) M.deleteBote(getState(), date);
           M.upsertBote(getState(), { date: d, amountCents: cents, status: pending ? 'pendiente' : 'cobrado',
@@ -123,33 +146,35 @@ export function createSheetsDia(ctx) {
   }
   function openShiftSheet(date) {
     const sh = getState().shifts.find(s => s.date === date);
+    const tpl = shiftTemplate(date);
     let type = sh?.type || 'trabajado';
-    let shiftMode = sh?.shiftMode || 'seguido';
+    let shiftMode = (sh?.start ? sh.shiftMode : tpl?.shiftMode) || 'seguido';
+    const tplBreak = sh?.start ? (sh.breakMinutes || 0) : (tpl?.breakMinutes || 0);
     openSheet(`<h2>Turno o día</h2>
-      ${field('Fecha', `<input type="date" id="s-date" value="${date}">`)}
+      ${dateField('s-date', date)}
       <div class="field"><label>Tipo</label><div class="chips" id="s-types">
         ${Object.entries(TYPE_LABEL).map(([v, l]) => `<button class="chip ${v === type ? 'active' : ''}" data-type="${v}">${l}</button>`).join('')}
       </div></div>
-      <div id="s-time-fields"><div class="field"><label>Turno</label><div class="segmented" id="s-mode" style="margin:0">
+      <div id="s-time-fields"><div class="field"><label>Turno</label><div class="segmented m-0" id="s-mode">
         ${[['seguido','Seguido'],['partido','Partido']].map(([v,l]) =>
           `<button type="button" data-mode="${v}" class="${shiftMode === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
       <div class="grid2">
-        ${field('Inicio', `<input type="time" id="s-start" value="${sh?.start || '09:00'}">`)}
-        ${field('Fin', `<input type="time" id="s-end" value="${sh?.end || '17:00'}">`)}
+        ${field('Inicio', `<input type="time" id="s-start" value="${sh?.start || tpl?.start || '09:00'}">`)}
+        ${field('Fin', `<input type="time" id="s-end" value="${sh?.end || tpl?.end || '17:00'}">`)}
       </div>
       <div id="s-second" ${shiftMode === 'partido' ? '' : 'hidden'}><div class="grid2">
-        ${field('Segundo tramo · inicio', `<input type="time" id="s-start2" value="${sh?.start2 || '19:00'}">`)}
-        ${field('Segundo tramo · fin', `<input type="time" id="s-end2" value="${sh?.end2 || '23:00'}">`)}
+        ${field('Segundo tramo · inicio', `<input type="time" id="s-start2" value="${sh?.start2 || tpl?.start2 || '19:00'}">`)}
+        ${field('Segundo tramo · fin', `<input type="time" id="s-end2" value="${sh?.end2 || tpl?.end2 || '23:00'}">`)}
       </div></div>
-      ${field('Descanso', `<select id="s-break">${[...new Set([0,15,30,45,60,90,120,sh?.breakMinutes || 0])].sort((a,b)=>a-b).map(v => `<option value="${v}" ${(sh?.breakMinutes || 0) === v ? 'selected' : ''}>${v ? v + ' min' : 'Sin descanso'}</option>`).join('')}</select>`)}
+      ${field('Descanso', `<select id="s-break">${[...new Set([0,15,30,45,60,90,120,tplBreak])].sort((a,b)=>a-b).map(v => `<option value="${v}" ${tplBreak === v ? 'selected' : ''}>${v ? v + ' min' : 'Sin descanso'}</option>`).join('')}</select>`)}
       <div class="field"><label>Repetir esta semana</label><div class="chips" id="s-repeat-days">
         ${[['L','lunes'],['M','martes'],['X','miércoles'],['J','jueves'],['V','viernes'],['S','sábado'],['D','domingo']]
           .map(([l,n],i) => `<button type="button" class="chip" data-repeat-day="${i}" aria-pressed="false" aria-label="Repetir el ${n}">${l}</button>`).join('')}
       </div></div>
       </div><p class="muted small">Un turno previsto no cuenta en la bolsa ni se marca trabajado hasta que apuntes el bote o lo confirmes. Al repetir se salta los días ya apuntados.</p>
       <button class="btn" id="s-save">Guardar</button>
-      ${sh ? '<button class="btn danger" id="s-delete" style="margin-top:10px">Borrar marca</button>' : ''}`, sheet => {
+      ${sh ? '<button class="btn danger mt-10" id="s-delete">Borrar marca</button>' : ''}`, sheet => {
       const paintType = () => {
         $('#s-time-fields', sheet).hidden = !(type === 'trabajado' || type === 'previsto');
         sheet.querySelectorAll('[data-type]').forEach(x => x.classList.toggle('active', x.dataset.type === type));
@@ -170,16 +195,16 @@ export function createSheetsDia(ctx) {
       });
       $('#s-save', sheet).onclick = () => {
         const d = $('#s-date', sheet).value;
-        if (!M.isDateStr(d)) { toast('Fecha no válida.'); return; }
+        if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
         const withTime = type === 'trabajado' || type === 'previsto';
         if (getState().bote.some(b => b.date === d) && type !== 'trabajado') {
-          toast('Ese día tiene bote: queda marcado como trabajado.'); type = 'trabajado';
+          toast('Ese día tiene bote: queda marcado como trabajado.', null, { kind: 'error' }); type = 'trabajado';
         }
         if (d !== date && getState().shifts.some(x => x.date === d)) {
-          toast('Ese día ya tiene una marca: edítala o bórrala antes de mover esta.'); return;
+          toast('Ese día ya tiene una marca: edítala o bórrala antes de mover esta.', null, { kind: 'error' }); return;
         }
         if (d !== date && getState().bote.some(b => b.date === date)) {
-          toast('Este día tiene bote: su marca de trabajado no se puede mover.'); return;
+          toast('Este día tiene bote: su marca de trabajado no se puede mover.', null, { kind: 'error' }); return;
         }
         const breakMinutes = Math.min(720, Math.max(0, parseInt($('#s-break', sheet).value, 10) || 0));
         dispatch({ msg: 'Día apuntado.', mutate: () => {
@@ -209,7 +234,7 @@ export function createSheetsDia(ctx) {
       };
       const del = $('#s-delete', sheet);
       if (del) del.onclick = () => {
-        if (getState().bote.some(b => b.date === date)) { toast('Ese día tiene bote: no se puede quitar la marca de trabajado.'); return; }
+        if (getState().bote.some(b => b.date === date)) { toast('Ese día tiene bote: no se puede quitar la marca de trabajado.', null, { kind: 'error' }); return; }
         dispatch({ msg: 'Marca borrada.', mutate: () => { getState().shifts = getState().shifts.filter(s => s.date !== date); } });
         closeSheet();
       };
@@ -217,39 +242,44 @@ export function createSheetsDia(ctx) {
   }
   function openCloseDay(date) {
     const sh = getState().shifts.find(s => s.date === date);
+    const tpl = shiftTemplate(date);
     const isFree = sh && sh.type !== 'trabajado' && sh.type !== 'previsto';
-    let shiftMode = sh?.shiftMode || 'seguido';
+    let shiftMode = (sh?.start ? sh.shiftMode : tpl?.shiftMode) || 'seguido';
+    const tplBreak = sh?.start ? (sh.breakMinutes || 0) : (tpl?.breakMinutes || 0);
     let method = getState().bote.find(b => b.date === date)?.method || 'efectivo';
     openSheet(`<h2>Cerrar el día</h2>
-      ${field('Fecha', `<input type="date" id="c-date" value="${date}">`)}
-      <div class="row"><span class="grow"><span class="title">¿Has trabajado?</span></span>
-        <button class="switch ${isFree ? '' : 'on'}" id="c-worked" role="switch" aria-checked="${!isFree}" aria-label="¿Has trabajado?"></button></div>
-      <div id="c-shift-fields"><div class="field"><label>Turno</label><div class="segmented" id="c-mode" style="margin:0">
-        ${[['seguido','Seguido'],['partido','Partido']].map(([v,l]) =>
-          `<button type="button" data-cmode="${v}" class="${shiftMode === v ? 'active' : ''}">${l}</button>`).join('')}
-      </div></div>
-      <div class="grid2">
-        ${field('Inicio', `<input type="time" id="c-start" value="${sh?.start || '09:00'}">`)}
-        ${field('Fin', `<input type="time" id="c-end" value="${sh?.end || '17:00'}">`)}
-      </div>
-      <div id="c-second" ${shiftMode === 'partido' ? '' : 'hidden'}><div class="grid2">
-        ${field('Segundo tramo · inicio', `<input type="time" id="c-start2" value="${sh?.start2 || '19:00'}">`)}
-        ${field('Segundo tramo · fin', `<input type="time" id="c-end2" value="${sh?.end2 || '23:00'}">`)}
-      </div></div>
-      ${field('Descanso', `<select id="c-break">${[...new Set([0,15,30,45,60,90,120,sh?.breakMinutes || 0])].sort((a,b)=>a-b).map(v => `<option value="${v}" ${(sh?.breakMinutes || 0) === v ? 'selected' : ''}>${v ? v + ' min' : 'Sin descanso'}</option>`).join('')}</select>`)}
-      </div>${amountKeypadHTML('c', { label: 'Bote', compact: true })}
-      <div class="field"><label>Método del bote</label><div class="segmented" id="c-method" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
+      ${amountKeypadHTML('c', { label: 'Bote', compact: true })}
+      <div class="field"><label>Método del bote</label><div class="segmented seg-3" id="c-method">
         ${[['efectivo','Efectivo'],['tarjeta','Tarjeta'],['mixto','Mixto']].map(([v,l]) =>
           `<button type="button" data-cmethod="${v}" class="${method === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
       <div id="c-mixed" ${method === 'mixto' ? '' : 'hidden'}>
         ${field('En efectivo (€)', `<input id="c-cash" inputmode="decimal" placeholder="0,00" value="${(() => { const b = getState().bote.find(x => x.date === date); const c = b?.cashCents != null ? b.cashCents : Math.round((b?.amountCents || 0) / 2); return c ? (c/100).toFixed(2).replace('.',',') : ''; })()}">`)}
       </div>
-      ${field('Gasto del día (€, opcional)', `<input id="c-expense" inputmode="decimal" placeholder="0,00" value="${(() => { const g = getState().movements.find(m => m.date === date && m.note === 'Gasto del día' && !m.link); return g ? (g.amountCents/100).toFixed(2).replace('.',',') : ''; })()}">`)}
+      <details class="close-details"><summary>Más detalles<span class="chev" aria-hidden="true">›</span></summary>
+      ${dateField('c-date', date)}
+      <div class="row"><span class="grow"><span class="title">¿Has trabajado?</span></span>
+        <button class="switch ${isFree ? '' : 'on'}" id="c-worked" role="switch" aria-checked="${!isFree}" aria-label="¿Has trabajado?"></button></div>
+      <div id="c-shift-fields"><div class="field"><label>Turno</label><div class="segmented m-0" id="c-mode">
+        ${[['seguido','Seguido'],['partido','Partido']].map(([v,l]) =>
+          `<button type="button" data-cmode="${v}" class="${shiftMode === v ? 'active' : ''}">${l}</button>`).join('')}
+      </div></div>
       <div class="grid2">
-        ${field('Categoría del gasto', `<select id="c-expense-cat">${categoryOptions(getState().movements.find(m => m.date === date && m.note === 'Gasto del día' && !m.link)?.category || 'Otros', 'gasto')}</select>`)}
-        ${field('Cuenta del gasto', `<select id="c-expense-account">${accountOptions(getState().movements.find(m => m.date === date && m.note === 'Gasto del día' && !m.link)?.accountId || M.cashAccount(getState()).id)}</select>`)}
+        ${field('Inicio', `<input type="time" id="c-start" value="${sh?.start || tpl?.start || '09:00'}">`)}
+        ${field('Fin', `<input type="time" id="c-end" value="${sh?.end || tpl?.end || '17:00'}">`)}
       </div>
+      <div id="c-second" ${shiftMode === 'partido' ? '' : 'hidden'}><div class="grid2">
+        ${field('Segundo tramo · inicio', `<input type="time" id="c-start2" value="${sh?.start2 || tpl?.start2 || '19:00'}">`)}
+        ${field('Segundo tramo · fin', `<input type="time" id="c-end2" value="${sh?.end2 || tpl?.end2 || '23:00'}">`)}
+      </div></div>
+      ${field('Descanso', `<select id="c-break">${[...new Set([0,15,30,45,60,90,120,tplBreak])].sort((a,b)=>a-b).map(v => `<option value="${v}" ${tplBreak === v ? 'selected' : ''}>${v ? v + ' min' : 'Sin descanso'}</option>`).join('')}</select>`)}
+      </div>
+      ${field('Gasto del día (€, opcional)', `<input id="c-expense" inputmode="decimal" placeholder="0,00" value="${(() => { const g = M.dayExpenseMovement(getState(), date); return g ? (g.amountCents/100).toFixed(2).replace('.',',') : ''; })()}">`)}
+      <div class="grid2">
+        ${field('Categoría del gasto', `<select id="c-expense-cat">${categoryOptions(M.dayExpenseMovement(getState(), date)?.category || 'Otros', 'gasto')}</select>`)}
+        ${field('Cuenta del gasto', `<select id="c-expense-account">${accountOptions(M.dayExpenseMovement(getState(), date)?.accountId || M.cashAccount(getState()).id)}</select>`)}
+      </div>
+      </details>
       <button class="btn" id="c-save">Cerrar el día<span class="chev" aria-hidden="true">›</span></button>`, sheet => {
       const existingBote = getState().bote.find(b => b.date === date);
       const amount = bindAmountKeypad(sheet, 'c', { initialCents: existingBote?.amountCents || 0, source: 'bote' });
@@ -273,60 +303,41 @@ export function createSheetsDia(ctx) {
       });
       $('#c-save', sheet).onclick = () => {
         const d = $('#c-date', sheet).value;
-        if (!M.isDateStr(d)) { toast('Fecha no válida.'); return; }
+        if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
         const bote = amount.entered() ? amount.cents() : null;
         const expense = M.parseEUR($('#c-expense', sheet).value);
         const cashCents = method === 'mixto' && bote !== null ? M.parseEUR($('#c-cash', sheet).value) : null;
         if (method === 'mixto' && bote !== null && bote > 0 && (cashCents === null || cashCents < 0 || cashCents > bote)) {
-          toast('Revisa cuánto va en efectivo.'); return;
+          toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return;
         }
-        if (!worked && bote > 0) { toast('Con bote, el día queda como trabajado: activa «¿Has trabajado?» o quita el bote.'); return; }
+        if (!worked && bote > 0) { toast('Con bote, el día queda como trabajado: activa «¿Has trabajado?» o quita el bote.', null, { kind: 'error' }); return; }
         if (!worked && getState().bote.some(b => b.date === d)) {
-          toast('Ese día tiene bote: queda como trabajado. Borra el bote si no trabajaste.'); return;
+          toast('Ese día tiene bote: queda como trabajado. Borra el bote si no trabajaste.', null, { kind: 'error' }); return;
         }
         if (d !== date && existingBote) {
-          toast('Este día ya tiene bote: muévelo desde su hoja, no desde Cerrar el día.'); return;
+          toast('Este día ya tiene bote: muévelo desde su hoja, no desde Cerrar el día.', null, { kind: 'error' }); return;
         }
         if (d !== date && bote > 0 && getState().bote.some(b => b.date === d)) {
-          toast('Ese día ya tiene bote: edítalo desde su hoja.'); return;
+          toast('Ese día ya tiene bote: edítalo desde su hoja.', null, { kind: 'error' }); return;
         }
         const target0 = getState().shifts.find(s => s.date === d);
         if (worked && target0 && ['vacaciones', 'baja', 'festivo'].includes(target0.type) && !getState().bote.some(b => b.date === d)) {
-          toast(`Ese día está como ${TYPE_LABEL[target0.type].toLowerCase()}: cerrar el día no lo pisa. Cámbialo desde «Editar turno o día» si de verdad trabajaste.`);
+          toast(`Ese día está como ${TYPE_LABEL[target0.type].toLowerCase()}: cerrar el día no lo pisa. Cámbialo desde «Editar turno o día» si de verdad trabajaste.`, null, { kind: 'error' });
           return;
         }
-        dispatch({ msg: 'Día cerrado.', mutate: () => {
-          const targetShift = getState().shifts.find(s => s.date === d);
-          getState().shifts = getState().shifts.filter(s => s.date !== d);
-          getState().shifts.push({ ...(targetShift || {}), id: targetShift?.id || M.uid(), date: d,
-            // Sin trabajar se conserva vacaciones/baja/festivo; trabajando, el
-            // tipo anterior queda para restaurarlo si luego se borra el bote.
-            type: worked ? 'trabajado'
-              : (targetShift && ['vacaciones', 'baja', 'festivo', 'libre'].includes(targetShift.type) ? targetShift.type : 'libre'),
-            previousType: worked && targetShift && !['trabajado', 'previsto'].includes(targetShift.type)
-              ? targetShift.type : (worked ? (targetShift?.previousType || null) : null),
-            convertedFromPrevisto: worked && (targetShift?.type === 'previsto' || !!targetShift?.convertedFromPrevisto),
-            start: worked ? $('#c-start', sheet).value : null, end: worked ? $('#c-end', sheet).value : null,
-            shiftMode: worked ? shiftMode : 'seguido',
-            start2: worked && shiftMode === 'partido' ? $('#c-start2', sheet).value : null,
-            end2: worked && shiftMode === 'partido' ? $('#c-end2', sheet).value : null,
-            breakMinutes: worked ? Math.min(720, Math.max(0, parseInt($('#c-break', sheet).value, 10) || 0)) : 0,
-            note: targetShift?.note ?? sh?.note ?? '', auto: targetShift?.auto ?? false });
-          if (bote !== null && bote >= 0) {
-            const prev = getState().bote.find(b => b.date === d);
-            const historical = !!prev?.historical;
-            M.upsertBote(getState(), { date: d, amountCents: bote, status: 'cobrado', method, cashCents, note: prev?.note || '' }, { historical });
-          }
-          const prevGasto = getState().movements.find(m => m.date === d && m.note === 'Gasto del día' && !m.link);
-          if (expense > 0) {
-            const data = { date: d, kind: 'gasto', amountCents: expense,
-              accountId: $('#c-expense-account', sheet).value, category: $('#c-expense-cat', sheet).value, note: 'Gasto del día' };
-            if (prevGasto) Object.assign(prevGasto, data);
-            else getState().movements.push({ id: M.uid(), ...data, link: null });
-          } else if (prevGasto && !$('#c-expense', sheet).value.trim()) {
-            getState().movements = getState().movements.filter(m => m !== prevGasto);
-          }
-        } });
+        dispatch({ msg: 'Día cerrado.', mutate: () => M.closeDay(getState(), {
+          date: d, worked, shiftMode,
+          start: worked ? $('#c-start', sheet).value : null,
+          end: worked ? $('#c-end', sheet).value : null,
+          start2: worked && shiftMode === 'partido' ? $('#c-start2', sheet).value : null,
+          end2: worked && shiftMode === 'partido' ? $('#c-end2', sheet).value : null,
+          breakMinutes: worked ? parseInt($('#c-break', sheet).value, 10) || 0 : 0,
+          boteCents: bote, method, cashCents,
+          expenseCents: expense > 0 ? expense : null,
+          expenseCategory: $('#c-expense-cat', sheet).value,
+          expenseAccountId: $('#c-expense-account', sheet).value,
+          clearExpense: !$('#c-expense', sheet).value.trim(),
+        }) });
         closeSheet();
       };
     });
@@ -346,7 +357,11 @@ export function createSheetsDia(ctx) {
           holidayName(date) ? `Festivo: ${esc(holidayName(date))}` : '',
         ].filter(Boolean).join('<br>')}</div>
       </div>
-      ${sh?.type === 'previsto' ? '<button class="btn" id="d-confirm" style="margin-bottom:10px">Confirmar turno trabajado</button>' : ''}
+      <div class="day-nav">
+        <button class="btn secondary" id="d-prev" aria-label="Día anterior">‹ Anterior</button>
+        <button class="btn secondary" id="d-next" aria-label="Día siguiente">Siguiente ›</button>
+      </div>
+      ${sh?.type === 'previsto' ? '<button class="btn mb-10" id="d-confirm">Confirmar turno trabajado</button>' : ''}
       <button class="menu-item" id="d-bote"><span class="ico">${icon('euro')}</span><span class="grow">${bote ? 'Editar bote' : 'Apuntar bote'}</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="menu-item" id="d-shift"><span class="ico">${icon('calendar')}</span><span class="grow">Editar turno o día</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="menu-item" id="d-close"><span class="ico">${icon('bolt')}</span><span class="grow">Cerrar el día</span><span class="chev" aria-hidden="true">›</span></button>`, sheet => {
@@ -354,6 +369,8 @@ export function createSheetsDia(ctx) {
       $('#d-bote', sheet).onclick = go(() => openBoteSheet(date));
       $('#d-shift', sheet).onclick = go(() => openShiftSheet(date));
       $('#d-close', sheet).onclick = go(() => openCloseDay(date));
+      $('#d-prev', sheet).onclick = go(() => openDaySheet(M.addDays(date, -1)));
+      $('#d-next', sheet).onclick = go(() => openDaySheet(M.addDays(date, 1)));
       const confirm = $('#d-confirm', sheet);
       if (confirm) confirm.onclick = () => {
         dispatch({ msg: 'Turno confirmado.', mutate: () => M.confirmShift(getState(), date) });
@@ -363,9 +380,9 @@ export function createSheetsDia(ctx) {
   }
   function openContextMenu(title, items) {
     openSheet(`<div class="context-menu">
-        <div class="muted small" style="padding:10px 4px 2px;font-weight:700">${esc(title)}</div>
+        <div class="muted small context-title">${esc(title)}</div>
         ${items.map((it, i) => `<button class="menu-item" data-ctx="${i}">
-          <span class="ico" ${it.danger ? 'style="color:var(--danger)"' : ''}>${icon(it.ico)}</span><span class="grow" ${it.danger ? 'style="color:var(--danger)"' : ''}>${esc(it.label)}</span></button>`).join('')}
+          <span class="ico${it.danger ? ' text-danger' : ''}">${icon(it.ico)}</span><span class="grow${it.danger ? ' text-danger' : ''}">${esc(it.label)}</span></button>`).join('')}
       </div>
       <button class="context-cancel" data-ctx-cancel>Cancelar</button>`, sheet => {
       sheet.querySelectorAll('[data-ctx]').forEach(b => b.onclick = () => {

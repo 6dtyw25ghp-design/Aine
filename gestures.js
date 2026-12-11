@@ -3,13 +3,13 @@
 // (Fase 1, Paso 5) sin cambio de comportamiento. De sheets.js solo
 // depende por el escudo anti-ghost-tap y bumpChainToken, inyectados;
 // la pestaña actual se lee/escribe con getTab/setTab y el swipe de
-// calendario avisa con onSwipeWeek/onSwipeMonth, sin capturar estado.
+// calendario avisa con onSwipeMonth, sin capturar estado.
 import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
 
 export function createGestures(ctx) {
   const {
     getTab, setTab, savePrefs, render, openAddMenu, vibrate,
-    armGhostClickShield, bumpChainToken, onSwipeWeek, onSwipeMonth,
+    armGhostClickShield, bumpChainToken, onSwipeMonth, gesturesOff = () => false,
   } = ctx;
   let lastPillIdx = null; // cápsula: desde dónde viene el muelle
   let lastPillX = null;   // posición exacta al soltar el arrastre
@@ -178,7 +178,12 @@ export function createGestures(ctx) {
       btns[next].focus();
     };
     repositionPill = () => { if (!dragging) place(activeIdx); };
-    bar.onlostpointercapture = e => { if (dragging && e.pointerId === pointerId) bar.onpointercancel(e); };
+    // Igual que en swipe: la transferencia de la captura implícita
+    // táctil (botón -> barra) no debe cancelar el arrastre.
+    bar.onlostpointercapture = e => {
+      if (dragging && e.pointerId === pointerId && !bar.hasPointerCapture?.(e.pointerId))
+        bar.onpointercancel(e);
+    };
     bar.ontouchmove = e => e.preventDefault();
     bar.oncontextmenu = e => e.preventDefault();
   }
@@ -218,7 +223,7 @@ export function createGestures(ctx) {
       let sx = 0, sy = 0, dx = 0, baseDx = 0, active = false, horizontal = false, pid = null;
       const track = tracker();
       content.addEventListener('pointerdown', e => {
-        if (active || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (gesturesOff() || active || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
         // Sin captura aún: capturarla aquí reasigna el click a .content y la
         // fila (pago/movimiento) dejaría de responder al toque simple.
         sx = e.clientX; sy = e.clientY; baseDx = currentTranslate(content).x; dx = baseDx;
@@ -279,7 +284,15 @@ export function createGestures(ctx) {
       content.addEventListener('pointerleave', e => {
         if (active && !horizontal && e.pointerId === pid) end({ type: 'pointercancel', pointerId: e.pointerId });
       });
-      content.addEventListener('lostpointercapture', e => { if (active && horizontal) end({ type: 'pointercancel', pointerId: e.pointerId }); });
+      // Ojo: en táctil hay captura implícita en el botón de la fila; al
+      // transferirla a .content llega lostpointercapture del botón y
+      // burbujea hasta aquí. Si .content ya tiene la captura, no es una
+      // pérdida: es la transferencia (sin esto el swipe táctil se
+      // cancelaba solo en el primer movimiento horizontal).
+      content.addEventListener('lostpointercapture', e => {
+        if (active && horizontal && !content.hasPointerCapture?.(e.pointerId))
+          end({ type: 'pointercancel', pointerId: e.pointerId });
+      });
     });
   }
   document.addEventListener('contextmenu', e => {
@@ -318,7 +331,7 @@ export function createGestures(ctx) {
         const dur = Math.round(Math.min(300, Math.max(170, 190 + Math.abs(from) * .35)));
         if (viewport && viewport.style.height) {
           viewport.style.transition = `height ${dur}ms cubic-bezier(.32,.72,0,1)`;
-          const current = track.querySelector('.current, #week-rows');
+          const current = track.querySelector('.current');
           if (current) viewport.style.height = `${current.offsetHeight}px`;
         }
         settleTo(0, dur, clearInline);
@@ -395,8 +408,6 @@ export function createGestures(ctx) {
       track.addEventListener('touchend', end, { passive: true });
       track.addEventListener('touchcancel', end, { passive: true });
     };
-    const weekTrack = $('#week-track', root);
-    if (weekTrack) { bindSwipe(weekTrack, onSwipeWeek); return; }
     const calTrack = $('#cal-track', root);
     if (calTrack) bindSwipe(calTrack, onSwipeMonth);
   }
