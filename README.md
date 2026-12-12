@@ -11,6 +11,11 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
 - `theme-boot.js` — aplica el tema guardado antes del primer pintado.
 - `boot.js` — watchdog de arranque y pantalla de rescate si algo falla.
 - `styles.css` — diseño premium iOS, oscuro principal y claro opcional, acento silver.
+  Variables con nombre de uso (`--overdue-dot`, `--tabbar-shadow`) o de
+  escala (`--radius-16`, `--fs-34`): nada de nombres hash. Un test impide
+  variables sin definir o sin usar y fija el contraste AA de los pares de
+  texto y estado en ambos temas. Medidor sobre lo pintado:
+  `tests/e2e/contrast.mjs`.
 - `model.js` — modelo de datos y reglas (bote, pagos sin duplicar, previsión
   sin salario medio, copia de seguridad). Sin DOM, testeable con Node.
 - `app.js` — raíz de composición: arranque en orden, cabecera,

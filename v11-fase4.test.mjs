@@ -141,7 +141,7 @@ test('4.6 Ajustes agrupados, copias en lista y diagnóstico; categorías fuera',
     '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>|id="new-category"/);
   assert.match(html, /class="auto-backup-row"[\s\S]*?Restaurar/);
-  assert.match(html, /Versión aine-v73/);
+  assert.match(html, /Versión aine-v75/);
   assert.match(html, /Festivos locales/);
 });
 
@@ -173,5 +173,5 @@ test('4.8 sin style inline en plantillas ni unsafe-inline en style-src', () => {
   const html = fin(seed()) + createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(indexHtml, /style-src[^;]*unsafe-inline/);
-  assert.match(sw, /aine-v73/);
+  assert.match(sw, /aine-v75/);
 });

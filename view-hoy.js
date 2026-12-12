@@ -152,6 +152,14 @@ export function createViewHoy(ctx) {
         <span>Próximos 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong>
         <small>sin vencidos</small></button></section>`;
   }
+  // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
+  // «Vence hoy» ya dice cuándo; el resto sigue «cuándo · estado».
+  function comingDetail(x, hm, state) {
+    const rel = capFirst(relDate(x.date, hm.today));
+    if (x.group === 'vencido') return rel;
+    if (state === 'Vence hoy') return state;
+    return `${rel} · ${state}`;
+  }
   function comingRow(x, hm) {
     const state = x.group==='vencido' ? 'Vencido' : x.group==='bote-pendiente' ? 'Por cobrar'
       : x.group==='bote-falta' ? 'Sin bote' : x.group==='previsto' ? 'Sin confirmar'
@@ -164,7 +172,7 @@ export function createViewHoy(ctx) {
       : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">⋯</button>`;
     const inner = `<div class="pay-row home-coming-row" data-key="${esc(x.key)}">
       <span class="grow"><span class="title lg">${esc(x.name)}</span>
-      <span class="detail lg">${capFirst(relDate(x.date,hm.today))} · ${state}</span></span>
+      <span class="detail lg">${comingDetail(x, hm, state)}</span></span>
       <span class="amount selectable">${x.amountCents?`${x.kind==='ingreso'?'+':'−'}${M.fmtEUR(x.amountCents)}`:''}</span>
       ${primary}${more}</div>`;
     const swipeActions = x.action==='pay'

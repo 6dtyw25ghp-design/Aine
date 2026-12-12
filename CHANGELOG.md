@@ -1,5 +1,140 @@
 # Áine — cambios
 
+## aine-v75 (2026-12-12) — Áine v15 · Apple Balanced, fase 4 (pulido de interfaz)
+
+Revisión visual de las cuatro pestañas completas (no solo lo visible sin
+desplazar), en claro y oscuro, a 320/375/390/430 px. Solo CSS y una clase;
+sin tocar modelo, sincronización, cifrado ni almacenamiento.
+
+### Defectos corregidos
+- **Finanzas · Pagos del mes**: cada fila colocaba sus acciones de forma
+  distinta y el «⋯» quedaba huérfano en otra línea. Ahora, a ≤430 px, dos
+  niveles iguales en todas las filas: nombre + importe / detalle + estado /
+  acciones (botón alineado con el título, «Apuntar con otro importe»
+  flexible, «⋯» a la derecha).
+- **Hoy · Lo que viene**: filas de 3-4 líneas y sin jerarquía (la fila no es
+  `.row`, no heredaba el estilo). Ahora dos niveles: nombre en semibold,
+  importe a la derecha, detalle atenuado y acciones debajo.
+- **Ajustes · Calendario laboral**: las ayudas de «Contrato semanal» y «Hora
+  de cambio de día» salían en blanco, grandes y pegadas a la etiqueta
+  siguiente (`.help` solo estaba estilado dentro de `.field`). Ahora tono
+  secundario y tamaño pequeño, junto a su campo.
+- **Calendario · El bote por meses**: las 12 columnas (mín. 24 px por
+  objetivo táctil) no cabían en 316 px útiles: «Dic» salía cortado y había un
+  scroll horizontal oculto. Tarjeta con `card-bars` (relleno 12 px) y hueco de
+  2 px: caben a 375/390/430 sin scroll y sin bajar de 24 px por barra. Por
+  debajo de ~372 px puede seguir desplazándose (conservado a propósito).
+- **Barra inferior a 320 px**: «Calendario» salía truncado. Ahora, a ≤340 px,
+  menos margen/relleno y etiqueta algo más compacta: las cinco completas.
+- **Hoja Añadir · Cerrar el día**: título y descripción iban en la misma
+  línea («Cerrar el díaTurno, bote y gasto…»). `.add-hero .menu-detail` pasa a
+  bloque, en ambos temas.
+
+### Pruebas
+- E2E: 5 escenarios nuevos «v75 …» (filas de pago alineadas y sin recorte a
+  320/390; jerarquía y altura de «Lo que viene»; gráfico anual sin recorte a
+  375/390/430 con objetivo ≥24 px; etiquetas de la barra de 320 a 430; hoja
+  Añadir y ayudas de Ajustes). Verificado que los 5 **fallan sin los
+  arreglos** y pasan con ellos. Total E2E: 22.
+- `tests/v75.test.mjs` (3, todas [texto]): guardas de las reglas y de la clase.
+- Versión pineada a aine-v75 en 7 archivos de test; hash de caché registrado.
+
+### Capturas frente a v74 (46)
+- 22 idénticas. Cambian solo las zonas tocadas: filas de Hoy, hoja Añadir,
+  barra inferior a 320 px y Calendario.
+- Calendario (375/390 y la hoja de día, que lo lleva detrás): maquetación
+  idéntica (135 elementos con las mismas coordenadas, altura de página igual)
+  y diferencias solo de antialiasing en bordes de glifos (≈0,6 % de píxeles,
+  determinista). Coherente con que ya no existe el scroll horizontal oculto
+  del gráfico (todas las variantes que lo eliminan cambian el rasterizado y la
+  que lo conserva es idéntica a v74). No aislé el compositor para demostrarlo.
+
+### Revisado y no cambiado (con motivo)
+- Mini-gráfica de Hoy: parte de cero a propósito, para no exagerar la caída.
+- Hoja de día, Movimientos, Categorías, Dinero, Apariencia y Diagnóstico:
+  sin defectos que justificaran tocarlos.
+- Celdas «previsto» oscuras en claro y orden de Ajustes: como en v74.
+
+### No verificado desde aquí
+- iPhone real (VoiceOver, Dynamic Type, gestos, horizontal, iPad, PWA) y
+  Supabase real. `tsc` con TypeScript 6.0.3 (el CI fija 5.6.3).
+
+## aine-v74 (2026-12-12) — Áine v15 · Apple Balanced, fases 1-3
+
+Auditoría del plan «Apple Balanced» contra el código real de v14
+(`aine-v73`) y ejecución solo de lo que el código demostraba necesario.
+Conclusión de la auditoría: Hoy, Calendario y Finanzas ya cumplían casi
+todo lo que el plan pedía (claro/oscuro, pila SF, categorías pastel del
+calendario, tokens, áreas seguras, reduced-motion, Dynamic Type). Lo que
+faltaba era orden en el sistema de variables, contraste medido sobre lo
+pintado y un Ajustes menos pesado. Línea base v73: 282/282, E2E 14/14,
+46 capturas. Final: **295/295** (242 de comportamiento + 53 `[texto]`,
+conteo generado), E2E **17/17** en Chromium, `tsc --checkJs` sin errores.
+
+### Fase 1 · Tokens — sin cambio visual
+- 97 variables con nombre hash (`--c-6a4882`, `--fsx-265b84`,
+  `--radius-4678bd`) pasan a nombres de uso (`--overdue-dot`,
+  `--tabbar-shadow`, `--fs-bote-big`) o de escala (`--radius-16`,
+  `--fs-34`). Dos blancos idénticos se fusionan en `--white`.
+- 36 variables sin ninguna referencia (CSS, JS, tests) borradas.
+- Verificado: las 46 capturas (4 pestañas × claro/oscuro × 320/375/390/430,
+  hojas y zoom 200 %) idénticas por md5 a las de v73 tras esta fase.
+- Pruebas: 7 fallaban porque afirmaban el *formato del nombre viejo*
+  (`--c-[0-9a-f]+`). Solo se cambió ese patrón (3 archivos); los valores y
+  la estructura que comprueban no se tocaron.
+
+### Fase 2 · Contraste AA medido
+- Medidor sobre la UI pintada (`tests/e2e/contrast.mjs`): 4 pestañas y hoja
+  Añadir en claro y oscuro. Oscuro: 0 fallos. Claro: 2 reales
+  (`.menu-context.secondary` 3,95:1 y chevrón del mes 4,07:1, ambos por
+  `opacity`) → opacidad quitada. Otros 3 son falsos positivos de las celdas
+  «previsto» (fondo de degradado que el medidor no resuelve).
+- Todos los pares de tokens de texto y estado superan 4,5:1 en ambos temas
+  (mínimo 4,74:1: aviso sobre su fondo en claro). Fijado en test.
+
+### Fase 3 · Ajustes y Hoy
+- Ajustes con cuenta: el estado del cifrado de extremo a extremo queda
+  visible en negrita (no plegado) y «Borrar mis datos de la nube» /
+  «Borrar mi cuenta» pasan a «Opciones avanzadas» plegable con estilo de
+  peligro. Mismos `data-action`, mismos flujos y confirmaciones. Sin cuenta
+  no cambia nada. El orden de secciones no se toca (lo fijan dos pruebas).
+- Hoy · «Lo que viene»: «Venció hace 7 días · Vencido» → «Venció hace 7
+  días» y «Hoy · Vence hoy» → «Vence hoy». El estado sigue dicho con
+  palabras. Las filas ocupan menos alto.
+- Diferencias de capturas frente a v73, acotadas por bounding box: Hoy
+  (filas de «Lo que viene»), chevrón del mes (5-6 px de alto en Calendario,
+  Finanzas y hoja de día) y etiqueta «También puedes» (hoja Añadir). Nada más.
+
+### Pruebas nuevas
+- `tests/v74.test.mjs` (13): tokens sin hash y sin variables sin definir ni
+  sin usar; contraste AA de pares de tokens en ambos temas; Ajustes con y
+  sin cuenta. 5 de ellas fallan contra el código v73 (verificado).
+- E2E (3): contraste AA de lo pintado, fila vencida sin repetición y
+  plegable de Ajustes con cuenta.
+- Versión pineada en 7 archivos de test actualizada a aine-v74; hash de
+  caché registrado con `check-cache-version.mjs --write`.
+
+### Decisiones tomadas de NO hacer (con motivo)
+- **Paleta del plan** (#101113, texto terciario #777B82, claro #73767D):
+  da 3,75:1 y 4,16:1, por debajo de AA; v73 está entre 4,74:1 y 19:1. Y
+  cambia el negro OLED #000 nativo de iOS por un gris.
+- **«Próximos ingresos»**: exige lógica nueva; la previsión es «sin salario
+  medio» a propósito. **«Dinero disponible»**: renombraría «Puedes gastar».
+  **Notificaciones**: no existen.
+- **Reordenar Ajustes** en las 9 categorías del plan: choca con dos pruebas
+  de comportamiento y con una decisión previa defendible (cuenta y copias
+  primero). Pendiente de decisión de producto.
+- **Radios 18-22 px y px fijos**: v73 usa rem con Dynamic Type; fijar px
+  lo rompería.
+
+### No verificado desde aquí
+- iPhone real: VoiceOver, Dynamic Type, gestos, horizontal, iPad,
+  instalación PWA (siguen en el checklist de dispositivo).
+- Supabase real: el E2E usa respuestas simuladas.
+- `tsc` se ejecutó con TypeScript 6.0.3 (el CI fija 5.6.3).
+- En claro, las celdas «previsto» son oscuras y pesan más que los días
+  trabajados: decisión documentada de v73, no tocada; queda señalada.
+
 ## aine-v73 (2026-12-12) — Cierre de parciales de código
 
 «Haz lo que te falte»: se cierran los dos parciales de código de la

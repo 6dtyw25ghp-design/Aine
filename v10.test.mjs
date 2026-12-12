@@ -121,5 +121,5 @@ test('7 detalles: celda, barras, eje, una barra, late al arrancar, README', () =
   assert.equal((row.match(/cat-bar|envelope-track/g) || []).length, 1, row);
   assert.match(app, /for \(const name of LATE_NAMES\)\s*\n\s*if \(typeof extracted\[name\] !== 'function'\)/);
   assert.doesNotMatch(readProject('README.md'), /argent-pwa/);
-  assert.match(sw, /aine-v73/);
+  assert.match(sw, /aine-v75/);
 });

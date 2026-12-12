@@ -4,6 +4,7 @@
 // teclado, cerrar día, pagar vencido, persistencia tras recarga, offline
 // con service worker y la decisión de sincronización sin base común.
 import assert from 'node:assert/strict';
+import { measureContrast } from './contrast.mjs';
 import { M, seedState, newPage, appText, sheetText, storedState,
   waitText, sweepUndefined } from './helpers.mjs';
 
@@ -516,5 +517,118 @@ export const scenarios = [
     const st = await storedState(page);
     assert.equal(st.bote.find(b => b.date === today)?.amountCents, 4500);
     assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v74 contraste AA de lo pintado: 4 pestañas y hoja Añadir, oscuro y claro', async (browser, baseURL) => {
+    const fallos = [];
+    for (const theme of ['dark', 'light']) {
+      const seed = seedState(); seed.settings = { ...(seed.settings || {}), theme };
+      const { ctx, page, errors } = await newPage(browser, baseURL, { seed, width: 390 });
+      const medir = async nombre => {
+        for (const r of await page.evaluate(measureContrast))
+          if (!r.grad) fallos.push(`${theme}/${nombre}: ${r.ratio}:${r.need} ${r.el} ${r.fg} sobre ${r.bg} «${r.text}»`);
+      };
+      for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes']) {
+        await page.evaluate(t => document.querySelector('#tab-' + t)?.click(), tab);
+        await page.waitForTimeout(450); await medir(tab);
+      }
+      await page.evaluate(() => document.querySelector('#tab-hoy')?.click()); await page.waitForTimeout(300);
+      await page.click('#tab-anadir'); await page.waitForTimeout(450); await medir('anadir');
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+    assert.deepEqual(fallos, [], 'texto por debajo de AA:\n' + fallos.join('\n'));
+  }],
+  ['v74 Hoy: la fila vencida no repite el estado y lo dice con palabras', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await waitText(page, 'Lo que viene');
+    const detalles = await page.locator('.home-coming-row .detail').allInnerTexts();
+    assert.ok(detalles.some(d => /^Venció/.test(d)), `vencidos con «Venció…»: ${detalles}`);
+    assert.ok(!detalles.some(d => /Venció.*Vencido/.test(d)), `sin repetir: ${detalles}`);
+    assert.ok(!detalles.some(d => /Hoy · Vence hoy/.test(d)), `sin repetir: ${detalles}`);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const cloud = seedState(); // mismo contenido: sin decisión de sincronización
+    const { ctx, page } = await newPage(browser, baseURL, { session, cloud });
+    await page.waitForTimeout(800);
+    for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
+      if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(350); }
+    await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
+    await page.waitForTimeout(450);
+    const fold = page.locator('details.adv-fold');
+    assert.equal(await fold.count(), 1);
+    assert.equal(await fold.evaluate(d => d.open), false);
+    assert.equal(await page.locator('[data-action="sync-delete-account"]').isVisible(), false);
+    assert.match(await page.locator('.enc-line').innerText(), /cifrado de extremo a extremo/i);
+    await fold.locator('summary').click(); await page.waitForTimeout(250);
+    assert.equal(await page.locator('[data-action="sync-delete-cloud"]').isVisible(), true);
+    assert.equal(await page.locator('[data-action="sync-delete-account"]').isVisible(), true);
+    await ctx.close();
+  }],
+  ['v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)', async (browser, baseURL) => {
+    for (const width of [320, 390]) {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width });
+      await page.evaluate(() => document.querySelector('#tab-finanzas')?.click()); await page.waitForTimeout(450);
+      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main')).map(row => {
+        const q = s => row.querySelector(s)?.getBoundingClientRect();
+        const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), r = row.getBoundingClientRect();
+        return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
+          right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= m.left + 1 && row.scrollWidth <= row.clientWidth + 1 };
+      }));
+      assert.ok(filas.length >= 3, `filas de pago a ${width}`);
+      for (const f of filas) {
+        assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);
+        assert.ok(f.dy <= 3, `«⋯» en la misma línea que el botón a ${width}: ${f.dy}px`);
+        assert.ok(f.cabe, `sin recorte ni desborde a ${width}`);
+      }
+      assert.equal(new Set(filas.map(f => f.right)).size, 1, '«⋯» alineado en todas las filas');
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
+  ['v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+    await waitText(page, 'Lo que viene');
+    const filas = await page.evaluate(() => [...document.querySelectorAll('.home-coming-row')].map(r => {
+      const t = r.querySelector('.title'), d = r.querySelector('.detail'), ct = getComputedStyle(t), cd = getComputedStyle(d);
+      return { w: +ct.fontWeight, distinto: ct.color !== cd.color, h: r.getBoundingClientRect().height,
+        apilado: d.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1 };
+    }));
+    assert.ok(filas.length >= 2);
+    for (const f of filas) { assert.ok(f.w >= 600 && f.distinto && f.apilado, JSON.stringify(f)); assert.ok(f.h <= 100, `alto ${f.h}`); }
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v75 Calendario: gráfico anual de 12 meses sin recorte (375/390/430)', async (browser, baseURL) => {
+    for (const width of [375, 390, 430]) {
+      const { ctx, page } = await newPage(browser, baseURL, { width });
+      await page.evaluate(() => document.querySelector('#tab-calendario')?.click()); await page.waitForTimeout(450);
+      const o = await page.evaluate(() => { const b = document.querySelector('.bars:not(.weeks)');
+        return { sobra: b.scrollWidth - b.clientWidth, cortada: [...b.querySelectorAll('.lab')].some(l => l.scrollWidth > l.clientWidth),
+          min: Math.min(...[...b.querySelectorAll('.bar-col')].map(c => c.getBoundingClientRect().width)) }; });
+      assert.ok(o.sobra <= 1, `sin scroll horizontal a ${width}: sobran ${o.sobra}px`);
+      assert.equal(o.cortada, false, `etiquetas completas a ${width}`);
+      assert.ok(o.min >= 24 - .5, `objetivo táctil ≥24px a ${width}: ${o.min}`);
+      await ctx.close();
+    }
+  }],
+  ['v75 barra inferior: etiquetas completas de 320 a 430', async (browser, baseURL) => {
+    for (const width of [320, 375, 390, 430]) {
+      const { ctx, page } = await newPage(browser, baseURL, { width });
+      const cortadas = await page.evaluate(() => [...document.querySelectorAll('#tabbar .tab>span:last-child')]
+        .filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent.trim()));
+      assert.deepEqual(cortadas, [], `etiquetas recortadas a ${width}`);
+      await ctx.close();
+    }
+  }],
+  ['v75 hoja Añadir y Ajustes: descripción en línea propia y ayudas atenuadas', async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL, { width: 390 });
+    await page.click('#tab-anadir'); await page.waitForTimeout(450);
+    assert.equal(await page.locator('.add-hero .menu-detail').evaluate(e => getComputedStyle(e).display), 'block');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('#tab-ajustes')?.click()); await page.waitForTimeout(450);
+    const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.field label')).color;
+      return [...document.querySelectorAll('.settings-card>.help')].map(e => ({ ok: getComputedStyle(e).color === dim && parseFloat(getComputedStyle(e).fontSize) <= 14 })); });
+    assert.ok(h.length >= 2 && h.every(x => x.ok), 'ayudas sueltas en tono secundario y tamaño pequeño');
+    await ctx.close();
   }],
 ]

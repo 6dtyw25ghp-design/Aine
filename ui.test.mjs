@@ -173,7 +173,7 @@ test('[texto] auditoría interfaz: estados accesibles y etiquetas completas', ()
 test('[texto] auditoría interfaz: contraste, safe-areas y SW con núcleo obligatorio', () => {
   assert.match(css, /--dim:#a7a7ae/); // valor efectivo; el #9a9aa1 estaba muerto, sobrescrito
   assert.match(css, /env\(safe-area-inset-left\)/);
-  assert.match(sw, /aine-v73/);
+  assert.match(sw, /aine-v75/);
   assert.match(sw, /cache\.addAll/);
   assert.equal(manifest.lang, 'es-ES');
 });
@@ -298,7 +298,7 @@ test('[texto] paridad Argent: cápsula solo-icono, iconos y calendario', () => {
   assert.match(css2, /#tabbar\{[^}]*border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css2, /#tabbar\{[^}]*overflow:hidden/);
   // Sombra de barra/cápsula idéntica a Argent en oscuro y claro
-  assert.match(css2, /#tabbar\{[^}]*box-shadow:0 18px 44px var\(--c-[0-9a-f]+\),inset 0 1px 0 var\(--c-[0-9a-f]+\)/);
+  assert.match(css2, /#tabbar\{[^}]*box-shadow:0 18px 44px var\(--[a-z][a-z0-9-]+\),inset 0 1px 0 var\(--[a-z][a-z0-9-]+\)/);
   assert.doesNotMatch(css2, /html\[data-theme="light"\] #tabbar\{box-shadow/);
   assert.match(css2, /--accent-soft:rgba\(76,82,97,\.14\)/);
   assert.match(app, /M8 14\.5h\.01M12 14\.5h\.01/); // CalendarDays con puntitos
@@ -322,7 +322,7 @@ test('[texto] calendario igual a Argent: navegación fuera, sin días vecinos, c
   // Celdas altas muy redondeadas, hoy doble anillo, previsto rayado discontinuo
   assert.match(css, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css, /\.day\.today\{box-shadow:inset 0 0 0 2px var\(--silver\),inset 0 0 0 4\.5px/);
-  assert.match(css, /\.day\.previsto[^{]*\{[\s\S]*?border:1\.5px dashed var\(--c-[0-9a-f]+\)/);
+  assert.match(css, /\.day\.previsto[^{]*\{[\s\S]*?border:1\.5px dashed var\(--[a-z][a-z0-9-]+\)/);
   assert.match(css, /\.month-nav \.nav-btn\{width:44px;height:44px/);
 });
 
@@ -368,7 +368,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /\.fin-summary \.queda-row \.flabel\{font-size:var\(--fs-base\);font-weight:500\}/);
   assert.match(css, /\.fin-summary \.queda-row \.fvalue\{font-size:var\(--fs-3xl\);font-weight:700/);
   // Cuentas y acciones
-  assert.match(css, /\.big\.fin\{font-size:var\(--fsx-[0-9a-f]+\)\}/);
+  assert.match(css, /\.big\.fin\{font-size:var\(--fs-[a-z0-9-]+\)\}/);
   assert.match(css, /\.account-row\{[^}]*background:var\(--surface2\);border-radius:var\(--radius-[0-9a-f]+\);min-height:56px/);
   assert.match(css, /\.add-account\{[^}]*justify-content:center;[^}]*color:var\(--accent\);font-weight:700;font-size:var\(--fs-body\);min-height:48px/);
   assert.match(css, /\.quick-actions button\{border-radius:var\(--radius-[0-9a-f]+\)/); assert.match(css, /\.quick-actions button\{min-height:68px\}/); // efectivo 68; 64 estaba muerto
@@ -440,7 +440,7 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   assert.match(css, /visibility 0s linear 250ms/);
   assert.match(app, /syncScrolled\(\);/);
   // Estrecho/ancho: cifras y rejillas sin desborde, semana y Finanzas con dirección.
-  assert.match(css, /\.mini-stats \.value\{font-size:var\(--fsx-[0-9a-f]+\)/);
+  assert.match(css, /\.mini-stats \.value\{font-size:var\(--fs-[a-z0-9-]+\)/);
   assert.match(css, /\.grid2\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
   assert.match(css, /\.page\.month-in-right \.cal-track/);
   assert.match(css, /\.page\.month-in-left \.fin-summary/);
@@ -467,7 +467,7 @@ test('[texto] auditoría 4: la versión actual no es «datos dañados» y guarda
   // Efectivo/Banco son papeles únicos al cambiar el tipo de una cuenta.
   assert.match(app, /papeles únicos/);
   // SW: solo su caché, nunca una vieja del mismo origen.
-  assert.match(sw, /aine-v73/);
+  assert.match(sw, /aine-v75/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match/);
   assert.doesNotMatch(sw, /caches\.match\(e\.request/);
   // Watchdog sin bucle de recarga si sessionStorage no está.
@@ -732,7 +732,7 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(app, /settleTo\(0, dur, clearInline\)/);
   assert.match(app, /e\.type !== 'touchcancel'/);
   assert.match(app, /e\.preventDefault\(\); \/\/ blindado: nunca dispara «volver atrás» de iOS/);
-  assert.match(sw, /aine-v73/);
+  assert.match(sw, /aine-v75/);
 });
 
 test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () => {
@@ -756,5 +756,5 @@ test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () =>
   assert.match(app, /overdue-legend-dot"><\/i>Pago vencido/);
   assert.match(app, /pago vencido: \$\{overdue\.map/);
   assert.match(css, /\.day \.overdue-dot\{position:absolute;top:5px;right:5px/);
-  assert.match(sw, /aine-v73/);
+  assert.match(sw, /aine-v75/);
 });

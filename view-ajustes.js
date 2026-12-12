@@ -25,20 +25,22 @@ export function createViewAjustes(ctx) {
       ${syncClient.session ? `
       <p class="desc">Sesión iniciada como <strong>${esc(syncClient.session.user.email || 'tu cuenta')}</strong>.
       Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí.
-      ${e2eState && e2eState() !== 'off'
-        ? 'El cifrado de extremo a extremo está activado: lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
-        : 'Sin cifrado de extremo a extremo: quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.'}
-      Las demás cuentas no pueden verlos. Puedes exportar una copia abajo o borrar
-      tus datos de la nube, o eliminar tu cuenta de acceso con el botón de
-      abajo.</p>
+      Las demás cuentas no pueden verlos.</p>
       <p class="desc sync-line" aria-live="polite">${syncPill()}<span>${esc(syncStatusText())}</span></p>
+      <p class="desc enc-line">${e2eState && e2eState() !== 'off'
+        ? '<strong>Cifrado de extremo a extremo activado:</strong> lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
+        : '<strong>Sin cifrado de extremo a extremo:</strong> quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.'}</p>
       <div class="backup-grid">
         <button class="btn" data-action="sync-now">Sincronizar ahora</button>
         <button class="btn secondary" data-action="sync-logout">Cerrar sesión</button>
       </div>
       <button class="btn secondary mt-10" data-action="sync-e2e">${e2eState && e2eState() === 'locked' ? 'Desbloquear el cifrado' : e2eState && e2eState() === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo'}</button>
-      <button class="btn secondary mt-10" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>
-      <button class="btn secondary mt-10" data-action="sync-delete-account">Borrar mi cuenta</button>` : `
+      <details class="privacy-fold adv-fold">
+        <summary>Opciones avanzadas<span class="chev" aria-hidden="true">›</span></summary>
+        <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está el segundo botón.</p>
+        <button class="btn danger" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>
+        <button class="btn danger mt-10" data-action="sync-delete-account">Borrar mi cuenta</button>
+      </details>` : `
       <p class="desc">Sin cuenta, tus datos no salen de este aparato. Con cuenta se guardan
       también en Supabase y Áine los sincroniza sola entre aparatos. Por defecto
       sin cifrado de extremo a extremo: quien administra el proyecto puede
