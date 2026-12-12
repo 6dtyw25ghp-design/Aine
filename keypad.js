@@ -1,5 +1,5 @@
 // Teclado de importe (Bote, Movimiento, Cerrar el día), extraído de
-// app.js sin cambio de comportamiento: importe
+// app.js (Fase 1, Paso 2) sin cambio de comportamiento: importe
 // gigante + rápidos aprendidos + teclado propio, como Argent, sin
 // teclado del sistema tapando la hoja y con cifras es-ES inmediatas.
 // Factory con getState inyectado: los importes frecuentes se leen del
@@ -21,7 +21,6 @@ export function createAmountKeypad({ getState, vibrate }) {
   function bindAmountKeypad(sheet, prefix, { initialCents = 0, source = 'bote', onChange = null } = {}) {
     let text = centsToText(initialCents);
     let quickSource = source;
-    let replaceNext=initialCents>0;
     const display = $(`#${prefix}-display`, sheet);
     const quickBox = $(`#${prefix}-quick`, sheet);
     const paint = () => {
@@ -35,9 +34,6 @@ export function createAmountKeypad({ getState, vibrate }) {
           { duration: 160, easing: 'cubic-bezier(.28,1.03,.36,1)' });
       }
       display.textContent = nextText;
-      display.parentElement.classList.toggle('long', nextText.length>=9);
-      display.parentElement.classList.toggle('very-long',nextText.length>=11);
-      display.parentElement.classList.toggle('empty-amount', !text);
       if (onChange) onChange(M.parseEUR(text));
       display.parentElement.setAttribute('aria-label', `Importe: ${display.textContent} euros`);
       const cents = M.parseEUR(text);
@@ -47,22 +43,20 @@ export function createAmountKeypad({ getState, vibrate }) {
       });
     };
     const paintQuick = () => {
-      quickBox.innerHTML = M.quickAmountsFor(getState(), quickSource).slice(0,4).map(c =>
-        `<button type="button" data-quick="${c}">${M.fmtEUR(c)}</button>`).join('');
+      quickBox.innerHTML = M.quickAmountsFor(getState(), quickSource).map(c =>
+        `<button type="button" data-quick="${c}">${M.fmtEURCell(c)}</button>`).join('');
       quickBox.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
-        text = centsToText(Number(b.dataset.quick)); replaceNext=true; paint(); vibrate();
+        text = centsToText(Number(b.dataset.quick)); paint(); vibrate();
       });
       paint();
     };
     const pressKey = k => {
-      if(replaceNext&&k!=='del')text='';
-      replaceNext=false;
       if (k === 'del') text = text.slice(0, -1);
       else if (k === ',') { if (!text.includes(',')) text = (text || '0') + ','; }
       else {
         const [, decimals] = text.split(',');
         if (decimals !== undefined && decimals.length >= 2) return;
-        if (text.split(',')[0].length >= 9 && decimals === undefined) return;
+        if (text.replace(',', '').length >= 9) return;
         text = text === '0' ? k : text + k;
       }
       paint();
@@ -92,7 +86,7 @@ export function createAmountKeypad({ getState, vibrate }) {
     });
     paintQuick();
     return {
-      cents: () => M.parseEUR(text.endsWith(',') ? text.slice(0,-1) : text),
+      cents: () => M.parseEUR(text),
       entered: () => text !== '',
       setSource: next => { quickSource = next; paintQuick(); },
     };

@@ -1,5 +1,4 @@
-import {parseHours, shortDate} from './design.js';
-// Tabla de acciones: antes se recreaba en cada clic
+// Tabla de acciones (v11 Fase 5.3): antes se recreaba en cada clic
 // dentro de app.js; ahora es una factory creada una sola vez y cada
 // handler recibe el elemento pulsado. app.js solo escucha el clic,
 // busca la acción y avisa en desarrollo si no existe. Las mutaciones
@@ -37,10 +36,10 @@ export function createActions(ctx) {
   'export-csv-movements': el => exportCSV('movements'),
   'export-csv-bote': el => exportCSV('bote'),
   'fin-pending': el => dispatch({ undo: false, persist: false,
-    mutate: () => { nav.finFilter.pendingOnly = !nav.finFilter.pendingOnly; nav.finShow = 40; } }),
+    mutate: () => { nav.finFilter.pendingOnly = !nav.finFilter.pendingOnly; nav.finShow = 120; } }),
   'fin-clear-filters': el => dispatch({ undo: false, persist: false,
-    mutate: () => { nav.finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false }; nav.finShow = 40; } }),
-  'fin-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.finShow += 40; } }),
+    mutate: () => { nav.finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false }; nav.finShow = 120; } }),
+  'fin-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.finShow += 120; } }),
   'history-clear': el => dispatch({ undo: false, persist: false,
     msg: 'Histórico borrado.', mutate: () => clearHistory() }),
   'export-error-log': el => exportRawText(exportErrorLog(), `aine-errores-${today()}.txt`),
@@ -102,21 +101,19 @@ export function createActions(ctx) {
       if (!M.isDateStr(from) || !M.isDateStr(to) || to < from) { toast('Rango no válido.', null, { kind: 'error' }); return; }
       const span = Math.round((new Date(to + 'T12:00:00').getTime() - new Date(from + 'T12:00:00').getTime()) / 86400000) + 1;
       if (span > 366) { toast('El rango no puede superar un año.', null, { kind: 'error' }); return; }
-      const { marked, skippedBote, already, countable, weekendHoliday, countableByYear, kept, planned } =
+      const { marked, skippedBote, already, countable, weekendHoliday, countableByYear } =
         M.vacationRangePlan(getState(), from, to,
           { mode: vacMode(), holidayName });
-      if (!marked) { toast('Sin días nuevos. No se sustituyen jornadas trabajadas, días con bote, bajas ni festivos.', null, { kind: 'error' }); return; }
+      if (!marked && !already) { toast('Nada que marcar: esos días tienen bote y quedan como trabajados.', null, { kind: 'error' }); return; }
       const yearLines = Object.entries(countableByYear).sort()
         .map(([y, n]) => `En ${y} pasarías a ${vacUsedCount(Number(y)) + n} de ${dias(getState().settings.vacationDays)} usados.`)
         .join('<br>') || 'No gastan días nuevos.';
       openSheetAfterClose(() => openSheet(`<h2>Confirmar vacaciones</h2>
         <p class="muted">Del ${fmtDate(from)} al ${fmtDate(to)}: <strong class="text-strong">${dias(span)}</strong> en total.</p>
         <div class="bolsa-lines">
-          ${marked===1?'Se marca 1 día nuevo':'Se marcan '+dias(marked)+' nuevos'}${already ? ` · ${dias(already)} ya eran vacaciones` : ''}.<br>
-          Descuento: <strong class="text-strong">${dias(countable)} ${countable===1?(vacMode()==='naturales'?'natural':'laborable'):vacMode()}</strong>${weekendHoliday && vacMode() === 'laborables' ? ` (${dias(weekendHoliday)} de fin de semana o festivo no gastan)` : ''}.<br>
+          Se marcan ${dias(marked)} nuevos${already ? ` · ${dias(already)} ya eran vacaciones` : ''}.<br>
+          Gastan <strong class="text-strong">${dias(countable)} ${vacMode()}</strong>${weekendHoliday && vacMode() === 'laborables' ? ` (${dias(weekendHoliday)} de fin de semana o festivo no gastan)` : ''}.<br>
           ${skippedBote ? `${dias(skippedBote)} con bote quedan como trabajados.<br>` : ''}
-          ${kept.length?`Se conservan ${dias(kept.length)} ya trabajados, de baja o festivos (${kept.slice(0,4).map(shortDate).join(', ')}${kept.length>4?'…':''}).<br>`:''}
-          ${planned.length?`${planned.length===1?'Se sustituye 1 turno previsto':'Se sustituyen '+planned.length+' turnos previstos'} por vacaciones (${planned.slice(0,4).map(shortDate).join(', ')}${planned.length>4?'…':''}).<br>`:''}
           ${yearLines}
         </div>
         <button class="btn mt-14" id="v-confirm">Marcar vacaciones</button>
@@ -132,7 +129,7 @@ export function createActions(ctx) {
   }),
   'fin-month': el => dispatch({ undo: false, persist: false, mutate: () => {
       nav.monthSlide = Number(el.dataset.d) > 0 ? 1 : -1;
-      nav.finMonth = shiftPeriod(nav.finMonth, Number(el.dataset.d)); nav.finShow = 40;
+      nav.finMonth = shiftPeriod(nav.finMonth, Number(el.dataset.d)); nav.finShow = 120;
     }, after: () => announce(capFirst(monthName(nav.finMonth))) }),
   'fin-month-jump': el => openSheet(`<h2>Ir a un mes</h2>
     ${field('Mes', `<input type="month" id="fj-month" value="${nav.finMonth}" placeholder="AAAA-MM" autocomplete="off">`)}
@@ -143,7 +140,7 @@ export function createActions(ctx) {
         closeSheet();
         dispatch({ undo: false, persist: false, mutate: () => {
           nav.monthSlide = v > nav.finMonth ? 1 : -1;
-          nav.finMonth = clampPeriod(v); nav.finShow = 40;
+          nav.finMonth = clampPeriod(v); nav.finShow = 120;
         }, after: () => announce(capFirst(monthName(nav.finMonth))) });
       }
     };
@@ -266,10 +263,10 @@ export function createActions(ctx) {
   'del-category': el => openDeleteCategory(el.dataset.kind || nav.finCatKind, el.dataset.c),
   };
   function handleChange(e) {
-    if (['fin-f-account', 'fin-f-category', 'fin-f-range', 'fin-f-kind'].includes(e.target.id)) {
-      const key = { 'fin-f-account': 'accountId', 'fin-f-category': 'category', 'fin-f-range': 'range', 'fin-f-kind':'kind' }[e.target.id];
+    if (['fin-f-account', 'fin-f-category', 'fin-f-range'].includes(e.target.id)) {
+      const key = { 'fin-f-account': 'accountId', 'fin-f-category': 'category', 'fin-f-range': 'range' }[e.target.id];
       dispatch({ undo: false, persist: false, mutate: () => {
-        nav.finFilter = { ...nav.finFilter, [key]: e.target.value }; nav.finShow = 40;
+        nav.finFilter = { ...nav.finFilter, [key]: e.target.value }; nav.finShow = 120;
       } });
       return;
     }
@@ -285,12 +282,13 @@ export function createActions(ctx) {
     const invalid = msg => { toast(msg, null, { kind: 'error' }); render(); };
     let apply = null;
     if (id === 'set-work') {
-      const w = parseHours(v);
+      const w = parseFloat(String(v).replace(',', '.'));
       if (!(w > 0)) { invalid('Jornada no válida: no se ha guardado.'); return; }
-      apply = () => M.changeReference(getState(),w,today());
+      apply = () => { getState().settings.workdayMinutes =
+        Math.min(1440, Math.max(1, Math.round(w * 60))); };
     } else if (id === 'set-vac') {
-      const n = /^\d{1,3}$/.test(v.trim()) ? Number(v) : NaN;
-      if (!(n >= 0 && n <= 366)) { invalid('Indica un número entero entre 0 y 366. No se ha guardado.'); return; }
+      const n = parseInt(v, 10);
+      if (!(n >= 0)) { invalid('Vacaciones no válidas: no se ha guardado.'); return; }
       apply = () => { getState().settings.vacationDays = Math.min(366, n); };
     } else if (id === 'set-salary') {
       const cents = v.trim() ? M.parseEUR(v) : null;
@@ -303,12 +301,12 @@ export function createActions(ctx) {
       apply = () => { getState().settings.nextPayDate = v;
         getState().settings.spendHorizon = 'payday'; };
     } else if (id === 'set-weekly-contract') {
-      const w = v.trim() && v.trim()!=='0' ? parseHours(v,168*60) : 0;
-      if (w===null) { invalid('Contrato semanal no válido: no se ha guardado.'); return; }
-      apply = () => { if (w > 0) getState().settings.weeklyContractMinutes = w;
+      const w = v.trim() ? parseFloat(String(v).replace(',', '.')) : 0;
+      if (!(w >= 0) || w > 168) { invalid('Contrato semanal no válido: no se ha guardado.'); return; }
+      apply = () => { if (w > 0) getState().settings.weeklyContractMinutes = Math.round(w * 60);
         else delete getState().settings.weeklyContractMinutes; };
     } else if (id === 'set-day-cutoff') {
-      const n = /^\d{1,2}$/.test(v.trim()) ? Number(v) : NaN;
+      const n = parseInt(v, 10);
       if (!(n >= 0 && n <= 12)) { invalid('Hora de cambio de día no válida (0-12): no se ha guardado.'); return; }
       apply = () => { if (n > 0) getState().settings.dayCutoffHour = n;
         else delete getState().settings.dayCutoffHour; };

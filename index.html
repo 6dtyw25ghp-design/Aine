@@ -1,14 +1,13 @@
 <!doctype html>
-<html lang="es" data-theme="light">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://maektudgytoaygyetsoj.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://maektudgytoaygyetsoj.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Áine</title>
-<meta name="description" content="Áine reúne tus gastos, botes y turnos en un solo lugar.">
-<meta name="theme-color" content="#f6f6f3">
-<meta name="color-scheme" content="light dark">
-<meta name="aine-start" content="demo">
+<meta name="description" content="Tus finanzas y tu calendario laboral, en tu móvil.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -16,23 +15,39 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Áine">
-<meta name="format-detection" content="telephone=no">
 <script src="theme-boot.js"></script>
-<link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="views.css">
-<link rel="stylesheet" href="forms.css">
+<!-- Precarga de módulos (v11 Fase 5.10): sin build, el navegador
+     los pide en paralelo en vez de descubrirlos en cascada. -->
+<link rel="modulepreload" href="actions.js">
 <link rel="modulepreload" href="app.js">
-<link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="constants.js">
+<link rel="modulepreload" href="crypto.js">
+<link rel="modulepreload" href="diagnostics.js">
+<link rel="modulepreload" href="dispatch.js">
+<link rel="modulepreload" href="gestures.js">
+<link rel="modulepreload" href="home-model.js">
+<link rel="modulepreload" href="keypad.js">
 <link rel="modulepreload" href="migrations.js">
-<link rel="modulepreload" href="view-hoy.js">
+<link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="sheets-dia.js">
+<link rel="modulepreload" href="sheets-dinero.js">
+<link rel="modulepreload" href="sheets-misc.js">
+<link rel="modulepreload" href="sheets.js">
+<link rel="modulepreload" href="store.js">
+<link rel="modulepreload" href="sync-ui.js">
+<link rel="modulepreload" href="sync.js">
+<link rel="modulepreload" href="toast.js">
+<link rel="modulepreload" href="types.js">
 <link rel="modulepreload" href="util.js">
-<link rel="modulepreload" href="symbols.js">
+<link rel="modulepreload" href="view-ajustes.js">
+<link rel="modulepreload" href="view-calendario.js">
+<link rel="modulepreload" href="view-finanzas.js">
+<link rel="modulepreload" href="view-hoy.js">
 </head>
 <body>
 <div id="compact-bar"></div>
 <main id="app"></main>
-<nav id="sidebar" aria-label="Navegación lateral"></nav>
 <nav id="tabbar" aria-label="Pestañas"></nav>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>

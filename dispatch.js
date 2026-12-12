@@ -1,4 +1,4 @@
-// Capa de comandos: toda mutación pasa por dispatch.
+// Capa de comandos (Fase 1, Paso 10): toda mutación pasa por dispatch.
 // Con deshacer (lo normal) envuelve withUndo de toast.js tal cual:
 // foto previa -> mutación -> save -> render -> toast con Deshacer, y si
 // save falla se restaura la foto. Sin deshacer: mutación -> save (si
@@ -20,7 +20,7 @@ export function createDispatch(ctx) {
       after?.();
       return true;
     }
-    // Sin deshacer también hay red: si guardar falla,
+    // Sin deshacer también hay red (v11 Fase 5.2): si guardar falla,
     // se restaura la foto previa en vez de rollback a mano por acción
     // (sin sitio: no se finge guardado).
     const before = persist && snapshot ? snapshot() : null;

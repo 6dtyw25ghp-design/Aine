@@ -1,4 +1,4 @@
-// Cuenta y sincronización en la interfaz: pegamento
+// Cuenta y sincronización en la interfaz (Fase 1, Paso 7): pegamento
 // entre sync.js (cliente Supabase, intacto) y la app —runSync con sus
 // conflictos y copia automática previa, hojas de entrar/crear cuenta,
 // recuperación de contraseña, borrado de la nube y píldora de estado—,
@@ -34,7 +34,7 @@ export function createSyncUI(ctx) {
   let syncStatus = syncClient.session ? 'idle' : 'local';
   let syncAlertKind = ''; // cloud-deleted | conflict (aviso crítico de Hoy) // local|idle|syncing|pending|offline|error
   let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
-  // Cifrado E2E: la frase vive solo en memoria; al recargar
+  // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
   // hay que desbloquear. e2eEnvelope conserva `rec` entre subidas.
   let e2ePassphrase = '', e2eEnvelope = null, e2eSession = null, pendingEncryptUpload = false;
   const e2eEnabled = () => !!syncMeta().e2e;
@@ -171,7 +171,7 @@ export function createSyncUI(ctx) {
         announce('Datos sincronizados desde tu cuenta.');
         render();
       };
-      // Fusión por registro: solo en conflictos con base
+      // Fusión por registro (Fase 3.2): solo en conflictos con base
       // común. Si se fusiona sin conflictos, resumen sin hoja; si la
       // misma fila se editó en ambos sin desempate, hoja de decisión.
       // Siempre copia automática previa de ambos lados.
@@ -204,7 +204,7 @@ export function createSyncUI(ctx) {
       }
       if (decision === 'cloud-deleted') { syncAlertKind = 'cloud-deleted';
         // La nube se borró (o se vació) desde otro aparato y aquí ya
-        // había sincronización: no resubir en silencio.
+        // había sincronización: no resubir en silencio (v12 Fase 1.3).
         syncStatus = 'pending';
         if (!syncChoiceOpen && reason !== 'auto') {
           syncChoiceOpen = true;
@@ -511,7 +511,7 @@ export function createSyncUI(ctx) {
     });
   }
 
-  // ---------- Cifrado de extremo a extremo ----------
+  // ---------- Cifrado de extremo a extremo (Fase 3.3) ----------
   const e2eState = () => !syncClient.session ? 'local'
     : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked';
   function openUnlockSheet() {

@@ -1,4 +1,3 @@
-import {vault as localStorage, prefix} from './profile.js';
 // Sincronización con Supabase (Auth + PostgREST) sin SDK externo.
 // La clave publishable es pública por diseño: la seguridad la ponen las
 // políticas RLS de la tabla aine_data (cada usuario solo ve su fila).
@@ -66,7 +65,7 @@ export const hasData = st => !!st && (
     (st.categories[k].length !== DEFAULT_CATEGORIES[k].length ||
       st.categories[k].some(c => !DEFAULT_CATEGORIES[k].includes(c))))));
 
-// Decisión pura de sincronización. Solo deciden
+// Decisión pura de sincronización (v12 Fase 1.2/1.3). Solo deciden
 // las marcas del SERVIDOR (cloudUpdatedAt frente a lastSyncedAt, la
 // última marca del servidor que este aparato ya incorporó) y `dirty`
 // (cambios locales sin subir). El reloj del móvil ya no decide nada:
@@ -75,13 +74,13 @@ export const hasData = st => !!st && (
 // llamada pero se ignoran.
 // - Sin fila en la nube y sin sync previa: primera subida.
 // - Sin fila (o fila vaciada) CON sync previa: 'cloud-deleted', la
-// persona decide; nunca resubir en silencio sobre un borrado ajeno.
+//   persona decide; nunca resubir en silencio sobre un borrado ajeno.
 // - Ambos con datos y sin base común: 'needs-decision'.
 // - Nube movida desde la base: bajar; con dirty, 'conflict' (fusión
-// por registro en sync-ui, con copia previa).
+//   por registro en sync-ui, con copia previa).
 // - Nube igual que la base: dirty sube, sin dirty nada.
 // - Marca del servidor que retrocede: 'needs-decision' (restauración
-// o proyecto cambiado; no pisar a ciegas).
+//   o proyecto cambiado; no pisar a ciegas).
 export function decideSync({ localHasData, cloudHasData, cloudExists,
   cloudUpdatedAt = 0, lastSyncedAt = 0, dirty = false }) {
   const exists = cloudExists === undefined ? !!cloudHasData : !!cloudExists;
@@ -99,7 +98,7 @@ export function decideSync({ localHasData, cloudHasData, cloudExists,
 const errMsg = (body, fallback) =>
   body?.msg || body?.message || body?.error_description || body?.error || fallback;
 
-// Contraseña de la cuenta: mínimo 8 al crearla o
+// Contraseña de la cuenta (v11 Fase 3.4): mínimo 8 al crearla o
 // cambiarla. Entrar no pasa por aquí: quien ya tiene una de 6 sigue
 // entrando igual.
 export const MIN_PASSWORD = 8;
@@ -156,7 +155,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
     del: k => { try { localStorage.removeItem(k); } catch { /* idem */ } },
   };
   const readJSON = k => { try { return JSON.parse(store.get(k)); } catch { return null; } };
-  let session = SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY ? readJSON(SESSION_KEY) : null;
+  let session = readJSON(SESSION_KEY);
   if (!session?.access_token || !session?.user?.id) session = null;
   let meta = readJSON(SYNC_META_KEY) || {};
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) meta = {};
@@ -301,7 +300,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         `/rest/v1/aine_data?user_id=eq.${encodeURIComponent(session.user.id)}`,
         { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     },
-    // Borrado de la cuenta de acceso: función SQL
+    // Borrado de la cuenta de acceso (v12 Fase 1.4): función SQL
     // security definer que borra auth.uid(); la fila de aine_data cae
     // por el ON DELETE CASCADE. Ver schema.sql y SUPABASE.md.
     async deleteAccount() {

@@ -1,7 +1,7 @@
 // Áine — modelo de datos y reglas de negocio (sin DOM, testeable en Node).
 // Dinero siempre en céntimos enteros; textos y formatos es-ES.
 export const SCHEMA_VERSION = 2;
-// Perfil de referencia: constante, no un dato que se reescriba en
+// Perfil de partida de Adri: constante, no un dato que se reescriba en
 // estados ya existentes (sus 49 días naturales se conservan tal cual).
 export const PROFILE = Object.freeze({
   vacationDays: 49, vacationCountMode: 'naturales', workdayMinutes: 480,
@@ -155,7 +155,7 @@ export const isDateStr = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.tes
   !Number.isNaN(Date.parse(s + 'T12:00:00')) &&
   todayStr(new Date(s + 'T12:00:00')) === s;
 export const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return todayStr(d); };
-// Día efectivo para cerrar la jornada: con hora de cambio
+// Día efectivo para cerrar la jornada (v12 Fase 2): con hora de cambio
 // de día (p. ej. 4), a la 1:30 aún se cierra «ayer», que es cuando
 // acabó el turno que cruzó medianoche. Corte acotado a 0-12.
 export function effectiveToday(now = new Date(), cutoffHour = 0) {
@@ -167,13 +167,12 @@ export function effectiveToday(now = new Date(), cutoffHour = 0) {
 export const monthKey = s => s.slice(0, 7);
 export const daysInMonth = (y, m) =>
   [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] || 31;
-/** @type {Intl.NumberFormatOptions} */
-const euroFmtOpts={ style:'currency',currency:'EUR',minimumFractionDigits:2,useGrouping:true };
-const euroFormatter = new Intl.NumberFormat('es-ES', euroFmtOpts);
 export const fmtEUR = cents => {
   let v = (Number.isFinite(cents) ? cents : 0) / 100;
   if (Math.abs(v) < 0.005) v = 0; // nunca «-0,00 €»
-  return euroFormatter.format(v);
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, useGrouping: 'always',
+  }).format(v);
 };
 // Formateador compacto único para celdas (calendario, barras, rápidos):
 // céntimos enteros, sin pasar por float. Enteros sin decimales
@@ -189,7 +188,7 @@ export const fmtEURCell = cents => {
   if (abs >= 100000) { // ≥ 1.000 €: décimas de k, mitad alejándose del cero
     const tenths = Math.floor((abs + 5000) / 10000);
     const whole = Math.floor(tenths / 10), digit = tenths % 10;
-    const grouped = new Intl.NumberFormat('es-ES', { useGrouping: true }).format(whole);
+    const grouped = new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(whole);
     return `${sign}${grouped}${digit ? ',' + digit : ''}${NBSP}k${NBSP}€`;
   }
   const euros = Math.floor(abs / 100), rest = abs % 100;
@@ -259,7 +258,7 @@ export function emptyState() {
     categories: { gasto: ['Comida', 'Transporte', 'Casa', 'Ocio', 'Salud', 'Compras', 'Suscripciones', 'Otros'], ingreso: ['Nómina', 'Otros ingresos'] },
     settings: { workdayMinutes: PROFILE.workdayMinutes, vacationDays: 0,
       vacationCountMode: PROFILE.vacationCountMode, municipality: PROFILE.municipality,
-      localHolidays: {}, theme: 'system', vibration: true, boteIncome: PROFILE.boteIncome, salaryCents: null,
+      localHolidays: {}, theme: 'dark', vibration: true, boteIncome: PROFILE.boteIncome, salaryCents: null,
       budgets: { gasto: {}, ingreso: {} } },
   };
 }
@@ -344,7 +343,7 @@ export const categoriesFor = (st, kind) => {
   return list.length ? list : ['Otros'];
 };
 
-// --- Presupuestos ligeros por categoría ---
+// --- Presupuestos ligeros por categoría (Fase 3) ---
 // Techo mensual opcional en settings.budgets[kind][categoría] = céntimos.
 // Campo opcional y retrocompatible: un estado/copia anterior sin budgets
 // se migra a {} sin tocar schemaVersion ni aine-data-v1; una Áine antigua
@@ -453,14 +452,14 @@ export function adjustAccount(st, accountId, desiredCents, date = todayStr()) {
   a.openingDate = date;
   // Corte del mismo día: lo ya apuntado está reflejado en el saldo real; lo nuevo contará.
   a.openingBaselineCents = st.movements
-    .filter(m => m.accountId === a.id)
+    .filter(m => m.accountId === a.id && m.date <= date)
     .reduce((sum, m) => sum + signedCents(m), 0);
   delete a.openingCutoffIds; delete a.openingCutoffAmounts;
   a.confirmed = true;
   return a;
 }
 
-// Aviso: apuntar un movimiento con fecha anterior o igual
+// Aviso (v11 Fase 2.3): apuntar un movimiento con fecha anterior o igual
 // a la del saldo fijado mueve el saldo, porque ese saldo ya incluía ese
 // día. No cambia el cálculo: solo avisa antes de guardar. La propuesta de
 // cambiar la semántica (que lo anterior al corte no mueva el saldo) queda
@@ -590,18 +589,6 @@ export function upsertBote(st, { date, amountCents, status = 'cobrado', note = '
   ensureWorkedMark(st, date);
   return entry;
 }
-export function moveBote(st, from, to) {
-  if (!isDateStr(to)) throw new Error('Fecha no válida');
-  const b = st.bote.find(b => b.date === from);
-  if (!b || from === to) return;
-  if (st.bote.some(b => b.date === to)) throw new Error('Ese día ya tiene bote.');
-  const target = st.shifts.find(sh => sh.date === to);
-  if (target && !['trabajado','previsto'].includes(target.type)) throw new Error('Revisa el turno antes de mover el bote.');
-  detachWorkedMark(st,from);
-  b.date=to;
-  for(const m of st.movements) if(m.link?.type==='bote' && m.link.id===b.id)m.date=to;
-  ensureWorkedMark(st,to);
-}
 export function deleteBote(st, date) {
   const entry = st.bote.find(b => b.date === date);
   if (!entry) return;
@@ -609,11 +596,8 @@ export function deleteBote(st, date) {
   st.movements = st.movements.filter(m => !ids.has(m.id));
   st.bote = st.bote.filter(b => b.date !== date);
   scrubMovementRefs(st, ids);
-  detachWorkedMark(st,date);
-}
-function detachWorkedMark(st,date){
   const sh = st.shifts.find(s => s.date === date);
-  if (sh?.auto && !sh.start && !sh.closed) st.shifts = st.shifts.filter(s => s.date !== date);
+  if (sh?.auto) st.shifts = st.shifts.filter(s => s.date !== date);
   else if (sh?.previousType) {
     sh.type = sh.previousType; sh.previousType = null; sh.convertedFromPrevisto = false;
     // Vacaciones/libre/baja/festivo no llevan horario: el del turno trabajado no se hereda.
@@ -635,9 +619,9 @@ export function ensureWorkedMark(st, date) {
 
 // Encender/apagar «el bote cuenta como ingreso». Sin applyExisting solo
 // cambia el ajuste (lo ya apuntado no se toca). Con applyExisting:
-// - al encender, crea las patas de los botes incomeOff (cobrado sin patas
-// por el ajuste apagado); el histórico importado nunca recibe patas.
-// - al apagar, quita las patas de todo bote cobrado y lo marca incomeOff.
+//  - al encender, crea las patas de los botes incomeOff (cobrado sin patas
+//    por el ajuste apagado); el histórico importado nunca recibe patas.
+//  - al apagar, quita las patas de todo bote cobrado y lo marca incomeOff.
 // Nunca duplica: las patas se reconstruyen por upsertBote / se borran por id.
 // Devuelve { enabled, created, removed } para que la UI lo cuente.
 export function setBoteIncome(st, enabled, applyExisting = false) {
@@ -677,7 +661,7 @@ export function setBoteIncome(st, enabled, applyExisting = false) {
 }
 
 // Gasto de «Cerrar el día»: se identifica por origin, no por la nota
-//. Un movimiento manual con la misma nota no se toca; los
+// (v11 Fase 2.5). Un movimiento manual con la misma nota no se toca; los
 // antiguos sin origin se marcan al cargar (ver importBackup).
 export const dayExpenseMovement = (st, date) =>
   (st.movements || []).find(m => m.date === date && m.kind === 'gasto' &&
@@ -691,12 +675,12 @@ export const dayExpenseMovement = (st, date) =>
  * shiftMode?: string, start2?: string|null, end2?: string|null, breakMinutes?: number,
  * boteCents?: number|null, method?: string, cashCents?: number|null, cardCents?: number|null,
  * expenseCents?: number|null, expenseCategory?: string, expenseAccountId?: string|null,
- * clearExpense?: boolean, boteStatus?: string|null}} [opts] */
+ * clearExpense?: boolean}} [opts] */
 export function closeDay(st, { date, worked = true, start = null, end = null,
     shiftMode = 'seguido', start2 = null, end2 = null, breakMinutes = 0,
     boteCents = null, method = 'efectivo', cashCents = null, cardCents = null,
     expenseCents = null, expenseCategory = 'Otros', expenseAccountId = null,
-    clearExpense = false, boteStatus = null } = {}) {
+    clearExpense = false } = {}) {
   if (!isDateStr(date)) throw new Error('Fecha no válida');
   if (!worked && boteCents > 0)
     throw new Error('Con bote, el día queda como trabajado: activa «¿Has trabajado?» o quita el bote.');
@@ -726,24 +710,18 @@ export function closeDay(st, { date, worked = true, start = null, end = null,
     breakMinutes: worked
       ? Math.min(LIMITS.MAX_BREAK_MINUTES, Math.max(0, Math.round(breakMinutes) || 0)) : 0,
     note: target?.note ?? '', auto: target?.auto ?? false };
-  shift.closed = true; shift.auto = false; shift.previousType = null;
-  if (!worked) delete shift.referenceMinutes;
   st.shifts.push(shift);
   let bote = null;
   if (boteCents !== null && boteCents !== undefined && boteCents >= 0) {
     const prev = st.bote.find(b => b.date === date);
-    // Cerrar la jornada no autoriza por sí solo un cobro.
-    const status = boteStatus || prev?.status || 'cobrado';
-    const same = prev && prev.amountCents === boteCents && status === prev.status && method === prev.method &&
-      (method !== 'mixto' || cashCents === prev.cashCents);
-    bote = same ? prev : upsertBote(st, { date, amountCents: boteCents, status, method,
+    bote = upsertBote(st, { date, amountCents: boteCents, status: 'cobrado', method,
       cashCents, cardCents, note: prev?.note || '' }, { historical: !!prev?.historical });
   }
   let expenseMovement = dayExpenseMovement(st, date);
   if (expenseCents > 0) {
     const data = { date, kind: 'gasto', amountCents: expenseCents,
       accountId: expenseAccountId || cashAccount(st).id,
-      category: expenseCategory || 'Otros', note: expenseMovement?.note || 'Gasto del día',
+      category: expenseCategory || 'Otros', note: 'Gasto del día',
       origin: 'cierre-dia', link: null };
     if (expenseMovement) Object.assign(expenseMovement, data);
     else { expenseMovement = { id: uid(), ...data }; st.movements.push(expenseMovement); }
@@ -786,7 +764,7 @@ export function repeatShiftWeeks(st, shift, weeks = 1) {
     if (!isDateStr(date)) continue;
     if (st.shifts.some(s => s.date === date)) continue;
     if (st.bote.some(b => b.date === date) && shift.type !== 'trabajado') continue;
-    const copy = { ...shift, id: uid(), date, closed:false, auto: false, convertedFromPrevisto: false,
+    const copy = { ...shift, id: uid(), date, auto: false, convertedFromPrevisto: false,
       confirmedFromPrevisto: false, previousType: null };
     st.shifts.push(copy); created.push(copy);
   }
@@ -797,26 +775,15 @@ export function shiftImpact(st, sh) {
   const hasTime = segmentIntervals(sh.start, sh.end).length ||
     ((sh.shiftMode === 'partido' || sh.shiftMode == null) && segmentIntervals(sh.start2, sh.end2).length);
   if (!hasTime) return 0;
-  return shiftMinutes(sh) - (sh.referenceMinutes || st.settings.workdayMinutes || 480);
-}
-// El cambio de jornada es prospectivo: no reescribe el saldo de trabajo ya registrado.
-export function changeReference(st, minutes, until = effectiveToday(new Date(), st.settings?.dayCutoffHour || 0)) {
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > LIMITS.MAX_WORKDAY_MINUTES)
-    throw new Error('Jornada no válida');
-  const old = st.settings.workdayMinutes || 480;
-  if (minutes !== old) for (const sh of st.shifts) {
-    if (sh.type === 'trabajado' && sh.date <= until && !sh.referenceMinutes && sh.start && sh.end)
-      sh.referenceMinutes = old;
-  }
-  st.settings.workdayMinutes = minutes;
+  return shiftMinutes(sh) - (st.settings.workdayMinutes || 480);
 }
 export function confirmShift(st, date) {
   const sh = st.shifts.find(s => s.date === date);
   if (!sh) return null;
-  if (sh.type === 'previsto') { sh.type = 'trabajado'; sh.auto = false; sh.confirmedFromPrevisto = true; sh.previousType = null; sh.convertedFromPrevisto = false; }
+  if (sh.type === 'previsto') { sh.type = 'trabajado'; sh.confirmedFromPrevisto = true; sh.previousType = null; sh.convertedFromPrevisto = false; }
   return sh;
 }
-// Contrato semanal: minutos trabajados en la semana
+// Contrato semanal (v12 Fase 2): minutos trabajados en la semana
 // (lunes a domingo) frente al contrato, si está puesto. La bolsa
 // total sigue siendo la de siempre; esto es la foto de la semana.
 export function weeklyContractSummary(st, anyDate = todayStr()) {
@@ -825,16 +792,16 @@ export function weeklyContractSummary(st, anyDate = todayStr()) {
   const weekEnd = addDays(weekStart, 6);
   let workedMinutes = 0;
   for (const sh of st.shifts || [])
-    if (sh.type === 'trabajado' && sh.date >= weekStart && sh.date <= anyDate)
+    if (sh.type === 'trabajado' && sh.date >= weekStart && sh.date <= weekEnd)
       workedMinutes += shiftMinutes(sh);
   const raw = Number(st.settings?.weeklyContractMinutes);
   const contractMinutes = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null;
   return { weekStart, weekEnd, workedMinutes, contractMinutes,
     diffMinutes: contractMinutes === null ? null : workedMinutes - contractMinutes };
 }
-export function hoursBankMinutes(st, until = effectiveToday(new Date(), st.settings?.dayCutoffHour || 0)) {
-  let total = st.hora.reduce((s, h) => s + (h.date <= until && Number.isFinite(h.minutes) ? h.minutes : 0), 0);
-  for (const sh of st.shifts) if (sh.date <= until) total += shiftImpact(st, sh);
+export function hoursBankMinutes(st) {
+  let total = st.hora.reduce((s, h) => s + (Number.isFinite(h.minutes) ? h.minutes : 0), 0);
+  for (const sh of st.shifts) total += shiftImpact(st, sh);
   return total;
 }
 export const fmtHours = mins => {
@@ -969,7 +936,7 @@ export function payRecurring(st, recId, period, amountCentsOverride = null) {
     rec.skippedPeriods = rec.skippedPeriods.filter(p => p !== period);
   return m;
 }
-// Omitir un mes: ese periodo no vence ni descuenta de la
+// Omitir un mes (v11 Fase 2.4): ese periodo no vence ni descuenta de la
 // previsión, sin apagar el pago. Campo opcional skippedPeriods; el
 // deshacer de la UI restaura la foto anterior, como el resto.
 export function skipRecurring(st, recId, period) {
@@ -1022,7 +989,7 @@ export function unpayScheduled(st, id) {
 }
 // Pagos pendientes con vencimiento <= una fecha (incluye vencidos y hoy).
 // pendingPayments es el caso «hasta fin de mes» de siempre; el horizonte
-// de «puedes gastar» pide unos días más con paymentsUntil.
+// de «puedes gastar» (Fase 2.1) pide unos días más con paymentsUntil.
 export function paymentsUntil(st, today = todayStr(), until = null) {
   const out = [];
   const [y, m] = today.split('-').map(Number);
@@ -1165,7 +1132,7 @@ export function filterMovements(st, { period = null, from = null, to = null,
 // --- Export CSV (además del JSON): ; y coma decimal, listo para Excel es-ES ---
 // Un movimiento es «de bote» si enlaza con una fila de bote, venga el
 // enlace como link, boteId o el boteEntryId heredado de Argent. Una
-// sola definición para modelo y vistas.
+// sola definición para modelo y vistas (v11 Fase 5.1).
 export const isBoteMovement = m =>
   !!(m && (m.boteId || m.boteEntryId || m.link?.type === 'bote'));
 const csvCell = v => {
@@ -1236,7 +1203,7 @@ export function monthSummary(st, period) {
   }
   return { entra, sale, queda: entra - sale, bote: boteInRange(st, from, to) };
 }
-// Media de bote por día con bote: últimos 90 días si hay
+// Media de bote por día con bote (v11 Fase 2.2): últimos 90 días si hay
 // al menos 5 días con bote cobrado; si no, la del mes en curso; si tampoco
 // hay, 0 y no se proyecta nada. El pendiente no cuenta: aún no es dinero.
 export function boteAveragePerDay(st, today = todayStr()) {
@@ -1249,7 +1216,7 @@ export function boteAveragePerDay(st, today = todayStr()) {
   const month = rows.filter(b => b.date >= `${today.slice(0, 7)}-01` && b.date <= today);
   return month.length ? month.reduce((sum, b) => sum + b.amountCents, 0) / month.length : 0;
 }
-// Detalle de «Entra» del mes:
+// Detalle de «Entra» del mes (v11 Fase 5.1, antes en view-finanzas):
 // ingresos apuntados frente a bote cobrado, sin mezclar la nómina. El
 // bote que suma en Entra es el cobrado no incomeOff y solo si el
 // ajuste está encendido. Devuelve cifras y el texto ya compuesto.
@@ -1273,7 +1240,7 @@ export function monthEntraDetail(st, period) {
         : `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (aparte de tu nómina)`;
   return { ingresosApuntados, boteCobrado, boteEnEntra, botePendiente, text };
 }
-// Previsión de bote al cierre del mes en curso: bote ya
+// Previsión de bote al cierre del mes en curso (v11 Fase 5.1): bote ya
 // cobrado + media por día trabajado × turnos previstos que quedan.
 // Fuera del mes en curso, sin media o sin previstos: null, no se pinta.
 export function forecastBote(st, period, today = todayStr()) {
@@ -1286,7 +1253,8 @@ export function forecastBote(st, period, today = todayStr()) {
   if (!(avg > 0) || !previstos) return null;
   return monthSummary(st, period).bote.totalCents + Math.round(avg * previstos);
 }
-// Copiar la semana que empieza en `base` a la siguiente: lo trabajado pasa a previsto y un día con bote o
+// Copiar la semana que empieza en `base` a la siguiente (v11 Fase 5.1,
+// antes en app.js): lo trabajado pasa a previsto y un día con bote o
 // ya marcado no se pisa. Devuelve cuántos días se copiaron.
 export function copyWeek(st, base) {
   if (!isDateStr(base)) return 0;
@@ -1306,7 +1274,7 @@ export function copyWeek(st, base) {
   }
   return copied;
 }
-// Plan de vacaciones por rango: recuento antes de marcar
+// Plan de vacaciones por rango (v11 Fase 5.1): recuento antes de marcar
 // (nuevos, ya vacaciones, con bote que quedan trabajados y días que
 // gastan según el modo) y marcado efectivo. holidayName se inyecta
 // para contar laborables con festivos locales incluidos.
@@ -1315,40 +1283,35 @@ export function copyWeek(st, base) {
 export function vacationRangePlan(st, from, to, { mode = 'naturales', holidayName: isHoliday = () => null } = {}) {
   const span = Math.round((new Date(to + 'T12:00:00').getTime() - new Date(from + 'T12:00:00').getTime()) / 86400000) + 1;
   let marked = 0, skippedBote = 0, already = 0, countable = 0, weekendHoliday = 0;
-  const kept = [], planned = [];
   const countableByYear = {};
   for (let i = 0; i < span; i++) {
     const d = addDays(from, i);
     const dow = new Date(d + 'T12:00:00').getDay();
     const isCountable = mode === 'naturales' || (![0, 6].includes(dow) && !isHoliday(d));
     if ((st.bote || []).some(b => b.date === d)) { skippedBote++; continue; }
-    const sh = (st.shifts || []).find(x => x.date === d);
-    if (sh && ['trabajado','baja','festivo'].includes(sh.type)) {kept.push(d);continue;}
-    if (sh?.type === 'previsto') planned.push(d);
-    const isAlready = sh?.type === 'vacaciones';
+    const isAlready = (st.shifts || []).some(x => x.date === d && x.type === 'vacaciones');
     if (isAlready) already++; else marked++;
     if (isCountable && !isAlready) {
       countable++; const y = d.slice(0, 4);
       countableByYear[y] = (countableByYear[y] || 0) + 1;
     } else if (!isCountable) weekendHoliday++;
   }
-  return { span, marked, skippedBote, already, countable, weekendHoliday, countableByYear, kept, planned };
+  return { span, marked, skippedBote, already, countable, weekendHoliday, countableByYear };
 }
 export function markVacationRange(st, from, to) {
   const plan = vacationRangePlan(st, from, to);
   for (let i = 0; i < plan.span; i++) {
     const d = addDays(from, i);
-    if (!isDateStr(d) || (st.bote || []).some(b => b.date === d) || plan.kept.includes(d)) continue;
+    if (!isDateStr(d) || (st.bote || []).some(b => b.date === d)) continue;
     const prev = st.shifts.find(x => x.date === d);
-    if (prev?.type === 'vacaciones') continue;
     st.shifts = st.shifts.filter(x => x.date !== d);
-    st.shifts.push({ ...(prev || {}), id: prev?.id || uid(), date: d, type: 'vacaciones', closed:false,
+    st.shifts.push({ ...(prev || {}), id: prev?.id || uid(), date: d, type: 'vacaciones',
       start: null, end: null, start2: null, end2: null, breakMinutes: 0,
       note: prev?.note || '', auto: prev?.auto ?? false });
   }
   return plan;
 }
-// Horizonte de «puedes gastar». Por defecto: hasta fin de
+// Horizonte de «puedes gastar» (v11 Fase 2.1). Por defecto: hasta fin de
 // mes, pero descontando también los pagos que vencen en los 7 días
 // siguientes (el alquiler del 1 ene ya pesa el 31 dic). Opcional en
 // Ajustes: hasta tu próximo cobro (settings.spendHorizon='payday' y
@@ -1386,43 +1349,37 @@ export function forecast(st, today = todayStr(), pendingList = null) {
     ? [...monthPending.filter(p => p.date <= horizon.date),
        ...horizonAll.filter(p => p.date > horizon.monthEnd && !monthKeys.has(keyOf(p)))]
     : horizonAll;
-  // Reservas y saldos comparten el mismo ámbito de cuentas.
-  const excluded = new Set(excludedFromSpendable(st).map(a=>a.id));
-  const destinations = new Map([...st.scheduled.map(a=>['scheduled:'+a.id,a.accountId]),
-      ...st.recurring.map(a=>['recurring:'+a.id,a.accountId])]);
-  const inSpend = p => !excluded.has(destinations.get(p.type+':'+p.id));
-  const pending = horizonPending.filter(p => p.kind === 'gasto' && inSpend(p));
+  const pending = horizonPending.filter(p => p.kind === 'gasto');
   const horizonPendingCents = pending.reduce((s, p) => s + p.amountCents, 0);
   const horizonExtra = pending.filter(p => p.date > horizon.monthEnd);
-  const pendingCents = monthPending.filter(p => p.kind === 'gasto' && inSpend(p))
+  const pendingCents = monthPending.filter(p => p.kind === 'gasto')
     .reduce((s, p) => s + p.amountCents, 0);
   // Ingresos ya apuntados con fecha (no una nómina media): no engordan el
   // «puedes gastar» de hoy, pero sí el cierre previsto de fin de mes.
-  const pendingIncomeCents = monthPending.filter(p => p.kind === 'ingreso' && inSpend(p))
+  const pendingIncomeCents = monthPending.filter(p => p.kind === 'ingreso')
     .reduce((s, p) => s + p.amountCents, 0);
   const spendable = spendableBalance(st);
   const puedesGastar = spendable - horizonPendingCents;
-  // Tanto el presupuesto diario como su etiqueta incluyen la misma fecha final.
-  const dailyUntil = horizon.date;
-  const daysLeft = Math.max(1, Math.round((Date.parse(dailyUntil) - Date.parse(today)) / 86400000) + 1);
+  const [y, m, d] = today.split('-').map(Number);
+  const dim = daysInMonth(y, m);
+  const daysLeft = horizon.mode === 'payday'
+    ? Math.max(1, Math.round((new Date(horizon.date + 'T12:00:00').getTime() -
+        new Date(today + 'T12:00:00').getTime()) / 86400000) + 1)
+    : dim - d + 1; // incluyendo hoy
   // Ritmo de bote (media de 90 días o del mes) y turnos previstos que
   // quedan en el mes: el cierre sigue siendo el de fin de mes.
   const avgPerDay = boteAveragePerDay(st, today);
   const plannedLeft = st.shifts.filter(s => s.type === 'previsto' && s.date >= today && monthKey(s.date) === today.slice(0, 7) &&
     !(s.date === today && st.bote.some(b => b.date === today && b.status !== 'pendiente' && b.amountCents > 0))).length;
-  const cashIn = !excluded.has(cashAccount(st)?.id), cardIn = !excluded.has(bankAccount(st)?.id);
-  const projectedBote = st.settings?.boteIncome === false || !cashIn ? 0 : Math.round(avgPerDay * plannedLeft);
+  const projectedBote = st.settings?.boteIncome === false ? 0 : Math.round(avgPerDay * plannedLeft);
   // Bote ya trabajado y pendiente de cobrar: no engorda el «puedes gastar»
   // de hoy, pero sí el cierre previsto (como un ingreso ya apuntado).
   const pendingBoteCents = st.settings?.boteIncome === false ? 0 : st.bote
     .filter(b => b.status === 'pendiente' && b.amountCents > 0 && b.date <= horizon.monthEnd)
-    .reduce((s,b) => {
-      const cash = b.method === 'tarjeta' ? 0 : b.method === 'mixto' ? (b.cashCents ?? Math.round(b.amountCents/2)) : b.amountCents;
-      return s + (cashIn?cash:0) + (cardIn?b.amountCents-cash:0);
-    },0);
+    .reduce((s, b) => s + b.amountCents, 0);
   return { total, spendable, excludedCents: total - spendable, pending, pendingCents,
     pendingIncomeCents, pendingBoteCents, puedesGastar,
-    perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, dailyUntil, projectedBote,
+    perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote,
     boteAvgPerDay: avgPerDay,
     horizonMode: horizon.mode, horizonDate: horizon.date,
     nextPayDate: horizon.nextPayDate, horizonPendingCents, horizonExtra,
@@ -1464,7 +1421,7 @@ export function yearStats(st, year) {
 }
 
 // Días de vacaciones usados en un año según settings.vacationCountMode:
-// 'naturales' cuenta todos los días marcados (en el caso de ejemplo: 49);
+// 'naturales' cuenta todos los días marcados (lo de Adri: 49 naturales);
 // 'laborables' excluye fines de semana y festivos (con locales incluidos).
 export function vacUsedCount(st, year) {
   const y = String(year);
@@ -1805,7 +1762,7 @@ export function migrateState(raw) {
 }
 // Normaliza un estado guardado (posiblemente antiguo o parcial) sin perder
 // lo válido, y devuelve además el informe de lo descartado/reparado
-//: ninguna ruta de carga pierde filas en silencio.
+// (v11 Fase 1): ninguna ruta de carga pierde filas en silencio.
 const emptyReport = () => ({ dropped: { accounts: 0, movements: 0, bote: 0,
   shifts: 0, recurring: 0, scheduled: 0, hora: 0 }, repaired: [] });
 export function droppedTotal(report) {
@@ -1874,10 +1831,10 @@ export function normalizeState(raw) {
   return normalizeStateWithReport(raw).state;
 }
 
-// --- Fusión por registro entre aparatos ---
+// --- Fusión por registro entre aparatos (v11 Fase 3.2) ---
 // Cada fila lleva `updatedAt` opcional (lo sella store.js al guardar
 // comparando con lo último guardado) y los borrados dejan un tombstone
-// {c, id, at} que no se purga por antigüedad. mergeStates es puro: unión
+// {c, id, at} que no se purga por antigüedad (v12 Fase 1.6). mergeStates es puro: unión
 // por id (turnos y bote por fecha, que es su identidad única), gana la
 // edición más reciente, un borrado gana si es posterior a la fila y
 // los ajustes se fusionan por clave con settingsUpdatedAt. Si la misma
@@ -1912,7 +1869,7 @@ export function mergeStates(local, cloud, now = Date.now()) {
   const tomb = new Map();
   for (const t of [...(L.tombstones || []), ...(C.tombstones || [])]) {
     if (!t || !MERGE_COLLECTIONS.includes(t.c) || !t.id || !(t.at > 0)) continue;
-    // Sin purga por antigüedad: un aparato que vuelve
+    // Sin purga por antigüedad (v12 Fase 1.6): un aparato que vuelve
     // tras >90 días sin sincronizar no debe resucitar lo borrado. Un
     // tombstone son ~50 caracteres; conservarlos es barato y seguro.
     const key = t.c + ':' + t.id;
@@ -2002,7 +1959,7 @@ export function mergeStates(local, cloud, now = Date.now()) {
 // resucitar una fila la sella más nueva que su tombstone).
 export function stampStateChanges(prev, next, now = Date.now()) {
   if (!prev || !next || typeof next !== 'object') return 0;
-  // Reloj híbrido: la marca de una edición es
+  // Reloj híbrido (v12 Fase 1.2): la marca de una edición es
   // max(ahora, mayor marca ya vista + 1). Así, editar una fila que
   // vino de un aparato con la hora adelantada gana a esa marca futura
   // (causalidad), y ese aparato no gana siempre: en cuanto el otro
@@ -2046,7 +2003,7 @@ export function stampStateChanges(prev, next, now = Date.now()) {
     next.settingsUpdatedAt[k] = now;
     changed++;
   }
-  // Sin purga por antigüedad también al guardar.
+  // Sin purga por antigüedad también al guardar (v12 Fase 1.6).
   const kept = [...tomb.values()];
   if (kept.length) next.tombstones = kept.sort((a, b) => a.at - b.at);
   else delete next.tombstones;

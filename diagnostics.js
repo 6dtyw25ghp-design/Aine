@@ -1,4 +1,4 @@
-// Diagnóstico local: registro circular de errores sin datos
+// Diagnóstico local (v11 Fase 7): registro circular de errores sin datos
 // financieros y el interruptor interno de gestos avanzados. Todo vive
 // solo en este aparato; exportar es decisión de la persona.
 export const ERROR_LOG_KEY = 'aine-error-log-v1';
@@ -11,7 +11,7 @@ const clean = value => String(value ?? '')
   .replace(/\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*€/g, '[importe]')
   .replace(/\s+/g, ' ').trim().slice(0, 240);
 
-/** @param {{storage?: Pick<Storage, "getItem"|"setItem"|"removeItem">, version?: string, now?: () => string}} [opts] */
+/** @param {{storage?: Storage, version?: string, now?: () => string}} [opts] */
 export function createErrorLog({ storage, version = '', now = () => new Date().toISOString() } = {}) {
   const read = () => {
     try {

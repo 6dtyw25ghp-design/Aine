@@ -1,8 +1,13 @@
+// Tema antes del primer pintado (externo para poder llevar CSP sin inline).
 try {
-  const mode = localStorage.getItem('aine-profile') || ((localStorage.getItem('aine-data-v1')||localStorage.getItem('argent-data-v1')) ? 'personal' : (/** @type {HTMLMetaElement|null} */ (document.querySelector('[name="aine-start"]')))?.content);
-  const key = (mode==='demo'?'ejemplo:':'')+'aine-data-v1';
-  const pref=JSON.parse(localStorage.getItem(key)||'null')?.settings?.theme || 'system';
-  const dark = pref==='dark' || (pref==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);
-  document.documentElement.dataset.theme=dark?'dark':'light';
-  (/** @type {HTMLMetaElement} */ (document.querySelector('[name="theme-color"]'))).content=dark?'#111313':'#f6f6f3';
-} catch {}
+  var d = null;
+  for (var i = 0; i < 2 && !d; i++) {
+    try { d = JSON.parse(localStorage.getItem(['aine-data-v1', 'argent-data-v1'][i]) || 'null'); } catch (e) {}
+  }
+  var t = d && d.settings && d.settings.theme;
+  var dark = t === 'dark' || (t !== 'light' && t !== 'system') ||
+    (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) /** @type {HTMLMetaElement} */ (meta).content = dark ? '#000000' : '#f2f2f7';
+} catch (e) {}

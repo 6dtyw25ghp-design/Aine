@@ -1,6 +1,6 @@
 // Gestos (gestures.js): barra de pestañas con cápsula, pulsación larga,
 // filas deslizables y swipe de calendario, extraídos de app.js
-// sin cambio de comportamiento. De sheets.js solo
+// (Fase 1, Paso 5) sin cambio de comportamiento. De sheets.js solo
 // depende por el escudo anti-ghost-tap y bumpChainToken, inyectados;
 // la pestaña actual se lee/escribe con getTab/setTab y el swipe de
 // calendario avisa con onSwipeMonth, sin capturar estado.
@@ -9,7 +9,7 @@ import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './uti
 export function createGestures(ctx) {
   const {
     getTab, setTab, savePrefs, render, openAddMenu, vibrate,
-    armGhostClickShield, bumpChainToken, onSwipeMonth, onSwipeWeek, gesturesOff = () => false,
+    armGhostClickShield, bumpChainToken, onSwipeMonth, gesturesOff = () => false,
   } = ctx;
   let lastPillIdx = null; // cápsula: desde dónde viene el muelle
   let lastPillX = null;   // posición exacta al soltar el arrastre
@@ -43,7 +43,6 @@ export function createGestures(ctx) {
     { id: 'finanzas', label: 'Finanzas', ico: 'wallet' },
     { id: 'ajustes', label: 'Ajustes', ico: 'sliders' },
   ];
-  const scrollByTab = new Map();
   let repositionPill = null;
   function renderTabbar() {
     const bar = $('#tabbar');
@@ -54,11 +53,11 @@ export function createGestures(ctx) {
     bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
     bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
       `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${t.id}" data-index="${i}" id="tab-${t.id}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${t.label}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-         <span class="ico">${icon(t.id==='hoy' && i===activeIdx?'homefill':t.ico)}</span><span>${t.label}</span></button>`).join('')}</div>`;
+         <span class="ico">${icon(t.ico)}</span><span>${t.label}</span></button>`).join('')}</div>`;
     const pill = $('.pill-bg', bar);
     // Pista real: clientWidth ya excluye los bordes; se resta el padding (6+6).
     const tabW = () => (bar.clientWidth - 12) / TABS.length;
-    const pillW = () => Math.min(88, Math.max(0, tabW() - 1));
+    const pillW = () => Math.min(72, Math.max(0, tabW() - 14));
     const place = idx => {
       const w = tabW(), pw = pillW();
       pill.style.width = `${pw}px`;
@@ -97,9 +96,8 @@ export function createGestures(ctx) {
         bar.querySelectorAll('.tab').forEach((el, i) => { el.classList.toggle('active', i === activeIdx); el.classList.remove('focused'); });
         openAddMenu(); return; }
       if (target === getTab()) { scrollTopSmooth(); place(activeIdx); return; }
-      scrollByTab.set(getTab(),window.scrollY);
       setTab(target); savePrefs(); render();
-      window.scrollTo({ top: scrollByTab.get(target)||0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     bar.onpointerdown = e => {
@@ -114,7 +112,7 @@ export function createGestures(ctx) {
       try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue funcionando sin captura */ }
     };
     bar.onpointermove = e => {
-      if (!dragging || gesturesOff() || e.pointerId !== pointerId) return;
+      if (!dragging || e.pointerId !== pointerId) return;
       if (Math.abs(e.clientX - startX) > 6) { moved = true; bar.classList.add('dragging'); }
       if (!moved) return;
       e.preventDefault();
@@ -195,7 +193,7 @@ export function createGestures(ctx) {
     let timer = null, sx = 0, sy = 0, fired = 0, pid = null;
     const cancel = () => { clearTimeout(timer); timer = null; pid = null; el.classList.remove('pressing'); };
     el.addEventListener('pointerdown', e => {
-      if (gesturesOff() || pid !== null || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) { cancel(); return; }
+      if (pid !== null || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) { cancel(); return; }
       sx = e.clientX; sy = e.clientY; fired = 0; pid = e.pointerId;
       el.classList.add('pressing');
       timer = setTimeout(() => {
@@ -308,14 +306,13 @@ export function createGestures(ctx) {
     // al soltar asienta en la página vecina o vuelve exacto a 0, y solo
     // entonces se repinta: el panel nuevo coincide con el vecino ya
     // colocado, sin salto ni restos.
-    if (gesturesOff()) return;
     const GAP = 16; // separación entre paneles, como el padding de la tarjeta
     const bindSwipe = (track, onSwipe) => {
       const viewport = track.parentElement;
       let sx = 0, sy = 0, active = false, horizontal = false, touchId = null;
       let baseX = 0, dx = 0, settleTimer = null;
       const trackVel = tracker();
-      const pageW = () => (track.clientWidth || viewport?.clientWidth || 0) + GAP;
+      const pageW = () => (viewport?.clientWidth || track.clientWidth || 0) + GAP;
       const paint = x => { track.style.transform = `translate3d(${x}px,0,0)`; };
       const clearInline = () => {
         track.style.transform = ''; track.style.transition = ''; track.style.animation = '';
@@ -358,7 +355,6 @@ export function createGestures(ctx) {
           active = false; horizontal = false; touchId = null; return;
         }
         const t = e.changedTouches[0];
-        if(t.clientX<20||t.clientX>window.innerWidth-20)return; // Borde reservado a Safari.
         // Re-agarrar a mitad de la vuelta o de la paginación: se parte de
         // la posición visual y el asentamiento pendiente se cancela.
         clearTimeout(settleTimer); settleTimer = null;
@@ -382,7 +378,7 @@ export function createGestures(ctx) {
           horizontal = true; track.style.animation = 'none';
           // Alto explícito desde el primer desplazamiento: la paginación
           // puede animarlo hasta el del panel vecino sin salto inicial.
-          if (viewport && track.id==='cal-track' && !viewport.style.height)
+          if (viewport && !viewport.style.height)
             viewport.style.height = `${viewport.offsetHeight}px`;
         }
         if (horizontal) {
@@ -414,8 +410,6 @@ export function createGestures(ctx) {
     };
     const calTrack = $('#cal-track', root);
     if (calTrack) bindSwipe(calTrack, onSwipeMonth);
-    const weekTrack = $('#week-track', root);
-    if(weekTrack) bindSwipe(weekTrack,onSwipeWeek);
   }
   const resetOpenSwipe = () => { openSwipeWrap = null; };
   const isClickSuppressed = () => Date.now() < suppressClickUntil;

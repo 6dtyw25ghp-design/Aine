@@ -1,4 +1,4 @@
-// Migraciones e importación heredada: alias de Argent,
+// Migraciones e importación heredada (v12 Fase 5): alias de Argent,
 // Muse y Áine v3-v11, extraídos de model.js sin cambio de
 // comportamiento. Importa utilidades del modelo y el modelo re-exporta
 // importLegacy/importBackup/buildState: el ciclo es solo de funciones
@@ -26,7 +26,7 @@ const pick = (obj, keys) => { for (const k of keys) if (Array.isArray(obj?.[k]))
 // Importación completa con alias heredados (Argent, Muse, v3–v10):
 // parsea el texto y construye el estado. La carga del estado propio
 // ya guardado usa migrateState, que se salta el rodeo JSON cuando el
-// estado ya viene en formato canónico.
+// estado ya viene en formato canónico (v11 Fase 5.8).
 const COLLECTIONS = ['accounts','cuentas','movements','money_movements','moneyMovements','movimientos',
   'bote','bote_entries','boteEntries','tips','shifts','turnos','days','dias',
   'recurring','recurring_payments','recurringPayments','pagos_fijos',
@@ -73,7 +73,7 @@ export function buildState(src) {
   if (!DATA_KEYS.some(k => Array.isArray(src[k]) && src[k].length))
     throw new Error('La copia no parece de Áine ni de Argent: no se ha importado nada.');
   const st = emptyState();
-  // Informe de carga: qué filas se descartan al normalizar,
+  // Informe de carga (v11 Fase 1): qué filas se descartan al normalizar,
   // para que ninguna ruta pierda datos en silencio. No se persiste:
   // viaja como propiedad no enumerable del estado devuelto.
   const report = { dropped: { accounts: 0, movements: 0, bote: 0, shifts: 0,
@@ -102,7 +102,7 @@ export function buildState(src) {
     }
     return out;
   };
-  // updatedAt: marca de edición por fila para la fusión
+  // updatedAt (v11 Fase 3.2): marca de edición por fila para la fusión
   // entre aparatos. Opcional: las copias antiguas no la traen y se
   // conservan sin ella (la fusión trata su ausencia como conflicto si
   // el contenido difiere, nunca como «más nuevo»).
@@ -217,7 +217,7 @@ export function buildState(src) {
     .filter(m => m && dateOf(m.date || m.fecha))
     .map(m => ({
       id: idOf(m.id), date: dateOf(m.date || m.fecha),
-      // origin: 'cierre-dia' es el gasto de Cerrar el día y
+      // origin (v11 Fase 2.5): 'cierre-dia' es el gasto de Cerrar el día y
       // 'manual' un movimiento apuntado a mano con esa misma nota. Los
       // antiguos sin origin y con la nota exacta se marcan al cargar.
       ...((m.origin === 'cierre-dia' || m.origin === 'manual')
@@ -394,9 +394,6 @@ export function buildState(src) {
       end2: isTimeStr(s2.end2 || s2.fin2) ? (s2.end2 || s2.fin2) : null,
       breakMinutes: Math.min(LIMITS.MAX_BREAK_MINUTES, Math.max(0, intOr(s2.breakMinutes ?? s2.break_minutes ?? s2.descanso_minutos, 0))),
       note: str(s2.note || s2.nota), auto: !!(s2.auto || s2.autoFromBote || s2.auto_from_bote),
-      ...(s2.closed===true?{closed:true}:{}),
-      ...(Number.isInteger(s2.referenceMinutes) && s2.referenceMinutes>0 && s2.referenceMinutes<=LIMITS.MAX_WORKDAY_MINUTES
-        ? {referenceMinutes:s2.referenceMinutes} : {}),
       convertedFromPrevisto: !!s2.convertedFromPrevisto, confirmedFromPrevisto: !!s2.confirmedFromPrevisto,
       previousType: (typeMap[normalizeText(s2.type || s2.tipo || s2.kind)] === 'trabajado' &&
         typeMap[normalizeText(s2.previousType || s2.previous_type)] !== 'trabajado')
@@ -438,7 +435,7 @@ export function buildState(src) {
       const category = str(r.category || r.categoria, LIMITS.MAX_NAME_CHARS) || 'Otros';
       const pp = r.paidPeriods || r.paid_periods;
       const paidPeriods = {};
-      // skippedPeriods: lista de periodos omitidos; también
+      // skippedPeriods (v11 Fase 2.4): lista de periodos omitidos; también
       // se acepta como mapa periodo->true de copias ajenas.
       const rawSkipped = r.skippedPeriods ?? r.skipped_periods ?? r.omitidos;
       const skippedPeriods = [...new Set(
@@ -606,21 +603,21 @@ export function buildState(src) {
     vacationCountMode: ['laborables', 'laborable', 'habiles', 'working'].includes(vacMode) ? 'laborables' : 'naturales',
     municipality: str(s.municipality ?? s.municipio, LIMITS.MAX_NAME_CHARS),
     localHolidays,
-    theme: ['dark','light','system'].includes(s.theme) ? s.theme : 'system',
+    theme: ['dark','light','system'].includes(s.theme) ? s.theme : 'dark',
     vibration: s.vibration !== false,
     boteIncome: ![false, 0, '0', 'false'].includes((v => typeof v === 'string' ? normalizeText(v).trim() : v)(s.boteIncome ?? s.bote_counts_as_income ?? s.boteCountsAsIncome ?? true)),
     salaryCents: (() => { const v = numericValue(s.salaryCents ?? s.salary_cents ?? s.salaryNetCents ?? s.salary_net_cents);
       return v === null ? null : Math.min(LIMITS.MAX_CENTS, Math.max(0, Math.round(v))); })(),
     // Presupuestos: copia anterior sin el campo -> {} (migración suave).
     budgets: normalizeBudgets(s.budgets ?? s.presupuestos ?? s.sobres),
-    // Horizonte de «puedes gastar»: opcional, ausente =
+    // Horizonte de «puedes gastar» (v11 Fase 2.1): opcional, ausente =
     // fin de mes + 7 días. Solo se guarda si es un valor reconocible.
     ...(Object.hasOwn(HOLIDAY_REGIONS, s.region) ? { region: s.region } : {}),
     ...(['month', 'payday'].includes(s.spendHorizon ?? s.spend_horizon)
       ? { spendHorizon: s.spendHorizon ?? s.spend_horizon } : {}),
     ...(dateOf(s.nextPayDate ?? s.next_pay_date ?? s.paydayDate)
       ? { nextPayDate: dateOf(s.nextPayDate ?? s.next_pay_date ?? s.paydayDate) } : {}),
-    // , opcionales: ausentes = comportamiento de siempre.
+    // v12 Fase 2, opcionales: ausentes = comportamiento de siempre.
     ...(Number.isFinite(Number(s.dayCutoffHour)) && Number(s.dayCutoffHour) > 0
       ? { dayCutoffHour: Math.min(12, Math.round(Number(s.dayCutoffHour))) } : {}),
     ...(Number.isFinite(Number(s.weeklyContractMinutes)) && Number(s.weeklyContractMinutes) > 0
@@ -859,7 +856,7 @@ export function buildState(src) {
     delete row._origId; delete row._rawAccountId;
   }
   Object.defineProperty(st, 'normalizeReport', { value: report, enumerable: false });
-  // Marcas de ajustes por clave y tombstones: opcionales,
+  // Marcas de ajustes por clave y tombstones (v11 Fase 3.2): opcionales,
   // se conservan tal cual si vienen bien formados; la purga de 90 días
   // la hace la fusión, no la carga (una copia vieja no pierde borrados).
   const rawSettingsAt = src.settingsUpdatedAt;

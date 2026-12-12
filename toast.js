@@ -1,5 +1,5 @@
 // Toasts tipados + deshacer en cadena, extraídos de app.js
-// sin cambio de comportamiento. Factory con contexto
+// (Fase 1, Paso 3) sin cambio de comportamiento. Factory con contexto
 // inyectado: el estado se pide siempre fresco con getState() y se
 // sustituye con setState(), nunca se captura el objeto (deshacer,
 // importar y la descarga de sync reasignan el estado entero en app.js).
@@ -15,7 +15,7 @@ export function createToast(ctx) {
     const label = opts.actionLabel || 'Deshacer';
     // Un solo sistema: ✓ guardado, i aviso, ! algo que revisar. Nunca un
     // check verde sobre un error.
-    // kind explícito en cada llamada: el tipo ya no se
+    // kind explícito en cada llamada (v11 Fase 5.7): el tipo ya no se
     // adivina con una regex sobre el texto. Sin kind = ok (guardado).
     const kind = ['ok', 'info', 'error'].includes(opts.kind) ? opts.kind : 'ok';
     const glyph = kind === 'ok' ? '✓' : kind === 'error' ? '!' : 'i';

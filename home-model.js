@@ -91,7 +91,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const recentFrom = M.addDays(today, -HOME_ELEVATION.recentWorkedDays);
   for (const sh of [...(st.shifts||[])].sort((a,b)=>a.date.localeCompare(b.date))) {
     if (sh.date < recentFrom) continue;
-    if (sh.type==='trabajado' && !sh.closed && sh.date<today && !(st.bote||[]).some(b=>b.date===sh.date))
+    if (sh.type==='trabajado' && sh.date<today && !(st.bote||[]).some(b=>b.date===sh.date))
       push({ key:`bote-falta:${sh.date}:${sh.id||sh.date}`, group:'bote-falta', date:sh.date,
         name:'Día trabajado sin bote', amountCents:0, kind:'ingreso', action:'bote', shift:sh });
     if (sh.type==='previsto' && sh.date<today)
@@ -108,7 +108,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
   let shift = (st.shifts||[]).find(s=>s.date===today) || null;
   const yesterday = M.addDays(calendarToday,-1);
   const yShift = (st.shifts||[]).find(s=>s.date===yesterday) || null;
-  const closedFor = date => (st.shifts||[]).some(s=>s.date===date && s.closed);
+  const closedFor = date => (st.bote||[]).some(b=>b.date===date);
   if (madrugada && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday)) {
     workDate = yesterday; shift = yShift;
   }
@@ -118,11 +118,9 @@ export function homeModel(st, now = new Date(), opts = {}) {
   if (shift && ['previsto','trabajado'].includes(shift.type) && !closed) {
     if (workDate < calendarToday) elevated = madrugada;
     else {
-      const split = shift.shiftMode!=='seguido'&&shift.start2&&shift.end2;
-      const end = mins(split?shift.end2:shift.end), start = mins(shift.start);
-      const crossesMidnight = start!==null && (end<=start || (split&&mins(shift.start2)>=end));
+      const end = mins(shift.end), start = mins(shift.start);
       if (end===null) elevated = now.getHours() >= HOME_ELEVATION.noEndHour;
-      else if (crossesMidnight) elevated = false; // acaba de madrugada: manda la fecha efectiva
+      else if (start!==null && end<=start) elevated = false; // acaba de madrugada: manda la fecha efectiva
       else elevated = nowMins >= end;
     }
   }
@@ -133,9 +131,9 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const work = { date: workDate, today, shift, type, holiday, closed, elevated,
     todayBote, weekOpen: !!opts.weekOpen,
     week: Array.from({length:7},(_,i)=>M.addDays(monday,i)), monday,
-    hoursBankMinutes: M.hoursBankMinutes(st,today) };
+    hoursBankMinutes: M.hoursBankMinutes(st) };
 
-  const next7Cents = M.paymentsUntil(st, today, M.addDays(today,6))
+  const next7Cents = M.paymentsUntil(st, today, M.addDays(today,7))
     .filter(p=>p.kind==='gasto' && p.date>=today)
     .reduce((s,p)=>s+p.amountCents,0);
   const excluded = M.excludedFromSpendable(st);
@@ -167,7 +165,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
     tiles: setup ? null : {
       total:{ cents:f.total, excludedCount:excluded.length, excludedCents:f.excludedCents },
       cierre:{ cents:f.cierre },
-      next7:{ cents:next7Cents, from:today, to:M.addDays(today,6) },
+      next7:{ cents:next7Cents, from:today, to:M.addDays(today,7) },
     },
     coming: { all:comingAll, visible:comingAll.slice(0,HOME_ELEVATION.maxComingRows),
       total:comingAll.length, overdueCount:overdue.length,

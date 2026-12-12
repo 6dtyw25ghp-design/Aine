@@ -1,4 +1,4 @@
-// Constantes compartidas de interfaz: se importan
+// Constantes compartidas de interfaz (Fase 0 P0): se importan
 // directamente en vistas y hojas. Nunca pasan por late() de app.js,
 // que solo envuelve funciones: una constante envuelta como función
 // se indexaba como TYPE_LABEL[tipo] y daba undefined en pantalla.
@@ -8,7 +8,7 @@ export const TYPE_LABEL = Object.freeze({
 });
 // Palabra corta para la celda de mes y la tira de semana de Hoy
 // (v10: el tipo no se distingue solo por color; ver dayCell). Máximo 5 letras:
-// a 12px (suelo v9) es lo que cabe sin recorte en la celda de
+// a 12px (suelo Fase 3 v9) es lo que cabe sin recorte en la celda de
 // un móvil de 320px; el nombre completo va en el aria-label.
 export const TYPE_SHORT = Object.freeze({
   trabajado: 'Trab.', libre: 'Lib.', vacaciones: 'Vac.',
@@ -20,8 +20,7 @@ export const LEGEND = Object.freeze([
   ['baja', 'Baja', 'var(--p-baja)'], ['festivo', 'Festivo', 'var(--p-fest)'],
 ].map(row => Object.freeze(row)));
 
-// Nombre visible de la app.
-export const APP_NAME = 'Áine';
-// Identificador de build / caché del service worker: debe coincidir con CACHE en sw.js.
-// Súbelo (aine-2, aine-3…) cada vez que publiques archivos nuevos; si no, el SW puede servir la copia vieja.
-export const VERSION = 'aine-3';
+// Versión única de la app (v11 Fase 5.11): la misma que la caché del
+// service worker (sw.js la lleva literal porque se registra como
+// worker clásico; un test compara ambas) y la que se ve en Ajustes.
+export const VERSION = 'aine-v75';
