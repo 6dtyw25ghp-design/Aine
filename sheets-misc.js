@@ -1,5 +1,8 @@
+import {buildIndex,compileQuery} from "./search.js";
+import {chevron,activityStyle,ordered,blank,eur,withBadge,dateTitle} from "./design.js";
+import {vault as localStorage, prefix} from './profile.js';
 // Hojas misceláneas (menú Añadir, búsqueda y copia de seguridad), extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
+// sin cambio de comportamiento. Factory con
 // contexto inyectado: el estado se pide siempre fresco con
 // getState() y la navegación con getters/setters, nunca se captura
 // el objeto (deshacer, importar y la descarga de sync reasignan el
@@ -25,125 +28,86 @@ export function createSheetsMisc(ctx) {
     holidayName, freqLabel, today, dias, corrupt, safeGet, saveAutoBackup, getAutoBackups, getTab, setTab, setCalMonth,
     setCatKind, setSkipTypedOnce, openHoraAdjust, openBoteSheet,
     openShiftSheet, openCloseDay, openDaySheet, openTransferSheet, openMovementSheet,
-    openRecurringSheet, openScheduledSheet } = ctx;
+    openRecurringSheet, openScheduledSheet, openCategoryMenu } = ctx;
   // ---------- Hojas de acción ----------
-  function openAddMenu() {
-    const item = (action, ico, label, detail) => `<button class="menu-item" data-menu="${action}">
-      <span class="ico">${icon(ico)}</span><span class="grow">${label}<span class="menu-detail">${detail}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
-    const all = {
-      bote: item('bote', 'coins', 'Bote de hoy', 'Entra en Efectivo'),
-      shift: item('shift', 'calendarClock', 'Turno', 'Trabajado, libre, vacaciones…'),
-      gasto: item('gasto', 'arrowUpRight', 'Gasto', 'Sale de una cuenta'),
-      ingreso: item('ingreso', 'arrowDownLeft', 'Ingreso', 'Entra en una cuenta'),
-      transfer: item('transfer', 'arrowLeftRight', 'Transferencia', 'Mover entre tus cuentas'),
-      hora: item('hora', 'clock', 'Ajuste de bolsa', 'Horas a favor o que debes'),
+  function openAddMenu(){
+    const entries={
+      gasto:['arrowUpRight','Gasto','Registrar una compra',()=>openMovementSheet(null,'gasto')],
+      ingreso:['arrowDownLeft','Ingreso','Nómina u otro cobro',()=>openMovementSheet(null,'ingreso')],
+      bote:['coins','Bote','Cobrado o pendiente',()=>openBoteSheet(today())],
+      shift:['calendarplus','Turno o día','Trabajo, descanso o vacaciones',()=>openShiftSheet(today())],
+      transfer:['transfer','Transferencia','Mover dinero entre cuentas',openTransferSheet],
+      hora:['clock','Bolsa de horas','Añadir o restar tiempo',()=>openHoraAdjust()],
+      scheduled:['calendarClock','Programar pago','Gasto o ingreso con fecha',()=>openScheduledSheet()],
+      recurring:['repeat','Pago fijo','Repetir cada mes o con otra frecuencia',()=>openRecurringSheet()]
     };
-    const order = getTab() === 'finanzas' ? ['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora']
-      : getTab() === 'calendario' ? ['shift', 'bote', 'hora', 'gasto', 'ingreso', 'transfer']
-      : ['bote', 'shift', 'gasto', 'ingreso', 'transfer', 'hora'];
-    const contextLabel = getTab() === 'finanzas' ? 'Lo frecuente en Finanzas, primero'
-      : getTab() === 'calendario' ? 'Lo frecuente en Calendario, primero' : 'Lo de cada día, primero';
-    openSheet(`<h2>¿Qué apuntas?</h2>
-      <button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
-        <span class="grow">Cerrar el día<span class="menu-detail">Turno, bote y gasto en un paso</span></span>
-        <span class="chev text-inherit" aria-hidden="true">›</span></button>
-      <p class="menu-context">${contextLabel}</p>
-      ${order.slice(0, 4).map(k => all[k]).join('')}
-      <p class="menu-context secondary">También puedes</p>
-      ${order.slice(4).map(k => all[k]).join('')}`, sheet => {
-      sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
-        chainSheet(() => ({
-          'close-day': () => openCloseDay(today()),
-          bote: () => openBoteSheet(today()),
-          shift: () => openShiftSheet(today()),
-          gasto: () => openMovementSheet(null, 'gasto'),
-          ingreso: () => openMovementSheet(null, 'ingreso'),
-          transfer: () => openTransferSheet(),
-          hora: () => openHoraAdjust(),
-        })[b.dataset.menu]());
+    const line=k=>{const [ic,label,detail]=entries[k];return `<button class="menu-item" data-menu="${k}"><span class="ico">${icon(ic)}</span><span class="grow">${label}<span class="menu-detail">${detail}</span></span>${chevron()}</button>`};
+    const order=getTab()==='calendario'?['shift','bote','hora','gasto','ingreso','transfer']:['gasto','ingreso','bote','shift','transfer','hora'];
+    openSheet(`<h2>Añadir</h2><button class="add-hero" data-menu="close-day"><span class="ico">${icon('night')}</span>
+      <span class="grow">Cerrar el día<span class="menu-detail">Turno, bote y gastos de la jornada</span></span>${chevron()}</button>
+      <div class="add-list">${order.map(line).join('')}</div>
+      <div class="plan-buttons"><button class="chip" data-menu="scheduled">${icon('calendarClock')}Programar</button><button class="chip" data-menu="recurring">${icon('repeat')}Pago fijo</button></div>`,sheet=>{
+      sheet.querySelectorAll('[data-menu]').forEach(btn=>btn.onclick=()=>{
+        const id=btn.dataset.menu;
+        if(id==='close-day')openCloseDay(today());else entries[id][3]();
       });
     });
   }
-  function openSearch() {
+  function openSearch(){
+    let index=null;
+    const st=getState(),t=today();
+    const recent=ordered(st.movements).slice(0,4).map(source=>({source,group:'Movimientos',date:source.date}));
+    const groups=['Movimientos','Botes','Pagos','Días','Categorías'];
     openSheet(`<h2>Buscar</h2>
-      <input class="search-input" id="q" type="search" aria-label="Buscar en Áine" placeholder="Movimientos, bote, días, pagos…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
-      <p class="sr-only" id="q-status" role="status"></p>
-      <div id="q-results"><p class="muted small">Movimientos, bote, días, pagos y categorías. Sin acentos, por importe y por fecha en texto («12 diciembre») también.</p></div>`, sheet => {
-      const input = $('#q', sheet), results = $('#q-results', sheet);
-      const limits = {};
-      input.onkeydown = e => {
-        if (e.key === 'Enter') { e.preventDefault(); results.querySelector('[data-go]')?.click(); }
+      <div class="search-holder">${icon('search')}<input class="search-input" id="q" type="search" aria-label="Buscar en Áine" placeholder="Concepto, importe o fecha" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <p class="sr-only" id="q-status" role="status"></p><div id="q-results"></div>`,sheet=>{
+      const input=$('#q',sheet),results=$('#q-results',sheet),status=$('#q-status',sheet),limits=new Map();
+      const build=()=>index??=buildIndex(st,t,holidayName,freqLabel);
+      const draw=({source:r,group,date,payment})=>{
+        const d=date?capFirst(fmtDate(date))+(date.slice(0,4)!==t.slice(0,4)?' '+date.slice(0,4):''):'';
+        const button=(mode,attr,title,detail,img,cents,sign='')=>`<button class="row-line" data-go="${mode}" ${attr}>${withBadge(esc(title),esc(detail),...img)}${cents!=null?`<b class="amount ${sign==='+'?'positive':''}">${eur(cents,sign)}</b>`:''}${chevron()}</button>`;
+        const id='data-id="'+esc(r.id)+'"';
+        if(group==='Movimientos')return button('movement',id,r.note||r.category,d,activityStyle(r),r.amountCents,r.kind==='ingreso'?'+':'−');
+        if(group==='Pagos')return button('payment',`${id} data-type="${payment}"`,r.name,payment==='recurring'?freqLabel(r):d,activityStyle(r),r.amountCents,r.kind==='ingreso'?'+':'−');
+        if(group==='Categorías')return button('category',`data-c="${esc(r.category)}" data-kind="${r.kind}"`,r.category,r.kind==='gasto'?'Categoría de gastos':'Categoría de ingresos',activityStyle(r));
+        if(group==='Botes')return button('tip',`data-date="${date}"`,d,r.status==='pendiente'?'Pendiente':'Cobrado',['coins','orange'],r.amountCents);
+        return button('day',`data-date="${date}"`,dateTitle(date),[TYPE_LABEL[r.type],holidayName(date)].filter(Boolean).join(' · '),['calendar','purple']);
       };
-      const dateText = d => `${d} ${fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} ${fmtDate(d, { day: 'numeric', month: 'long' })}`;
-      const paint = () => {
-        const q = M.normalizeText(input.value.trim());
-        if (!q) { $('#q-status', sheet).textContent = ''; results.innerHTML = '<p class="muted small">Escribe para buscar.</p>'; return; }
-        const cents = M.parseEUR(input.value);
-        const words = q.split(/\s+/).filter(Boolean);
-        const match = (text, amountCents) => {
-          const hay = M.normalizeText(text);
-          return words.every(w => hay.includes(w)) || (cents > 0 && amountCents === Math.abs(cents));
-        };
-        const byDateDesc = (a, b) => b.date.localeCompare(a.date);
-        /** @type {Array<[string, string[]]>} */ const groups = [];
-        const movs = getState().movements.filter(m => match(`${m.note} ${m.category} ${dateText(m.date)}`, m.amountCents)).sort(byDateDesc);
-        if (movs.length) groups.push(['Movimientos', movs.map(m =>
-          `<button class="row" data-go="movement" data-id="${esc(m.id)}"><span class="grow"><span class="title">${esc(m.note || m.category)}</span><span class="detail">${fmtDate(m.date)}</span></span><span class="amount">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`)]);
-        const botes = getState().bote.filter(b => match(`bote ${dateText(b.date)} ${b.note || ''} ${b.method || ''}`, b.amountCents)).sort(byDateDesc);
-        if (botes.length) groups.push(['Bote', botes.map(b =>
-          `<button class="row" data-go="day" data-date="${b.date}"><span class="grow"><span class="title">${capFirst(fmtDate(b.date))}</span></span><span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`)]);
-        const pays = [
-          ...getState().recurring.filter(r => match(`${r.name} ${freqLabel(r)}`, r.amountCents))
-            .map(r => ({ type: 'recurring', id: r.id, name: r.name, amountCents: r.amountCents, kind: r.kind, detail: freqLabel(r), date: M.recurringDueDate(r, today().slice(0, 7)) })),
-          ...getState().scheduled.filter(x => match(`${x.name} ${dateText(x.date)}`, x.amountCents))
-            .map(x => ({ type: 'scheduled', id: x.id, name: x.name, amountCents: x.amountCents, kind: x.kind, detail: fmtDate(x.date), date: x.date })),
-        ].sort(byDateDesc);
-        if (pays.length) groups.push(['Pagos', pays.map(x =>
-          `<button class="row" data-go="payment" data-type="${x.type}" data-id="${esc(x.id)}"><span class="grow"><span class="title">${esc(x.name)}</span><span class="detail">${esc(x.detail)} · tocar para editar</span></span><span class="amount">${x.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(x.amountCents)}</span></button>`)]);
-        const dayMap = new Map();
-        for (const sh of getState().shifts) dayMap.set(sh.date, sh.type);
-        for (const b of getState().bote) if (!dayMap.has(b.date)) dayMap.set(b.date, 'trabajado');
-        const days = [...dayMap.entries()]
-          .filter(([d, type]) => match(`${TYPE_LABEL[type] || ''} ${dateText(d)} ${holidayName(d) || ''}`, 0))
-          .sort((a, b) => b[0].localeCompare(a[0]));
-        if (days.length) groups.push(['Días', days.map(([d, type]) =>
-          `<button class="row" data-go="day" data-date="${d}"><span class="grow"><span class="title">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="detail">${TYPE_LABEL[type] || ''}${holidayName(d) ? ' · ' + esc(holidayName(d)) : ''}</span></span></button>`)]);
-        const cats = [...M.categoriesFor(getState(), 'gasto').map(c => [c, 'Gasto']),
-          ...M.categoriesFor(getState(), 'ingreso').map(c => [c, 'Ingreso'])]
-          .filter(([c]) => match(c, 0));
-        if (cats.length) groups.push(['Categorías', cats.map(([c, k]) =>
-          `<button class="row" data-go="ajustes" data-kind="${k.toLowerCase()}"><span class="grow"><span class="title">${esc(c)}</span><span class="detail">De ${k.toLowerCase()}</span></span></button>`)]);
-        const total = groups.reduce((n, [, rows]) => n + rows.length, 0);
-        $('#q-status', sheet).textContent = groups.length
-          ? `${total} ${total === 1 ? 'resultado' : 'resultados'}` : 'Sin resultados';
-        results.innerHTML = groups.length
-          ? groups.map(([title, rows]) => {
-              const limit = limits[title] || 8;
-              return `<h3 class="search-group-title">${title}</h3>
-                ${rows.slice(0, limit).join('')}
-                ${rows.length > limit ? `<button class="btn secondary small-btn search-more" data-more="${title}">Ver más (${rows.length - limit} restantes)</button>` : ''}`;
-            }).join('')
-          : '<div class="empty"><p class="empty-title">Nada con ese texto</p><p>Prueba con un importe, una categoría o una fecha como «12 diciembre».</p></div>';
-        results.querySelectorAll('[data-more]').forEach(b => b.onclick = () => {
-          limits[b.dataset.more] = (limits[b.dataset.more] || 8) + 16; paint();
-          (results.querySelector(`[data-more="${b.dataset.more}"]`) || results.querySelector('[data-go]'))?.focus({ preventScroll: true });
-        });
-        results.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
-          chainSheet(() => {
-            if (b.dataset.go === 'movement') openMovementSheet(getState().movements.find(m => m.id === b.dataset.id));
-            else if (b.dataset.go === 'payment') {
-              if (b.dataset.type === 'recurring') openRecurringSheet(getState().recurring.find(r => r.id === b.dataset.id));
-              else openScheduledSheet(getState().scheduled.find(x => x.id === b.dataset.id));
-            }
-            else if (b.dataset.go === 'day') { setCalMonth(b.dataset.date.slice(0, 7)); setTab('calendario'); render(); openDaySheet(b.dataset.date); }
-            else if (b.dataset.go === 'ajustes') { setCatKind(b.dataset.kind); setTab('ajustes'); render(); }
-          });
-        });
+      const paint=()=>{
+        const raw=input.value.trim();
+        if(!raw){
+          status.textContent='';
+          results.innerHTML=`<div class="chips search-picks" aria-label="Sugerencias">${['Hoy','Ayer','Bote','Comida','Transporte'].map(x=>`<button type="button" class="chip" data-term="${x}">${x}</button>`).join('')}</div>
+          ${recent.length?`<h3 class="search-group-title">Movimientos recientes</h3><div class="row-list">${recent.map(draw).join('')}</div>`:blank('search','Busca en tus registros','Prueba con una categoría, 12,50 € o una fecha como «12 diciembre».')}`;
+          return;
+        }
+        const match=compileQuery(raw),grouped=new Map(groups.map(k=>[k,[]]));
+        let total=0;for(const entry of build())if(match(entry)){total++;grouped.get(entry.group).push(entry)}
+        status.textContent=total===1?'Un resultado':`${total} resultados`;
+        results.innerHTML=total?[...grouped].map(([name,rows])=>{
+          if(!rows.length)return '';
+          const max=limits.get(name)||7;
+          return `<h3 class="search-group-title">${name} · ${rows.length}</h3><div class="row-list">${rows.slice(0,max).map(draw).join('')}</div>${max<rows.length?`<button class="btn secondary small-btn search-more" data-more="${name}">Ver más (${rows.length-max} restantes)</button>`:''}`;
+        }).join(''):blank('search','Sin resultados','Prueba con otra categoría, un importe o una fecha como «12 diciembre».');
       };
-      input.oninput = () => { for (const k in limits) delete limits[k]; paint(); };
+      input.oninput=()=>{limits.clear();paint();$('.sheet-scroll',sheet).scrollTop=0};
+      input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();results.querySelector('[data-go]')?.click()}};
+      results.onclick=e=>{
+        const btn=e.target.closest('button');if(!btn)return;
+        const {more,term,go,id,date,type,c,kind}=btn.dataset;
+        if(more){limits.set(more,(limits.get(more)||7)+20);paint();return;}
+        if(term){input.value=term;input.oninput();input.focus();return;}
+        if(go==='movement')openMovementSheet(st.movements.find(x=>x.id===id));
+        if(go==='payment'){if(type==='recurring')openRecurringSheet(st.recurring.find(x=>x.id===id));else openScheduledSheet(st.scheduled.find(x=>x.id===id));}
+        if(go==='category')openCategoryMenu(kind,c);
+        if(go==='day')openDaySheet(date);
+        if(go==='tip')openBoteSheet(date);
+      };
+      paint();
+      const warm=()=>{if(sheet.isConnected&&st.movements.length<15000)build()};
+      if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:400});else setTimeout(warm,180);
     });
   }
-
   // ---------- Copia de seguridad ----------
   let lastExportAt = 0;
   async function shareOrDownload(blob, filename) {

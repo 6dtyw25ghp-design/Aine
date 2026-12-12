@@ -1,184 +1,104 @@
-// Vista Calendario (mes, semana, gráfica y salto de mes), extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
-// contexto inyectado: el estado se pide siempre fresco con
-// getState() y la navegación con getters/setters, nunca se captura
-// el objeto (deshacer, importar y la descarga de sync reasignan el
-// estado entero en app.js). Las mutaciones con deshacer pasan por
-// dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, monthName, capFirst, announce, icon } from './util.js';
 import { TYPE_LABEL, LEGEND } from './constants.js';
+import {ui,eur,duration,workingHours,glyph,chevron,shortDate,dateTitle,dayText,ordered,blank,titleBar,group,withBadge} from './design.js';
 
-/** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
-export function createViewCalendario(ctx) {
-  const { getState, render, openSheet, closeSheet, field, header, holidayName, holidaysForYear,
-    holidayYearsLoaded, vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth,
-    setCalMonth, getHoraShow, getChartSel, setMonthSlide, shiftPeriod, dayType,
-    dayCell, overdueOn } = ctx;
-  // ---------- Calendario ----------
-  function monthNav(actionPrefix, period, isCurrent) {
-    const fin = actionPrefix === 'fin-';
-    return `<div class="month-nav${fin ? ' standalone' : ''}">
-      <button class="nav-btn" data-action="${actionPrefix}month" data-d="-1" aria-label="Mes anterior">${icon('chevL')}</button>
-      <button class="title" data-action="${actionPrefix}month-jump" aria-label="Ir a un mes. Mes mostrado: ${capFirst(monthName(period))}">${capFirst(monthName(period))} <span class="chev" aria-hidden="true">›</span></button>
-      <button class="nav-btn" data-action="${actionPrefix}month" data-d="1" aria-label="Mes siguiente">${icon('chevR')}</button>
-      ${fin ? '' : `<button class="today-btn ${isCurrent ? '' : 'away'}" data-action="${actionPrefix}today">Hoy</button>`}
-    </div>`;
+export function createViewCalendario(ctx){
+  const {getState, render, openSheet, closeSheet, field, header, holidayName, holidaysForYear, vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth, setCalMonth, getHoraShow, setMonthSlide, shiftPeriod, dayCell}=ctx;
+  function monthNav(prefix,period,isCurrent){
+    const title=capFirst(monthName(period)).replace(' de ',' ');
+    return `<div class="month-nav"><button class="month-title" type="button" data-action="${prefix}month-jump" aria-label="${title} · Elegir mes">${title}${icon('down')}</button>
+      <div class="month-tools"><button class="today-btn ${isCurrent?'current':''}" data-action="${prefix}today">${prefix?'Este mes':'Hoy'}</button>
+      <button class="nav-btn" data-action="${prefix}month" data-d="-1" aria-label="Mes anterior">${icon('chevL')}</button><button class="nav-btn" data-action="${prefix}month" data-d="1" aria-label="Mes siguiente">${icon('chevR')}</button></div></div>`;
   }
-  function renderCalendario() {
-    const [y, m] = getCalMonth().split('-').map(Number);
-    const first = `${getCalMonth()}-01`;
-    const startOffset = (new Date(first + 'T12:00:00').getDay() + 6) % 7;
-    // Panel completo de un mes (letras + rejilla juntas): el swipe mueve
-    // el panel entero dentro de un viewport recortado, con el mes vecino
-    // ya pintado al lado. Antes solo se movía la rejilla y las letras se
-    // quedaban: todo se desalineaba y asomaba fuera de la tarjeta.
-    const monthPanel = (period, side = '') => {
-      const [py, pm] = period.split('-').map(Number);
-      const off = (new Date(`${period}-01T12:00:00`).getDay() + 6) % 7;
-      const dim = M.daysInMonth(py, pm);
-      const blanks = n => Array.from({ length: n }, () => '<span class="day-blank" aria-hidden="true"></span>').join('');
-      let cells = blanks(off)
-        + Array.from({ length: dim }, (_, i) => dayCell(`${period}-${String(i + 1).padStart(2, '0')}`)).join('')
-        + blanks((7 - (off + dim) % 7) % 7);
-      if (side) cells = cells.replaceAll('data-action="day"', 'tabindex="-1" aria-hidden="true" data-side-day');
-      return `<div class="cal-panel${side ? ` side ${side}` : ' current'}"${side ? ' aria-hidden="true" inert' : ''}>
-        <div class="weekdays" aria-hidden="true">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<span>${d}</span>`).join('')}</div>
-        <div class="cal"${side ? '' : ' id="cal-grid"'}>${cells}</div></div>`;
+  function panel(period,side=''){
+    const [y,m]=period.split('-').map(Number),off=(new Date(period+'-01T12:00:00').getDay()+6)%7;
+    const n=M.daysInMonth(y,m);
+    const cells=Array.from({length:Math.ceil((off+n)/7)*7},(_,i)=>i<off||i>=n+off?'<span class="day-blank"></span>':dayCell(`${period}-${String(1+i-off).padStart(2,'0')}`)).join('');
+    return `<div class="cal-panel ${side?'side '+side:'current'}" ${side?'aria-hidden="true" inert':''}><div class="weekdays" aria-hidden="true">${[...'LMXJVSD'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cal" ${side?'':'id="cal-grid"'}>${side?cells.replaceAll('data-action="day"','data-side-day tabindex="-1"'):cells}</div></div>`;
+  }
+  function calendar(period){
+    const st=getState();
+    const missed=M.paymentsUntil(st,today(),M.addDays(today(),-1)).some(p=>p.date.startsWith(period));
+    return `<section class="card cal-card">${monthNav('',period,period===today().slice(0,7))}
+    <div class="cal-viewport"><div class="cal-track" id="cal-track">${panel(shiftPeriod(period,-1),'prev')}${panel(period)}${panel(shiftPeriod(period,1),'next')}</div></div>
+    <div class="legend">${LEGEND.filter(([type])=>type!=='baja'||st.shifts.some(x=>x.type===type)).map(([type,label])=>`<span><i class="dot dot-${type==='trabajado'?'trab':type==='previsto'?'prev':type==='vacaciones'?'vac':type}"></i>${label}</span>`).join('')}${missed?'<span><i class="dot over"></i>Pago vencido</span>':''}</div></section>`;
+  }
+  function monthShifts(period,onlyWorked=false){
+    const shifts=getState().shifts.filter(sh=>sh.date.startsWith(period)&&(!onlyWorked||sh.type==='trabajado')).sort((a,b)=>a.date.localeCompare(b.date));
+    const items=onlyWorked?ordered(shifts):[...shifts.filter(x=>x.date>=today()),...shifts.filter(x=>x.date<today()).reverse()];
+    const line=sh=>{
+      const kind=sh.type;
+      const worked=kind==='trabajado',time=workingHours(sh);
+      const impact=sh.date<=today()?M.shiftImpact(getState(),sh):0;
+      const impactLabel=onlyWorked?`${M.fmtHours(impact)}`:time?duration(M.shiftMinutes(sh)):'', sub=onlyWorked&&time?` · ${duration(M.shiftMinutes(sh))}`:'';
+      return `<button class="row-line" data-action="day" data-date="${sh.date}"><span class="date-tile ${kind}"><span>${fmtDate(sh.date,{weekday:'short'}).replace('.','')}</span><b>${+sh.date.slice(-2)}</b></span>
+        <span class="grow"><span class="title">${dayText(sh.date,today())}${time?' · '+time:''}</span><span class="detail">${TYPE_LABEL[kind]}${sub}${sh.breakMinutes?' · '+sh.breakMinutes+' min de pausa':''}</span></span>
+        ${impactLabel?`<span class="amount ${onlyWorked&&impact?(impact>0?'positive':'negative'):''}">${impactLabel}</span>`:''}${chevron()}</button>`;
     };
-    const isCurrent = getCalMonth() === today().slice(0, 7);
-    const bank = M.hoursBankMinutes(getState());
-    const vacYear = getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y + 1))) && !getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y))) ? y + 1 : y;
-    const vacUsed = vacUsedCount(vacYear);
-    const festivos = holidaysForYear(y).filter(([d]) => d.startsWith(getCalMonth()));
-    const yearLoaded = M.isHolidayYearOfficial(y, getState().settings);
-    const monthBote = M.boteInRange(getState(), first, `${getCalMonth()}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`);
-    const workedDays = getState().shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(getCalMonth())).length;
-    const year = M.yearStats(getState(), y);
-    const sel = getChartSel() && getChartSel().startsWith(String(y)) ? getChartSel() : (isCurrent ? getCalMonth() : null);
-    const selMonth = year.months.find(x => x.period === sel);
-    const weeks = isCurrent ? weekBars() : null;
-    const wdNames = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
-    const cmp = M.sameSpanComparison(getState());
-    const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
-
-    let main = '';
-    {
-      main = `${monthNav('', getCalMonth(), isCurrent)}
-      <section class="card cal-card">
-        <div class="cal-viewport"><div class="cal-track" id="cal-track">${monthPanel(shiftPeriod(getCalMonth(), -1), 'prev')}${monthPanel(getCalMonth())}${monthPanel(shiftPeriod(getCalMonth(), 1), 'next')}</div></div>
-      </section>
-      <div class="legend">
-        ${LEGEND.map(([key, label]) => `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`).join('')}
-        <span><i class="dot today-dot"></i>Hoy</span>
-        <span><i class="dot overdue-legend-dot"></i>Pago vencido</span>
-      </div>`;
-    }
-    const monthShifts = getState().shifts.filter(s => s.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
-    const monthBotes = getState().bote.filter(b => b.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
-    const horaAll = [...getState().hora].sort((a, b) => b.date.localeCompare(a.date));
-    const horaRows = horaAll.slice(0, getHoraShow());
-    const fold = (title, count, rowsHtml, emptyText) => `<details class="fold">
-      <summary>${title}<span class="fold-count">${count}</span><span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body">${rowsHtml || `<div class="fold-empty">${emptyText}</div>`}</div></details>`;
-
-    // Fase 2: Mes es calendario y leyenda (festivos plegados), Semana
-    // la lista semanal y Resumen toda la analítica con listas plegables.
-    const festivosFold = festivos.length ? fold(M.holidayRegion(getState().settings) === 'nacionales' ? 'Festivos nacionales estimados' : yearLoaded ? 'Festivos nacionales y valencianos' : 'Festivos nacionales y valencianos estimados',
-      `${festivos.length} en el mes`, festivos.map(([d, n]) => `<button class="row" data-action="day" data-date="${d}">
-        <span class="dot8 dot-fest"></span>
-        <span class="grow"><span class="title lg">${esc(n)}</span>
-        <span class="detail lg">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
-        <span class="chev" aria-hidden="true">›</span></button>`).join(''), '') : '';
-    const festivosAviso = !yearLoaded ? `<p class="history-line">Festivos de ${y} calculados por reglas (nacionales y valencianos), sin calendario oficial cargado; los locales se editan en Ajustes.</p>`
-      : y >= 2028 ? `<p class="history-line">Festivos de ${y} estimados por reglas, pendientes del DOGV oficial; los locales se editan en Ajustes.</p>` : '';
-    const resumen = `
-    <div class="mini-stats">
-      <section class="card"><div class="label">Trabajados</div><div class="value">${workedDays}</div>
-        <div class="muted small">en ${new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(first + 'T12:00:00'))}</div></section>
-      <section class="card"><div class="label">Bote del mes</div><div class="value">${M.fmtEUR(monthBote.totalCents)}</div>
-        <div class="muted small">${dias(monthBote.days)}</div></section>
-      <section class="card"><div class="label">Vacaciones ${vacYear}</div><div class="value">${vacUsed}/${getState().settings.vacationDays}</div>
-        <div class="muted small">días ${vacMode()} usados</div></section>
-    </div>
-    <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día trabajado` : ''}.</p>
-    <section class="card card-bars">
-      <div class="chart-head"><h2>El bote por meses</h2><span class="chart-total">${y} · ${M.fmtEUR(year.totalCents)}</span></div>
-      <div class="bars">${year.months.map((mo, bi) => {
-        const h = Math.max(2, Math.round(mo.totalCents / chartMax * 100));
-        const cls = mo.period === sel ? 'selected' : mo.period === today().slice(0, 7) ? 'current' : '';
-        return `<button class="bar-col ${mo.period === sel ? 'selected' : ''}" data-action="chart-month" data-period="${mo.period}" aria-label="${esc(capFirst(monthName(mo.period)))}: ${M.fmtEUR(mo.totalCents)}" aria-pressed="${mo.period === sel}">
-          <span class="bar-track"><span class="bar ${cls}" data-h="${h}" data-i="${bi}"></span></span>
-          <span class="lab">${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][Number(mo.period.slice(5, 7)) - 1]}</span></button>`;
-      }).join('')}</div>
-      <p class="chart-foot">${selMonth
-        ? `<strong>${capFirst(monthName(selMonth.period))}</strong>: ${selMonth.days ? `${M.fmtEUR(selMonth.totalCents)} en ${dias(selMonth.days)} · media ${M.fmtEUR(Math.round(selMonth.totalCents / selMonth.days))}` : 'sin bote apuntado.'}${selMonth.period === today().slice(0, 7) && cmp.pct !== null ? ` Comparación justa, mismo tramo: ${cmp.pct >= 0 ? '+' : '−'}${Math.abs(cmp.pct)} % frente al mes anterior a día ${cmp.day}.` : ''}`
-        : 'Toca un mes para verlo.'}</p>
-    </section>
-    ${weeks ? `<section class="card">
-      <div class="chart-head"><h2>El bote por semanas</h2><span class="chart-total">${capFirst(monthName(today().slice(0, 7)))}</span></div>
-      <div class="bars weeks">${weeks.map((w, bi) => {
-        const max = Math.max(1, ...weeks.map(x => x.totalCents));
-        return `<div class="bar-col"><span class="bar-value">${w.totalCents ? M.fmtEURCell(w.totalCents) : '·'}</span>
-          <span class="bar-track"><span class="bar ${w.current ? 'current' : ''}" data-h="${Math.max(2, Math.round(w.totalCents / max * 100))}" data-i="${bi}"></span></span>
-          <span class="lab">${w.label}</span></div>`;
-      }).join('')}</div></section>` : ''}
-    <section class="card"><h2>El año en cifras</h2>
-      ${year.days ? `<div class="grid2">
-        <div class="stat"><div class="label">Total de ${y}</div><div class="value xl">${M.fmtEUR(year.totalCents)}</div></div>
-        <div class="stat"><div class="label">Media por día trabajado</div><div class="value xl">${M.fmtEUR(Math.round(year.avgCents))}</div>
-          <div class="muted small">${dias(year.days)} con bote</div></div>
-        <div class="stat"><div class="label">Mejor día</div><div class="value xl">${M.fmtEUR(year.best.amountCents)}</div>
-          <button class="muted small best-day-btn" data-action="day" data-date="${year.best.date}">${capFirst(fmtDate(year.best.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ver el día</button></div>
-        <div class="stat"><div class="label">Tu mejor día de la semana</div>
-          <div class="value xl">${year.bestWeekday ? capFirst(wdNames[year.bestWeekday.weekday]) : '—'}</div>
-          <div class="muted small">${year.bestWeekday ? `media de ${M.fmtEUR(Math.round(year.bestWeekday.avg))} en ${dias(year.bestWeekday.days)}` : ''}</div></div>
-      </div>` : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('calendar')}</span></div>
-        <p class="empty-title">Sin bote en ${y} todavía</p><p>Cuando apuntes tu primer bote, aquí verás cómo va tu año de un vistazo.</p>
-        <button class="btn" data-action="bote-hoy">Apuntar bote</button></div>`}
-    </section>
-    <section class="card bolsa-card">
-      <div class="bolsa-head"><h2>Tu bolsa de horas · saldo a ${fmtDate(today())}</h2><div class="bolsa-saldo${bank < 0 ? ' bolsa-negative' : ''}">${M.fmtHours(bank)}</div></div>
-      <div class="bolsa-lines">
-        ${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}<br>
-        Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.<br>
-        Vacaciones en ${vacYear}: ${vacUsed} de ${dias(getState().settings.vacationDays)} ${vacMode()} usados.
-        ${(() => { const w = M.weeklyContractSummary(getState(), today());
-          return w.contractMinutes ? `<br>Contrato semanal: ${M.fmtHours(w.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(w.contractMinutes).replace('+', '')} (${w.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(w.diffMinutes)).replace('+', '')}).` : ''; })()}
-      </div>
-      <div class="btn-row mt-14">
-        <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>
-        <button class="btn secondary small-btn" data-action="vac-range">Vacaciones por rango</button>
-      </div>
-      <button class="btn secondary small-btn mt-10" data-action="copy-week" data-base="${M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7))}">Copiar esta semana a la siguiente</button>
-    </section>
-    ${fold(`Turnos de ${monthName(getCalMonth()).split(' de ')[0]}`, `${monthShifts.length} en el mes`, monthShifts.map(sh =>
-      `<button class="row" data-action="day" data-date="${sh.date}">
-        <span class="dot8 dot8-${{ trabajado: 'trab', libre: 'libre', vacaciones: 'vac', baja: 'baja', festivo: 'fest', previsto: 'prev' }[sh.type] || 'prev'}"></span>
-        <span class="grow"><span class="title lg">${TYPE_LABEL[sh.type]}</span>
-        <span class="detail lg">${capFirst(fmtDate(sh.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${sh.start ? ` · ${sh.start}–${sh.end}` : ''}</span></span>
-        <span class="chev" aria-hidden="true">›</span></button>`).join(''), 'Este mes aún no tiene turnos. Toca un día del calendario para marcarlo.')}
-    ${fold('Bote del mes', `${monthBotes.length} en el mes`, monthBotes.map(b =>
-      `<button class="row" data-action="day" data-date="${b.date}">
-        <span class="grow"><span class="title lg">${capFirst(fmtDate(b.date, { weekday: 'long', day: 'numeric' }))}</span>
-        <span class="detail lg">${b.status === 'pendiente' ? 'Pendiente de cobrar' : `Cobrado · ${{ efectivo: 'Efectivo', tarjeta: 'Tarjeta', mixto: 'Mixto' }[b.method || 'efectivo']}`}</span></span>
-        <span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`).join(''), 'Todavía no hay bote este mes. El primero se apunta en segundos.')}
-    ${fold('Ajustes de bolsa', `${horaAll.length} apuntados`, horaRows.map(h =>
-      `<button class="row" data-action="hora-edit" data-id="${esc(h.id)}"><span class="grow"><span class="title lg">${esc(h.note || 'Ajuste')}</span>
-        <span class="detail lg">${capFirst(fmtDate(h.date, { weekday: 'long', day: 'numeric', month: 'long' }))} · tocar para editar o borrar</span></span>
-        <span class="amount">${M.fmtHours(h.minutes)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')
-      + (horaAll.length > horaRows.length ? `<button class="btn secondary small-btn m-8" data-action="hora-more">Ver más (${horaAll.length - horaRows.length} restantes)</button>` : ''), 'Sin ajustes: tu bolsa se mueve sola con tus turnos.')}
-    `;
-    return `
-    ${header('Calendario')}
-    ${main}
-    ${monthShifts.length === 0 && monthBotes.length === 0 && isCurrent ? `<section class="card empty-card">
-      <p class="empty-title">Este mes aún está en blanco</p>
-      <p class="muted small">Toca un día para marcar turno, libre o vacaciones, o apunta el bote de hoy.</p>
-      <div class="btn-row"><button class="btn secondary" data-action="add-shift-today">Apuntar turno</button>
-      <button class="btn" data-action="bote-hoy">Apuntar bote</button></div></section>` : ''}
-    ${festivosAviso}${festivosFold}
-    ${resumen}`;
+    return `<section class="card cal-agenda">${titleBar(onlyWorked?'Jornadas trabajadas':'Turnos del mes','add-shift-today','Añadir')}<div class="row-list">${items.slice(0,onlyWorked?31:5).map(line).join('')||blank('calendar','Sin turnos','Elige un día para registrar tu jornada o planificar un turno.')}</div>${items.length>5&&!onlyWorked?`<details class="fold" data-fold="turnos-${period}"><summary>Ver los ${items.length} días${chevron()}</summary><div class="row-list">${items.slice(5).map(line).join('')}</div></details>`:''}</section>`;
+  }
+  function hoursStatus(full=false){
+    const st=getState(),t=today(),total=M.hoursBankMinutes(st,t),week=M.weeklyContractSummary(st,t);
+    const pct=week.contractMinutes?week.workedMinutes/week.contractMinutes*100:0;
+    return `<section class="card hour-status ${full?'big':''}"><div class="section-title"><h2>Bolsa de horas</h2>${glyph('clock','purple')}</div>
+      <button class="time-amount" data-action="${full?'hora-adjust':'calendar'}" data-v="horas"><b>${M.fmtHours(total)}</b>${full?icon('pencil'):chevron()}</button>
+      <p>${total>0?'A tu favor':total===0?'Sin diferencias':'Por recuperar'} · ${shortDate(t)}</p><div class="weekly-contract">
+      <div class="between"><span>Esta semana</span><b>${duration(week.workedMinutes)}${week.contractMinutes?` <span class="muted">de ${duration(week.contractMinutes)}</span>`:''}</b></div>
+      ${week.contractMinutes?`<div class="bar-track"><i data-w="${Math.min(100,pct)}"></i></div>`:''}</div>
+      ${full?`<div class="time-foot"><span>Jornada de referencia · ${duration(st.settings.workdayMinutes)}</span><button class="text-link" data-action="goto" data-tab="ajustes" data-scroll="prefs-work">Cambiar</button></div><button class="btn secondary" data-action="hora-adjust">${icon('plus')}Ajustar bolsa</button>`:''}</section>`;
+  }
+  function vacation(y){
+    const used=vacUsedCount(y),limit=getState().settings.vacationDays,mode=vacMode();
+    const subtitle=limit?`${used} de ${limit} días ${mode}`:'Configura los días de vacaciones';
+    return `<section class="card vac-card"><div class="section-title"><h2>Vacaciones</h2><span class="muted">${y}</span></div>
+      <button class="row-line" data-action="goto" data-tab="ajustes" data-scroll="prefs-work">${withBadge(limit?`${dias(Math.abs(limit-used))} ${limit>=used?'disponibles':'de más'}`:'Días al año',subtitle,'vac','orange')}${chevron()}</button>
+      <button class="btn secondary" data-action="vac-range">${icon('calendarplus')}Marcar vacaciones</button></section>`;
+  }
+  function holidays(y,p){
+    const holidays=holidaysForYear(y).filter(([d])=>d.startsWith(p));
+    const official=M.isHolidayYearOfficial(y,getState().settings);
+    return `<section class="card holiday-list">${titleBar('Festivos','goto','Editar','data-tab="ajustes" data-scroll="prefs-holidays"')}
+      <div class="row-list">${holidays.map(([d,n])=>`<button class="row-line" data-action="day" data-date="${d}">${withBadge(esc(n),dateTitle(d),'sun','pink')}${chevron()}</button>`).join('')||'<p class="muted">Sin festivos registrados este mes.</p>'}</div>
+      <p class="help">${esc(M.HOLIDAY_REGIONS[M.holidayRegion(getState().settings)])}${official?'':' · Fechas estimadas'}</p></section>`;
+  }
+  function botes(p,y,month){
+    const st=getState(),all=ordered(st.bote.filter(b=>b.date.startsWith(p)));
+    const stats=M.yearStats(st,y),wd=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    const max=Math.max(...stats.months.map(m=>m.totalCents),1);
+    const bars=weekBars(),maxWeek=Math.max(1,...bars.map(w=>w.totalCents));
+    const pending=all.filter(x=>x.status==='pendiente').reduce((s,b)=>s+b.amountCents,0);
+    const kpi=(label,value)=>`<div class="kpi"><span>${label}</span><b>${value}</b></div>`;
+    return `<div class="two-cols"><div class="stack">
+      <section class="card cal-fin-over">${monthNav('',p,p===today().slice(0,7))}
+      <div class="trio">${kpi('Cobrado',eur(month.totalCents))}${kpi('Pendiente',eur(pending))}${kpi('Media diaria',eur(month.days?Math.round(month.totalCents/month.days):0))}</div>
+      <h2 class="subheading">Bote por semanas</h2><div class="week-bars">${bars.map((w,i)=>`<div><b>${eur(w.totalCents,'',true)}</b><div class="bar-slot"><i class="${w.current?'current':''}" data-h="${Math.max(1,w.totalCents/maxWeek*100)}" data-i="${i}"></i></div><span>${w.label}</span></div>`).join('')}</div></section>
+      <section class="card">${titleBar('Botes del mes','bote-hoy','Añadir')}
+      <div class="row-list">${all.map(b=>`<button class="row-line" data-action="bote-hoy" data-date="${b.date}">${withBadge(capFirst(fmtDate(b.date,{weekday:'long',day:'numeric'})),(b.status==='pendiente'?'Pendiente de cobro':`Cobrado · ${({efectivo:'Efectivo',tarjeta:'Tarjeta',mixto:'Mixto'})[b.method]||'Efectivo'}`),'coins','orange')}<span class="amount">${eur(b.amountCents)}</span>${chevron()}</button>`).join('')||blank('coins','Sin botes este mes','Registra lo recibido o marca el bote como pendiente.','bote-hoy','Apuntar bote')}</div></section></div>
+      <div class="stack"><section class="card year-summary">${titleBar('Bote de '+y)}<p class="annual-figure">${eur(stats.totalCents)}</p><p class="muted">${dias(stats.days)} con bote</p>
+        <div class="year-bars">${stats.months.map((m,i)=>`<button aria-label="${monthName(m.period)}: ${eur(m.totalCents)}" data-action="chart-month" data-period="${m.period}" aria-pressed="${p===m.period}"><span class="bar-slot"><i class="${p===m.period?'current':''}" data-h="${Math.max(1,m.totalCents/max*100)}" data-i="${i}"></i></span><span>${'EFMAMJJASOND'[i]}</span></button>`).join('')}</div>
+      ${stats.days?`<div class="row-list"><div class="row-line">${withBadge('Media por día con bote',eur(Math.round(stats.avgCents)),'chart','indigo')}</div><button class="row-line" data-action="day" data-date="${stats.best.date}">${withBadge('Mejor día',shortDate(stats.best.date)+' · '+eur(stats.best.amountCents),'star','orange')}${chevron()}</button>
+        ${stats.bestWeekday?`<div class="row-line">${withBadge('Mejor día de la semana',wd[stats.bestWeekday.weekday]+' · '+eur(Math.round(stats.bestWeekday.avg))+' de media','calendar','mint')}</div>`:''}</div>`:''}
+      </section><button class="btn secondary" data-action="export-csv-bote">${icon('download')}Exportar botes en CSV</button></div></div>`;
+  }
+  function hours(p,y){
+    const rows=ordered(getState().hora),initial=rows.slice(0,getHoraShow());
+    return `<div class="two-cols"><div class="stack">${hoursStatus(true)}<section class="card compact-month">${monthNav('',p,p===today().slice(0,7))}</section>${monthShifts(p,true)}</div>
+      <div class="stack"><section class="card">${titleBar('Ajustes de bolsa','hora-adjust','Añadir')}<div class="row-list">${initial.map(h=>`<button class="row-line" data-action="hora-edit" data-id="${esc(h.id)}">${withBadge(esc(h.note||'Ajuste manual'),dateTitle(h.date),'history','purple')}<b class="amount">${M.fmtHours(h.minutes)}</b>${chevron()}</button>`).join('')||blank('clock','Sin ajustes manuales','Los turnos trabajados actualizan tu bolsa automáticamente.')}</div>
+       ${initial.length<rows.length?`<button class="btn secondary" data-action="hora-more">Ver más (${rows.length-initial.length})</button>`:''}</section>${vacation(y)}</div></div>`;
+  }
+  function renderCalendario(){
+    const period=getCalMonth(),[y,m]=period.split('-').map(Number),st=getState();
+    const month=M.boteInRange(st,period+'-01',period+'-'+M.daysInMonth(y,m));
+    const work=st.shifts.filter(s=>s.date.startsWith(period)&&s.type==='trabajado'&&s.date<=today());
+    const content=ui.cal==='botes'?botes(period,y,month):ui.cal==='horas'?hours(period,y):
+      `<div class="two-cols cal-layout"><div class="stack cal-main">${calendar(period)}
+        <section class="card cal-metrics"><div class="trio"><div><span>Trabajados</span><b>${dias(work.length)}</b></div><div><span>Horas</span><b>${duration(work.reduce((s,x)=>s+M.shiftMinutes(x),0))}</b></div><button data-action="calendar" data-v="botes"><span>Bote del mes</span><b>${eur(month.totalCents)}</b></button></div></section>
+        ${monthShifts(period)}</div>
+        <div class="stack cal-side">${hoursStatus()}${vacation(y)}${holidays(y,period)}
+        <section class="card cal-actions"><button class="row-line" data-action="copy-week" data-base="${M.weeklyContractSummary(st,today()).weekStart}">${withBadge('Copiar esta semana','Repetir en los días sin turno de la próxima semana.','copy','blue')}${chevron()}</button></section>
+        </div></div>`;
+    return `${header('Calendario')}<div class="secondary-tabs">${group('calendar',[['mes','Mes'],['botes','Botes'],['horas','Bolsa de horas']],ui.cal,'Vista de calendario')}</div><div class="subpage ${ui.sectionDir>0?'slide-next':ui.sectionDir<0?'slide-prev':''}">${content}</div>`;
   }
   function miniLine(sh) {
     if (!sh?.start || !sh?.end) return '';
@@ -189,7 +109,7 @@ export function createViewCalendario(ctx) {
       `<i data-left="${x}" data-w="${Math.max(2, y2 - x)}"></i>`).join('')}</span>`;
   }
   function weekBars() {
-    const t = today();
+    const t = getCalMonth() === today().slice(0,7) ? today() : getCalMonth()+'-00';
     const [y, m] = t.split('-').map(Number);
     const dim = M.daysInMonth(y, m);
     const weeks = [];

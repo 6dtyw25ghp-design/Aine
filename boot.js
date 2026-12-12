@@ -1,6 +1,6 @@
 // Vigilancia de arranque: si app.js no pinta en ~4 s (caché a medias tras
 // una actualización), se borran SOLO las cachés de Áine y se recarga una vez.
-// Nunca se toca localStorage: los datos de Adri no son la caché.
+// Nunca se toca localStorage: los datos de la app no son la caché.
 (function () {
   /** @type {any} */ (window).__aineBooted = false;
   /** @type {any} */ (window).__aineBootTimer = setTimeout(function () {
@@ -31,8 +31,8 @@
         var finish = function () { clearTimeout(guard); done(); };
         caches.keys().then(function (keys) {
           return Promise.all(keys
-            // argent-* no se toca (v12 Fase 1.7)
-            .filter(function (k) { return k.indexOf('aine-') === 0; })
+            // argent-* no se toca
+            .filter(function (k) { return k.indexOf('aine-alba-') === 0 || (k.indexOf('aine-') === 0 && k !== 'Áine'); })
             .map(function (k) { return caches.delete(k); }));
         }).then(finish, finish);
       } else done();
@@ -61,7 +61,4 @@
       a.download = 'aine-datos-crudos.json';
       document.body.appendChild(a);
       a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    };
-  }, 4000);
-})();
+      setTimeout(function () { URL.revokeObjectURL(a.href); 

@@ -1,23 +1,18 @@
-// Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v75';
+// Debe coincidir con VERSION de constants.js; test_ui.py comprueba sincronía.
+const CACHE = 'Áine';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
 const ASSETS = [
-  // Documento
-  '.', 'index.html',
-  // Estilos
-  'styles.css',
-  // Módulos
-  'app.js', 'model.js', 'migrations.js', 'sync.js', 'util.js', 'keypad.js', 'toast.js',
-  'sheets.js', 'gestures.js', 'store.js', 'sync-ui.js', 'dispatch.js',
-  'view-hoy.js', 'home-model.js', 'view-calendario.js', 'view-finanzas.js', 'view-ajustes.js',
-  'sheets-dia.js', 'sheets-dinero.js', 'sheets-misc.js', 'constants.js', 'crypto.js',
-  'actions.js', 'types.js', 'diagnostics.js', 'boot.js',
-  'theme-boot.js',
-  // Iconos y manifiesto
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
-  'icon-maskable-512.png',
+  '.', 'index.html', 'styles.css', 'views.css', 'forms.css',
+  'assets/inter.woff2','assets/alex.webp','assets/aine.svg',
+  'app.js','model.js','migrations.js','sync.js','util.js','keypad.js','toast.js',
+  'sheets.js','gestures.js','store.js','sync-ui.js','dispatch.js',
+  'view-hoy.js','home-model.js','view-calendario.js','view-finanzas.js','view-ajustes.js',
+  'sheets-dia.js','sheets-dinero.js','sheets-misc.js','constants.js','crypto.js',
+  'actions.js','diagnostics.js','boot.js','theme-boot.js','symbols.js','profile.js','demo.js',
+  'design.js','navigation.js','overview.js','search.js','interactions.js','manifest.webmanifest','icon-192.png','icon-512.png',
+  'icon-180.png','icon-maskable-512.png'
 ];
 // Tipos mínimos del service worker para checkJs: la lib WebWorker no
 // puede convivir con DOM en el mismo programa tsc, y esto es todo lo
@@ -35,7 +30,7 @@ const swSelf = /** @type {ServiceWorkerScopeLike} */ (/** @type {unknown} */ (se
 swSelf.addEventListener('install', /** @param {ExtendableEventLike} e */ e => {
   // Atómico: cache.addAll o entra la versión entera o no entra nada; la
   // anterior sigue sirviendo. Sin skipWaiting automático: la app avisa y
-  // Adri decide cuándo actualizar (mensaje SKIP_WAITING).
+  // se confirma explícitamente cuándo actualizar (mensaje SKIP_WAITING).
   e.waitUntil(caches.open(CACHE).then(c =>
     c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' })))));
 });
@@ -48,7 +43,7 @@ swSelf.addEventListener('activate', /** @param {ExtendableEventLike} e */ e => {
     // las ajenas, y las argent-* de la app anterior tampoco (v12 Fase
     // 1.7: sin migración explícita y documentada, no se tocan).
     .then(keys => Promise.all(keys
-      .filter(k => k.startsWith('aine-') && k !== CACHE)
+      .filter(k => k !== CACHE && (k.startsWith('aine-alba-') || k.startsWith('aine-') || k === 'Áine'))
       .map(k => caches.delete(k))))
     .then(() => swSelf.clients.claim()));
 });
@@ -67,6 +62,3 @@ swSelf.addEventListener('fetch', /** @param {FetchEventLike} e */ e => {
       return res;
     }).catch(() => e.request.mode === 'navigate'
       ? caches.open(CACHE).then(c => c.match('index.html').then(m => m || c.match('.')))
-      : Response.error()))
-  );
-});

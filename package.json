@@ -1,1 +1,13 @@
-{"description":"Suite E2E de Áine (solo tests: fuera de ASSETS del service worker y fuera del zip de la app).","devDependencies":{"playwright-core":"^1.66.0"},"name":"aine-e2e","private":true,"scripts":{"test":"node run.mjs"},"type":"module"}
+{
+  "name": "aine-redisenada",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/regresion-modelo.mjs ./model.js",
+    "test:ui": "python3 -m unittest discover -s tests -p 'test_*.py' -v",
+    "check": "tsc -p tsconfig.json --pretty false"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

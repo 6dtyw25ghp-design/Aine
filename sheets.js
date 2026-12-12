@@ -1,5 +1,5 @@
 // Hojas (sheets.js): escudo anti-ghost-tap + open/close/chain/history
-// y arrastre para cerrar, extraídos de app.js (Fase 1, Paso 4) verbatim,
+// y arrastre para cerrar, extraídos de app.js verbatim,
 // sin mejorar nada en el mismo paso. Factory con contexto inyectado:
 // render para el refresco pendiente al cerrar y consumeDayRefresh para
 // leer/limpiar ese aviso sin capturar estado de app.js. chainToken vive
@@ -13,7 +13,7 @@ export function createSheets(ctx) {
   // navegador aún despacha después el click sintético de ese mismo dedo. Sin
   // escudo, ese click cae sobre la fila de la hoja recién abierta que queda
   // bajo el dedo (p. ej. Ingreso/Transferencia bajo el +) y encadena otra hoja
-  // sin que Adri la toque. Se consume solo ese primer click, en captura y
+  // sin bloquear la interacción. Se consume solo ese primer click, en captura y
   // antes que cualquier handler, si llega pronto y cerca del punto de suelta.
   let sheetGeneration = 0;
   const activePointers = new Map();
@@ -82,7 +82,7 @@ export function createSheets(ctx) {
     }
     document.body.classList.add('sheet-open');
     // Fondo inerte de verdad: VoiceOver/teclado no pasean por detrás de la hoja.
-    for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = true;
+    for (const el of [$('#app'), $('#tabbar'), $('#compact-bar'), $('#sidebar')]) if (el) el.inert = true;
     const sheetLabel = opts.label || (m && !opts.context
       ? m[1].replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g,
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))
@@ -127,6 +127,8 @@ export function createSheets(ctx) {
         lastBtn.style.marginTop = '0';
       }
     }
+    const setupNav=sheetEl.querySelector(':scope > .setup-nav');
+    if(setupNav)setupNav.classList.add('sheet-foot');
     // Cuerpo desplazable propio: asa, cabecera y pie quedan fuera del
     // scroll, en el flujo (flex), así el botón de guardar reserva su
     // espacio y nunca tapa el contenido (antes el pie sticky se pegaba
@@ -204,7 +206,7 @@ export function createSheets(ctx) {
         // Con el cuerpo desplazado manda el scroll interno; asa y
         // cabecera (fuera del scroll) siempre pueden cerrar.
         if (scrollEl.scrollTop > 0 && target.closest('.sheet-scroll')) return false;
-        // Interruptor interno (Fase 7.5): si el gesto de cuerpo falla en
+        // Interruptor interno: si el gesto de cuerpo falla en
         // iPhone, solo asa y cabecera cierran arrastrando.
         if (gesturesOff() && target.closest('.sheet-scroll')) return false;
         return true;
@@ -343,14 +345,18 @@ export function createSheets(ctx) {
         placeThumb(true);
       }));
     });
+    sheetEl.querySelectorAll('.segmented[aria-label],.chips[aria-label]').forEach(g=>g.setAttribute('role','group'));
     labelGroups(sheetEl);
     bindSignButtons(sheetEl);
     onMount?.(sheetEl);
+    // Safari solo presenta el teclado dentro del gesto del usuario.
+    $('.search-input',sheetEl)?.focus({preventScroll:true});
     syncPressed(sheetEl);
     sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
   }
   let sheetClosing = null;
   function closeSheet(fromPop = false, immediate = false, keepHistory = false) {
+    if (fromPop && sheetClosing && !sheetHistoryOpen) return; // history.back() del propio cierre
     if (fromPop) chainToken++; // atrás durante un encadenado: no reabrir
     const root = $('#sheet-root');
     if (!root.innerHTML) return;
@@ -362,7 +368,8 @@ export function createSheets(ctx) {
       document.body.classList.remove('sheet-open');
       // El fondo sigue inerte durante toda la salida: un toque a mitad de
       // cierre no atraviesa la hoja que se va ni activa lo de detrás.
-      for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = false;
+      for (const el of [$('#app'), $('#tabbar'), $('#compact-bar'), $('#sidebar')]) if (el) el.inert = false;
+      if ($('#compact-bar')) $('#compact-bar').inert=!document.body.classList.contains('scrolled');
       if (consumeDayRefresh()) render();
       sheetCleanup?.(); sheetCleanup = null;
     };
@@ -426,7 +433,7 @@ export function createSheets(ctx) {
   // del campo no se asocia sola a un div de botones).
   function labelGroups(root) {
     root.querySelectorAll('.segmented,.chips').forEach(g => {
-      if (g.getAttribute('aria-label')) return;
+      if (g.getAttribute('aria-label')) {g.setAttribute('role','group');return;}
       const label = g.closest('.field')?.querySelector(':scope > label')?.textContent.trim()
         || g.closest('section')?.querySelector('h2')?.textContent.trim();
       g.setAttribute('role', 'group');

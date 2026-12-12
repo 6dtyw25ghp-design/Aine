@@ -1,4 +1,5 @@
-// Almacén local (Fase 1, Paso 6): carga/guardado de aine-data-v1,
+import {vault as localStorage, prefix} from './profile.js';
+// Almacén local: carga/guardado de aine-data-v1,
 // flujo de datos dañados, preferencias y el estado con getState/setState,
 // extraídos de app.js sin cambio de comportamiento. El orden de arranque
 // se conserva: crear el store carga el estado y respalda el texto dañado
@@ -34,7 +35,7 @@ export function createStore(ctx) {
         // bloqueaba todos los guardados tras la primera recarga.
         // Parseable pero dañado (escalar, lista, colección que no es lista,
         // settings/categories que no son objeto): también es decisión de
-        // Adri, no saneamiento silencioso que pise el texto al arrancar.
+        // quien usa la app, no un saneamiento silencioso que pise el texto al arrancar.
         const damaged = warnCorrupt && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
           ['accounts','movements','bote','shifts','recurring','scheduled','hora']
             .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
@@ -96,18 +97,18 @@ export function createStore(ctx) {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
     if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) prefs = {};
     if (!['hoy','calendario','finanzas','ajustes'].includes(prefs.tab)) prefs.tab = 'hoy';
-    delete prefs.calView; // v11 Fase 4: Calendario siempre es el mes
-    // Recordatorio de copia (Fase 2): pref local, nunca dato ni sync.
+    delete prefs.calView; // Calendario siempre es el mes
+    // Recordatorio de copia: pref local, nunca dato ni sync.
     if (!Number.isFinite(prefs.backupRemindAt) || prefs.backupRemindAt < 0) prefs.backupRemindAt = 0;
     prefs.weekOpen = !!prefs.weekOpen; prefs.calcOpen = !!prefs.calcOpen;
     return prefs;
   };
   // save({stamp:false}) para aplicar lo descargado de la nube tal cual:
   // sellarlo aquí lo haría «más nuevo» que ediciones reales de otro
-  // aparato. El resto de guardados sellan filas/tombstones (Fase 3.2).
+  // aparato. El resto de guardados sellan filas/tombstones.
   const save = ({ stamp = true } = {}) => {
     if (corrupt.decisionPending) {
-      // Nada se sobrescribe hasta que Adri decida qué hacer con el texto dañado.
+      // Nada se sobrescribe sin confirmación explícita de qué hacer con el texto dañado.
       setTimeout(() => notify('Tus datos guardados están dañados: decide en el aviso de Hoy o en Ajustes antes de guardar cambios.', null, { kind: 'error' }), 0);
       return false;
     }
@@ -127,7 +128,7 @@ export function createStore(ctx) {
       return false;
     }
   };
-  // Copia automática con rotación de tres huecos (v11 Fase 1): vive en
+  // Copia automática con rotación de tres huecos: vive en
   // IndexedDB para no competir con aine-data-v1 por el tope de
   // localStorage (~5M caracteres: datos + 3 copias lo agotaban con
   // ~6-7k movimientos). La nueva se escribe en temporal y se confirma
@@ -153,7 +154,7 @@ export function createStore(ctx) {
   const idbOpen = () => new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined' || !indexedDB) return reject(new Error('sin IndexedDB'));
     let req;
-    try { req = indexedDB.open('aine-backups', 1); } catch (e) { return reject(e); }
+    try { req = indexedDB.open(prefix+'aine-backups', 1); } catch (e) { return reject(e); }
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains('auto'))
         req.result.createObjectStore('auto');

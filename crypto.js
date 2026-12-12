@@ -1,4 +1,4 @@
-// Cifrado de extremo a extremo opcional (v11 Fase 3.3), apagado por
+// Cifrado de extremo a extremo opcional, apagado por
 // defecto. Solo afecta a lo que sube a Supabase: en este aparato los
 // datos siguen en claro bajo aine-data-v1, como siempre.
 //
@@ -13,7 +13,7 @@
 // sigue valiendo. Sin frase ni código no hay forma de recuperar lo de
 // la nube: ni Áine ni quien administra el proyecto pueden abrirlo.
 export const PBKDF2_ITERATIONS = 600000;
-// Cotas al abrir un sobre (v12 Fase 1.5): un iter manipulado no puede
+// Cotas al abrir un sobre: un iter manipulado no puede
 // ni debilitar la clave (mínimo) ni colgar el aparato (máximo).
 export const MIN_ITERATIONS = 100000;
 export const MAX_ITERATIONS = 2000000;
@@ -59,7 +59,7 @@ async function deriveKey(secret, salt, iterations) {
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-// AAD (v12 Fase 1.5): versión e iteraciones autenticadas en los sobres
+// AAD: versión e iteraciones autenticadas en los sobres
 // nuevos (aad:1); manipularlas rompe el descifrado. Los sobres antiguos
 // sin aad se abren como antes, sin AAD.
 const aadFor = (v, iter) => new TextEncoder().encode(`aine-e2e-v${v}:${iter}`);
@@ -82,7 +82,7 @@ async function decryptText(box, secret) {
   return new TextDecoder().decode(plain);
 }
 
-// Sesión de cifrado (v12 Fase 1.5): la clave se deriva UNA vez por
+// Sesión de cifrado: la clave se deriva UNA vez por
 // sesión (PBKDF2 600k es caro en el móvil) y cada subida usa un IV
 // nuevo con la misma sal. La sesión vive solo en memoria.
 export async function createE2ESession(passphrase, envelope = null) {

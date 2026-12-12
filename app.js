@@ -1,3 +1,7 @@
+import {watchViewport, animateValue, changeTheme, withViewTransition, guardDraft} from './interactions.js';
+import {topbar, paintSidebar, nativeActions} from './navigation.js';
+import {ui} from './design.js';
+import {vault as localStorage, prefix} from './profile.js';
 import * as M from './model.js';
 import { $, esc, fmtDate, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
 import { createStore } from './store.js';
@@ -23,6 +27,9 @@ import { createErrorLog, gesturesEnabled, setGesturesEnabled } from './diagnosti
 // sync-ui/toast, que aún no existen; save() solo se llama después.
 // `state` es el espejo local del estado del store: toda reasignación
 // pasa por setState para que espejo y store digan siempre lo mismo.
+import {prepareDemo} from './demo.js';
+watchViewport();
+prepareDemo();
 const store = createStore({
   onLocalChange: () => syncUI.markLocalChange(),
   notify: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
@@ -109,13 +116,13 @@ const clearHistory = () => {
 };
 const prefs = store.loadPrefs();
 let tab = prefs.tab || 'hoy';
-let pendingScroll = null; // sección destino al cambiar de pestaña (Fase 4)
+let pendingScroll = null; // sección destino al cambiar de pestaña
 let calMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
 let horaShow = 8;
 let finCatKind = 'gasto';
 let finFiltersOpen = false; // filtros de Movimientos plegados tras «Filtrar»
 let finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false };
-let finShow = 120; // filas de Finanzas pintadas (Fase 5: DOM, no modelo)
+let finShow = 40; // filas de Actividad visibles; «Mostrar más» suma 40
 let finMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
 let chartSel = null;
 let prevTabIdx = null;  // dirección de la transición entre pestañas
@@ -139,12 +146,12 @@ const fmtSignedEUR = (cents, sign) => cents ? `${sign}${M.fmtEUR(Math.abs(cents)
 const dias = n => `${n} ${n === 1 ? 'día' : 'días'}`;
 
 function applyTheme() {
-  const pref = state.settings.theme || 'dark';
+  const pref = state.settings.theme || 'system';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7';
+  /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#101114' : '#f3f5f9';
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {if(state.settings.theme==='system')render();});
 
 // Hojas (sheets.js): escudo anti-ghost-tap y open/close/chain verbatim;
 // render y el aviso de refresco se inyectan, sin capturar estado.
@@ -169,6 +176,10 @@ const {
   setTab: next => { tab = next; },
   savePrefs, render, openAddMenu: (...args) => openAddMenu(...args), vibrate,
   armGhostClickShield, bumpChainToken, gesturesOff,
+  onSwipeWeek: dir => {
+    ui.weekDay=M.addDays(ui.weekDay||today(),dir*7);render();
+    announce(fmtDate(ui.weekDay,{weekday:'long',day:'numeric',month:'long'}));
+  },
   onSwipeMonth: (dir, opts) => {
     monthSlide = opts?.paged ? 0 : dir;
     calMonth = shiftPeriod(calMonth, dir);
@@ -215,10 +226,8 @@ const { amountKeypadHTML, bindAmountKeypad } = createAmountKeypad({
 
 // ---------- Cabecera ----------
 const TAB_TITLES = { hoy: 'Hoy', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
-function header(title, { dateLine = '', hoy = false, search = true } = {}) {
-  return `<header class="top"><div>${dateLine ? `<p class="date-line">${esc(dateLine)}</p>` : ''}
-    <h1${hoy ? ' class="hoy-title"' : ''}>${esc(title)}</h1></div>
-    ${search ? `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>` : ''}</header>`;
+function header(title, opts={}) {
+  return topbar(title,opts,state,today());
 }
 
 // Vistas por pestaña y hojas de acción (view-*.js, sheets-*.js; Pasos 8
@@ -286,7 +295,7 @@ const appCtx = {
     set pendingScroll(v) { pendingScroll = v; },
   },
 };
-// Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
+// Contexto mínimo por factory: cada una recibe solo la
 // lista explícita de nombres que desestructura; un test comprueba que
 // ninguna recibe el appCtx entero.
 // El subconjunto no trae todo AppCtx: cada factory desestructura solo lo
@@ -309,13 +318,13 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'restoreAutoBackup'];
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
-  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet syncPill setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
+  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet syncPill dispatch setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidayName holidaysForYear holidayYearsLoaded vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayType dayCell overdueOn'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
   createViewAjustes(pickCtx('getState field header holidayYearsLoaded vacMode today dias corrupt safeGet syncPill syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
-  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
+  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet openCategoryMenu'.split(' '))));
 // Al arrancar, no al primer toque: cada entrada late() debe resolver a
 // una función de verdad; si un módulo deja de exportarla, error claro.
 for (const name of LATE_NAMES)
@@ -364,15 +373,17 @@ function renderInner() {
   // La barra y la cabecera compacta también se repintan: sin esto, activar
   // una pestaña con teclado dejaba el foco en el body.
   const focusTab = ae?.closest?.('#tabbar') ? ae.dataset.tab : null;
+  const sideActive = ae?.closest?.('#sidebar') ? true : false;
   const focusCompact = !!ae?.closest?.('#compact-bar');
   const focusInputId = ae?.id && $('#app')?.contains(ae) ? ae.id : null;
   // Valores tecleados sin guardar (ajustes, categoría nueva) sobreviven a un
   // repintado por cambiar tema/vibración/tipo: no se pierden en silencio.
   const typed = {};
   if (skipTypedOnce) skipTypedOnce = false;
-  else $('#app')?.querySelectorAll('input[id]:not([type="file"]),select[id],textarea[id]').forEach(el => { typed[el.id] = el.value; });
+  else $('#app')?.querySelectorAll('input[id]:not([type="file"]):not([id^="set-"]),textarea[id]').forEach(el => { typed[el.id] = el.value; });
   applyTheme();
   const app = $('#app');
+  document.body.dataset.tab=tab;
   const samePage = prevTabIdx === ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
   const prevSeg = samePage ? [...app.querySelectorAll('.segmented')].map(seg =>
     [...seg.querySelectorAll('button')].findIndex(b => b.classList.contains('active'))) : [];
@@ -382,22 +393,34 @@ function renderInner() {
     const thumb = seg.querySelector('.seg-thumb');
     return thumb ? currentTranslate(thumb).x : null;
   }) : [];
+  const prevAmount=samePage?$('.hero-total',app)?.textContent:null;
   const enter = !seenTabs.has(tab);
   seenTabs.add(tab);
   const tabIdx = ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
-  const tabDir = prevTabIdx === null || prevTabIdx === tabIdx ? '' : tabIdx > prevTabIdx ? ' tab-in-right' : ' tab-in-left';
+  const tabMoved = prevTabIdx !== null && prevTabIdx !== tabIdx;
+  const tabDirCss = !tabMoved ? '' : tabIdx > prevTabIdx ? ' tab-in-right' : ' tab-in-left';
   prevTabIdx = tabIdx;
-  const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
+  const monthMoved = !!monthSlide;
+  const monthClsCss = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
   monthSlide = 0;
-  const cb = $('#compact-bar');
-  if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[tab]}. Volver arriba">${TAB_TITLES[tab]}</button>${
-    tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
-  app.innerHTML = `<div class="page${enter && !tabDir ? ' enter' : ''}${tabDir}${monthCls}">${
-    tab === 'hoy' ? renderHoy()
-    : tab === 'calendario' ? renderCalendario()
-    : tab === 'finanzas' ? renderFinanzas()
-    : renderAjustes()}</div>`;
+  // View Transitions cuando el navegador las soporta; si no, clases CSS de deslizamiento.
+  const useVT = !!(document.startViewTransition) && !reducedMotion() && !document.hidden && (tabMoved || monthMoved);
+  const tabDir = useVT ? '' : tabDirCss;
+  const monthCls = useVT ? '' : monthClsCss;
+  const paintPage = () => {
+    const cb = $('#compact-bar');
+    if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[tab]}. Volver arriba">${TAB_TITLES[tab]}</button>${
+      tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
+    app.innerHTML = `<div class="page${enter && !tabDir ? ' enter' : ''}${tabDir}${monthCls}">${
+      tab === 'hoy' ? renderHoy()
+      : tab === 'calendario' ? renderCalendario()
+      : tab === 'finanzas' ? renderFinanzas()
+      : renderAjustes()}</div>`;
+  };
+  if (useVT) document.startViewTransition(paintPage);
+  else paintPage();
   applyGeometry(app);
+  animateValue($('.hero-total',app),prevAmount);
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
   for (const [id, value] of Object.entries(typed)) {
@@ -405,8 +428,14 @@ function renderInner() {
     if (el && app.contains(el)) el.value = value;
   }
   renderTabbar();
+  paintSidebar(tab);
+  app.querySelectorAll('[data-fold]').forEach(el=>{
+    el.open=ui.details.has(el.dataset.fold);
+    el.ontoggle=()=>el.open?ui.details.add(el.dataset.fold):ui.details.delete(el.dataset.fold);
+  });
+  ui.weekDir=0;ui.sectionDir=0;
   bindSwipes(app);
-  if (tab === 'calendario') bindCalendarSwipe(app);
+  if (tab === 'calendario' || tab === 'hoy') bindCalendarSwipe(app);
   app.querySelectorAll('[data-action="day"]').forEach(el => {
     bindLongPress(el, () => openDayContext(el.dataset.date));
   });
@@ -425,7 +454,7 @@ function renderInner() {
     else if (focusKey) {
       const sel = Object.entries(focusKey)
         .map(([k, v]) => `[data-${k}="${String(v).replace(/["\\]/g, '\\$&')}"]`).join('');
-      restored = app.querySelector(sel);
+      restored = (sideActive?$('#sidebar'):app).querySelector(sel);
     }
     // Si el control desapareció (pago apuntado, categoría borrada), el foco
     // cae en el título de la pestaña en vez de perderse en el body.
@@ -455,7 +484,12 @@ function renderInner() {
   });
   if (!pendingScroll && prevTabForScroll === tabIdx && prevScrollY) window.scrollTo({ top: prevScrollY, behavior: 'instant' });
   if (pendingScroll) { const target = document.getElementById(pendingScroll); pendingScroll = null;
-    target?.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' }); }
+    if(target){
+      if(target.tagName==='DETAILS') /** @type {HTMLDetailsElement} */ (target).open=true;
+      if(!target.hasAttribute('tabindex'))target.tabIndex=-1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({ behavior: reducedMotion() || !samePage ? 'instant' : 'smooth', block: 'start' });
+    } else window.scrollTo({top:0,behavior:'instant'}); }
   labelGroups(app);
   // Estado accesible en segmentados y chips
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
@@ -467,7 +501,7 @@ function renderInner() {
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const usage = $('#storage-usage', app);
   if (usage) {
-    // Medidor honesto (v11 Fase 1): localStorage frente a su tope
+    // Medidor honesto: localStorage frente a su tope
     // práctico y copias automáticas en IndexedDB aparte, sin mezclar
     // la caché de la app. Y si el sistema protege el almacenamiento.
     const LIMIT = 5_000_000;
@@ -486,7 +520,7 @@ function renderInner() {
       }).catch(() => {});
   }
 }
-// Tabla de acciones (actions.js, v11 Fase 5.3): creada una sola vez;
+// Tabla de acciones (actions.js, ): creada una sola vez;
 // aquí solo se escucha el clic y se despacha por nombre.
 const { actions, handleChange } = createActions(pickCtx((
   'getState save savePrefs render toast dispatch nav prefs corrupt today ' +
@@ -501,6 +535,10 @@ const { actions, handleChange } = createActions(pickCtx((
   'exportRawText importFromFile restoreAutoBackup openAuthSheet ' +
   'openDeleteCloudSheet openDeleteAccountSheet openE2ESheet runSync syncClient setSyncStatus ' +
   'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff').split(' ')));
+Object.assign(actions,nativeActions(appCtx));
+document.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('.sheet')){e.preventDefault();openSearch();}
+});
 document.addEventListener('click', e => {
   const target = /** @type {Element} */ (e.target);
   if (isClickSuppressed() && target.closest('#cal-track,#week-track')) return;
@@ -513,7 +551,8 @@ document.addEventListener('click', e => {
     console.warn(`Acción desconocida: ${el.dataset.action}`);
     return;
   }
-  handler(el);
+  if (['theme','switch-light'].includes(el.dataset.action)) changeTheme(()=>handler(el));
+  else handler(el);
 });
 document.addEventListener('change', handleChange);
 document.addEventListener('keydown', e => {
@@ -522,10 +561,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && target.id === 'new-category') {
     e.preventDefault(); $('[data-action="add-category"]')?.click(); return;
   }
-  if (e.key === 'Enter' && ['set-work', 'set-vac', 'set-salary', 'set-municipality'].includes(target.id)) {
+  if (e.key === 'Enter' && ['set-work', 'set-vac', 'set-salary', 'set-municipality', 'set-day-cutoff', 'set-weekly-contract'].includes(target.id)) {
     e.preventDefault(); target.blur(); return; // blur dispara el guardado inmediato
   }
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && !e.defaultPrevented) {
     const sheet = $('.sheet');
     if (!sheet) return;
     const focusables = [.../** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (sheet.querySelectorAll('button,input,select,textarea,summary,[tabindex]'))]
@@ -549,7 +588,11 @@ $('#compact-bar')?.addEventListener('click', e => {
 addEventListener('resize', () => {
   repositionPill(); // la pastilla segmentada va en %: se recoloca sola
 });
-const syncScrolled = () => document.body.classList.toggle('scrolled', scrollY > 96);
+const syncScrolled = () => {
+  const show=scrollY>(tab==='hoy'?72:57);
+  document.body.classList.toggle('scrolled',show);
+  $('#compact-bar').inert=!show||!!$('.sheet');
+};
 addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
 if (!corrupt.decisionPending) save(); // con datos dañados, nada se sobrescribe hasta decidir
@@ -566,7 +609,7 @@ const openHashShortcut = () => {
 openHashShortcut();
 addEventListener('hashchange', openHashShortcut);
 // Errores globales: pantalla de rescate si la app no llegó a pintar; si ya
-// funciona, aviso honesto sin tirar la pantalla que Adri está usando.
+// funciona, aviso honesto sin descartar la edición actual.
 addEventListener('error', e => {
   recordError(e.error || new Error(e.message || 'Error de arranque'), e.filename ? `${e.filename}:${e.lineno || ''}` : 'error');
   if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.error || new Error(e.message || 'Error de arranque'));
@@ -579,7 +622,7 @@ addEventListener('unhandledrejection', e => {
 });
 // Otra pestaña de Áine guarda: esta se pone al día sin recargar.
 addEventListener('storage', e => {
-  if (![STORE_KEY, LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
+  if (![prefix+STORE_KEY, prefix+LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
   if (e.newValue === JSON.stringify(state)) return;
   try {
     const { state: next, report } = M.normalizeStateWithReport(JSON.parse(e.newValue));
@@ -597,16 +640,19 @@ addEventListener('storage', e => {
       toast('Datos de otra pestaña con filas ilegibles: no se ha aplicado nada; revisa el aviso en Hoy.', null, { kind: 'error', duration: 8000 });
       return;
     }
+    const before = state;
     setState(ensureStateShape(next));
     store.adoptBaseline();
     // Lo guardado en otra pestaña manda: el deshacer de esta apuntaba a un
     // estado anterior a ese guardado y lo habría pisado entero.
     clearUndo();
     corrupt.decisionPending = false; corrupt.raw = null; corrupt.report = null;
-    skipTypedOnce = true;
-    if ($('.sheet')) closeSheet(false, true); // la hoja editaba objetos del estado anterior
+    const sheet = $('.sheet');
+    if ($('#toast-undo')) $('#toast-root').replaceChildren();
+    const kept = sheet && guardDraft(sheet,before,state,()=>closeSheet());
+    if (sheet && !kept) closeSheet(false, true);
     render();
-    announce('Datos actualizados desde otra pestaña.');
+    if(!kept)announce('Datos actualizados desde otra pestaña.');
   } catch { /* texto raro de otra pestaña: se ignora, no se pisa lo de aquí */ }
 });
 // Si Áine queda abierta de un día para otro (o se reanuda al día siguiente),
