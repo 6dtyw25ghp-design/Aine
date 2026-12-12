@@ -1,0 +1,179 @@
+// Modelo puro de la pantalla Hoy (v13, Bloque A): compone funciones
+// existentes del modelo y resuelve secciones, estados y orden. Sin
+// DOM y sin reglas de cálculo nuevas: forecast/monthSummary/etc.
+// siguen siendo la única fuente de las cifras.
+import * as M from './model.js';
+
+export const HOME_ELEVATION = Object.freeze({
+  noEndHour: 20, // turno sin fin: se eleva desde las 20:00
+  recentWorkedDays: 31,
+  maxComingRows: 4,
+});
+const mins = t => M.isTimeStr(t) ? Number(t.slice(0,2))*60 + Number(t.slice(3,5)) : null;
+const keyPay = p => `pago:${p.type}:${p.id}:${p.period||''}:${p.date}`;
+
+/** Escalones de «puedes gastar» por pago pendiente hasta el horizonte.
+ *  Pura: el último escalón es forecast.puedesGastar y la suma de
+ *  deltas es -forecast.horizonPendingCents. Sin pagos: [] (no se pinta).
+ *  @param {any} st @param {string} today @param {any} [f] */
+export function spendEvolution(st, today, f = M.forecast(st, today)) {
+  const pending = [...(f.pending || [])].sort((a,b)=>a.date.localeCompare(b.date));
+  if (!pending.length) return [];
+  let cents = f.spendable;
+  /** @type {any[]} */ const steps = [{ date: today, cents, deltaCents: 0, label: 'Hoy', today: true }];
+  for (const p of pending) {
+    cents -= p.amountCents;
+    steps.push({ date: p.date, cents, deltaCents: -p.amountCents,
+      label: p.name, amountCents: p.amountCents, overdue: p.date < today });
+  }
+  if (f.horizonMode === 'payday' && f.nextPayDate)
+    steps.push({ date: f.nextPayDate, cents, deltaCents: 0, label: 'Tu próximo cobro', payday: true });
+  return steps;
+}
+
+/** Totales de ingresos/gastos de los últimos n meses (Bloque D1).
+ *  Pura, reutiliza monthSummary; meses vacíos salen a cero.
+ *  @param {any} st @param {number} n @param {string} today */
+export function monthlyTotals(st, n = 6, today = M.todayStr()) {
+  const period = today.slice(0,7), out = [];
+  for (let i = Math.max(1,n)-1; i >= 0; i--) {
+    const p = M.addPeriods(period, -i), ms = M.monthSummary(st, p);
+    out.push({ period: p, entra: ms.entra, sale: ms.sale, queda: ms.queda,
+      boteCents: ms.bote.totalCents });
+  }
+  return out;
+}
+
+/** @param {any} opts */ function criticalAlert(opts) {
+  if (opts.corrupt?.decisionPending) return { kind:'corrupt', priority:1,
+    text:'Tus datos guardados necesitan tu decisión', action:'export-corrupt', actionLabel:'Exportar original' };
+  if (opts.sync?.e2e === 'locked' || opts.sync?.status === 'locked') return { kind:'locked', priority:2,
+    text:'Cifrado bloqueado: pon tu frase para sincronizar', action:'goto-ajustes', actionLabel:'Desbloquear' };
+  if (opts.sync?.cloudDeleted) return { kind:'cloud-deleted', priority:3,
+    text:'Tu nube ya no está', action:'sync-now', actionLabel:'Decidir' };
+  if (opts.sync?.status === 'error') return { kind:'sync-error', priority:4,
+    text:'La sincronización sigue fallando', action:'goto-ajustes', actionLabel:'Revisar' };
+  if (opts.sync?.conflict) return { kind:'sync-conflict', priority:5,
+    text:'Hay un conflicto de sincronización', action:'sync-now', actionLabel:'Decidir' };
+  return null;
+}
+
+/**
+ * @param {any} st estado completo
+ * @param {Date} [now]
+ * @param {any} [opts]
+ */
+export function homeModel(st, now = new Date(), opts = {}) {
+  const cutoff = Math.min(12, Math.max(0, Math.round(Number(st.settings?.dayCutoffHour)||0)));
+  const today = M.effectiveToday(now, cutoff);
+  const calendarToday = M.todayStr(now);
+  const period = today.slice(0,7);
+  const f = M.forecast(st, today);
+  const ms = M.monthSummary(st, period);
+  const alert = criticalAlert(opts);
+  const hasFixedBalance = (st.accounts||[]).some(a=>M.isDateStr(a.openingDate)) || (st.movements||[]).length>0;
+  const setup = !st.onboarded || !hasFixedBalance;
+
+  // --- Lo que viene: lista única, cada elemento una sola vez ---
+  const horizon = f.horizonDate;
+  const until = [M.addDays(today,31), horizon].sort().at(-1);
+  const pays = M.paymentsUntil(st, today, until);
+  const overdue = pays.filter(p=>p.date<today);
+  const upcoming = pays.filter(p=>p.date>=today);
+  const comingAll = [];
+  const seen = new Set();
+  const push = item => { if (!seen.has(item.key)) { seen.add(item.key); comingAll.push(item); } };
+  for (const p of overdue) push({ ...p, key:keyPay(p), group:'vencido', action:'pay' });
+  for (const p of upcoming) push({ ...p, key:keyPay(p), group:'pago', action:'pay' });
+  for (const b of [...(st.bote||[])].filter(b=>b.status==='pendiente').sort((a,b)=>a.date.localeCompare(b.date)))
+    push({ key:`bote-pendiente:${b.date}:${b.id||b.date}`, group:'bote-pendiente', date:b.date,
+      name:'Bote por cobrar', amountCents:b.amountCents||0, kind:'ingreso', action:'bote', bote:b });
+  const recentFrom = M.addDays(today, -HOME_ELEVATION.recentWorkedDays);
+  for (const sh of [...(st.shifts||[])].sort((a,b)=>a.date.localeCompare(b.date))) {
+    if (sh.date < recentFrom) continue;
+    if (sh.type==='trabajado' && sh.date<today && !(st.bote||[]).some(b=>b.date===sh.date))
+      push({ key:`bote-falta:${sh.date}:${sh.id||sh.date}`, group:'bote-falta', date:sh.date,
+        name:'Día trabajado sin bote', amountCents:0, kind:'ingreso', action:'bote', shift:sh });
+    if (sh.type==='previsto' && sh.date<today)
+      push({ key:`previsto:${sh.date}:${sh.id||sh.date}`, group:'previsto', date:sh.date,
+        name:'Turno previsto sin confirmar', amountCents:0, kind:'ingreso', action:'day', shift:sh });
+  }
+  const nextPayment = comingAll.find(x=>x.group==='pago') ||
+    M.paymentCalendar(st, today, M.addDays(today,366), today)
+      .find(p=>p.status!=='pagado' && p.status!=='omitido') || null;
+
+  // --- Franja de trabajo y elevación contextual (A2) ---
+  const madrugada = cutoff>0 && now.getHours() < cutoff;
+  let workDate = today;
+  let shift = (st.shifts||[]).find(s=>s.date===today) || null;
+  const yesterday = M.addDays(calendarToday,-1);
+  const yShift = (st.shifts||[]).find(s=>s.date===yesterday) || null;
+  const closedFor = date => (st.bote||[]).some(b=>b.date===date);
+  if (madrugada && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday)) {
+    workDate = yesterday; shift = yShift;
+  }
+  const closed = closedFor(workDate);
+  const nowMins = now.getHours()*60+now.getMinutes();
+  let elevated = false;
+  if (shift && ['previsto','trabajado'].includes(shift.type) && !closed) {
+    if (workDate < calendarToday) elevated = madrugada;
+    else {
+      const end = mins(shift.end), start = mins(shift.start);
+      if (end===null) elevated = now.getHours() >= HOME_ELEVATION.noEndHour;
+      else if (start!==null && end<=start) elevated = false; // acaba de madrugada: manda la fecha efectiva
+      else elevated = nowMins >= end;
+    }
+  }
+  const holiday = opts.holidayName ? opts.holidayName(today) : M.holidayName(today, st.settings);
+  const type = shift?.date===today ? shift.type : (holiday ? 'festivo' : null);
+  const todayBote = (st.bote||[]).find(b=>b.date===today) || null;
+  const monday = M.addDays(today, -((new Date(today+'T12:00:00').getDay()+6)%7));
+  const work = { date: workDate, today, shift, type, holiday, closed, elevated,
+    todayBote, weekOpen: !!opts.weekOpen,
+    week: Array.from({length:7},(_,i)=>M.addDays(monday,i)), monday,
+    hoursBankMinutes: M.hoursBankMinutes(st) };
+
+  const next7Cents = M.paymentsUntil(st, today, M.addDays(today,7))
+    .filter(p=>p.kind==='gasto' && p.date>=today)
+    .reduce((s,p)=>s+p.amountCents,0);
+  const excluded = M.excludedFromSpendable(st);
+  const heroState = setup ? 'setup' : f.puedesGastar<0 ? 'negative' : f.puedesGastar===0 ? 'zero' : 'ok';
+  const causes = heroState==='negative'
+    ? [...(f.pending||[])].sort((a,b)=>b.amountCents-a.amountCents).slice(0,2)
+        .map(p=>({name:p.name,date:p.date,amountCents:p.amountCents}))
+    : [];
+  if (heroState==='negative' && f.spendable<=0 && causes.length<2)
+    causes.push({name:'Saldo disponible bajo',date:today,amountCents:-f.spendable});
+  const liberator = heroState==='zero'
+    ? (comingAll.find(x=>x.kind==='ingreso' && x.amountCents>0) || null) : null;
+
+  const sections = ['header','hero'];
+  if (alert) sections.unshift('alert');
+  if (!setup) sections.push('tiles');
+  if (elevated && !setup) sections.push('work');
+  sections.push('coming','month');
+  if (!elevated && !setup) sections.push('work');
+  if (opts.backup?.stale) sections.push('soft');
+
+  return {
+    today, calendarToday, period, cutoff, setup, alert, sections,
+    hero: { state:heroState, puedesGastar:f.puedesGastar, perDay:f.perDay,
+      horizonDate:f.horizonDate, horizonMode:f.horizonMode, nextPayDate:f.nextPayDate,
+      horizonExtra:f.horizonExtra, horizonPendingCents:f.horizonPendingCents,
+      forecast:f, causes, liberator },
+    evolution: setup ? [] : spendEvolution(st, today, f),
+    tiles: setup ? null : {
+      total:{ cents:f.total, excludedCount:excluded.length, excludedCents:f.excludedCents },
+      cierre:{ cents:f.cierre },
+      next7:{ cents:next7Cents, from:today, to:M.addDays(today,7) },
+    },
+    coming: { all:comingAll, visible:comingAll.slice(0,HOME_ELEVATION.maxComingRows),
+      total:comingAll.length, overdueCount:overdue.length,
+      overdueCents:overdue.filter(p=>p.kind==='gasto').reduce((s,p)=>s+p.amountCents,0),
+      empty:comingAll.length===0, nextPayment },
+    month: { summary:ms, period,
+      budgets:[...M.budgetStatus(st,period)].sort((a,b)=>b.pct-a.pct).slice(0,2) },
+    work,
+    soft: opts.backup?.stale ? { kind:'backup', lastExport:opts.backup.lastExport||0 } : null,
+  };
+}

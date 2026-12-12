@@ -8,12 +8,13 @@
 import * as M from './model.js';
 import { $, esc, fmtDate, monthName, capFirst, icon } from './util.js';
 import { TYPE_LABEL, TYPE_SHORT } from './constants.js';
+import { homeModel } from './home-model.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewHoy(ctx) {
   const { getState, save, render, toast, openSheet, closeSheet, field, header, holidayName,
     vacUsedCount, today, fmtSignedEUR, dias, prefs, corrupt, safeGet, syncPill, setTab,
-    setFinMonth, openBoteSheet, openDaySheet, syncClient } = ctx;
+    setFinMonth, openBoteSheet, openDaySheet, syncClient, swipeRow, syncAlertState } = ctx;
   // Vencidos por fecha para el punto del calendario: se calcula una vez
   // y se reutiliza en las ~126 celdas de los tres paneles del mes. La
   // firma cubre todo lo que puede cambiar el resultado (hoy, fijos con
@@ -40,29 +41,29 @@ export function createViewHoy(ctx) {
       `${r.id}:${Object.keys(r.paidPeriods || {}).length}:${(r.skippedPeriods || []).length}:${r.amountCents}`)
     .join('|') + '#' + (st.scheduled || []).map(p =>
       `${p.id}:${p.paidMovementId || ''}:${p.amountCents}`).join('|');
-  // ---------- Hoy ----------
+  // ---------- Hoy (v13 Bloque A: centrada en el dinero) ----------
+  // view-hoy solo pinta homeModel(): cero reglas de negocio aquí.
+  let lastElevatedKey = '';
+  function model(opts={}) {
+    const lastExport = Number(safeGet('aine-last-export') || safeGet('argent-last-export') || 0);
+    const remindAt = Number(prefs?.backupRemindAt || 0);
+    const backupStale = getState().onboarded && !syncClient.session
+      && (!lastExport || Date.now() - lastExport > 30 * 864e5) && Date.now() >= remindAt;
+    return homeModel(getState(), opts.now || new Date(), {
+      corrupt, sync: syncAlertState ? syncAlertState() : {},
+      backup: { stale: backupStale, lastExport }, holidayName,
+      weekOpen: !!prefs.weekOpen });
+  }
   function pendingItems(pays = null) {
-    const items = [];
-    const t = today();
-    // Solo lo reciente: un histórico con días trabajados sin bote no puede
-    // tapar para siempre los pendientes de verdad en la tarjeta de Hoy.
-    const recentFrom = M.addDays(t, -31);
-    for (const sh of getState().shifts) {
-      if (sh.date < recentFrom) continue;
-      if (sh.type === 'trabajado' && sh.date < t && !getState().bote.some(b => b.date === sh.date)) {
-        items.push({ kind: 'bote-falta', key: `bote-falta:${sh.date}:${sh.id || sh.date}`, date: sh.date, text: `Te falta el bote del ${fmtDate(sh.date)}`, action: () => openBoteSheet(sh.date) });
-      }
-      if (sh.type === 'previsto' && sh.date < t) {
-        items.push({ kind: 'previsto', key: `previsto:${sh.date}:${sh.id || sh.date}`, date: sh.date, text: `Turno previsto sin confirmar: ${fmtDate(sh.date)}`, action: () => openDaySheet(sh.date) });
-      }
-    }
-    for (const b of getState().bote) {
-      if (b.status === 'pendiente') items.push({ kind: 'bote-pendiente', key: `bote-pendiente:${b.date}:${b.id || b.date}`, date: b.date, text: `Bote pendiente de cobrar: ${fmtDate(b.date)}`, action: () => openBoteSheet(b.date) });
-    }
-    for (const p of pays || M.pendingPayments(getState())) {
-      if (p.status === 'vencido') items.push({ kind: 'vencido', key: `vencido:${p.date}:${p.type}:${p.id}:${p.period || ''}`, date: p.date, text: `${p.name} vencido: ${M.fmtEUR(p.amountCents)}`, action: () => { setFinMonth(p.date.slice(0, 7)); setTab('finanzas', 'fin-pagos'); render(); } });
-    }
-    return items.sort((a, b) => a.date.localeCompare(b.date));
+    // Compatibilidad con actions.js: misma clave estable, acción por grupo.
+    return model().coming.all.map(x => ({ kind:x.group, key:x.key, date:x.date,
+      text: x.group==='vencido' ? `${x.name} vencido: ${M.fmtEUR(x.amountCents)}`
+        : x.group==='bote-pendiente' ? `Bote pendiente de cobrar: ${fmtDate(x.date)}`
+        : x.group==='bote-falta' ? `Te falta el bote del ${fmtDate(x.date)}`
+        : x.name,
+      action: () => x.action==='pay'
+        ? (setFinMonth(x.date.slice(0,7)), setTab('finanzas','fin-pagos'), render())
+        : x.action==='bote' ? openBoteSheet(x.date) : openDaySheet(x.date) }));
   }
   function dayType(date) {
     const sh = getState().shifts.find(s => s.date === date);
@@ -70,144 +71,177 @@ export function createViewHoy(ctx) {
     if (holidayName(date)) return 'festivo';
     return null;
   }
-
-  function renderHoy() {
-    const t = today();
-    const pays = M.pendingPayments(getState());
-    const f = M.forecast(getState(), t, pays);
-    const ms = M.monthSummary(getState(), t.slice(0, 7));
-    const pend = pendingItems(pays);
-    const nextPay = pays.find(p => p.date >= t) || pays[0];
-    const nextShift = getState().shifts.filter(s => s.date >= t && (s.type === 'previsto' || s.type === 'trabajado'))
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
-    const monday = M.addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7));
-    const week = Array.from({ length: 7 }, (_, i) => M.addDays(monday, i));
-    const todayShift = getState().shifts.find(s => s.date === t);
-    const dateLine = capFirst(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }));
-    const yy0 = Number(t.slice(0, 4));
-    const bank = M.hoursBankMinutes(getState());
-    const dayClosed = getState().bote.some(b => b.date === t) || todayShift?.type === 'trabajado';
-    const todayBote = getState().bote.find(b => b.date === t);
-    const todayType = dayType(t);
-    const todayLabel = todayShift?.type === 'previsto' ? 'Hoy trabajas (previsto)'
-      : todayType === 'trabajado' ? 'Hoy has trabajado'
-      : todayType === 'libre' ? 'Hoy libras'
-      : todayType === 'vacaciones' ? 'Hoy estás de vacaciones'
-      : todayType === 'baja' ? 'Hoy estás de baja'
-      : todayType === 'festivo' ? `Hoy es festivo${holidayName(t) ? ': ' + holidayName(t) : ''}`
-      : 'Hoy aún sin apuntar';
-    const todayDetail = todayShift?.start ? `Turno ${todayShift.start}${todayShift.end ? '–' + todayShift.end : ''}`
-      : todayType ? 'Toca el día para verlo o cambiarlo.' : 'Marca tu turno o cierra el día en un paso.';
-    const vacYearHoy = getState().shifts.some(x => x.type === 'vacaciones' && x.date.startsWith(String(yy0 + 1))) && !getState().shifts.some(x => x.type === 'vacaciones' && x.date.startsWith(String(yy0))) ? yy0 + 1 : yy0;
-    const vacLeft = Math.max(0, getState().settings.vacationDays - vacUsedCount(vacYearHoy));
-    // Fase 2: Tu día manda y cabe sin scroll (375×667): estado, tres
-    // métricas y las dos acciones primarias. Turno y gasto viven solo
-    // en el + de la barra, sin duplicar botones aquí.
-    const dashboard = `<section class="card today-dashboard" aria-label="Resumen de hoy">
-      <div class="today-head"><div><p class="today-kicker">Tu día</p><h2>${esc(todayLabel)}</h2>
-        <p class="muted small">${esc(todayDetail)}</p></div>
-        ${todayBote?.status === 'pendiente'
-          ? '<span class="day-chip pendiente">Bote pendiente</span>'
-          : todayType ? `<span class="day-chip ${todayType}">${TYPE_LABEL[todayType]}</span>` : ''}</div>
-      <div class="today-metrics">
-        <div${todayBote?.status === 'pendiente' ? ' class="metric-pending"' : ''}><span>Bote de hoy</span><strong>${todayBote ? (todayBote.status === 'pendiente' ? 'Por cobrar' : M.fmtEUR(todayBote.amountCents)) : '—'}</strong>${todayBote?.status === 'pendiente' && todayBote.amountCents ? `<small>${M.fmtEUR(todayBote.amountCents)} pendientes</small>` : ''}</div>
-        <div><span>Bolsa de horas</span><strong>${M.fmtHours(bank)}</strong><small>${bank < 0 ? 'Debes tiempo' : bank > 0 ? 'A tu favor' : 'A cero'}</small></div>
-        <div><span>Vacaciones</span><strong>${vacLeft} días</strong><small>de ${getState().settings.vacationDays} · ${vacYearHoy}</small></div>
-      </div>
-      <div class="today-actions" aria-label="Acciones principales">
-        <button class="primary" data-action="${dayClosed ? 'open-day' : 'close-day'}">${icon('bolt')}${dayClosed ? 'Abrir el día' : 'Cerrar el día'}</button>
-        <button data-action="bote-hoy">${icon('coins')}Apuntar bote</button>
-      </div>
-      ${syncPill()}
-      ${!todayType && !todayBote && !nextPay ? '<p class="today-empty">Día en blanco, sin problema. Apunta tu turno o tu bote y Áine hace el resto: bolsa, mes y previsión se mueven solos.</p>' : ''}
-    </section>`;
-    const lastExport = Number(safeGet('aine-last-export') || safeGet('argent-last-export') || 0);
-    // Recordatorio aplazado 7 días: pref local (aine-prefs-v1), no dato.
-    const remindAt = Number(prefs?.backupRemindAt || 0);
-    const backupStale = getState().onboarded && !syncClient.session
-      && (!lastExport || Date.now() - lastExport > 30 * 864e5)
-      && Date.now() >= remindAt;
-    const droppedRows = M.droppedTotal(corrupt.report);
-    const alerts = `${corrupt.decisionPending ? `<section class="card alert-card"><h2>${droppedRows > 0 ? 'Faltan filas en tus datos guardados' : 'Datos guardados dañados'}</h2>
-        <p class="muted">Áine no ha sobrescrito nada: el texto original quedó guardado aparte${corrupt.backupKey ? '' : ' (sin sitio para el respaldo, expórtalo ahora)'}
-        y lo que ves es lo que se pudo recuperar.${droppedRows > 0 ? ` No se pudieron leer ${droppedRows} filas y no se guardará nada hasta que decidas.` : ''} Exporta el original o importa una copia antes de seguir; si lo recuperado te vale, confírmalo.</p>
-        <div class="btn-row"><button class="btn" data-action="export-corrupt">Exportar original</button>
-        <button class="btn secondary" data-action="import">Importar copia</button></div>
-        <button class="btn secondary mt-10" data-action="corrupt-accept">Seguir con lo recuperado</button></section>` : ''}
-      ${backupStale ? `<section class="backup-row" aria-label="Aviso de copia de seguridad">
-        <span class="backup-text"><strong>${lastExport ? 'Copia antigua' : 'Sin copia'}</strong>
-        <small>${lastExport ? `hace ${Math.floor((Date.now() - lastExport) / 864e5)} días` : 'nunca exportada'}</small></span>
-        <button class="backup-export" data-action="export">Exportar</button>
-        <button class="backup-remind" data-action="backup-remind" aria-label="Recordármelo en 7 días">En 7 días</button></section>` : ''}`;
-    if (!getState().onboarded) {
-      return `${header('Hoy', { dateLine, hoy: true })}${alerts}${onboardingCard()}`;
-    }
-    const spendHtml = `<section class="card spend-hero" aria-label="Puedes gastar">
+  const relDate = (date, today) => {
+    const diff = Math.round((new Date(date+'T12:00:00').getTime() - new Date(today+'T12:00:00').getTime())/864e5);
+    return diff===0 ? 'hoy' : diff===1 ? 'mañana' : diff===-1 ? 'venció ayer'
+      : diff<0 ? `venció hace ${-diff} días` : `en ${diff} días`;
+  };
+  function alertHtml(hm) {
+    if (!hm.alert) return '';
+    const a = hm.alert;
+    const action = a.action==='goto-ajustes'
+      ? `<button class="alert-action" data-action="goto" data-tab="ajustes">${a.actionLabel}</button>`
+      : `<button class="alert-action" data-action="${a.action}">${a.actionLabel}</button>`;
+    const extra = a.kind==='corrupt'
+      ? `<button class="alert-action secondary" data-action="corrupt-accept">Seguir con lo recuperado</button>` : '';
+    return `<section class="critical-alert" role="alert" aria-label="Aviso importante">
+      <span class="critical-icon" aria-hidden="true">${icon('bolt')}</span>
+      <span class="grow">${esc(a.text)}</span>${extra}${action}</section>`;
+  }
+  function evolutionHtml(hm) {
+    const steps = hm.evolution; if (!steps.length) return '';
+    const vals = steps.map(s=>s.cents), max = Math.max(...vals), min = Math.min(...vals,0);
+    const span = Math.max(1, max-min);
+    const x = i => steps.length===1 ? 0 : i/(steps.length-1)*100;
+    const y = v => 42 - ((v-min)/span)*36;
+    let pts = `${x(0)},${y(steps[0].cents)}`;
+    steps.slice(1).forEach((s,i)=>{ pts += ` ${x(i+1)},${y(steps[i].cents)} ${x(i+1)},${y(s.cents)}`; });
+    const biggest = steps.slice(1).sort((a,b)=>Math.abs(b.deltaCents)-Math.abs(a.deltaCents))[0];
+    const alt = `Evolución del mes: de ${M.fmtEUR(steps[0].cents)} a ${M.fmtEUR(steps.at(-1).cents)}, ${steps.length-1} pagos, el mayor ${biggest?.label||''} ${M.fmtEUR(Math.abs(biggest?.deltaCents||0))}.`;
+    return `<button class="evolution" data-action="hero-detail" aria-label="${esc(alt)}">
+      <span class="evolution-title">Evolución del mes</span>
+      <svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <polyline points="${pts}" /></svg>
+      <span class="evolution-marks"><span>Hoy</span>${steps.at(-1).payday?'<span>Tu próximo cobro</span>':''}</span>
+      <span class="visually-hidden">${esc(alt)}</span></button>`;
+  }
+  function heroHtml(hm) {
+    if (hm.hero.state==='setup') return `<section class="card spend-hero" aria-label="Fija el saldo de tus cuentas">
+      <p class="spend-kicker">Puedes gastar</p><h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
+      <p class="muted">Sin tu saldo real, Áine no inventa cifras.</p>
+      <button class="btn" data-action="setup">Fijar mi dinero</button></section>`;
+    const f = hm.hero.forecast;
+    const horizonLabel = hm.hero.horizonMode==='payday'
+      ? fmtDate(hm.hero.nextPayDate,{day:'numeric',month:'short'})
+      : fmtDate(hm.hero.horizonDate,{day:'numeric',month:'short'});
+    const extra = f.horizonExtra?.length
+      ? ` · incluye ${M.fmtEUR(f.horizonExtra.reduce((sum,p)=>sum+p.amountCents,0))} ${f.horizonExtra.length===1
+        ? `del ${fmtDate(f.horizonExtra[0].date,{day:'numeric',month:'short'})}`
+        : `en pagos hasta el ${fmtDate(f.horizonDate,{day:'numeric',month:'short'})}`}` : '';
+    const stateLine = hm.hero.state==='zero'
+      ? `<p class="hero-state">Hoy no te queda margen${hm.hero.liberator?`. Lo libera ${esc(hm.hero.liberator.name)} (${relDate(hm.hero.liberator.date,hm.today)})`:''}.</p>`
+      : hm.hero.state==='negative'
+      ? `<p class="hero-state danger">${icon('bolt')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
+    const aria = `Puedes gastar ${M.fmtEUR(hm.hero.puedesGastar).replace('€','euros')}, unos ${M.fmtEUR(Math.abs(hm.hero.perDay)).replace('€','euros')} al día hasta el ${fmtDate(hm.hero.horizonMode==='payday'?hm.hero.nextPayDate:hm.hero.horizonDate,{day:'numeric',month:'long'})}`;
+    return `<section class="card spend-hero" aria-label="${esc(aria)}">
       <p class="spend-kicker">Puedes gastar</p>
-        <div class="spend-amount">${M.fmtEUR(f.puedesGastar)}</div><p class="spend-sub">${f.horizonMode === 'payday'
-          ? `hasta tu próximo cobro (${fmtDate(f.nextPayDate, { day: 'numeric', month: 'short' })})`
-          : 'hasta fin de mes'} · ${M.fmtEUR(f.perDay)}/día contando hoy${f.horizonExtra?.length
-          ? ` · incluye ${M.fmtEUR(f.horizonExtra.reduce((sum, p) => sum + p.amountCents, 0))} ${f.horizonExtra.length === 1
-            ? `del ${fmtDate(f.horizonExtra[0].date, { day: 'numeric', month: 'short' })}`
-            : `en pagos hasta el ${fmtDate(f.horizonDate, { day: 'numeric', month: 'short' })}`}` : ''}</p>
-        <div class="close-line">Cierre previsto <span class="estimate-tag">estimación</span>: ~${M.fmtEUR(f.cierre)}</div>
-        <details class="calc" ${prefs.calcOpen ? 'open' : ''} id="calc-details">
-          <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
-          <p class="muted small calc-text">${M.excludedFromSpendable(getState()).length
-            ? `Fuera de «puedes gastar»: ${M.excludedFromSpendable(getState()).map(a => esc(a.name)).join(', ')} (${M.fmtEUR(f.excludedCents)}), que sí suma en tu total. Lo que cuenta (${M.fmtEUR(f.spendable)}) menos los pagos`
-            : `Tu total (${M.fmtEUR(f.total)}) menos los pagos`}
-          pendientes de este mes (${M.fmtEUR(f.pendingCents)}, incluidos los vencidos y los de hoy)${f.horizonMode === 'payday'
-            ? ` y solo los que vencen antes de tu próximo cobro (${fmtDate(f.nextPayDate, { day: 'numeric', month: 'long' })})`
-            : ` y los que vencen en los 7 días siguientes a fin de mes (${M.fmtEUR(f.horizonExtra.reduce((sum, p) => sum + p.amountCents, 0))})`} da lo que puedes gastar.
-          El cierre suma los ingresos ya apuntados con fecha (${M.fmtEUR(f.pendingIncomeCents || 0)}),
-          el bote pendiente de cobrar (${M.fmtEUR(f.pendingBoteCents || 0)})
-          y el bote estimado de tus turnos previstos (${M.fmtEUR(f.projectedBote)}).
-          Sin contar la nómina: cada mes cobras una cantidad distinta.</p>
-        </details>
-      <button class="total-line" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas">
-        <span>Tienes en total</span><strong>${M.fmtEUR(f.total)}</strong><span class="chev" aria-hidden="true">›</span></button>
+      <button class="spend-amount selectable" data-action="hero-detail" aria-label="${esc(aria)}. Ver cómo se calcula">${M.fmtEUR(hm.hero.puedesGastar)}</button>
+      <p class="spend-sub">≈ ${M.fmtEUR(hm.hero.perDay)}/día hasta el ${horizonLabel}${extra}</p>
+      ${stateLine}${evolutionHtml(hm)}
+      <details class="calc" ${prefs.calcOpen?'open':''} id="calc-details">
+        <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
+        <p class="muted small calc-text">${M.excludedFromSpendable(getState()).length
+          ? `Fuera de «puedes gastar»: ${M.excludedFromSpendable(getState()).map(a=>esc(a.name)).join(', ')} (${M.fmtEUR(f.excludedCents)}), que sí suma en tu total. Lo que cuenta (${M.fmtEUR(f.spendable)}) menos los pagos`
+          : `Tu total (${M.fmtEUR(f.total)}) menos los pagos`}
+        pendientes (${M.fmtEUR(f.horizonPendingCents)}, incluidos vencidos y hoy) da lo que puedes gastar.
+        El cierre suma ingresos apuntados (${M.fmtEUR(f.pendingIncomeCents||0)}), bote pendiente
+        (${M.fmtEUR(f.pendingBoteCents||0)}) y bote estimado (${M.fmtEUR(f.projectedBote)}).
+        Sin contar la nómina: cada mes cobras una cantidad distinta.</p>
+      </details></section>`;
+  }
+  function tilesHtml(hm) {
+    if (!hm.tiles) return '';
+    return `<section class="home-tiles" aria-label="Datos clave">
+      <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas">
+        <span>Saldo total</span><strong class="selectable">${M.fmtEUR(hm.tiles.total.cents)}</strong>
+        ${hm.tiles.total.excludedCount?`<small>+${hm.tiles.total.excludedCount} fuera de «puedes gastar»</small>`:''}</button>
+      <button class="home-tile" data-action="hero-detail">
+        <span>Cierre previsto <em class="estimate-tag">estimación</em></span>
+        <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong></button>
+      <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">
+        <span>Próximos 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong>
+        <small>sin vencidos</small></button></section>`;
+  }
+  function comingRow(x, hm) {
+    const state = x.group==='vencido' ? 'Vencido' : x.group==='bote-pendiente' ? 'Por cobrar'
+      : x.group==='bote-falta' ? 'Sin bote' : x.group==='previsto' ? 'Sin confirmar'
+      : x.date===hm.today ? 'Vence hoy' : 'Pendiente';
+    const primary = x.action==='pay'
+      ? `<button class="pay-btn" data-action="pay" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Apuntar ${esc(x.name)}">Apuntar</button>`
+      : `<button class="pay-btn" data-action="week-bote" data-date="${x.date}" aria-label="Apuntar bote del ${fmtDate(x.date)}">Apuntar bote</button>`;
+    const more = x.action==='pay'
+      ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">⋯</button>`
+      : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">⋯</button>`;
+    const inner = `<div class="pay-row home-coming-row" data-key="${esc(x.key)}">
+      <span class="grow"><span class="title lg">${esc(x.name)}</span>
+      <span class="detail lg">${capFirst(relDate(x.date,hm.today))} · ${state}</span></span>
+      <span class="amount selectable">${x.amountCents?`${x.kind==='ingreso'?'+':'−'}${M.fmtEUR(x.amountCents)}`:''}</span>
+      ${primary}${more}</div>`;
+    const swipeActions = x.action==='pay'
+      ? `<button data-action="edit-payment" data-type="${x.type}" data-id="${esc(x.id)}">Editar</button><button class="del" data-action="delete-payment" data-type="${x.type}" data-id="${esc(x.id)}">Borrar</button>`
+      : `<button data-action="day" data-date="${x.date}">Ver día</button>`;
+    return swipeRow ? swipeRow(inner, swipeActions) : inner;
+  }
+  function comingHtml(hm) {
+    const c = hm.coming;
+    return `<section class="card home-coming" aria-label="Lo que viene">
+      <div class="pending-head"><h2>Lo que viene</h2>
+      ${c.overdueCount?`<span class="pill bad">${c.overdueCount} ${c.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(c.overdueCents)}</span>`
+        : `<span class="count">${c.total}</span>`}</div>
+      ${c.empty ? `<p class="muted">Nada pendiente.${c.nextPayment?` Siguiente pago: ${esc(c.nextPayment.name)}, ${relDate(c.nextPayment.date,hm.today)}.`:' '}</p>`
+        : c.visible.map(x=>comingRow(x,hm)).join('')}
+      ${c.total>hm.coming.visible.length?`<button class="btn secondary home-more" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">Ver todo (${c.total})</button>`:''}
     </section>`;
-    const pendHtml = pend.length ? `<section class="card pending-card-x">
-      <div class="pending-head pad-x"><h2>Pendientes</h2>
-        <span class="count">${pend.length} sin resolver</span></div>
-      ${pend.slice(0, 5).map(p =>
-      `<button class="row pending-row" data-action="pending" data-key="${esc(p.key)}"><span class="dot8 dot-amber"></span>
-       <span class="grow"><span class="title lg">${esc(p.text)}</span>
-       <span class="detail">${capFirst(fmtDate(p.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
-       <span class="chev" aria-hidden="true">›</span></button>`).join('')}
-      ${pend.length > 5 ? `<p class="muted small pending-more">Y ${pend.length - 5} más: revísalos en Calendario y Finanzas.</p>` : ''}</section>` : '';
-    // v11 Fase 4: Tu día, Puedes gastar, Pendientes, Tu semana,
-    // Siguiente y Este mes. Cada dato una sola vez en Hoy.
-    return `
-    ${header('Hoy', { dateLine, hoy: true })}
-    ${alerts}
-    ${dashboard}
-    ${spendHtml}
-    ${pendHtml}
-    <section class="card compact"><div class="pending-head"><h2>Tu semana</h2>
-        <span class="count">${fmtDate(monday, { day: 'numeric', month: 'short' })} – ${fmtDate(M.addDays(monday, 6), { day: 'numeric', month: 'short' })}</span></div>
-      <div class="week-strip">${week.map(d => dayCell(d, true)).join('')}</div>
-    </section>
-    <section class="card next-card" aria-label="Siguiente pago y turno">
-      <h2 class="next-title">Siguiente pago y turno</h2>
-      <button class="next-row today-nextpay" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">
-        <span class="nicon">${icon('calendarClock')}</span>
-        <span class="grow next-main"><span class="title next-title-text">${nextPay ? esc(nextPay.name) : 'Sin pagos pendientes'}</span>
-        <span class="detail next-detail">${nextPay ? `Pago · ${capFirst(fmtDate(nextPay.date, { weekday: 'long', day: 'numeric', month: 'long' }))}` : 'Nada a la vista'}</span></span>
-        <span class="amount amount-lg">${nextPay ? (nextPay.kind === 'ingreso' ? '+' : '−') + M.fmtEUR(nextPay.amountCents) : ''}</span></button>
-      <button class="next-row" data-action="goto" data-tab="calendario">
-        <span class="nicon">${icon('clock')}</span>
-        <span class="grow next-main"><span class="title next-title-text">${nextShift ? (nextShift.type === 'previsto' ? 'Turno previsto' : 'Turno') : 'Sin turnos apuntados'}</span>
-        <span class="detail next-detail">${nextShift ? `${capFirst(fmtDate(nextShift.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${nextShift.start ? ` · ${nextShift.start}–${nextShift.end}` : ''}` : 'Apunta el próximo desde Añadir'}</span></span>
-        <span class="chev" aria-hidden="true">›</span></button>
-    </section>
-    <button class="card este-mes-row" data-action="goto" data-tab="finanzas"
-      aria-label="Este mes en Finanzas: entra ${M.fmtEUR(ms.entra)}, sale ${M.fmtEUR(ms.sale)}, balance del mes ${M.fmtEUR(ms.queda)}">
-      <span class="grow"><span class="title lg">Este mes</span>
-      <span class="este-mes-month">${capFirst(monthName(t.slice(0, 7)).split(' de ')[0])}</span>
-      <span class="este-mes-stats"><span>Entra <strong>${fmtSignedEUR(ms.entra, '+')}</strong></span><span>Sale <strong>${fmtSignedEUR(ms.sale, '−')}</strong></span><span>Bote <strong>${M.fmtEUR(ms.bote.totalCents)}</strong>${ms.bote.days ? ` · media ${M.fmtEUR(Math.round(ms.bote.totalCents / ms.bote.days))}/día` : ''}</span></span></span>
-      <span class="este-mes-balance"><small>Balance del mes</small><strong>${M.fmtEUR(ms.queda)}</strong></span>
-      <span class="chev" aria-hidden="true">›</span></button>`;
+  }
+  function monthHtml(hm) {
+    const ms = hm.month.summary;
+    return `<section class="card home-month" aria-label="Este mes">
+      <div class="pending-head"><h2>Este mes</h2><span class="count">${capFirst(monthName(hm.period).split(' de ')[0])}</span></div>
+      <div class="home-month-stats">
+        <span>Ingresos <strong class="selectable">${fmtSignedEUR(ms.entra,'+')}</strong></span>
+        <span>Gastos <strong class="selectable">${fmtSignedEUR(ms.sale,'−')}</strong></span>
+        <span>Bote <strong class="selectable">${M.fmtEUR(ms.bote.totalCents)}</strong>${ms.bote.days?`<small>media ${M.fmtEUR(Math.round(ms.bote.totalCents/ms.bote.days))}/día</small>`:''}</span></div>
+      ${hm.month.budgets.map(b=>`<div class="home-budget" aria-label="Sobre ${esc(b.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro del sobre'}">
+        <span class="grow">${esc(b.category)} <small>${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)} · ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro'}</small></span>
+        <span class="envelope-track ${b.level}" aria-hidden="true"><i data-w="${Math.min(100,Math.round(b.spentCents/Math.max(1,b.limitCents)*100))}"></i></span></div>`).join('')}
+    </section>`;
+  }
+  function workHtml(hm) {
+    const w = hm.work, sh = w.shift;
+    const label = w.date!==hm.today ? `Ayer quedó sin cerrar${sh?.start?` · ${sh.start}${sh.end?'–'+sh.end:''}`:''}`
+      : sh?.type==='previsto' ? `Hoy trabajas${sh.start?` · ${sh.start}${sh.end?'–'+sh.end:''}`:''}`
+      : sh?.type==='trabajado' ? `Hoy has trabajado${sh.start?` · ${sh.start}${sh.end?'–'+sh.end:''}`:''}`
+      : sh?.type==='libre' ? 'Hoy libras' : sh?.type==='vacaciones' ? 'Hoy estás de vacaciones'
+      : sh?.type==='baja' ? 'Hoy estás de baja'
+      : w.holiday ? `Hoy es festivo: ${w.holiday}` : 'Hoy aún sin apuntar';
+    const bote = w.todayBote ? (w.todayBote.status==='pendiente'
+      ? `Bote por cobrar${w.todayBote.amountCents?`: ${M.fmtEUR(w.todayBote.amountCents)}`:''}`
+      : `Bote de hoy: ${M.fmtEUR(w.todayBote.amountCents)}`) : 'Sin bote de hoy';
+    const announceKey = w.elevated ? `${w.date}:${sh?.id||''}` : '';
+    const live = w.elevated && announceKey!==lastElevatedKey
+      ? '<span class="visually-hidden" aria-live="polite">Tu turno ya se puede cerrar.</span>' : '';
+    lastElevatedKey = announceKey;
+    return `<section class="work-strip" aria-label="Trabajo de hoy">${live}
+      <div class="work-line"><strong>${esc(label)}</strong><span class="muted selectable">${esc(bote)}</span></div>
+      <div class="work-actions">
+        <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${w.date}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
+        <button data-action="week-bote" data-date="${w.date}">${icon('coins')}Apuntar bote</button>
+      </div>
+      <details class="week-fold" id="week-details" ${w.weekOpen?'open':''}>
+        <summary>Tu semana <span class="count">${fmtDate(w.monday,{day:'numeric',month:'short'})} – ${fmtDate(M.addDays(w.monday,6),{day:'numeric',month:'short'})}</span><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="week-strip">${w.week.map(d=>dayCell(d,true)).join('')}</div>
+      </details>
+      <button class="work-link" data-action="goto" data-tab="calendario">Horas y vacaciones</button>
+    </section>`;
+  }
+  function softHtml(hm) {
+    if (!hm.soft) return '';
+    const days = hm.soft.lastExport ? Math.floor((Date.now()-hm.soft.lastExport)/864e5) : 0;
+    return `<section class="backup-row" aria-label="Aviso de copia de seguridad">
+      <span class="backup-text"><strong>${hm.soft.lastExport?'Copia antigua':'Sin copia'}</strong>
+      <small>${hm.soft.lastExport?`hace ${days} días`:'nunca exportada'}</small></span>
+      <button class="backup-export" data-action="export">Exportar</button>
+      <button class="backup-remind" data-action="backup-remind" aria-label="Recordármelo en 7 días">En 7 días</button></section>`;
+  }
+  function renderHoy() {
+    const hm = model();
+    const dateLine = capFirst(fmtDate(hm.today,{weekday:'long',day:'numeric',month:'long'}));
+    if (!getState().onboarded) return `${header('Hoy',{dateLine,hoy:true})}${alertHtml(hm)}${onboardingCard()}`;
+    const parts = { alert:alertHtml(hm), header:header('Hoy',{dateLine,hoy:true}),
+      hero:heroHtml(hm), tiles:tilesHtml(hm), coming:comingHtml(hm),
+      month:monthHtml(hm), work:workHtml(hm), soft:softHtml(hm) };
+    const tagged = k => parts[k].replace(/^(<\w+)/, `$1 data-home-section="${k}"`);
+    return `<div class="home-layout${hm.work.elevated?' work-elevated':''}">${hm.sections.map(tagged).join('')}</div>`;
   }
   function onboardingCard() {
     return `<section class="card welcome">

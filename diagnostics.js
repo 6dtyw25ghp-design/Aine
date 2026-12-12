@@ -11,6 +11,7 @@ const clean = value => String(value ?? '')
   .replace(/\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*€/g, '[importe]')
   .replace(/\s+/g, ' ').trim().slice(0, 240);
 
+/** @param {{storage?: Storage, version?: string, now?: () => string}} [opts] */
 export function createErrorLog({ storage, version = '', now = () => new Date().toISOString() } = {}) {
   const read = () => {
     try {

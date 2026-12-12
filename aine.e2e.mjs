@@ -1,0 +1,520 @@
+// Escenarios E2E de Áine (Fase 4 v9): flujos reales en Chromium con el
+// seed del modelo. Cada escenario parte de un contexto limpio sembrado.
+// Cubren: arranque, barrido anti-undefined, tipos de turno, importes con
+// teclado, cerrar día, pagar vencido, persistencia tras recarga, offline
+// con service worker y la decisión de sincronización sin base común.
+import assert from 'node:assert/strict';
+import { M, seedState, newPage, appText, sheetText, storedState,
+  waitText, sweepUndefined } from './helpers.mjs';
+
+const today = M.todayStr();
+const keypad = async (page, keys) => {
+  for (const k of keys)
+    await page.click(`#sheet-root [data-key="${k}"]`);
+};
+// Arrastre táctil real vía CDP (Playwright solo trae tap): pasos
+// intermedios con pausa para que la velocidad no sea un flick.
+const dragTouch = async (page, x, y, dy, { steps = 12, pause = 16 } = {}) => {
+  const cdp = await page.context().newCDPSession(page);
+  const pt = yy => [{ x, y: yy, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(y) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent',
+      { type: 'touchMove', touchPoints: pt(y + dy * i / steps) });
+    await page.waitForTimeout(pause);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+};
+const dragTouchXY = async (page, x, y, dx, dy, { steps = 12, pause = 16, hold = 0 } = {}) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',
+    { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  if (hold) await page.waitForTimeout(hold);
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove',
+      touchPoints: [{ x: x + dx * i / steps, y: y + dy * i / steps, id: 1 }] });
+    await page.waitForTimeout(pause);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+};
+const centerOf = async (page, selector) => page.evaluate(sel => {
+  const r = document.querySelector(sel)?.getBoundingClientRect();
+  return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+}, selector);
+const sheetOpen = page => page.evaluate(() =>
+  !!document.querySelector('#sheet-root .sheet'));
+
+export const scenarios = [
+  ['arranque sembrado y barrido sin undefined/NaN en todas las pestañas',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await waitText(page, 'Hoy');
+    assert.match(await appText(page), /Saldo total/);
+    await sweepUndefined(page, errors);
+    // Fase 4: una página por pestaña, sin selectores de sub-vista.
+    await page.click('#tab-calendario'); await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() =>
+      document.querySelectorAll('[data-action="calview"],#week-track').length), 0);
+    assert.match(await appText(page), /El año en cifras/);
+    assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
+    await page.click('#tab-finanzas'); await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() =>
+      document.querySelectorAll('[data-action="fin-view"]').length), 0);
+    for (const t of ['Pagos del mes', 'Por categoría', 'Movimientos', 'Entre todas tus cuentas'])
+      assert.match(await appText(page), new RegExp(t), t);
+    assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['tipos de turno: selector completo con etiquetas, sin huecos',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+    await page.waitForSelector('#s-types [data-type]');
+    const labels = await page.evaluate(() =>
+      [...document.querySelectorAll('#s-types [data-type]')]
+        .map(b => [b.dataset.type, b.innerText.trim()]));
+    assert.deepEqual(Object.fromEntries(labels), {
+      trabajado: 'Trabajado', libre: 'Libre', vacaciones: 'Vacaciones',
+      baja: 'Baja', festivo: 'Festivo', previsto: 'Previsto' });
+    await page.click('#s-types [data-type="libre"]');
+    await page.click('#s-save');
+    await page.waitForTimeout(500);
+    const st = await storedState(page);
+    assert.equal(st.shifts.find(s => s.date === today)?.type, 'libre');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['importes: gasto de 12,50 € con el teclado se guarda en céntimos',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.locator('#sheet-root button', { hasText: 'Sale de una cuenta' }).click();
+    await page.waitForSelector('#sheet-root [data-key="1"]');
+    await keypad(page, ['1', '2', ',', '5', '0']);
+    assert.match(await sheetText(page), /12,50/);
+    await page.click('#m-save');
+    await page.waitForTimeout(500);
+    const st = await storedState(page);
+    const mv = st.movements.find(m => m.date === today && m.kind === 'gasto');
+    assert.equal(mv?.amountCents, 1250);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['cerrar día: turno trabajado y bote de 45 € en un paso',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await page.click('[data-action="close-day"]');
+    await page.waitForSelector('#c-save');
+    await keypad(page, ['4', '5']);
+    await page.click('#c-save');
+    await page.waitForTimeout(600);
+    const st = await storedState(page);
+    const bote = st.bote.find(b => b.date === today);
+    assert.equal(bote?.amountCents, 4500);
+    assert.equal(bote?.status, 'cobrado');
+    assert.equal(st.shifts.find(s => s.date === today)?.type, 'trabajado');
+    assert.deepEqual(M.assertInvariants(M.normalizeState(st)), []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['pagar vencido y persistencia tras recarga',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const before = M.totalBalance(await storedState(page));
+    await page.click('#tab-finanzas'); await page.waitForTimeout(300);
+    await waitText(page, 'Vencidos');
+    // El primer «Apuntar» es la acción oculta del swipe (aria-hidden); el
+    // visible de la fila es el que toca una persona.
+    await page.locator('[data-action="pay"][data-id="seed-vencido"]:not([aria-hidden="true"])').first().click();
+    await page.waitForSelector('#pay-confirm'); // importe real, precargado
+    await page.click('#pay-confirm');
+    await page.waitForTimeout(600);
+    let st = await storedState(page);
+    assert.ok(st.scheduled.find(p => p.id === 'seed-vencido').paidMovementId,
+      'el vencido queda apuntado');
+    assert.equal(M.totalBalance(st), before - 12113);
+    await page.reload();
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.trim().length > 0);
+    st = await storedState(page);
+    assert.ok(st.scheduled.find(p => p.id === 'seed-vencido').paidMovementId,
+      'sigue apuntado tras recargar');
+    assert.equal(M.totalBalance(st), before - 12113);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['offline: tras instalar, la app abre sin conexión (service worker)',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL,
+      { blockSW: false });
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.reload(); // segunda carga: ya manda el service worker
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.includes('Hoy'));
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.includes('Saldo total'),
+      null, { timeout: 8000 });
+    await ctx.setOffline(false);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['decisión sync: datos en ambos lados sin base común preguntan y Cancelar no pisa nada',
+  async (browser, baseURL) => {
+    const cloud = seedState();
+    cloud.movements.push({ id: 'cloud-1', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 999,
+      note: 'Solo en la nube', link: null });
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
+      { session, cloud });
+    await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+    assert.match(await sheetText(page), /Usar la nube/);
+    assert.match(await sheetText(page), /Usar este aparato/);
+    await page.click('#sync-choose-cancel');
+    await page.waitForTimeout(500);
+    const st = await storedState(page);
+    assert.ok(!st.movements.some(m => m.id === 'cloud-1'),
+      'cancelar no baja la nube encima');
+    assert.ok(!supabaseCalls.some(c => c.startsWith('PATCH') || c.startsWith('POST')),
+      `cancelar no sube nada (${supabaseCalls.join(', ')})`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['v10 punto 1: marcar Ahorro fuera de «puedes gastar» actualiza Hoy', async (browser, baseURL) => {
+    const seed = seedState();
+    seed.accounts.push({ id: 'ahorro', name: 'Ahorro', type: 'otra', openingCents: 420000,
+      openingDate: today, openingBaselineCents: 0, confirmed: true });
+    const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
+    const before = await appText(page);
+    await page.locator('[data-scroll="fin-cuentas"]').click();
+    await page.waitForTimeout(600);
+    await page.locator('.account-row[data-id="ahorro"]').click();
+    await page.waitForSelector('#a-exclude');
+    await page.click('#a-exclude');
+    await page.click('#a-rename');
+    await page.waitForTimeout(600);
+    const st = await storedState(page);
+    assert.equal(st.accounts.find(a => a.id === 'ahorro').excludeFromSpendable, true);
+    await page.click('#tab-hoy'); await page.waitForTimeout(400);
+    await page.locator('#calc-details summary').click(); await page.waitForTimeout(300);
+    const after = await appText(page);
+    assert.match(after, /Fuera de «puedes gastar»: Ahorro/);
+    assert.notEqual(after.match(/Puedes gastar\s*([^\n]+)/)?.[1], before.match(/Puedes gastar\s*([^\n]+)/)?.[1]);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+
+  ['v10 puntos 2-4 y barridos a 320/375/390/430', async (browser, baseURL) => {
+    for (const width of [320, 375, 390, 430]) {
+      const seed = seedState();
+      seed.shifts.push(
+        { id: 'v10-lib', date: M.addDays(today, -2), type: 'libre' },
+        { id: 'v10-vac', date: M.addDays(today, 5), type: 'vacaciones' },
+        { id: 'v10-baja', date: M.addDays(today, -5), type: 'baja' });
+      seed.hora.push({ id: 'v10-hora', date: today, minutes: 36 * 60 + 30, note: 'extremo' });
+      const { ctx, page, errors } = await newPage(browser, baseURL, { seed, width });
+      // Barrido textos filtrados + recortes con ellipsis en Hoy.
+      const sweep = await page.evaluate(() => {
+        const bad = [];
+        if (/undefined|NaN|\[object|Infinity/.test(document.body.innerText)) bad.push('texto filtrado');
+        for (const el of document.querySelectorAll('#app *')) {
+          const cs = getComputedStyle(el);
+          if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1
+              && el.children.length === 0 && el.innerText?.trim())
+            bad.push(`recorte: ${el.className} ${el.innerText.trim().slice(0, 30)}`);
+        }
+        return bad;
+      });
+      assert.deepEqual(sweep, [], `ancho ${width}`);
+      // KPI sin truncar.
+      const kpi = await page.evaluate(() =>
+        [...document.querySelectorAll('.today-metrics strong')]
+          .map(el => [el.innerText, el.scrollWidth, el.clientWidth]));
+      for (const [t, sw2, cw] of kpi) assert.ok(sw2 <= cw + 1, `${width} KPI ${t} ${sw2}>${cw}`);
+      // Calendario Mes: etiquetas visibles y celda.
+      await page.click('#tab-calendario'); await page.waitForTimeout(400);
+      const cal = await page.evaluate(() => {
+        const labels = [...document.querySelectorAll('.cal .day:not([data-side-day]) .meta.word')]
+          .map(el => [el.innerText.trim(), parseFloat(getComputedStyle(el).fontSize),
+            el.scrollWidth, el.clientWidth]);
+        const cell = document.querySelector('.cal .day:not([data-side-day])');
+        return { labels, cellW: cell?.getBoundingClientRect().width };
+      });
+      for (const lab of ['Lib.', 'Vac.', 'Baja'])
+        assert.ok(cal.labels.some(([t]) => t === lab), `${width} falta ${lab}: ${JSON.stringify(cal.labels)}`);
+      for (const [t, fs, sw2, cw] of cal.labels) {
+        assert.ok(fs >= 12, `${width} ${t} ${fs}px`);
+        assert.ok(sw2 <= cw + 1, `${width} ${t} desborda`);
+      }
+      if (width === 390) assert.ok(cal.cellW >= 44, `celda 390: ${cal.cellW}`);
+      if (width === 375) assert.ok(cal.cellW >= 41, `celda 375: ${cal.cellW}`);
+      // Editor de turno: 7 chips misma fila.
+      await page.click('#tab-anadir'); await waitText(page, '¿Qué apuntas?', '#sheet-root');
+      await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+      await page.waitForSelector('#s-repeat-days .chip');
+      const tops = await page.evaluate(() =>
+        [...document.querySelectorAll('#s-repeat-days .chip')]
+          .map(el => Math.round(el.getBoundingClientRect().top)));
+      assert.equal(new Set(tops).size, 1, `${width} chips tops ${tops}`);
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
+
+  ['hojas: cerrar tirando hacia abajo desde el cuerpo (+, encadenada y día)',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    // 1) Menú del +: arrastrar desde una fila del cuerpo cierra, sin
+    // encadenar la hoja de esa fila al soltar (escudo anti-ghost-tap).
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.waitForTimeout(450); // entrada terminada
+    let c = await centerOf(page, '#sheet-root .menu-item');
+    await dragTouch(page, c.x, c.y, 190);
+    await page.waitForTimeout(500);
+    assert.equal(await sheetOpen(page), false, 'menú + cierra desde el cuerpo');
+    // 2) Arrastre corto: cancela y la hoja vuelve, sigue abierta.
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.waitForTimeout(450);
+    c = await centerOf(page, '#sheet-root .menu-item');
+    await dragTouch(page, c.x, c.y, 42, { steps: 10, pause: 30 });
+    await page.waitForTimeout(500);
+    assert.equal(await sheetOpen(page), true, 'arrastre corto no cierra');
+    // 3) Toque en fila sigue encadenando; la hoja encadenada (Bote)
+    // también cierra tirando desde el cuerpo (importe), no solo con ✕.
+    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.waitForSelector('#sheet-root [data-key="1"]');
+    await page.waitForTimeout(450);
+    c = await centerOf(page, '#sheet-root .amount-display');
+    await dragTouch(page, c.x, c.y, 190);
+    await page.waitForTimeout(500);
+    assert.equal(await sheetOpen(page), false, 'hoja encadenada cierra desde el cuerpo');
+    // 4) Calendario: hoja del día cierra tirando desde el bloque del día.
+    await page.click('#tab-calendario'); await page.waitForTimeout(400);
+    await page.click(`.cal .day[data-date="${today}"]`);
+    await page.waitForSelector('#sheet-root .day-block');
+    await page.waitForTimeout(450);
+    c = await centerOf(page, '#sheet-root .day-block');
+    await dragTouch(page, c.x, c.y, 190);
+    await page.waitForTimeout(500);
+    assert.equal(await sheetOpen(page), false, 'hoja del día cierra desde el cuerpo');
+    // 5) Scroll interno intacto: en una hoja alta, tirar hacia arriba
+    // desplaza el cuerpo y no cierra; con el cuerpo desplazado, tirar
+    // hacia abajo desplaza de vuelta, tampoco cierra de golpe.
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+    await page.waitForSelector('#s-repeat-days .chip');
+    await page.waitForTimeout(450);
+    const tall = await page.evaluate(() => {
+      const s = document.querySelector('#sheet-root .sheet-scroll');
+      return s && { scrollH: s.scrollHeight, clientH: s.clientHeight };
+    });
+    if (tall && tall.scrollH > tall.clientH + 40) {
+      c = await centerOf(page, '#sheet-root .sheet-scroll');
+      await dragTouch(page, c.x, Math.min(c.y + 120, 760), -220);
+      await page.waitForTimeout(400);
+      const st1 = await page.evaluate(() =>
+        document.querySelector('#sheet-root .sheet-scroll')?.scrollTop);
+      assert.ok(st1 > 20, `scroll interno desplaza (${st1})`);
+      assert.equal(await sheetOpen(page), true, 'scrollar no cierra');
+      c = await centerOf(page, '#sheet-root .sheet-scroll');
+      await dragTouch(page, c.x, Math.max(c.y - 120, 180), 160);
+      await page.waitForTimeout(400);
+      assert.equal(await sheetOpen(page), true,
+        'con scroll desplazado, tirar abajo no cierra de golpe');
+    }
+    // 6) La ✕ sigue cerrando.
+    await page.click('#sheet-root [data-sheet-close]');
+    await page.waitForTimeout(500);
+    assert.equal(await sheetOpen(page), false, 'la ✕ sigue cerrando');
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+
+  ['gestos: inventario completo (barra, calendario, swipe, larga, segmentado, toast, teclado)',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await waitText(page, 'Hoy');
+    // Barra: arrastrar la cápsula de Hoy a Finanzas y soltar cambia de
+    // pestaña con animación direccional; arrastrar hasta + abre el menú.
+    let a = await centerOf(page, '#tab-hoy');
+    let b = await centerOf(page, '#tab-finanzas');
+    await dragTouchXY(page, a.x, a.y, b.x - a.x, 0, { steps: 16, pause: 42 });
+    await page.waitForTimeout(600);
+    assert.match(await appText(page), /Finanzas/);
+    assert.equal(await page.evaluate(() =>
+      document.querySelector('#tab-finanzas')?.classList.contains('active')), true,
+      'barra: arrastre selecciona Finanzas');
+    a = await centerOf(page, '#tab-finanzas');
+    b = await centerOf(page, '#tab-anadir');
+    await dragTouchXY(page, a.x, a.y, b.x - a.x, 0, { steps: 16, pause: 42 });
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.waitForTimeout(450);
+    // Teclado: encadenar a Bote, teclear y mantener borrar repite.
+    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.waitForSelector('#sheet-root [data-key="1"]');
+    await keypad(page, ['1', '2', '3']);
+    assert.match(await sheetText(page), /123/);
+    const del = await centerOf(page, '#sheet-root [data-key="del"]');
+    await dragTouchXY(page, del.x, del.y, 0, 0, { steps: 1, hold: 900 });
+    await page.waitForTimeout(300);
+    assert.doesNotMatch(await sheetText(page), /123/, 'mantener borrar repite');
+    // Guardar -> toast con Deshacer; deshacer revierte.
+    await keypad(page, ['7']);
+    await page.click('#b-save, #sheet-root .sheet-foot .btn');
+    await page.waitForTimeout(700);
+    assert.match(await page.evaluate(() =>
+      document.querySelector('#toast-root')?.innerText || ''), /Deshacer/,
+      'toast con Deshacer al guardar');
+    const bote7 = (await storedState(page)).bote
+      .find(x => x.date === today && x.amountCents === 700);
+    assert.ok(bote7, 'bote de 7 guardado');
+    await page.click('#toast-undo');
+    await page.waitForTimeout(700);
+    assert.ok(!(await storedState(page)).bote
+      .some(x => x.date === today && x.amountCents === 700), 'Deshacer revierte');
+    // Calendario: swipe horizontal pagina de mes; swipe corto vuelve.
+    await page.click('#tab-calendario'); await page.waitForTimeout(500);
+    const monthTitle = () => page.evaluate(() =>
+      document.querySelector('.month-nav .title')?.innerText.trim());
+    const m0 = await monthTitle();
+    let c = await centerOf(page, '.cal-panel.current');
+    await dragTouchXY(page, c.x + 90, c.y, -180, 0);
+    await page.waitForTimeout(700);
+    assert.notEqual(await monthTitle(), m0, 'swipe calendario pagina de mes');
+    c = await centerOf(page, '.cal-panel.current');
+    const m1 = await monthTitle();
+    await dragTouchXY(page, c.x, c.y, -36, 0, { steps: 8, pause: 34 });
+    await page.waitForTimeout(600);
+    assert.equal(await monthTitle(), m1, 'swipe corto de calendario vuelve');
+    // Sin segmentado Mes/Semana: el resumen vive bajo la rejilla.
+    assert.equal(await page.evaluate(() =>
+      document.querySelectorAll('[data-action="calview"],#week-track').length), 0);
+    await page.locator('.month-nav button', { hasText: 'Hoy' }).first().click();
+    await page.waitForTimeout(600);
+    // Pulsación larga en un día: menú contextual; y ese menú también
+    // cierra tirando hacia abajo desde su cuerpo.
+    const day = await centerOf(page, `.cal .day[data-date="${today}"]`);
+    await dragTouchXY(page, day.x, day.y, 0, 0, { steps: 1, hold: 700 });
+    await page.waitForTimeout(600);
+    assert.match(await sheetText(page), /Ver el día/, 'pulsación larga abre contexto');
+    c = await centerOf(page, '#sheet-root .context-menu');
+    await dragTouchXY(page, c.x, c.y, 0, 190);
+    await page.waitForTimeout(600);
+    assert.equal(await sheetOpen(page), false, 'contexto cierra tirando abajo');
+    // Swipe de fila en Finanzas: abre acciones y tocar fuera cierra.
+    await page.click('#tab-finanzas'); await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelector('#fin-movimientos')?.scrollIntoView());
+    await page.waitForTimeout(500);
+    const row = await centerOf(page, '.swipe:has(.movement-row) .content');
+    assert.ok(row, 'hay fila deslizable');
+    await dragTouchXY(page, row.x + 80, row.y, -150, 0);
+    await page.waitForTimeout(600);
+    const opened = await page.evaluate(() => {
+      const el = document.querySelector('.swipe:has(.movement-row) .content');
+      return el && new DOMMatrixReadOnly(getComputedStyle(el).transform).e;
+    });
+    assert.ok(opened < -60, `swipe fila abre acciones (${opened}) fila=${JSON.stringify(row)}`);
+    await page.touchscreen.tap(195, 180);
+    await page.waitForTimeout(600);
+    const closed = await page.evaluate(() => {
+      const el = document.querySelector('.swipe:has(.movement-row) .content');
+      return el && new DOMMatrixReadOnly(getComputedStyle(el).transform).e;
+    });
+    assert.ok(Math.abs(closed) < 4, `tocar fuera cierra la fila (${closed})`);
+    // Segmentado de hoja + chips: selección y aria-pressed al tocar.
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.waitForSelector('#sheet-root [data-method="tarjeta"]');
+    await page.click('#sheet-root [data-method="tarjeta"]');
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() =>
+      document.querySelector('[data-method="tarjeta"]')?.getAttribute('aria-pressed')),
+      'true', 'segmentado de método selecciona');
+    c = await centerOf(page, '#sheet-root .sheet-head');
+    await dragTouchXY(page, c.x, c.y, 0, 190);
+    await page.waitForTimeout(500);
+    assert.equal(await sheetOpen(page), false, 'cabecera también cierra tirando');
+    // Interruptor en Ajustes: alterna aria-checked.
+    await page.click('#tab-ajustes'); await page.waitForTimeout(500);
+    const sw = page.locator('[data-action="bote-income"]');
+    const swBefore = await sw.getAttribute('aria-checked');
+    await sw.click(); await page.waitForTimeout(500);
+    await page.locator('#sheet-root button', { hasText: 'Solo desde ahora' }).click();
+    await page.waitForTimeout(600);
+    assert.notEqual(await page.locator('[data-action="bote-income"]')
+      .getAttribute('aria-checked'), swBefore, 'interruptor alterna');
+    await page.locator('[data-action="bote-income"]').click();
+    await page.waitForTimeout(500);
+    await page.locator('#sheet-root button', { hasText: 'Solo desde ahora' }).click();
+    await page.waitForTimeout(600);
+    // Barra compacta: aparece al desplazar y su título vuelve arriba.
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate(() =>
+      document.body.classList.contains('scrolled')), true, 'barra compacta al scroll');
+    await page.click('#compact-bar .cb-title');
+    await page.waitForTimeout(800);
+    assert.ok(await page.evaluate(() => window.scrollY) < 40,
+      'título compacto vuelve arriba');
+    // Botones: transición de presión declarada (transform/opacity).
+    const btnTransition = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('#tabbar .tab')).transitionProperty);
+    assert.match(btnTransition, /transform|color|opacity/);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v13 Hoy: pagar vencido desde Lo que viene actualiza el hero', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await waitText(page, 'Lo que viene');
+    const heroBefore = await page.locator('.spend-amount').innerText();
+    await page.locator('.home-coming [data-action="pay"][data-id="seed-vencido"]').first().click();
+    await page.waitForSelector('#pay-confirm'); await page.click('#pay-confirm');
+    await page.waitForTimeout(600);
+    const st = await storedState(page);
+    assert.ok(st.scheduled.find(p => p.id === 'seed-vencido').paidMovementId);
+    assert.equal(await page.locator('.spend-amount').innerText(), heroBefore); // el vencido ya estaba descontado
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v13 Hoy: primer uso sin saldo fijado no pinta ceros engañosos', async (browser, baseURL) => {
+    const seed = seedState(); seed.onboarded = false; seed.movements = [];
+    seed.accounts = seed.accounts.map(a => ({ ...a, openingDate: null, openingCents: 0 }));
+    const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
+    await waitText(page, 'Hoy');
+    assert.doesNotMatch(await appText(page), /Puedes gastar/);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v13 Hoy: franja elevada tras el turno y cerrar el día desde ella', async (browser, baseURL) => {
+    const seed = seedState();
+    seed.shifts = seed.shifts.filter(s => s.date !== today);
+    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: '00:00', end: '00:01' });
+    seed.bote = seed.bote.filter(b => b.date !== today);
+    const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
+    await waitText(page, 'Cerrar el día');
+    const order = await page.evaluate(() => [...document.querySelectorAll('[data-home-section]')]
+      .map(el => el.dataset.homeSection));
+    assert.ok(order.indexOf('work') < order.indexOf('coming'), `elevada: ${order}`);
+    await page.locator('.work-strip [data-action="close-day"]').click();
+    await page.waitForSelector('#c-save'); await keypad(page, ['4', '5']);
+    await page.click('#c-save'); await page.waitForTimeout(600);
+    const st = await storedState(page);
+    assert.equal(st.bote.find(b => b.date === today)?.amountCents, 4500);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+]

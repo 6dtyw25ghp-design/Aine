@@ -12,8 +12,8 @@ test('[texto] Fase 4 Hoy: bote por cobrar destacado y previsión como estimació
   // y la métrica de hoy se tiñe si el de hoy está por cobrar.
   assert.doesNotMatch(app, /today-pending-bote/);
   assert.match(app, /Bote pendiente de cobrar/);
-  assert.match(app, /metric-pending/);
-  assert.match(app, /Cierre previsto <span class="estimate-tag">estimación<\/span>/);
+  assert.match(app, /coming-row/);
+  assert.match(app, /Cierre previsto[\s\S]*estimación/);
 });
 
 test('[texto] Fase 4 Calendario: mes único con etiqueta tipo+bote+turno y salto mes/año', () => {

@@ -241,6 +241,13 @@ export function createSheetsDia(ctx) {
     });
   }
   function openCloseDay(date) {
+    // Madrugada (v12 Fase 2): si es antes de la hora de cambio de día
+    // y se pidió cerrar «hoy», se cierra ayer, que es el turno que
+    // acabó pasada la medianoche. La fecha sigue editable en detalles.
+    const cutoff = getState().settings.dayCutoffHour || 0;
+    const effective = M.effectiveToday(new Date(), cutoff);
+    const madrugada = cutoff && date === M.todayStr() && effective !== date;
+    if (madrugada) date = effective;
     const sh = getState().shifts.find(s => s.date === date);
     const tpl = shiftTemplate(date);
     const isFree = sh && sh.type !== 'trabajado' && sh.type !== 'previsto';
@@ -248,6 +255,7 @@ export function createSheetsDia(ctx) {
     const tplBreak = sh?.start ? (sh.breakMinutes || 0) : (tpl?.breakMinutes || 0);
     let method = getState().bote.find(b => b.date === date)?.method || 'efectivo';
     openSheet(`<h2>Cerrar el día</h2>
+      ${madrugada ? '<p class="muted">Es de madrugada: cerramos ayer, que es cuando acabó tu turno. Si no, cambia la fecha en «Más detalles».</p>' : ''}
       ${amountKeypadHTML('c', { label: 'Bote', compact: true })}
       <div class="field"><label>Método del bote</label><div class="segmented seg-3" id="c-method">
         ${[['efectivo','Efectivo'],['tarjeta','Tarjeta'],['mixto','Mixto']].map(([v,l]) =>

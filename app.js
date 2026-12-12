@@ -25,7 +25,7 @@ import { createErrorLog, gesturesEnabled, setGesturesEnabled } from './diagnosti
 // pasa por setState para que espejo y store digan siempre lo mismo.
 const store = createStore({
   onLocalChange: () => syncUI.markLocalChange(),
-  notify: (...args) => toast(...args),
+  notify: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
   getTab: () => tab,
 });
 let state = store.getState();
@@ -47,17 +47,17 @@ const syncUI = createSyncUI({
   getState: store.getState, setState, save, ensureStateShape, saveAutoBackup,
   isCorruptDecisionPending: () => corrupt.decisionPending,
   getTab: () => tab, render,
-  toast: (...args) => toast(...args),
-  field: (...args) => field(...args),
-  openSheet: (...args) => openSheet(...args),
-  closeSheet: (...args) => closeSheet(...args),
-  clearUndo: (...args) => clearUndo(...args),
+  toast: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
+  field: (...args) => field(.../** @type {Parameters<typeof field>} */ (args)),
+  openSheet: (...args) => openSheet(.../** @type {Parameters<typeof openSheet>} */ (args)),
+  closeSheet: (...args) => closeSheet(.../** @type {Parameters<typeof closeSheet>} */ (args)),
+  clearUndo: (...args) => clearUndo(.../** @type {Parameters<typeof clearUndo>} */ (args)),
   setSkipTypedOnce: value => { skipTypedOnce = value; },
 });
 const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet,
-  openNewPasswordSheet, openDeleteCloudSheet, openE2ESheet, e2eState,
-  syncPill, syncStatusText,
+  openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, e2eState,
+  syncPill, syncStatusText, syncAlertState,
   syncMeta, setSyncStatus, bumpSyncGeneration,
 } = syncUI;
 
@@ -110,13 +110,13 @@ const clearHistory = () => {
 const prefs = store.loadPrefs();
 let tab = prefs.tab || 'hoy';
 let pendingScroll = null; // sección destino al cambiar de pestaña (Fase 4)
-let calMonth = M.todayStr().slice(0, 7);
+let calMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
 let horaShow = 8;
 let finCatKind = 'gasto';
 let finFiltersOpen = false; // filtros de Movimientos plegados tras «Filtrar»
 let finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false };
 let finShow = 120; // filas de Finanzas pintadas (Fase 5: DOM, no modelo)
-let finMonth = M.todayStr().slice(0, 7);
+let finMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
 let chartSel = null;
 let prevTabIdx = null;  // dirección de la transición entre pestañas
 let monthSlide = 0;     // -1/1 al cambiar de mes deslizando o con flechas
@@ -129,7 +129,7 @@ const HAPTIC = { tap: 8, ok: [12, 40, 12], info: 8, error: [28, 50, 28], long: 1
 const vibrate = (kind = 'tap') => {
   if (state.settings.vibration && navigator.vibrate) navigator.vibrate(HAPTIC[kind] ?? 10);
 };
-const today = () => M.todayStr();
+const today = () => M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0); // fecha efectiva en toda la app (v13 A/regla 7)
 // Navegación de meses dentro de años representables: ni 0000 ni 10000.
 const clampPeriod = period =>
   !/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period < '0001-01' ? '0001-01'
@@ -142,7 +142,7 @@ function applyTheme() {
   const pref = state.settings.theme || 'dark';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f2f2f7';
+  /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
@@ -250,7 +250,9 @@ const appCtx = {
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
   prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet,
-  syncPill, syncStatusText, syncMeta, openAuthSheet, e2eState,
+  syncPill, syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState,
+  openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
+  setSyncStatus, bumpSyncGeneration,
   getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; },
   getCalMonth: () => calMonth, setCalMonth: next => { calMonth = next; },
   getHoraShow: () => horaShow,
@@ -287,7 +289,12 @@ const appCtx = {
 // Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
 // lista explícita de nombres que desestructura; un test comprueba que
 // ninguna recibe el appCtx entero.
-const pickCtx = names => Object.fromEntries(names.map(n => [n, appCtx[n]]));
+// El subconjunto no trae todo AppCtx: cada factory desestructura solo lo
+// que pidió, y el test de pickCtx garantiza que todo nombre pedido existe
+// en appCtx o en LATE_NAMES (nada llega undefined).
+/** @param {string[]} names @returns {import('./types.js').AppCtx} */
+const pickCtx = names => /** @type {import('./types.js').AppCtx} */ (
+  Object.fromEntries(names.map(n => [n, appCtx[n]])));
 const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'onboardingCard', 'openSetup', 'dayCell', 'overdueOn', 'monthNav',
   'renderCalendario', 'miniLine', 'weekBars', 'openMonthJump',
@@ -302,9 +309,9 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'restoreAutoBackup'];
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
-  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet syncPill setTab setFinMonth openBoteSheet openDaySheet syncClient'.split(' '))),
+  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet syncPill setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidayName holidaysForYear holidayYearsLoaded vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayType dayCell overdueOn'.split(' '))),
-  createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen'.split(' '))),
+  createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
   createViewAjustes(pickCtx('getState field header holidayYearsLoaded vacMode today dias corrupt safeGet syncPill syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
@@ -345,11 +352,12 @@ function showRescue(err) {
     exportRawText(safeGet(STORE_KEY) || safeGet(LEGACY_STORE_KEY) || corrupt.raw || '', `aine-datos-crudos-${today()}.json`);
 }
 function render() {
-  try { renderInner(); rescueShown = false; window.__aineBooted = true; clearTimeout(window.__aineBootTimer); }
+  try { renderInner(); rescueShown = false; /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
   catch (err) { console.error(err); recordError(err, 'render'); showRescue(err); }
 }
 function renderInner() {
-  const ae = document.activeElement;
+  const ae = /** @type {HTMLElement|null} */ (document.activeElement);
+  const prevScrollY = window.scrollY; const prevTabForScroll = prevTabIdx;
   const focusKey = ae?.dataset?.action ? Object.fromEntries(
     ['action', 'id', 'v', 'date', 'period', 'd', 'c', 'i', 'tab', 'type', 'scroll', 'kind']
       .filter(k => ae.dataset[k] !== undefined).map(k => [k, ae.dataset[k]])) : null;
@@ -393,7 +401,7 @@ function renderInner() {
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
   for (const [id, value] of Object.entries(typed)) {
-    const el = document.getElementById(id);
+    const el = /** @type {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement|null} */ (document.getElementById(id));
     if (el && app.contains(el)) el.value = value;
   }
   renderTabbar();
@@ -445,6 +453,7 @@ function renderInner() {
       thumb.style.transform = `translateX(${cur * 100}%)`;
     }));
   });
+  if (!pendingScroll && prevTabForScroll === tabIdx && prevScrollY) window.scrollTo({ top: prevScrollY, behavior: 'instant' });
   if (pendingScroll) { const target = document.getElementById(pendingScroll); pendingScroll = null;
     target?.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' }); }
   labelGroups(app);
@@ -454,6 +463,8 @@ function renderInner() {
   });
   const calc = $('#calc-details', app);
   if (calc) calc.ontoggle = () => { prefs.calcOpen = calc.open; savePrefs(); };
+  const weekFold = $('#week-details', app);
+  if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const usage = $('#storage-usage', app);
   if (usage) {
     // Medidor honesto (v11 Fase 1): localStorage frente a su tope
@@ -488,12 +499,13 @@ const { actions, handleChange } = createActions(pickCtx((
   'openPaymentContext openMovementContext deleteMovement ' +
   'confirmDeletePayment openPaySheet exportBackup exportCSV ' +
   'exportRawText importFromFile restoreAutoBackup openAuthSheet ' +
-  'openDeleteCloudSheet openE2ESheet runSync syncClient setSyncStatus ' +
+  'openDeleteCloudSheet openDeleteAccountSheet openE2ESheet runSync syncClient setSyncStatus ' +
   'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff').split(' ')));
 document.addEventListener('click', e => {
-  if (isClickSuppressed() && e.target.closest('#cal-track,#week-track')) return;
-  closeOpenSwipeOutside(e.target);
-  const el = e.target.closest('[data-action]');
+  const target = /** @type {Element} */ (e.target);
+  if (isClickSuppressed() && target.closest('#cal-track,#week-track')) return;
+  closeOpenSwipeOutside(target);
+  const el = /** @type {HTMLElement|null} */ (target.closest('[data-action]'));
   if (!el) return;
   bumpChainToken();
   const handler = actions[el.dataset.action];
@@ -506,21 +518,22 @@ document.addEventListener('click', e => {
 document.addEventListener('change', handleChange);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { bumpChainToken(); closeSheet(); }
-  if (e.key === 'Enter' && e.target.id === 'new-category') {
+  const target = /** @type {HTMLElement} */ (e.target);
+  if (e.key === 'Enter' && target.id === 'new-category') {
     e.preventDefault(); $('[data-action="add-category"]')?.click(); return;
   }
-  if (e.key === 'Enter' && ['set-work', 'set-vac', 'set-salary', 'set-municipality'].includes(e.target.id)) {
-    e.preventDefault(); e.target.blur(); return; // blur dispara el guardado inmediato
+  if (e.key === 'Enter' && ['set-work', 'set-vac', 'set-salary', 'set-municipality'].includes(target.id)) {
+    e.preventDefault(); target.blur(); return; // blur dispara el guardado inmediato
   }
   if (e.key === 'Tab') {
     const sheet = $('.sheet');
     if (!sheet) return;
-    const focusables = [...sheet.querySelectorAll('button,input,select,textarea,summary,[tabindex]')]
+    const focusables = [.../** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (sheet.querySelectorAll('button,input,select,textarea,summary,[tabindex]'))]
       .filter(el => !el.disabled && el.tabIndex >= 0 &&
         (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null));
     if (!focusables.length) return;
     const first = focusables[0], last = focusables[focusables.length - 1];
-    const ae = document.activeElement;
+    const ae = /** @type {HTMLElement|null} */ (document.activeElement);
     if (!sheet.contains(ae) || ae.tabIndex < 0) {
       e.preventDefault(); (e.shiftKey ? last : first).focus();
     } else if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
@@ -556,12 +569,12 @@ addEventListener('hashchange', openHashShortcut);
 // funciona, aviso honesto sin tirar la pantalla que Adri está usando.
 addEventListener('error', e => {
   recordError(e.error || new Error(e.message || 'Error de arranque'), e.filename ? `${e.filename}:${e.lineno || ''}` : 'error');
-  if (!window.__aineBooted) showRescue(e.error || new Error(e.message || 'Error de arranque'));
+  if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.error || new Error(e.message || 'Error de arranque'));
   else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 addEventListener('unhandledrejection', e => {
   recordError(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')), 'unhandledrejection');
-  if (!window.__aineBooted) showRescue(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')));
+  if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')));
   else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 // Otra pestaña de Áine guarda: esta se pone al día sin recargar.

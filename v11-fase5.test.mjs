@@ -81,10 +81,10 @@ test('5.5 pendingItems con clave estable y 5.6 overdueOn sin firma por celda', a
   });
   const items = hoy.pendingItems();
   assert.ok(items.length >= 2);
-  for (const it of items) assert.match(it.key, /^[^:]+:\d{4}-\d{2}-\d{2}:.+$/);
+  for (const it of items) assert.match(it.key, /^[^:]+(?::[^:]+)*:\d{4}-\d{2}-\d{2}(?::.+)?$/);
   assert.equal(new Set(items.map(i => i.key)).size, items.length);
   const html = hoy.renderHoy();
-  assert.match(html, /data-action="pending" data-key="/);
+  assert.match(html, /home-coming-row" data-key="/);
   assert.doesNotMatch(html, /data-action="pending" data-i=/);
   // La firma se calcula una vez por pintado: el código ya no serializa
   // recurring/scheduled dentro de overdueOn.
@@ -177,4 +177,17 @@ test('5.9 E2E fuera del zip y CI opcional presente', () => {
   assert.ok(existsSync(new URL('.github/workflows/ci.yml', root)));
   const ci = readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8');
   assert.match(ci, /node --test/);
+});
+
+test('pickCtx: todo nombre pedido existe en appCtx o en LATE_NAMES (nada llega undefined)', () => {
+  const app = read('app.js');
+  const literal = app.slice(app.indexOf('const appCtx = {'), app.indexOf('\n};', app.indexOf('const appCtx = {')));
+  const keys = new Set([...literal.matchAll(/(?:^|[,{]\s*)([A-Za-z_$][\w$]*)\s*(?=[:,}])/gm)].map(m => m[1]));
+  const late = app.slice(app.indexOf('const LATE_NAMES'), app.indexOf('];', app.indexOf('const LATE_NAMES')));
+  for (const m of late.matchAll(/'([A-Za-z]+)'/g)) keys.add(m[1]);
+  const missing = [];
+  for (const m of app.matchAll(/pickCtx\(([\s\S]*?)\)\)/g))
+    for (const s of m[1].matchAll(/'([^']*)'/g))
+      for (const name of s[1].split(' ')) if (name && !keys.has(name)) missing.push(name);
+  assert.deepEqual(missing, [], `pickCtx pide nombres que appCtx no tiene: ${missing.join(', ')}`);
 });

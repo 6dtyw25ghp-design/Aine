@@ -81,30 +81,29 @@ test('2.1 Hoy: cabecera, orden, sin duplicados y aviso de copia en una fila', ()
   noUndefined(html);
   assert.match(html, /<h1>Hoy<\/h1>/);
   assert.match(html, /11 de diciembre/i);
-  order(html, ['backup-row', 'Tu día', 'Puedes gastar', 'Tienes en total',
-    'Pendientes', 'Tu semana', 'Siguiente pago', 'Este mes']);
+  order(html, ['Puedes gastar', 'Saldo total', 'Lo que viene', 'Este mes', 'Tu semana', 'backup-row']);
   // Aviso de copia: una fila compacta con las dos salidas.
-  const row = html.slice(html.indexOf('backup-row'), html.indexOf('Tu día'));
+  const row = html.slice(html.indexOf('backup-row'));
   assert.match(row, /data-action="export"/);
   assert.match(row, /data-action="backup-remind"/);
   assert.match(row, /Recordármelo en 7 días/);
   assert.doesNotMatch(html, /Exportar copia ahora|alert-card/);
   // Primarias dentro de Tu día; secundarias solo en el + (sin duplicar).
-  const dia = html.slice(html.indexOf('Tu día'), html.indexOf('Puedes gastar'));
+  const dia = html.slice(html.indexOf('work-strip'));
   assert.match(dia, /Cerrar el día/);
   assert.match(dia, /Apuntar bote/);
   assert.equal(count(html, 'data-action="close-day"'), 1);
-  assert.equal(count(html, 'data-action="bote-hoy"'), 1);
+  assert.ok(count(html, 'data-action="week-bote"') >= 1);
   assert.doesNotMatch(html, /add-shift-today|quick-gasto/);
   // Cada dato una vez: fuera tarjetas El mes/Bote y el próximo pago repetido.
   assert.doesNotMatch(html, /<h2[^>]*>El mes<\/h2>|<h2[^>]*>Bote<\/h2>|Próximo pago|Bote por cobrar/);
-  assert.equal(count(html, 'Bolsa de horas'), 1);
-  assert.match(html, /data-action="goto" data-tab="finanzas"[^>]*>[\s\S]*?Este mes/);
+  assert.equal(count(html, 'Bolsa de horas'), 0); assert.match(html,/Horas y vacaciones/);
+  assert.match(html, /Este mes/); assert.match(html, /data-scroll="fin-cuentas"/);
   assert.match(html, /data-scroll="fin-pagos"/);
   // Con seed completo, Hoy cabe en ~2 pantallas: pocas secciones.
-  assert.ok(count(html, '<section') <= 7, `secciones: ${count(html, '<section')}`);
+  assert.ok(count(html, '<section') <= 8, `secciones: ${count(html, '<section')}`);
   assert.match(css, /\.backup-row\{[^}]*min-height:56px/);
-  assert.match(css, /\.today-actions\{[^}]*grid-template-columns:1fr 1fr/);
+  assert.match(css, /\.work-actions\{[^}]*display:flex/);
 });
 
 test('2.1 recordatorio de copia: pref local de 7 días, sin tocar datos', () => {
@@ -259,10 +258,9 @@ test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => 
   assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(/);
   assert.match(css, /#tabbar\{[^}]*-webkit-backdrop-filter:blur\(/);
   // Padding inferior del contenido ≥ barra (70) + margen (12) + safe-area.
-  const pads = [...css.matchAll(/#app\{padding-bottom:calc\((\d+)px \+ env\(safe-area-inset-bottom\)\)\}/g)];
-  assert.ok(Number(pads.pop()[1]) >= 96);
+  assert.match(css, /--tabbar-h:82px/); assert.match(css, /#app\{[^}]*calc\(var\(--tabbar-h\) \+ 24px/);
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).
-  assert.match(css, /#tabbar \.tab\{[^}]*color:#b9b9c0/);
-  assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:#55555c\}/);
-  assert.match(sw, /aine-v69/);
+  assert.match(css, /#tabbar \.tab\{[^}]*color:var\(--c-[0-9a-f]+\)/);
+  assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:var\(--c-[0-9a-f]+\)\}/);
+  assert.match(sw, /aine-v73/);
 });

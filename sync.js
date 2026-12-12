@@ -3,6 +3,9 @@
 // políticas RLS de la tabla aine_data (cada usuario solo ve su fila).
 import { PROFILE, DEFAULT_CATEGORIES } from './model.js';
 
+/** Error de red/sync con los campos que request() le cuelga.
+ * @typedef {Error & {status?: number, code?: string, hint?: string}} SyncError */
+
 export const SUPABASE_URL = 'https://maektudgytoaygyetsoj.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JeclZ279ShUS7SySpeRhUw_1gKyCE7c';
 export const SESSION_KEY = 'aine-supabase-session-v1';
@@ -62,30 +65,34 @@ export const hasData = st => !!st && (
     (st.categories[k].length !== DEFAULT_CATEGORIES[k].length ||
       st.categories[k].some(c => !DEFAULT_CATEGORIES[k].includes(c))))));
 
-// Decisión pura de sincronización. Tiempos en ms epoch (0 = desconocido).
-// - Sin nube y con datos locales: subir. Sin datos locales y con nube: bajar.
-// - Nube más nueva que lo local: bajar (con copia automática previa si hay
-//   cambios locales sin subir o marcas desconocidas: conflicto).
-// - Local más nuevo o cambios pendientes sin nube más nueva: subir.
-// - Ambos con datos y sin base común (lastSyncedAt=0): needs-decision.
-export function decideSync({ localHasData, cloudHasData, localUpdatedAt = 0,
-  cloudUpdatedAt = 0, lastSyncedAt = 0, dirty = false, now = Date.now() }) {
-  if (!cloudHasData) return localHasData ? 'upload' : 'none';
+// Decisión pura de sincronización (v12 Fase 1.2/1.3). Solo deciden
+// las marcas del SERVIDOR (cloudUpdatedAt frente a lastSyncedAt, la
+// última marca del servidor que este aparato ya incorporó) y `dirty`
+// (cambios locales sin subir). El reloj del móvil ya no decide nada:
+// antes, un reloj adelantado ganaba siempre y uno atrasado perdía
+// ediciones. localUpdatedAt/now se aceptan por compatibilidad de
+// llamada pero se ignoran.
+// - Sin fila en la nube y sin sync previa: primera subida.
+// - Sin fila (o fila vaciada) CON sync previa: 'cloud-deleted', la
+//   persona decide; nunca resubir en silencio sobre un borrado ajeno.
+// - Ambos con datos y sin base común: 'needs-decision'.
+// - Nube movida desde la base: bajar; con dirty, 'conflict' (fusión
+//   por registro en sync-ui, con copia previa).
+// - Nube igual que la base: dirty sube, sin dirty nada.
+// - Marca del servidor que retrocede: 'needs-decision' (restauración
+//   o proyecto cambiado; no pisar a ciegas).
+export function decideSync({ localHasData, cloudHasData, cloudExists,
+  cloudUpdatedAt = 0, lastSyncedAt = 0, dirty = false }) {
+  const exists = cloudExists === undefined ? !!cloudHasData : !!cloudExists;
+  if (!exists || !cloudHasData) {
+    if (localHasData && lastSyncedAt > 0) return 'cloud-deleted';
+    return localHasData ? 'upload' : 'none';
+  }
   if (!localHasData) return 'download';
-  // Ambos con datos y sin base común (primera sync en este aparato o
-  // cuenta cambiada): nadie pisa a nadie por marca de tiempo; decide
-  // la persona en la hoja de sync-ui, con copia previa con sello.
   if (!lastSyncedAt) return 'needs-decision';
-  // Reloj adelantado en otro aparato: la marca futura no puede bloquear
-  // para siempre las ediciones de aquí; gana lo local guardando la nube.
-  if (dirty && cloudUpdatedAt > now + 300000) return 'conflict-upload';
-  if (cloudUpdatedAt > localUpdatedAt)
-    return dirty ? 'conflict-download' : 'download';
-  // Ambos editaron desde la última sincronización: conflicto también
-  // si lo local es más nuevo; no pisar en silencio.
-  if (dirty && cloudUpdatedAt > lastSyncedAt) return 'conflict-upload';
-  if (dirty || localUpdatedAt > cloudUpdatedAt) return 'upload';
-  return 'none';
+  if (cloudUpdatedAt > lastSyncedAt) return dirty ? 'conflict' : 'download';
+  if (cloudUpdatedAt < lastSyncedAt) return 'needs-decision';
+  return dirty ? 'upload' : 'none';
 }
 
 const errMsg = (body, fallback) =>
@@ -136,7 +143,10 @@ export function syncErrorInfo(e) {
       : 'No se pudo sincronizar: Áine lo reintentará solo.' };
 }
 
-export function createSyncClient({ fetchFn = (...a) => fetch(...a),
+/** @param {{fetchFn?: typeof fetch, storage?: {get: (k: string) => string|null,
+ * set: (k: string, v: string) => void, del: (k: string) => void},
+ * now?: () => number, url?: string, key?: string}} [opts] */
+export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Parameters<typeof fetch>} */ (a)),
   storage, now = () => Date.now(), url = SUPABASE_URL,
   key = SUPABASE_PUBLISHABLE_KEY } = {}) {
   const store = storage || {
@@ -156,8 +166,11 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
   };
   const saveMeta = () => store.set(SYNC_META_KEY, JSON.stringify(meta));
 
+  /** @param {string} path
+   * @param {{method?: string, body?: object, token?: string,
+   * headers?: Record<string, string>}} [opts] */
   async function request(path, { method = 'GET', body, token, headers: extra } = {}) {
-    const headers = { apikey: key, 'Content-Type': 'application/json', ...extra };
+    /** @type {Record<string, string>} */ const headers = { apikey: key, 'Content-Type': 'application/json', ...extra };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetchFn(url + path, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
@@ -167,7 +180,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { /* respuesta no JSON */ }
     if (!res.ok) {
-      const e = new Error(errMsg(data, `Error ${res.status}`));
+      const e = /** @type {SyncError} */ (new Error(errMsg(data, `Error ${res.status}`)));
       e.status = res.status;
       e.code = data?.code || '';
       e.hint = data?.hint || '';
@@ -287,6 +300,14 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
         `/rest/v1/aine_data?user_id=eq.${encodeURIComponent(session.user.id)}`,
         { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     },
+    // Borrado de la cuenta de acceso (v12 Fase 1.4): función SQL
+    // security definer que borra auth.uid(); la fila de aine_data cae
+    // por el ON DELETE CASCADE. Ver schema.sql y SUPABASE.md.
+    async deleteAccount() {
+      if (!session?.user?.id) throw new Error('Sin sesión.');
+      await authed('/rest/v1/rpc/aine_delete_account', {
+        method: 'POST', body: {}, headers: { Prefer: 'return=minimal' } });
+    },
     async signOut() {
       const t = session?.access_token;
       saveSession(null);
@@ -312,7 +333,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(...a),
       // El tope mide lo que viaja: con cifrado E2E, el sobre cifrado.
       if (stateBytes(state) > MAX_CLOUD_BYTES)
         throw new Error('Tus datos pasan del límite de 5 MB de la nube: exporta una copia y avisa a quien administra el proyecto. Lo de este aparato no se ha tocado.');
-      const race = () => { const e = new Error('La nube cambió mientras sincronizabas.'); e.code = 'AINE_SYNC_RACE'; return e; };
+      const race = () => { const e = /** @type {SyncError} */ (new Error('La nube cambió mientras sincronizabas.')); e.code = 'AINE_SYNC_RACE'; return e; };
       // updated_at lo pone el servidor (trigger en schema.sql, Fase
       // 3.1): el cliente ya no manda su reloj y usa la marca devuelta
       // como base exacta del siguiente PATCH condicional.

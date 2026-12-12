@@ -111,7 +111,7 @@ test('3.5 ningún texto informativo <12px; pestañas también >=12px (Fase 4)', 
   for (const f of app.matchAll(/font-size:([0-9.]+)px/g)) {
     assert.ok(Number(f[1]) >= 12, `inline ${f[1]}px`);
   }
-  assert.match(css, /#tabbar \.tab\{font-size:var\(--fs-xs\)\}/);
+  assert.match(css, /#tabbar \.tab\{[^}]*font-size:var\(--fs-xs\)/);
 });
 
 test('3.6 objetivos táctiles >=44: categoría, chips, día a 390 y controles icono', () => {
@@ -167,8 +167,8 @@ test('3.11 palabra corta de la tira cabe a 12px en la celda de 320', async () =>
 
 test('3.10 sin desborde 320-390 por construcción y caché subida', () => {
   assert.match(css, /html,body\{max-width:100%;overflow-x:clip\}/);
-  assert.match(fase3, /\.grid2>\*,\.mini-stats \.card,\.today-metrics>div\{min-width:0\}/);
+  assert.match(fase3, /\.grid2>\*,\.mini-stats \.card,\.home-tile\{min-width:0\}/);
   assert.match(fase3, /details\.date-fold summary\{[^}]*min-height:44px/);
   assert.doesNotMatch(sw, /aine-v57/);
-  assert.match(sw, /const CACHE = 'aine-v69';/);
+  assert.match(sw, /const CACHE = 'aine-v73';/);
 });

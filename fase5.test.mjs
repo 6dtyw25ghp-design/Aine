@@ -41,7 +41,7 @@ test('Fase 5 Finanzas: pinta movimientos sin ReferenceError (swipeRow inyectado)
   const html = finanzasCon(3, 120);
   assert.equal((html.match(/movement-row/g) || []).length, 3);
   assert.match(app, /getFinShow: \(\) => finShow, swipeRow,/);
-  assert.match(app, /getFinFilter, swipeRow, getFinShow, getFinFiltersOpen \} = ctx;/);
+  assert.match(app, /getFinFilter, swipeRow, getFinShow, getFinFiltersOpen, getChartSel \} = ctx;/);
 });
 
 test('Fase 5 Finanzas: lista larga se limita a 120 filas con «Mostrar más»', () => {

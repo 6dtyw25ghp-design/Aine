@@ -6,6 +6,7 @@
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** @param {string} s @param {Intl.DateTimeFormatOptions} [opts] */
 export const fmtDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => {
   const d = new Date(s + 'T12:00:00');
   return Number.isNaN(d.getTime()) ? String(s) : new Intl.DateTimeFormat('es-ES', opts).format(d);
@@ -59,7 +60,7 @@ export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reduced
 // data-w/data-h/data-left/data-i y aquí se aplica por CSSOM. Así no hace
 // falta style="" en el HTML ni 'unsafe-inline' en style-src.
 export const applyGeometry = (root = document) => {
-  root.querySelectorAll?.('[data-w],[data-h],[data-left],[data-i]').forEach(el => {
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll?.('[data-w],[data-h],[data-left],[data-i]'))?.forEach(el => {
     if (el.dataset.w !== undefined) el.style.width = `${el.dataset.w}%`;
     if (el.dataset.h !== undefined) el.style.height = `${el.dataset.h}%`;
     if (el.dataset.left !== undefined) el.style.left = `${el.dataset.left}%`;

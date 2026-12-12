@@ -1,0 +1,1 @@
+{"description":"Suite E2E de Áine (solo tests: fuera de ASSETS del service worker y fuera del zip de la app).","devDependencies":{"playwright-core":"^1.66.0"},"name":"aine-e2e","private":true,"scripts":{"test":"node run.mjs"},"type":"module"}

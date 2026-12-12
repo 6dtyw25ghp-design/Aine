@@ -247,11 +247,13 @@ test('0.3 decideSync: sin base común pide decisión; con base, regla actual', (
     [[2000, 1000, true], [1000, 2000, false], [1000, 1000, false], [0, 2000, false]])
     assert.equal(decideSync({ localHasData: true, cloudHasData: true,
       localUpdatedAt, cloudUpdatedAt, lastSyncedAt: 0, dirty }), 'needs-decision');
-  // Con base común se mantiene la regla de conflictos con copia previa.
+  // Con base común: v12 Fase 1.2, un solo 'conflict' si la nube se
+  // movió desde la base y hay dirty (antes conflict-upload/download
+  // según el reloj local, que ya no decide).
   assert.equal(decideSync({ localHasData: true, cloudHasData: true, dirty: true,
-    localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 500 }), 'conflict-upload');
+    cloudUpdatedAt: 1000, lastSyncedAt: 500 }), 'conflict');
   assert.equal(decideSync({ localHasData: true, cloudHasData: true, dirty: true,
-    localUpdatedAt: 1000, cloudUpdatedAt: 2000, lastSyncedAt: 500 }), 'conflict-download');
+    cloudUpdatedAt: 2000, lastSyncedAt: 500 }), 'conflict');
   assert.equal(decideSync({ localHasData: true, cloudHasData: true, dirty: true,
     localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 1000 }), 'upload');
   assert.equal(decideSync({ localHasData: true, cloudHasData: false, lastSyncedAt: 0 }), 'upload');

@@ -128,7 +128,7 @@ test('v54 dispatch: persist/renderAfter se respetan también con deshacer', () =
 
 test('v54 interfaz: vencido legible, foco en text-input, barras sin re-animar', () => {
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(css, /html\[data-theme="dark"\] \.overdue-label\{color:#ff9d8a\}/);
+  assert.match(css, /html\[data-theme="dark"\] \.overdue-label\{color:var\(--c-[0-9a-f]+\)\}/);
   assert.doesNotMatch(css, /\.week-row/); // semana eliminada (Fase 4)
   assert.match(css, /\.text-input:focus-visible/);
   // Las barras solo crecen al entrar en la pestaña, no en cada render.

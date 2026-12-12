@@ -296,7 +296,7 @@ export function createGestures(ctx) {
     });
   }
   document.addEventListener('contextmenu', e => {
-    if (!e.target.closest('input,textarea')) e.preventDefault();
+    if (!/** @type {Element} */ (e.target).closest('input,textarea')) e.preventDefault();
   });
 
   function bindCalendarSwipe(root) {

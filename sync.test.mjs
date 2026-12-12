@@ -16,9 +16,11 @@ test('decideSync: nube vacía sube, local vacío baja, nube nueva manda', () => 
   assert.equal(decideSync({ localHasData: false, cloudHasData: false }), 'none');
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
     localUpdatedAt: 100, cloudUpdatedAt: 200, lastSyncedAt: 100 }), 'download');
-  // Conflicto: cambios locales sin subir y nube más nueva.
+  // Conflicto: cambios locales sin subir y nube movida desde la base.
+  // v12 Fase 1.2: ya no hay conflict-upload/download según el reloj
+  // local; un solo 'conflict' y la fusión por registro decide por fila.
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
-    localUpdatedAt: 150, cloudUpdatedAt: 200, lastSyncedAt: 100, dirty: true }), 'conflict-download');
+    cloudUpdatedAt: 200, lastSyncedAt: 100, dirty: true }), 'conflict');
   // Primera entrada con datos en ambos y sin base común: decide la persona.
   assert.equal(decideSync({ localHasData: true, cloudHasData: true,
     localUpdatedAt: 0, cloudUpdatedAt: 200, lastSyncedAt: 0 }), 'needs-decision');
@@ -175,13 +177,16 @@ test('borrar datos de la nube: DELETE solo de la fila propia', async () => {
   assert.match(url, /aine_data\?user_id=eq\.u1/);
 });
 
-test('conflicto en ambos sentidos y reloj adelantado no bloquea', () => {
-  const base = { localHasData: true, cloudHasData: true, dirty: true, now: 100000 };
-  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 500 }), 'conflict-upload');
-  assert.equal(decideSync({ ...base, localUpdatedAt: 1000, cloudUpdatedAt: 2000, lastSyncedAt: 500 }), 'conflict-download');
-  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 0 }), 'needs-decision');
-  assert.equal(decideSync({ ...base, localUpdatedAt: 2000, cloudUpdatedAt: 1000, lastSyncedAt: 1000 }), 'upload');
-  assert.equal(decideSync({ ...base, localUpdatedAt: 90000, cloudUpdatedAt: 100000 + 86400000, lastSyncedAt: 500 }), 'conflict-upload');
+test('conflicto único con marcas del servidor (v12 Fase 1.2)', () => {
+  // Antes: conflict-upload/download comparando con el reloj del móvil.
+  // Ahora: si la nube se movió desde la base y hay dirty, 'conflict'
+  // (fusión); el reloj local, adelantado o no, no decide.
+  const base = { localHasData: true, cloudHasData: true, dirty: true };
+  assert.equal(decideSync({ ...base, cloudUpdatedAt: 1000, lastSyncedAt: 500 }), 'conflict');
+  assert.equal(decideSync({ ...base, cloudUpdatedAt: 2000, lastSyncedAt: 500 }), 'conflict');
+  assert.equal(decideSync({ ...base, cloudUpdatedAt: 1000, lastSyncedAt: 0 }), 'needs-decision');
+  assert.equal(decideSync({ ...base, cloudUpdatedAt: 1000, lastSyncedAt: 1000 }), 'upload');
+  assert.equal(decideSync({ ...base, cloudUpdatedAt: 100000 + 86400000, lastSyncedAt: 500 }), 'conflict');
 });
 
 test('refresco concurrente comparte promesa y no borra sesión ajena', async () => {

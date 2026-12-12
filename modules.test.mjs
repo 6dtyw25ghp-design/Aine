@@ -187,7 +187,7 @@ test('store: datos dañados bloquean save hasta decidir y respaldan el texto', (
   assert.equal(prefs.tab, 'finanzas');
   store.savePrefs();
   assert.deepEqual(JSON.parse(localStorage.getItem('aine-prefs-v1')),
-    { tab: 'finanzas', calcOpen: true, backupRemindAt: 0 }); // Fase 4: calView antigua se ignora
+    { tab: 'finanzas', calcOpen: true, weekOpen: false, backupRemindAt: 0 }); // Fase 4: calView antigua se ignora
   // Decidido: save escribe aine-data-v1 y avisa del cambio local.
   store.corrupt.decisionPending = false;
   const next = store.getState();

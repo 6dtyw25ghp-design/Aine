@@ -46,7 +46,7 @@ export function createToast(ctx) {
       }
       setTimeout(() => { if (root.firstChild === node) root.innerHTML = ''; }, reducedMotion() ? 0 : 190);
     };
-    const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); timer?.unref?.(); };
+    const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); /** @type {{unref?: () => void}} */ (/** @type {unknown} */ (timer))?.unref?.(); };
     const pause = () => {
       if (paused || root.firstChild !== node) return;
       paused = true; clearTimeout(timer);

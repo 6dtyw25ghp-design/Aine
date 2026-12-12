@@ -143,6 +143,8 @@ export function createViewCalendario(ctx) {
         ${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}<br>
         Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.<br>
         Vacaciones en ${vacYear}: ${vacUsed} de ${dias(getState().settings.vacationDays)} ${vacMode()} usados.
+        ${(() => { const w = M.weeklyContractSummary(getState(), today());
+          return w.contractMinutes ? `<br>Contrato semanal: ${M.fmtHours(w.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(w.contractMinutes).replace('+', '')} (${w.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(w.diffMinutes)).replace('+', '')}).` : ''; })()}
       </div>
       <div class="btn-row mt-14">
         <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>

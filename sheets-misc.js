@@ -85,7 +85,7 @@ export function createSheetsMisc(ctx) {
           return words.every(w => hay.includes(w)) || (cents > 0 && amountCents === Math.abs(cents));
         };
         const byDateDesc = (a, b) => b.date.localeCompare(a.date);
-        const groups = [];
+        /** @type {Array<[string, string[]]>} */ const groups = [];
         const movs = getState().movements.filter(m => match(`${m.note} ${m.category} ${dateText(m.date)}`, m.amountCents)).sort(byDateDesc);
         if (movs.length) groups.push(['Movimientos', movs.map(m =>
           `<button class="row" data-go="movement" data-id="${esc(m.id)}"><span class="grow"><span class="title">${esc(m.note || m.category)}</span><span class="detail">${fmtDate(m.date)}</span></span><span class="amount">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`)]);

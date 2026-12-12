@@ -225,15 +225,18 @@ test('import dañado: lanza y el estado en uso queda intacto (patrón del llaman
 
 test('decideSync: empates, sin dirty y base común al día', () => {
   const both = { localHasData: true, cloudHasData: true, now: 100000 };
-  // Empate exacto con cambios sucios y nube movida desde la base: conflicto.
-  assert.equal(decideSync({ ...both, localUpdatedAt: 2000, cloudUpdatedAt: 2000,
-    lastSyncedAt: 1000, dirty: true }), 'conflict-upload');
-  // Empate sin dirty aunque la base sea vieja: nada que mover.
-  assert.equal(decideSync({ ...both, localUpdatedAt: 2000, cloudUpdatedAt: 2000,
-    lastSyncedAt: 1000 }), 'none');
-  // Local más nuevo sin dirty y base = nube: solo cambió aquí, sube.
+  // Nube movida desde la base con cambios sucios: conflicto (v12 1.2,
+  // un solo 'conflict'; el empate con el reloj local ya no importa).
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 2000,
+    lastSyncedAt: 1000, dirty: true }), 'conflict');
+  // Nube movida sin dirty: baja lo nuevo, no «nada que mover» como
+  // decía la regla vieja al empatar marcas locales.
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 2000,
+    lastSyncedAt: 1000 }), 'download');
+  // Sin dirty no hay nada que subir aunque el reloj local diga otra
+  // cosa (v12 1.2): dirty es la verdad de «cambios sin subir».
   assert.equal(decideSync({ ...both, localUpdatedAt: 3000, cloudUpdatedAt: 2000,
-    lastSyncedAt: 2000 }), 'upload');
+    lastSyncedAt: 2000 }), 'none');
   // Dirty pero la nube no se ha movido desde la base: sube sin conflicto.
   assert.equal(decideSync({ ...both, localUpdatedAt: 3000, cloudUpdatedAt: 2000,
     lastSyncedAt: 2000, dirty: true }), 'upload');
@@ -247,15 +250,14 @@ test('decideSync: empates, sin dirty y base común al día', () => {
     localUpdatedAt: 0, dirty: false, now: 100000 }), 'upload');
 });
 
-test('decideSync: reloj futuro, umbral exacto y futuro sin dirty', () => {
+test('decideSync: la marca del servidor manda, sin umbral de reloj (v12 1.2)', () => {
   const now = 100000, both = { localHasData: true, cloudHasData: true, now };
-  // Nube justo en el umbral (+5 min): aún no es «reloj adelantado», y como
-  // es más nueva con cambios sucios, conflicto de descarga.
-  assert.equal(decideSync({ ...both, localUpdatedAt: 90000,
-    cloudUpdatedAt: now + 300000, lastSyncedAt: 500, dirty: true }), 'conflict-download');
-  // Un milisegundo más allá: gana lo local guardando la nube.
-  assert.equal(decideSync({ ...both, localUpdatedAt: 90000,
-    cloudUpdatedAt: now + 300001, lastSyncedAt: 500, dirty: true }), 'conflict-upload');
+  // Antes había un umbral de +5 min para «reloj adelantado» que hacía
+  // ganar lo local. Ya no: la marca es del servidor, siempre fiable.
+  assert.equal(decideSync({ ...both,
+    cloudUpdatedAt: now + 300000, lastSyncedAt: 500, dirty: true }), 'conflict');
+  assert.equal(decideSync({ ...both,
+    cloudUpdatedAt: now + 300001, lastSyncedAt: 500, dirty: true }), 'conflict');
   // Nube futura SIN cambios locales: baja normal si hay base común…
   assert.equal(decideSync({ ...both, localUpdatedAt: 90000,
     cloudUpdatedAt: now + 86400000, lastSyncedAt: 90000 }), 'download');

@@ -23,4 +23,4 @@ export const LEGEND = Object.freeze([
 // Versión única de la app (v11 Fase 5.11): la misma que la caché del
 // service worker (sw.js la lleva literal porque se registra como
 // worker clásico; un test compara ambas) y la que se ve en Ajustes.
-export const VERSION = 'aine-v69';
+export const VERSION = 'aine-v73';

@@ -94,7 +94,7 @@ test('3.2 fusión: gana la edición más reciente y la misma fila en ambos es co
   assert.equal(r4.state.settings.municipality, 'Benidorm');
 });
 
-test('3.2 tombstones: borrado posterior gana, edición posterior resucita, purga 90 días', () => {
+test('3.2 tombstones: borrado posterior gana, edición posterior resucita, sin purga (v12 1.6)', () => {
   const now = 200 * 864e5;
   const local = baseState();
   local.tombstones = [{ c: 'movements', id: 'a', at: now - 1000 }];
@@ -105,10 +105,11 @@ test('3.2 tombstones: borrado posterior gana, edición posterior resucita, purga
   // Edición posterior al borrado: la fila se queda.
   cloud.movements = [mov('a', 100, now - 500)];
   assert.equal(M.mergeStates(local, cloud, now).state.movements.length, 1);
-  // Purga: tombstone de hace más de 90 días desaparece.
+  // v12 Fase 1.6: ya no hay purga a 90 días; un aparato que vuelve
+  // tras meses sin sincronizar no resucita lo borrado.
   local.tombstones = [{ c: 'movements', id: 'a', at: now - 91 * 864e5 }];
   cloud.movements = [];
-  assert.equal((M.mergeStates(local, cloud, now).state.tombstones || []).length, 0);
+  assert.equal((M.mergeStates(local, cloud, now).state.tombstones || []).length, 1);
   // Turnos/bote se identifican por fecha en la fusión.
   const l2 = baseState();
   l2.shifts = [{ id: 'x', date: '2026-12-01', type: 'libre', updatedAt: 1000 }];

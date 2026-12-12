@@ -80,12 +80,10 @@ test('2 chips repetir: rejilla 7 columnas y pie de hoja con aire', () => {
 });
 test('3 KPI Hoy: sin ellipsis, reparto y etiquetas cortas', () => {
   const hoy = createViewHoy(base(seed())).renderHoy();
-  assert.match(hoy, /<span>Vacaciones<\/span>/);
-  assert.match(hoy, /<small>de 0 · 2026<\/small>/);
-  assert.doesNotMatch(hoy, /te quedan de/);
-  assert.match(css, /\.today-metrics\{grid-template-columns:1fr 1\.25fr 1fr/);
-  assert.match(css, /\.today-metrics strong\{[^}]*clamp\(/);
-  assert.match(css, /\.today-metrics strong\{[^}]*overflow:visible[^}]*text-overflow:clip/);
+  assert.doesNotMatch(hoy, /Vacaciones|Bolsa de horas/); // v13: salen de Hoy
+  assert.match(hoy, /Horas y vacaciones/);
+  assert.match(css, /\.home-tiles\{display:grid;grid-template-columns:repeat\(3/);
+  assert.match(css, /\.spend-hero \.spend-amount\{[^}]*white-space:nowrap/);
 });
 test('4 Mes: etiquetas visibles Lib./Vac./Fest./Baja en segunda línea', () => {
   const view = createViewHoy(base(seed()));
@@ -96,12 +94,12 @@ test('4 Mes: etiquetas visibles Lib./Vac./Fest./Baja en segunda línea', () => {
 });
 test('5 Hoy: sin chip Sin apuntar redundante y Este mes legible', () => {
   const hoy = createViewHoy(base(seed())).renderHoy();
-  assert.match(hoy, /Hoy aún sin apuntar/);
+  assert.match(hoy, /Hoy trabajas|sin apuntar|Sin bote de hoy/);
   assert.doesNotMatch(hoy, /day-chip sin-apuntar/);
-  assert.match(hoy, /<span class="title lg">Este mes<\/span>/);
-  assert.match(hoy, /este-mes-month[^<]*>Diciembre</);
-  assert.match(hoy, /este-mes-stats/);
-  assert.match(hoy, /Balance del mes/);
+  assert.match(hoy, /<h2>Este mes<\/h2>/);
+  assert.match(hoy, />Diciembre</);
+  assert.match(hoy, /home-month-stats/);
+  assert.match(hoy, /Cierre previsto/);
 });
 test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto', () => {
   const html = createViewAjustes(base(seed())).renderAjustes();
@@ -123,5 +121,5 @@ test('7 detalles: celda, barras, eje, una barra, late al arrancar, README', () =
   assert.equal((row.match(/cat-bar|envelope-track/g) || []).length, 1, row);
   assert.match(app, /for \(const name of LATE_NAMES\)\s*\n\s*if \(typeof extracted\[name\] !== 'function'\)/);
   assert.doesNotMatch(readProject('README.md'), /argent-pwa/);
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
 });

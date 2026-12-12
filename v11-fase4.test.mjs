@@ -92,11 +92,11 @@ test('4.2 Calendario: siempre mes, resumen bajo la rejilla, sin semana', () => {
 
 test('4.3 Hoy: Puedes gastar principal, total en una línea, una estimación', () => {
   const html = createViewHoy(base(seed())).renderHoy();
-  order(html, ['Tu día', 'Puedes gastar', 'Tu semana', 'Siguiente pago', 'Este mes']);
+  order(html, ['Puedes gastar', 'Saldo total', 'Lo que viene', 'Este mes', 'Tu semana']);
   assert.match(html, /class="card spend-hero"/);
   assert.equal(count(html, 'estimación'), 1);
   assert.doesNotMatch(html, /split-bar|balance-row/);
-  assert.match(html, /data-action="goto"[^>]*data-scroll="fin-cuentas"[\s\S]*?Tienes en total/);
+  assert.match(html, /data-action="goto"[^>]*data-scroll="fin-cuentas"[\s\S]*?Saldo total/);
   assert.match(html, /data-scroll="fin-pagos"/);
 });
 
@@ -141,12 +141,12 @@ test('4.6 Ajustes agrupados, copias en lista y diagnóstico; categorías fuera',
     '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>|id="new-category"/);
   assert.match(html, /class="auto-backup-row"[\s\S]*?Restaurar/);
-  assert.match(html, /Versión aine-v69/);
+  assert.match(html, /Versión aine-v73/);
   assert.match(html, /Festivos locales/);
 });
 
 test('4.7 tipografía rem/clamp, suelo 12px y contraste AA de temas', () => {
-  assert.match(css, /--fs-xs:\s*clamp\(0\.75rem/);
+  assert.match(css, /--fs-xs:max\(13px/);
   assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01](?:\.\d+)?)px/);
   assert.match(css, /@media \(prefers-contrast:more\)/);
   assert.match(css, /:focus-visible\{[^}]*outline:/);
@@ -173,5 +173,5 @@ test('4.8 sin style inline en plantillas ni unsafe-inline en style-src', () => {
   const html = fin(seed()) + createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(indexHtml, /style-src[^;]*unsafe-inline/);
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
 });

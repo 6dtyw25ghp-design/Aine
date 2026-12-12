@@ -2,9 +2,9 @@
 // una actualización), se borran SOLO las cachés de Áine y se recarga una vez.
 // Nunca se toca localStorage: los datos de Adri no son la caché.
 (function () {
-  window.__aineBooted = false;
-  window.__aineBootTimer = setTimeout(function () {
-    if (window.__aineBooted) return;
+  /** @type {any} */ (window).__aineBooted = false;
+  /** @type {any} */ (window).__aineBootTimer = setTimeout(function () {
+    if (/** @type {any} */ (window).__aineBooted) return;
     var retried = false;
     try { retried = sessionStorage.getItem('aine-boot-retry') === '1'; } catch (e) {}
     // Sin sessionStorage (modo privado raro), la marca va en localStorage
@@ -31,7 +31,8 @@
         var finish = function () { clearTimeout(guard); done(); };
         caches.keys().then(function (keys) {
           return Promise.all(keys
-            .filter(function (k) { return k.indexOf('aine-') === 0 || k.indexOf('argent-') === 0; })
+            // argent-* no se toca (v12 Fase 1.7)
+            .filter(function (k) { return k.indexOf('aine-') === 0; })
             .map(function (k) { return caches.delete(k); }));
         }).then(finish, finish);
       } else done();

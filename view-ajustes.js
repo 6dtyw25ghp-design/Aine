@@ -29,15 +29,16 @@ export function createViewAjustes(ctx) {
         ? 'El cifrado de extremo a extremo está activado: lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
         : 'Sin cifrado de extremo a extremo: quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.'}
       Las demás cuentas no pueden verlos. Puedes exportar una copia abajo o borrar
-      tus datos de la nube; eso no borra tu cuenta de acceso, para eliminarla
-      pide a quien administra el proyecto que la borre.</p>
+      tus datos de la nube, o eliminar tu cuenta de acceso con el botón de
+      abajo.</p>
       <p class="desc sync-line" aria-live="polite">${syncPill()}<span>${esc(syncStatusText())}</span></p>
       <div class="backup-grid">
         <button class="btn" data-action="sync-now">Sincronizar ahora</button>
         <button class="btn secondary" data-action="sync-logout">Cerrar sesión</button>
       </div>
       <button class="btn secondary mt-10" data-action="sync-e2e">${e2eState && e2eState() === 'locked' ? 'Desbloquear el cifrado' : e2eState && e2eState() === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo'}</button>
-      <button class="btn secondary mt-10" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>` : `
+      <button class="btn secondary mt-10" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>
+      <button class="btn secondary mt-10" data-action="sync-delete-account">Borrar mi cuenta</button>` : `
       <p class="desc">Sin cuenta, tus datos no salen de este aparato. Con cuenta se guardan
       también en Supabase y Áine los sincroniza sola entre aparatos. Por defecto
       sin cifrado de extremo a extremo: quien administra el proyecto puede
@@ -80,6 +81,10 @@ export function createViewAjustes(ctx) {
       <p class="desc">Tu jornada de referencia marca cuánto suma o resta cada turno en la bolsa.</p>
       ${field('Jornada de referencia', `<span class="suffix-wrap block"><input id="set-work" inputmode="decimal" value="${(s.workdayMinutes / 60).toString().replace('.', ',')}"><span class="suffix">h/día</span></span>`)}
       ${field('Vacaciones al año', `<span class="suffix-wrap block"><input id="set-vac" inputmode="numeric" value="${s.vacationDays}"><span class="suffix">días</span></span>`)}
+      ${field('Contrato semanal (opcional)', `<span class="suffix-wrap block"><input id="set-weekly-contract" inputmode="decimal" value="${s.weeklyContractMinutes ? (s.weeklyContractMinutes / 60).toString().replace('.', ',') : ''}" placeholder="Sin contrato semanal"><span class="suffix">h/semana</span></span>`)}
+      <div class="help">Si lo pones, Calendario compara tus horas de la semana con tu contrato. Vacío = solo jornada diaria.</div>
+      ${field('Hora de cambio de día', `<span class="suffix-wrap block"><input id="set-day-cutoff" inputmode="numeric" value="${s.dayCutoffHour || 0}"><span class="suffix">h</span></span>`)}
+      <div class="help">Si tu turno acaba pasada la medianoche, pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.</div>
       <div class="field"><label>Cómo cuentan las vacaciones</label>
         <div class="segmented m-0">
           <button data-action="vac-mode" data-v="laborables" class="${vacMode() === 'laborables' ? 'active' : ''}">Laborables</button>

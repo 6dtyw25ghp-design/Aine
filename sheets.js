@@ -143,12 +143,12 @@ export function createSheets(ctx) {
       if (footEl) sheetEl.insertBefore(scrollEl, footEl);
       else sheetEl.appendChild(scrollEl);
     }
-    const prevFocus = document.activeElement;
-    const returnDesc = prevFocus?.dataset?.action
+    const lastFocused = /** @type {HTMLElement|null} */ (document.activeElement);
+    const returnDesc = lastFocused?.dataset?.action
       ? Object.fromEntries(['action', 'id', 'date', 'period', 'type', 'c', 'v']
-          .filter(k => prevFocus.dataset[k] !== undefined).map(k => [k, prevFocus.dataset[k]]))
-      : prevFocus?.dataset?.tab ? { tab: prevFocus.dataset.tab }
-      : prevFocus?.id ? { id: prevFocus.id } : null;
+          .filter(k => lastFocused.dataset[k] !== undefined).map(k => [k, lastFocused.dataset[k]]))
+      : lastFocused?.dataset?.tab ? { tab: lastFocused.dataset.tab }
+      : lastFocused?.id ? { id: lastFocused.id } : null;
     // Foco inicial: buscador si lo hay; en menús, la primera opción; en el resto
     // el título (anuncia la hoja sin abrir el teclado del sistema de golpe).
     const first = opts.context ? $('.sheet .menu-item', root)
@@ -161,7 +161,7 @@ export function createSheets(ctx) {
     sheetCleanup = () => {
       // Guardar repinta la página y el nodo de origen muere: se busca su
       // equivalente nuevo (la celda del día, la fila…) en vez de caer a la barra.
-      let back = prevFocus?.isConnected ? prevFocus : null;
+      let back = lastFocused?.isConnected ? lastFocused : null;
       if (!back && returnDesc?.action) {
         const sel = Object.entries(returnDesc)
           .map(([k, v]) => `[data-${k}="${String(v).replace(/["\\]/g, '\\$&')}"]`).join('');
@@ -169,10 +169,10 @@ export function createSheets(ctx) {
       }
       if (!back && returnDesc?.tab) back = $(`#tabbar [data-tab="${returnDesc.tab}"]`);
       if (!back && returnDesc?.id) back = document.getElementById(returnDesc.id);
-      if (!back && returnDesc) { back = $('header.top h1'); if (back) back.tabIndex = -1; }
+      if (!back && returnDesc) { back = $('header.top h1'); if (back) /** @type {HTMLElement} */ (back).tabIndex = -1; }
       (back || $('#tabbar .tab.active'))?.focus?.({ preventScroll: true });
     };
-    sheetEl.querySelectorAll('.btn').forEach(b => b.addEventListener('click', ev => {
+    /** @type {NodeListOf<HTMLElement>} */ (sheetEl.querySelectorAll('.btn')).forEach(b => b.addEventListener('click', ev => {
       if (b.dataset.busy) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
       b.dataset.busy = '1'; setTimeout(() => delete b.dataset.busy, 300);
     }, true));
@@ -434,7 +434,7 @@ export function createSheets(ctx) {
     });
   }
   const bindSignButtons = sheet => sheet.querySelectorAll('[data-sign]').forEach(b => b.onclick = () => {
-    const input = document.getElementById(b.dataset.sign);
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById(b.dataset.sign));
     if (!input) return;
     input.value = input.value.trim().startsWith('-') ? input.value.trim().slice(1) : '-' + input.value.trim();
     input.focus({ preventScroll: true });

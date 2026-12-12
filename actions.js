@@ -20,7 +20,7 @@ export function createActions(ctx) {
     openPaymentContext, openMovementContext, deleteMovement,
     confirmDeletePayment, openPaySheet, exportBackup, exportCSV,
     exportRawText, importFromFile, restoreAutoBackup, openAuthSheet,
-    openDeleteCloudSheet, openE2ESheet, runSync, syncClient,
+    openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync, syncClient,
     setSyncStatus, bumpSyncGeneration, field, clearHistory, exportErrorLog, clearErrorLog, gesturesOff, setGesturesOff } = ctx;
   const actions = {
   search: openSearch,
@@ -30,6 +30,7 @@ export function createActions(ctx) {
   'backup-remind': el => dispatch({ undo: false, persist: false,
     msg: 'Te lo recuerdo en 7 días.',
     mutate: () => { prefs.backupRemindAt = Date.now() + 7 * 864e5; savePrefs(); } }),
+  'fin-chart-month': el => dispatch({ undo:false, persist:false, mutate:()=>{ nav.chartSel=el.dataset.period; } }),
   'fin-filters': el => dispatch({ undo: false, persist: false,
     mutate: () => { nav.finFiltersOpen = !nav.finFiltersOpen; } }),
   'export-csv-movements': el => exportCSV('movements'),
@@ -51,10 +52,11 @@ export function createActions(ctx) {
   'restore-auto-prev': el => restoreAutoBackup('prev'),
   'restore-auto-prev2': el => restoreAutoBackup('prev2'),
   adjust: el => openAdjustSheet(el.dataset.id),
-  'bote-hoy': el => openBoteSheet(today()),
+  'bote-hoy': el => openBoteSheet(el.dataset.date || today()),
+  'hero-detail': el => { const d = /** @type {HTMLDetailsElement|null} */ (document.getElementById('calc-details')); if (d) { d.open = !d.open; prefs.calcOpen = d.open; savePrefs(); d.scrollIntoView({behavior:'smooth',block:'nearest'}); } },
   'week-bote': el => openBoteSheet(el.dataset.date),
-  'close-day': el => openCloseDay(today()),
-  'open-day': el => openDaySheet(today()),
+  'close-day': el => openCloseDay(el.dataset.date || today()),
+  'open-day': el => openDaySheet(el.dataset.date || today()),
   'add-shift-today': el => openShiftSheet(today()),
   'quick-gasto': el => openMovementSheet(null, 'gasto'),
   'quick-ingreso': el => openMovementSheet(null, 'ingreso'),
@@ -97,7 +99,7 @@ export function createActions(ctx) {
     $('#v-save', sheet).onclick = () => {
       const from = $('#v-from', sheet).value, to = $('#v-to', sheet).value;
       if (!M.isDateStr(from) || !M.isDateStr(to) || to < from) { toast('Rango no válido.', null, { kind: 'error' }); return; }
-      const span = Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 86400000) + 1;
+      const span = Math.round((new Date(to + 'T12:00:00').getTime() - new Date(from + 'T12:00:00').getTime()) / 86400000) + 1;
       if (span > 366) { toast('El rango no puede superar un año.', null, { kind: 'error' }); return; }
       const { marked, skippedBote, already, countable, weekendHoliday, countableByYear } =
         M.vacationRangePlan(getState(), from, to,
@@ -236,6 +238,7 @@ export function createActions(ctx) {
   'sync-signup': el => openAuthSheet('up'),
   'sync-now': el => runSync('manual'),
   'sync-delete-cloud': el => openDeleteCloudSheet(),
+  'sync-delete-account': el => openDeleteAccountSheet(),
   'sync-e2e': el => openE2ESheet(),
   'sync-logout': async () => {
     bumpSyncGeneration(); // un sync en vuelo no aplica tras cerrar sesión
@@ -274,7 +277,7 @@ export function createActions(ctx) {
     // Guardar. Validar primero; mutar solo dentro de dispatch (5.2),
     // que restaura el estado si guardar falla.
     const id = e.target.id;
-    if (!['set-work', 'set-vac', 'set-salary', 'set-municipality', 'set-next-pay'].includes(id)) return;
+    if (!['set-work', 'set-vac', 'set-salary', 'set-municipality', 'set-next-pay', 'set-weekly-contract', 'set-day-cutoff'].includes(id)) return;
     const v = e.target.value;
     const invalid = msg => { toast(msg, null, { kind: 'error' }); render(); };
     let apply = null;
@@ -297,6 +300,16 @@ export function createActions(ctx) {
       if (!M.isDateStr(v)) { invalid('Fecha de cobro no válida: no se ha guardado.'); return; }
       apply = () => { getState().settings.nextPayDate = v;
         getState().settings.spendHorizon = 'payday'; };
+    } else if (id === 'set-weekly-contract') {
+      const w = v.trim() ? parseFloat(String(v).replace(',', '.')) : 0;
+      if (!(w >= 0) || w > 168) { invalid('Contrato semanal no válido: no se ha guardado.'); return; }
+      apply = () => { if (w > 0) getState().settings.weeklyContractMinutes = Math.round(w * 60);
+        else delete getState().settings.weeklyContractMinutes; };
+    } else if (id === 'set-day-cutoff') {
+      const n = parseInt(v, 10);
+      if (!(n >= 0 && n <= 12)) { invalid('Hora de cambio de día no válida (0-12): no se ha guardado.'); return; }
+      apply = () => { if (n > 0) getState().settings.dayCutoffHour = n;
+        else delete getState().settings.dayCutoffHour; };
     } else {
       apply = () => { getState().settings.municipality = v.trim().slice(0, 60); };
     }

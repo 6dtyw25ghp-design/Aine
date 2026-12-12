@@ -25,14 +25,14 @@ const withStorage = (storage, fn) => {
 
 test('7.1 registro circular de errores sin datos financieros', () => {
   const storage = fakeStorage();
-  const log = createErrorLog({ storage, version: 'aine-v69', now: () => '2026-12-12T00:00:00.000Z' });
+  const log = createErrorLog({ storage, version: 'aine-v71', now: () => '2026-12-12T00:00:00.000Z' });
   for (let i = 0; i < 55; i++) log.record(new Error(`fallo ${i} 1.234,56 € adri@example.com`), 'app.js:1');
   const rows = log.read();
   assert.equal(rows.length, 50);
   assert.match(rows[0].message, /fallo 5/);
   assert.doesNotMatch(JSON.stringify(rows), /1\.234|example\.com|€/);
-  assert.equal(rows[0].version, 'aine-v69');
-  assert.match(log.exportText(), /aine-v69/);
+  assert.equal(rows[0].version, 'aine-v71');
+  assert.match(log.exportText(), /aine-v71/);
   log.clear(); assert.deepEqual(log.read(), []);
   assert.match(app, /recordError\(/);
   assert.match(app, /Registro de errores/);
@@ -81,6 +81,6 @@ test('7.3/7.5 accesibilidad y interruptor interno de gestos', () => {
 
 test('7.6 actualización atómica y offline documentados en código', () => {
   assert.match(sw, /cache\.addAll/);
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
   assert.match(app, /Nueva versión de Áine lista/);
 });

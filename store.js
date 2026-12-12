@@ -99,6 +99,7 @@ export function createStore(ctx) {
     delete prefs.calView; // v11 Fase 4: Calendario siempre es el mes
     // Recordatorio de copia (Fase 2): pref local, nunca dato ni sync.
     if (!Number.isFinite(prefs.backupRemindAt) || prefs.backupRemindAt < 0) prefs.backupRemindAt = 0;
+    prefs.weekOpen = !!prefs.weekOpen; prefs.calcOpen = !!prefs.calcOpen;
     return prefs;
   };
   // save({stamp:false}) para aplicar lo descargado de la nube tal cual:
@@ -283,7 +284,7 @@ export function createStore(ctx) {
       ? autoCache.reduce((n, r) => n + (r.text?.length || 0) + (r.at?.length || 0), 0) : 0;
     return { localChars, idbChars, backend: autoBackend, warning: autoWarning };
   };
-  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, backupRemindAt: prefs.backupRemindAt || 0 })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekOpen: !!prefs.weekOpen, backupRemindAt: prefs.backupRemindAt || 0 })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,

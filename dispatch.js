@@ -8,7 +8,7 @@
 export function createDispatch(ctx) {
   const { withUndo, save, render, toast, onAction, snapshot, setState } = ctx;
   /**
-   * @param {{mutate: Function, msg?: string, undo?: boolean,
+   * @param {{mutate?: Function, msg?: string, undo?: boolean,
    *   persist?: boolean, renderAfter?: boolean, after?: Function}} action
    * @returns {boolean|undefined} resultado de save() sin deshacer
    */

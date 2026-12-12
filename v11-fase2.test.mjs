@@ -283,7 +283,7 @@ test('2.1/2.4 UI: Hoy dice el horizonte, Ajustes lo ofrece y Finanzas omite', as
     getFinView: () => 'pagos', getFinFiltersOpen: () => false,
     autoBackupInfo: () => ({ rows: [], warning: '' }) };
   const hoy = createViewHoy(ctx).renderHoy();
-  assert.match(hoy, /spend-amount\">-300,00/);
+  assert.match(hoy, /spend-amount selectable\"[^>]*>-300,00/);
   assert.match(hoy, /incluye 600,00.*del 1 ene/);
   const ajustes = createViewAjustes(ctx).renderAjustes();
   assert.match(ajustes, /Fin de mes \+ 7 días/);

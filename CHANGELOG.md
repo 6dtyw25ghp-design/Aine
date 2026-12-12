@@ -1,5 +1,224 @@
 # Áine — cambios
 
+## aine-v73 (2026-12-12) — Cierre de parciales de código
+
+«Haz lo que te falte»: se cierran los dos parciales de código de la
+v13. Línea base 281/281; final **282/282** (230 de comportamiento +
+52 `[texto]`, conteo generado), E2E 14/14 en Chromium.
+
+- **C3 consolidación CSS — Hecho**: 976 → 841 reglas, selectores
+  repetidos (mismo contexto) 120 → 65, apariciones extra 215 → 80,
+  `!important` 16 → 13, styles.css 100.249 → ~90,3 KB. Borradas 243
+  declaraciones muertas, 61 fusiones seguras y 11 `@keyframes`
+  duplicados muertos (ganaba la última definición). Sin cambio
+  visual demostrado: mapa canónico (contexto, selector) →
+  declaraciones vivas idéntico y 30/30 capturas Playwright idénticas
+  por md5 (4 pestañas × oscuro/claro × 320/390/430 + hojas). Los 65
+  repetidos restantes están bloqueados por reglas intermedias de
+  igual especificidad; fusionarlos arriesgaría la cascada.
+- **tsc heredado — Hecho**: 221 errores → 0 con TypeScript 5.6.3;
+  `jsconfig.json` incluye todos los `*.js` y CI lo ejecuta con la
+  versión fijada. Sin `@ts-nocheck`/`@ts-ignore` ni `any` nuevos;
+  `strict` sigue fuera (otra pasada distinta).
+- **Bug real cazado por tsc**: `actions.js` pedía por `pickCtx` seis
+  nombres ausentes de `appCtx` (sincronizar ahora, borrar nube,
+  borrar cuenta, hoja E2E, cerrar sesión habrían lanzado TypeError).
+  Test primero en `tests/v11-fase5.test.mjs` y arreglo mínimo.
+- Tests `[texto]` de CSS actualizados a los valores efectivos (varios
+  afirmaban valores muertos ya sobrescritos: `--dim`, título de mes,
+  min-height de acciones rápidas); sin debilitarlos.
+- **Sigue pendiente solo de dispositivo/Supabase**: checklist de
+  iPhone (Dynamic Type, VoiceOver, gestos, horizontal con isla,
+  iPad), pegar los SQL en Supabase y el OK a las decisiones v12.
+  Nada de eso se da por verificado desde Node/Chromium.
+
+## aine-v72 (2026-12-12) — Hoy centrada en el dinero + mejoras visuales
+
+Entrega única sin fases. Línea base v71: 276/276. Final: **281/281**
+(229 de comportamiento + 52 `[texto]`), E2E Playwright **14/14** en
+Chromium y 48 capturas después (4 pestañas y hojas a 320/375/390/430,
+oscuro/claro, zoom 200 % y 1024 px) frente a las 46 de v12: solo 4
+idénticas pixel a pixel, porque Hoy es nueva y el texto secundario
+sube a 13 px en el resto (Bloque B); no se afirma cero cambio visual
+fuera de Hoy.
+
+### Inventario de la Hoy vieja y destino de cada pieza (A0)
+- Dashboard «Tu día» (bote/bolsa/vacaciones, Cerrar el día, Apuntar
+  bote, píldora sync) → franja de trabajo compacta; bolsa y vacaciones
+  salen a Calendario con enlace «Horas y vacaciones»; sync normal solo
+  en Ajustes y sync crítica como aviso único arriba.
+- Avisos de datos dañados/copia arriba → dañados es aviso crítico;
+  copia es aviso suave al final con «En 7 días».
+- Hero «Puedes gastar» con cierre/cálculo/total → hero + tres datos
+  enlazados (Saldo total, Cierre previsto, Próximos 7 días).
+- Pendientes (máx. 5) → «Lo que viene» (máx. 4 + «Ver todo (N)»).
+- «Tu semana» → franja plegable en la franja de trabajo, cerrada por
+  defecto y recuerda estado (`prefs.weekOpen`).
+- Siguiente pago y turno → pago en «Lo que viene»/datos; turno en la
+  franja de trabajo y la semana plegable.
+- Fila «Este mes» → tarjeta Este mes con ingresos/gastos/bote, media
+  diaria del bote y los dos sobres más gastados si existen.
+
+### Bloque A · Hoy
+- **A0/A1 Hecho**: `home-model.js` puro (sin DOM) compone
+  forecast/monthSummary/pendingPayments/paymentsUntil/budgetStatus/
+  hoursBankMinutes; `view-hoy.js` solo pinta. Cada elemento una vez,
+  testeado recorriendo el modelo.
+- **A2 Hecho**: orden avisos críticos (máx. 1, prioridad dañados >
+  cifrado bloqueado > nube borrada > error sync > conflicto) →
+  cabecera → hero con evolución escalonada ≤48 px y «Cómo se calcula»
+  plegado → tres datos → Lo que viene → Este mes → franja de trabajo
+  → aviso suave. Elevación contextual a 4bis tras el fin del turno,
+  desde las 20:00 sin fin (`HOME_ELEVATION.noEndHour`) o de madrugada
+  antes de `dayCutoffHour` con ayer sin cerrar; testeada a
+  00:30/06:00/14:00/17:30/21:00/23:59 con corte 0 y 4. Vencidos nunca
+  bajo la franja elevada. Próximos 7 días = gastos con fecha de hoy a
+  hoy+7, sin vencidos, fijado en test.
+- **A3 Hecho**: primer uso/sin saldo fijado sin ceros engañosos,
+  puedes gastar 0 y negativo con causas, nada pendiente con siguiente
+  pago, offline/bloqueado/nube borrada/dañados solo aviso crítico,
+  madrugada con fecha efectiva en cabecera y en todo «hoy».
+- **A4 Hecho**: scroll y foco se conservan al repintar la misma
+  pestaña; pagar desde Hoy actualiza hero/datos/lista/evolución en el
+  mismo pintado con toast/deshacer; atajos `#cerrar-dia`/`#bote` y
+  enlaces a secciones de Finanzas intactos; nada nuevo depende de un
+  gesto sin alternativa visible (⋯).
+- **A5/A6 Hecho**: microcopy es-ES corta, una sola «estimación»,
+  un h1, tarjetas con `aria-label`, cifra principal anunciada con
+  contexto, alternativa textual de la evolución y `aria-live` al
+  elevarse. **Parcial**: criterios medibles verificados en capturas
+  Chromium (375/390/430 y 1024), no en iPhone; VoiceOver real en la
+  checklist. Bench: homeModel 5,1 ms con 10.000 movimientos y
+  11,2 ms con 20.000 (sin empeorar >20 % frente a forecast).
+
+### Bloque B · Texto
+- **B1 Parcial**: `html{font:-apple-system-body}` bajo `@supports`
+  con fallback 16 px y tokens `--fs-*` recalibrados con suelo en px;
+  Chromium no emula Dynamic Type, queda en checklist de iPhone.
+- **B2 Hecho**: texto secundario mínimo 13 px efectivos, títulos de
+  fila 15-16 px, contraste AA testeado en ambos temas.
+- **B3 Hecho en código**: importes y notas seleccionables con clase
+  `.selectable`; copiar en iPhone y gestos tras el cambio, checklist.
+
+### Bloque C · Sistema de diseño
+- **C1 Hecho**: cero literales de color/tamaño fuera de `:root` y
+  bloques de tema, salvo el fallback justificado
+  `html{font-size:16px}`. Tokens de radio, sombra, overlay y z-index
+  (escala 1/48/49/50/60/61/70/80 documentada en `:root`).
+- **C2 Hecho**: `--tabbar-h` y padding inferior = barra + 24 px +
+  safe-area (antes 224 px fijos); último elemento despeja la barra.
+- **C3 Parcial**: CSS muerto de la Hoy vieja retirado y duplicados
+  exactos eliminados, pero la consolidación fina de selectores
+  repetidos sigue sin hacerse: con el cambio de tamaños de B2 no se
+  puede demostrar cero cambio visual fuera de Hoy (4/46 capturas
+  idénticas), así que no se cuenta como hecho.
+
+### Bloque D · Datos visuales
+- **D1 Hecho**: gráfico «Ingresos y gastos · 6 meses» en Finanzas,
+  SVG/HTML propio con tokens `--chart*`, valor al tocar el mes,
+  tabla oculta para VoiceOver y `monthlyTotals` pura testeada
+  (meses vacíos a cero).
+- **D2 Hecho**: `spendEvolution` pura; último escalón =
+  `forecast.puedesGastar`, suma de deltas = `-horizonPendingCents`,
+  sin pagos no se pinta. Nada depende solo del color: gastos rayados
+  y con etiqueta, sobres con texto de estado.
+
+### Bloque E · Pantallas grandes
+- **E1 Hecho en Chromium**: desde 900 px Hoy y Finanzas en dos
+  columnas (captura 1024); la elevación pone la franja arriba de la
+  columna derecha. iPad real en checklist.
+- **E2 Parcial**: safe-areas laterales en barra, toast, hojas y
+  cabecera compacta; horizontal con Dynamic Island en checklist.
+
+### Tests actualizados y por qué
+- Tests de la Hoy vieja (fase2-v9, v10, v11-fase4, ui, fase4) pasan a
+  afirmar el orden y las piezas nuevas; no se debilitan.
+- Regex de literales CSS pasan a tokens (auditoria-v54, ui, fase2-v9,
+  fase3-v9) y la versión esperada a aine-v72.
+- Nuevos: `tests/home-model.test.mjs` (5) y 3 escenarios E2E (pagar
+  vencido desde Hoy, primer uso, franja elevada y cerrar el día).
+- `tsc`: módulos hoja en verde (jsconfig) y `home-model.js` sin
+  errores propios con la strictness del proyecto; seguir sus imports
+  destapa errores heredados de model/migrations, sin empeorar.
+- Decisiones: umbral sin fin 20:00; turnos previstos pasados se
+  conservan al final de «Lo que viene» para no perder pendientes;
+  pagar un vencido no mueve el hero (ya estaba descontado).
+- **Pendiente de tu iPhone**: checklist ampliada en README.
+
+## aine-v71 (2026-12-12) — v12: Fases 1-6 de una
+
+Línea base: 259/259 tests y 46 capturas (4 pestañas y hojas a
+320/375/390/430, oscuro/claro y zoom 200 %). Final: **276/276**
+(224 de comportamiento + 52 `[texto]`), E2E Playwright **11/11** en
+Chromium y 46 capturas después (19 idénticas pixel a pixel; el resto
+difiere por campos nuevos en Ajustes y animaciones acotadas).
+
+### Fase 1 · Sincronización y datos
+- **1.1 Parche JSON canónico — Hecho**: aplicado
+  `fix-merge-orden-claves.patch` y tests de anidados (budgets,
+  paidPeriods, localHolidays, link).
+- **1.2 decideSync — Hecho**: decide solo con marcas del servidor
+  (`cloudUpdatedAt` vs `lastSyncedAt`) + `dirty`; el reloj del móvil
+  ya no decide. Tests de la regla vieja actualizados y explicados
+  (sync, fase0, interaction). Ganador por fila con reloj híbrido:
+  editar tras ver una marca futura la supera.
+- **1.3 Nube borrada — Hecho**: con sync previa, hoja de decisión
+  (resubir / cerrar sesión sin tocar / cancelar), nunca en silencio.
+- **1.4 Borrado de cuenta — Hecho en código**: RPC
+  `aine_delete_account` security definer en `schema.sql`/`SUPABASE.md`
+  y hoja de confirmación. **Pendiente tuyo**: pegar el SQL nuevo en
+  Supabase; sin él, el botón fallará con error accionable.
+- **1.5 Cifrado E2E — Hecho**: ofrecido al crear la cuenta (marcado,
+  recomendado), clave derivada una vez por sesión con IV nuevo por
+  subida, AAD de versión/iter en sobres nuevos e iter acotado
+  (100k-2M). Sobres antiguos sin AAD siguen abriendo.
+- **1.6 Tombstones — Hecho**: sin purga por antigüedad; tras >90 días
+  sin sincronizar no resucita lo borrado.
+- **1.7 Cachés argent-* — Hecho**: `sw.js`/`boot.js` ya no las borran.
+- **1.8 Versión por contenido — Hecho**: `tests/check-cache-version.mjs`
+  falla si cambia un asset sin subir versión (hash registrado).
+
+### Fase 2 · Estructura y flujos
+- **Hecho**: cerrar el día de madrugada con hora de cambio de día
+  opcional (`dayCutoffHour`); contrato semanal opcional
+  (`weeklyContractMinutes`) con resumen en Calendario; estados
+  vacío/sin conexión/cifrado bloqueado/datos dañados con texto y
+  acción; plural de la fusión corregido. Una acción primaria por
+  pantalla ya venía de v11 y se mantiene.
+
+### Fase 3 · Diseño visual
+- **Hecho**: tokens de espacio/radio/movimiento/sombra, CSS en
+  `@layer aine` con el orden histórico, reglas exactas duplicadas
+  retiradas, animaciones acotadas a ≤250 ms, `prefers-contrast`,
+  foco visible, estados pressed/disabled/busy. **Parcial**: la
+  consolidación fina de selectores repetidos sigue pendiente.
+
+### Fase 4 · Accesibilidad
+- **Hecho en código/tests**: foco atrapado y devuelto al cerrar
+  hojas, errores de formulario con `aria-describedby` + `role=alert`,
+  alternativa sin gesto (⋯) para acciones de swipe. VoiceOver real
+  sigue en la checklist de iPhone.
+
+### Fase 5 · Código
+- **Hecho**: `migrations.js` extraído (model.js 2.822 → 1.999 líneas),
+  E2E en el repo y en CI con tsc, presupuestos medidos
+  (`tests/bench.mjs`: 6.000 movimientos normalizar 105 ms, resumen
+  1,5 ms, forecast 5,5 ms; 20.000: 253/2,4/3,6 ms), README al día
+  (app.js 682 líneas) y plan IndexedDB documentado sin hacer.
+- **Parcial**: `tsc --checkJs` en verde solo en módulos hoja
+  (jsconfig); el resto conserva errores heredados. Los 52 tests
+  `[texto]` siguen marcados y sin contar como cobertura.
+
+### Fase 6 · Cierre
+- **Hecho**: checklist QA de iPhone ampliada en README, capturas
+  antes/después fuera del zip y zip plano listo para subir.
+- **Pendiente de probar en iPhone**: todo lo de la checklist, en
+  especial nube borrada, borrado de cuenta tras pegar el SQL,
+  cifrado al crear cuenta, madrugada y gestos.
+- **Decisiones que necesitan tu OK** (sin bloquear lo demás):
+  cifrado marcado por defecto al crear cuenta; tombstones sin purga
+  para siempre; animaciones acotadas a 250 ms; plan IndexedDB.
+
 ## aine-v69 (2026-12-12) — v11 Fase 7: pulido y robustez (entrega final v11)
 
 - **7.1 Registro de errores — Hecho**: buffer circular local de 50

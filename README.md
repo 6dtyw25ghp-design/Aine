@@ -38,6 +38,8 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   de nube y píldora de estado; factory `createSyncUI(ctx)`. `sync.js` intacto.
 - `dispatch.js` — capa de comandos `dispatch({ msg, mutate, undo, … })`
   envolviendo `withUndo`: mutación -> save -> render -> toast/deshacer.
+- `home-model.js` — modelo puro de Hoy (secciones, estados, orden y
+  elevación contextual; compone el modelo, sin DOM ni cálculos nuevos).
 - `view-hoy.js`, `view-calendario.js`, `view-finanzas.js`,
   `view-ajustes.js` — renders por pestaña (constructores HTML; el binding
   sigue en `app.js`), factories con contexto inyectado.
@@ -80,9 +82,9 @@ node tests/count-tests.mjs   # conteo generado: comportamiento vs [texto]
 ```
 
 Tipos en desarrollo (opcional, no entra en la app): con TypeScript
-instalado, `tsc --noEmit --checkJs` usando `jsconfig.json`. Hoy aún
-marca errores heredados de tipado implícito; no es puerta en verde.
-CI opcional en `.github/workflows/ci.yml` (solo la suite de Node).
+5.6.3 instalado, `tsc --noEmit --checkJs` usando `jsconfig.json`
+pasa en verde sobre todos los módulos (aine-v73) y es puerta en CI
+(`.github/workflows/ci.yml`, con la versión fijada).
 
 E2E con Playwright (opcional, solo tests; si no está instalado se salta
 con aviso y código 0, sin tocar la app ni la suite de Node):
@@ -95,9 +97,13 @@ npm test
 ```
 
 Cubre arranque sembrado, barrido sin `undefined`/`NaN`, tipos de turno,
-importes con teclado, cerrar día, pagar un vencido, persistencia tras
-recarga, offline con service worker y la decisión de sincronización sin
-base común (Supabase interceptado, nunca el real).
+importes con teclado, cerrar día, pagar un vencido (también desde Hoy),
+persistencia tras recarga, offline con service worker, decisión de
+sincronización sin base común (Supabase interceptado, nunca el real),
+primer uso sin saldo y franja de trabajo elevada. Hoy se estructura:
+aviso crítico si lo hay, hero «Puedes gastar» con evolución del mes,
+tres datos enlazados, «Lo que viene», «Este mes», franja de trabajo
+con semana plegable y aviso suave de copia al final.
 
 > La PWA necesita HTTPS (o localhost) para instalarse y para el service worker.
 
@@ -267,17 +273,38 @@ pueden generar las imágenes por tamaño y enlazarlas en `index.html`.
 - [ ] Zoom 200 % y texto grande: sin solapes ni botones fuera de pantalla.
 - [ ] Instalación nueva: el paso 3 pide vacaciones sin precargar 49.
 - [ ] Festivos: Comunitat Valenciana frente a «Solo nacionales».
+- [ ] v12: nube borrada desde otro aparato pregunta antes de resubir.
+- [ ] v12: «Borrar mi cuenta» con el SQL nuevo pegado en Supabase.
+- [ ] v12: cifrado ofrecido al crear la cuenta y desbloqueo tras recargar.
+- [ ] v12: cerrar el día de madrugada con hora de cambio de día puesta.
+- [ ] v12: contrato semanal en Calendario frente a tus horas reales.
+- [ ] v13: Hoy nueva a 375×667 y 430×932 sin solapes; cifra principal
+      entera en una línea.
+- [ ] v13: puedes gastar a cero y en negativo se entienden.
+- [ ] v13: primer uso sin saldo fijado no pinta ceros engañosos.
+- [ ] v13: franja de trabajo elevada tras el turno, a las 20:00 sin
+      hora de fin y de madrugada con ayer sin cerrar.
+- [ ] v13: pagar un vencido desde Hoy y deshacer sin saltos.
+- [ ] v13: tamaños de texto del sistema (Dynamic Type) en varios
+      niveles, empezando por la cifra principal.
+- [ ] v13: copiar un importe y una nota con pulsación larga.
+- [ ] v13: gestos (swipe de fila, tirar de hoja, larga en calendario)
+      tras permitir selección de texto.
+- [ ] v13: horizontal con Dynamic Island y en iPad (dos columnas).
+- [ ] v13: VoiceOver en el hero y en «Lo que viene».
 
 ## Arquitectura (Fase 1, cerrada)
 
-Vanilla JS con módulos ES, sin framework ni bundler. `app.js` (~870 líneas)
+Vanilla JS con módulos ES, sin framework ni bundler. `app.js` (682 líneas)
 es solo la raíz de composición: arranque en orden sagrado, cabecera,
 `renderInner` + binding y listeners globales. Todo lo demás vive en módulos
 factory con contexto inyectado y **sin capturar el estado** (deshacer,
 importar y la descarga de sync reasignan el estado entero; cada módulo lo
 pide fresco con `getState()`):
 
-- Puros/sin DOM: `model.js` (reglas y céntimos), `util.js`, `sync.js`.
+- Puros/sin DOM: `model.js` (reglas y céntimos, ~2.000 líneas),
+  `migrations.js` (importación heredada v3–v11/Argent/Muse), `util.js`,
+  `sync.js`, `crypto.js` (cifrado E2E opcional).
 - Interfaz: `sheets.js` (anti-ghost-tap, chain/history), `gestures.js`,
   `toast.js`, `keypad.js`, `dispatch.js`, `store.js`, `sync-ui.js`.
 - Vistas: `view-hoy/calendario/finanzas/ajustes.js`; hojas de acción:
@@ -299,18 +326,31 @@ restauración de foco por un beneficio que el límite de pintado ya da.
 `renderInner` repinta la pestaña entera por diseño (simple y predecible);
 con las listas acotadas y el calendario fijo, no es el cuello en uso real.
 
+## Plan IndexedDB para el almacén principal (propuesta, sin hacer)
+
+Hoy el estado vive en `localStorage` (`aine-data-v1`) y las copias
+automáticas ya están en IndexedDB. Mover también el estado daría más
+cuota y transacciones, pero el arranque pasaría a ser asíncrono y el
+flujo de datos dañados/rescate habría que rehacerlo con cuidado.
+Plan si se hace: 1) lectura dual (IndexedDB manda, localStorage de
+respaldo una versión), 2) migración transaccional con copia previa
+confirmada y verificación por hash, 3) escritura dual una versión,
+4) retirada de localStorage solo tras una actualización limpia en
+dispositivo. No se hace sin OK expreso: el riesgo es perder datos.
+
 ## Deudas conscientes (lo que se deja fuera y por qué)
 
 - **Sin virtualización ni render parcial**: ver Rendimiento; se revisará
   solo si una lista real lo pide en el iPhone.
 - **Binding de eventos centralizado en `app.js`**: moverlo por vista sin
   necesidad arriesga foco y ghost-tap, ya pagados con fallos reales.
-- **Cascada CSS por capas históricas**: ~150 selectores repetidos con
-  overrides posteriores; consolidarla arriesga regresión visual sin
-  ganancia para el uso diario. Se borra solo lo probadamente muerto
-  cuando se toca el archivo (auditoría v54).
-- **Sin TypeScript real**: sin bundler el navegador no lo ejecuta; JSDoc
-  donde aporta y tests como red.
+- **Cascada CSS**: envuelta en `@layer aine`; consolidación fina hecha
+  en aine-v73 sin cambio visual (mapa canónico idéntico y 30/30
+  capturas idénticas). Quedan 65 selectores repetidos cuyos pares están
+  bloqueados por reglas intermedias de igual especificidad: fusionarlos
+  podría cambiar la cascada, así que se quedan.
+- **TypeScript**: `tsc --checkJs` en verde en todos los módulos desde
+  aine-v73 (sin `strict`: subir a strict sería otra pasada).
 - **Sin selección múltiple en Finanzas** (Fase 3): swipe/editar por fila ya
   lo resuelve sin complicar la lista.
 - **Háptica en iPhone web**: `navigator.vibrate` no existe; el

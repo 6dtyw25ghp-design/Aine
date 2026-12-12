@@ -83,3 +83,27 @@ grant select, insert, update, delete on public.aine_data to authenticated;
 
 -- Recarga la caché de esquema de la API.
 notify pgrst, 'reload schema';
+
+-- Borrado de la cuenta desde la app (v12 Fase 1.4): borra SOLO la
+-- cuenta de quien llama (auth.uid()); su fila de aine_data cae por el
+-- ON DELETE CASCADE. security definer porque auth.users no es
+-- accesible para el rol authenticated; search_path vacío y referencias
+-- cualificadas para que no se pueda secuestrar con objetos propios.
+create or replace function public.aine_delete_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sin sesión';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.aine_delete_account() from public, anon;
+grant execute on function public.aine_delete_account() to authenticated;
+
+notify pgrst, 'reload schema';

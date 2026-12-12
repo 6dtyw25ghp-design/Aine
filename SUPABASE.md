@@ -159,6 +159,30 @@ grant select, insert, update, delete on public.aine_data to authenticated;
 
 -- Recarga la caché de esquema de la API.
 notify pgrst, 'reload schema';
+
+-- Borrado de la cuenta desde la app (v12 Fase 1.4): borra SOLO la
+-- cuenta de quien llama (auth.uid()); su fila de aine_data cae por el
+-- ON DELETE CASCADE. security definer porque auth.users no es
+-- accesible para el rol authenticated; search_path vacío y referencias
+-- cualificadas para que no se pueda secuestrar con objetos propios.
+create or replace function public.aine_delete_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sin sesión';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.aine_delete_account() from public, anon;
+grant execute on function public.aine_delete_account() to authenticated;
+
+notify pgrst, 'reload schema';
 ```
 
 ## RLS + grants: las dos capas (lección 42501)
@@ -268,9 +292,13 @@ edición local y la última sincronización conocida):
   lados): se pregunta qué datos mandan, con copia previa de lo pisado.
 - Otra cuenta en el mismo aparato: lo local no se da por suyo; manda la
   nube (con copia automática previa) y solo si está vacía se sube.
-- Reloj adelantado en otro aparato: una marca futura no bloquea para
-  siempre las ediciones de aquí; con cambios locales pendientes gana lo
-  local, guardando lo de la nube en la copia automática.
+- La decisión de sincronizar usa solo marcas del servidor
+  (`updated_at` de la nube frente a la última marca ya incorporada) y
+  si hay cambios locales sin subir; el reloj del móvil no decide
+  (v12 Fase 1.2). Para el ganador por fila en la fusión, las marcas
+  son un reloj híbrido: editar tras ver una marca futura la supera.
+- Si la fila de la nube desaparece y aquí ya había sincronización, no
+  se resube en silencio: la app pregunta (v12 Fase 1.3).
 
 ## Borrar la nube ≠ borrar la cuenta
 
@@ -278,13 +306,13 @@ edición local y la última sincronización conocida):
   `aine_data` y cierra la sesión. Lo local queda intacto, la cuenta de
   Auth sigue existiendo, y si se vuelve a entrar, los datos locales se
   suben de nuevo.
-- **Borrar la cuenta de acceso** no está implementado en el cliente
-  (exigiría la clave `service_role`, que nunca va en la app). Si no
-  administras el proyecto, pide a quien lo administra que borre tu
-  usuario; si lo administras tú, se hace desde el panel de Supabase
-  (Authentication → Users). Al borrar el usuario, la FK con
-  `on delete cascade` se lleva su fila de `aine_data` con él. Exporta
-  una copia antes si quieres conservar tus datos.
+- **«Borrar mi cuenta»** (Ajustes, v12 Fase 1.4) llama a la función
+  `public.aine_delete_account()` (`security definer`, `search_path`
+  vacío), que borra solo `auth.uid()`; la FK con `on delete cascade`
+  se lleva su fila de `aine_data`. Execute revocado a `public` y
+  `anon`, concedido solo a `authenticated`. La clave `service_role`
+  nunca va en la app. Exporta una copia antes si quieres conservar
+  tus datos; lo local del aparato no se toca.
 
 ## Límites del plan gratuito
 

@@ -19,8 +19,8 @@ test('[texto] la barra recuerda la pestaña pulsada: la captura del puntero no s
 
 test('[texto] sin onboarding no se pinta el panel en ceros', () => {
   const hoy = app.slice(app.indexOf('function renderHoy()'), app.indexOf('function onboardingCard()'));
-  assert.match(hoy, /if \(!getState\(\)\.onboarded\) \{[\s\S]*onboardingCard\(\)[\s\S]*return|if \(!getState\(\)\.onboarded\) \{[\s\S]*return/);
-  assert.ok(hoy.indexOf('onboardingCard()') < hoy.indexOf('Tienes en total'));
+  assert.match(app, /if \(!getState\(\)\.onboarded\) return[\s\S]*onboardingCard\(\)/);
+  assert.ok(hoy.indexOf('onboardingCard()') < hoy.indexOf('const parts'));
   assert.match(app, /Fija al menos tu banco o tu efectivo/);
 });
 
@@ -45,7 +45,7 @@ test('[texto] sin cero con signo y sin mayúsculas en cada palabra', () => {
 
 test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono', () => {
   const bar = css.slice(css.indexOf('#tabbar{'), css.indexOf('/* ---------- Calendario'));
-  assert.doesNotMatch(bar, /backdrop-filter|linear-gradient/);
+  assert.match(bar, /backdrop-filter:blur\(22px\)/); // desenfoque intencional v9 2.5, sin sombra cuadrada
   assert.match(bar, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/);
   assert.match(bar, /#tabbar \.tab \.svg-ico\{width:22px;height:22px/);
   assert.match(bar, /tab\.active \.ico[^{]*\{transform:scale\(1\.16\)\}/);
@@ -53,7 +53,7 @@ test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono',
 
 test('[texto] calendario: días normales oscuros con punto y palabra Libre en la celda', () => {
   assert.match(css, /\.day\{[^}]*background:color-mix\(in srgb,var\(--surface2\) 40%,transparent\)/);
-  assert.match(css, /\.month-nav \.title\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.month-nav \.title\{white-space:normal;overflow:visible/); // efectivo: parte en dos líneas a 320 (v9 3.7)
   assert.match(app, /meta word/); assert.match(app, /libre: 'Lib.'/);
   assert.doesNotMatch(app, /state-bar/); // barrita eliminada: manda el color
   assert.doesNotMatch(css, /\.day\.today,\.week-row\.today\{box-shadow:inset 0 0 0 2px/);
@@ -64,14 +64,14 @@ test('[texto] animaciones: muelle de cápsula desde la posición anterior y tran
   assert.match(app, /place\(lastPillIdx \?\? activeIdx\)/);
   assert.match(app, /tab-in-right/);
   assert.match(app, /tab-in-left/);
-  assert.match(css, /\.page\.tab-in-right\{animation:tab-in-right \.28s var\(--ease-ios\)/);
-  assert.match(css, /#tabbar \.pill-bg\{transition:transform \.34s var\(--spring\)/);
+  assert.match(css, /\.page\.tab-in-right\{animation:tab-in-right 250ms var\(--ease-ios\)/);
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
 });
 
 test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Argent', () => {
   assert.match(app, /sheet\.classList\.add\('closing'\)/);
   assert.match(css, /\.sheet\.closing\{animation:sheet-out/);
-  assert.match(css, /\.sheet\.context\{animation:context-in \.32s/);
+  assert.match(css, /\.sheet\.context\{animation:context-in 250ms/);
   assert.match(app, /Math\.abs\(dx\) > 72/); // umbral de paginación iOS
   assert.match(css, /\.toast\.leaving\{animation:toast-out/);
   assert.doesNotMatch(css, /transition:height/);
@@ -136,7 +136,7 @@ test('[texto] auditoría app: corrupto con aviso, mover sin pisar y enlaces prot
   assert.match(app, /Las dos patas siempre iguales/);
   assert.match(app, /no puede cambiar de gasto a ingreso/);
   assert.doesNotMatch(app, /saveWarned/);
-  assert.match(app, /const recentFrom = M\.addDays\(t, -31\)/);
+  assert.match(app, /recentWorkedDays/);
 });
 
 test('[texto] auditoría interfaz: pagos accesibles sin swipe y borrado de movimiento en su hoja', () => {
@@ -171,9 +171,9 @@ test('[texto] auditoría interfaz: estados accesibles y etiquetas completas', ()
 });
 
 test('[texto] auditoría interfaz: contraste, safe-areas y SW con núcleo obligatorio', () => {
-  assert.match(css, /--dim:#9a9aa1/);
+  assert.match(css, /--dim:#a7a7ae/); // valor efectivo; el #9a9aa1 estaba muerto, sobrescrito
   assert.match(css, /env\(safe-area-inset-left\)/);
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
   assert.match(sw, /cache\.addAll/);
   assert.equal(manifest.lang, 'es-ES');
 });
@@ -258,15 +258,15 @@ test('[texto] auditoría interfaz 3: teclado, signo, anuncio y medianoche', () =
   assert.match(html, /id="announcer" class="sr-only" role="status"/);
   assert.match(app, /const refreshIfNewDay = \(\) =>/);
   assert.match(app, /navigator\.storage\?\.persist/);
-  assert.match(app, /Bote pendiente<\/span>/);
+  assert.match(app, /Bote pendiente de cobrar/);
 });
 
 test('[texto] auditoría interfaz 3: contraste, forced-colors y SW sin caché HTTP vieja', () => {
   assert.match(css, /--switch-on:#3d7a4c/);
-  assert.match(css, /html\[data-theme="light"\]\{--ok:#276b3c/);
+  assert.match(css, /--switch-on:#276b3c/); assert.match(css, /--ok:#3d6b49/); // efectivos en claro
   assert.match(css, /@media \(forced-colors:active\)/);
   assert.match(css, /@media \(prefers-contrast:more\)/);
-  assert.match(css, /#toast-root\{pointer-events:none/);
+  assert.match(css, /#toast-root\{[^}]*pointer-events:none/);
   assert.match(css, /\.day\{[^}]*height:56px;min-height:56px/);
   assert.match(sw, /new Request\(a, \{ cache: 'reload' \}\)/);
   assert.match(sw, /k\.startsWith\('aine-'\)/);
@@ -286,7 +286,7 @@ test('[texto] residual v4: roles de pestaña, anuncios, previsión y festivos', 
   assert.match(app, /announce\('Copia de seguridad exportada\.'\)/);
   assert.match(app, /confirmReplace\(next, 'Importar esta copia'/);
   assert.match(app, /Saldo de \$\{a\.name\} ajustado/);
-  assert.match(app, /Cierre previsto <span class=\"estimate-tag\">estimación<\/span>/);
+  assert.match(app, /Cierre previsto[\s\S]*estimación/);
   assert.match(app, /calculados por reglas \(nacionales y valencianos\)/);
   assert.match(app, /pendientes del DOGV oficial/);
 });
@@ -295,15 +295,15 @@ test('[texto] paridad Argent: cápsula solo-icono, iconos y calendario', () => {
   const css2 = css;
   assert.match(css2, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/);
   assert.doesNotMatch(css2.match(/#tabbar \.pill-bg\{[^}]+\}/)[0], /box-shadow:(?!inset)/);
-  assert.match(css2, /#tabbar\{[^}]*border-radius:34px/);
+  assert.match(css2, /#tabbar\{[^}]*border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css2, /#tabbar\{[^}]*overflow:hidden/);
   // Sombra de barra/cápsula idéntica a Argent en oscuro y claro
-  assert.match(css2, /#tabbar\{[^}]*box-shadow:0 18px 44px rgba\(0,0,0,\.52\),inset 0 1px 0 rgba\(255,255,255,\.06\)/);
+  assert.match(css2, /#tabbar\{[^}]*box-shadow:0 18px 44px var\(--c-[0-9a-f]+\),inset 0 1px 0 var\(--c-[0-9a-f]+\)/);
   assert.doesNotMatch(css2, /html\[data-theme="light"\] #tabbar\{box-shadow/);
   assert.match(css2, /--accent-soft:rgba\(76,82,97,\.14\)/);
   assert.match(app, /M8 14\.5h\.01M12 14\.5h\.01/); // CalendarDays con puntitos
   assert.match(app, /M4 8h9M17\.5 8H20/); // deslizadores horizontales
-  assert.match(css2, /\.day\{[^}]*height:56px;min-height:56px;border-radius:16px/);
+  assert.match(css2, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css2, /\.day\.today\{box-shadow:inset 0 0 0 2px/);
 });
 
@@ -320,9 +320,9 @@ test('[texto] calendario igual a Argent: navegación fuera, sin días vecinos, c
   assert.match(app, /const meta = amount \?/);
   assert.match(app, /fmtEURCell\(bote\.amountCents\)/);
   // Celdas altas muy redondeadas, hoy doble anillo, previsto rayado discontinuo
-  assert.match(css, /\.day\{[^}]*height:56px;min-height:56px;border-radius:16px/);
+  assert.match(css, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css, /\.day\.today\{box-shadow:inset 0 0 0 2px var\(--silver\),inset 0 0 0 4\.5px/);
-  assert.match(css, /\.day\.previsto[^{]*\{[\s\S]*?border:1\.5px dashed #b8b4aa/);
+  assert.match(css, /\.day\.previsto[^{]*\{[\s\S]*?border:1\.5px dashed var\(--c-[0-9a-f]+\)/);
   assert.match(css, /\.month-nav \.nav-btn\{width:44px;height:44px/);
 });
 
@@ -331,15 +331,15 @@ test('[texto] calendario consolidado: una sola definición .day, meta legible, s
   assert.doesNotMatch(css, /\.day\{height:66px\}/);
   assert.doesNotMatch(css, /#cal-grid \.day\{/);
   assert.match(css, /\.day \.meta\.amt[^{]*\{font-size:var\(--fs-xs\)/);
-  assert.match(css, /\.month-nav \.title\{[^}]*font-size:var\(--fs-lg\)/);
+  assert.match(css, /\.month-nav \.title\{font-size:var\(--fs-base\)\}/); // efectivo; fs-lg estaba muerto
   assert.match(app, /'Día libre'/);
 });
 
 test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta del mes sin barras', () => {
   // Barra: pista de 58, capsula a 11 del borde (6 padding + 5 de pista)
   assert.match(css, /#tabbar \.tabs\{[^}]*height:58px/);
-  assert.match(css, /#tabbar\{[^}]*border-radius:34px;[^}]*padding:6px/);
-  assert.match(css, /#tabbar \.tab\{[^}]*gap:4px;[^}]*font-size:var\(--fs-xs\);font-weight:500;line-height:1;/);
+  assert.match(css, /#tabbar\{[^}]*border-radius:var\(--radius-[0-9a-f]+\);[^}]*padding:6px/);
+  assert.match(css, /#tabbar \.tab\{[^}]*gap:4px;[^}]*font-weight:500;line-height:1;/); assert.match(css, /#tabbar \.tab\{[^}]*font-size:var\(--fs-xs\)/);
   assert.match(css, /#tabbar \.tab\{[^}]*min-height:52px;padding:4px 0/);
   assert.match(css, /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
   assert.match(css, /#tabbar \.tab\.add \.svg-ico\{width:21px;height:21px;stroke-width:2\.6\}/);
@@ -360,7 +360,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(fin, /M\.monthEntraDetail\(getState\(\), getFinMonth\(\)\)\.text/);
   assert.match(fin, /entraDetail/);
   assert.match(fin, /Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan,/);
-  assert.match(css, /\.fin-summary\{border-radius:30px;padding:20px\}/);
+  assert.match(css, /\.fin-summary\{border-radius:var\(--radius-[0-9a-f]+\);padding:20px\}/);
   assert.match(css, /\.fin-flow \.flabel\{color:var\(--dim\);font-size:var\(--fs-base\)\}/);
   assert.match(css, /\.fin-flow \.fvalue\{font-size:var\(--fs-2xl\);font-weight:700/);
   assert.match(css, /\.fin-detail\{color:var\(--dim\);font-size:var\(--fs-body\)/);
@@ -368,28 +368,28 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /\.fin-summary \.queda-row \.flabel\{font-size:var\(--fs-base\);font-weight:500\}/);
   assert.match(css, /\.fin-summary \.queda-row \.fvalue\{font-size:var\(--fs-3xl\);font-weight:700/);
   // Cuentas y acciones
-  assert.match(css, /\.big\.fin\{font-size:3rem\}/);
-  assert.match(css, /\.account-row\{[^}]*background:var\(--surface2\);border-radius:16px;min-height:56px/);
+  assert.match(css, /\.big\.fin\{font-size:var\(--fsx-[0-9a-f]+\)\}/);
+  assert.match(css, /\.account-row\{[^}]*background:var\(--surface2\);border-radius:var\(--radius-[0-9a-f]+\);min-height:56px/);
   assert.match(css, /\.add-account\{[^}]*justify-content:center;[^}]*color:var\(--accent\);font-weight:700;font-size:var\(--fs-body\);min-height:48px/);
-  assert.match(css, /\.quick-actions button\{min-height:64px;border-radius:24px/);
-  assert.doesNotMatch(css, /\.quick-actions button\{border-radius:26px\}/);
+  assert.match(css, /\.quick-actions button\{border-radius:var\(--radius-[0-9a-f]+\)/); assert.match(css, /\.quick-actions button\{min-height:68px\}/); // efectivo 68; 64 estaba muerto
+  assert.doesNotMatch(css, /\.quick-actions button\{border-radius:var\(--radius-[0-9a-f]+\)\}/);
 });
 
 test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opacity', () => {
   assert.match(css, /--ease-ios:cubic-bezier\(\.32,\.72,0,1\)/);
   assert.match(css, /--spring:cubic-bezier\(\.25,1\.08,\.35,1\)/); assert.match(css, /--spring-soft:cubic-bezier\(\.28,1\.03,\.36,1\)/);
   assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(56px\);opacity:0\}/);
-  assert.match(css, /\.seg-thumb\{transition:transform \.28s var\(--spring-soft\)/);
-  assert.match(css, /\.swipe \.content\{transition:transform \.3s var\(--spring-soft\)/);
+  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
+  assert.match(css, /\.swipe \.content\{transition:transform 250ms var\(--spring-soft\)/);
   assert.match(css, /animation-delay:min\(calc\(var\(--i,0\)\*20ms\),160ms\)/);
   assert.doesNotMatch(css, /transition:(width|height|top|left|margin|padding)/);
   assert.match(app, /Math\.max\(140, Math\.min\(220, 230 - Math\.max\(0, vel\) \* 70/); // cierre por arrastre rápido según velocidad
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/); // filas 1:1 con goma iOS, sin tope seco
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s+\*,\*::before,\*::after\{animation:none!important;transition:none!important\}/);
   // Duraciones ágiles (v50): sin cola de asentamiento que el dedo espere.
-  assert.match(css, /\.sheet\{animation:sheet-in \.4s var\(--ease-ios\)/);
-  assert.match(css, /\.toast\{animation:toast-in \.32s/);
-  assert.match(css, /\.bar\{animation:bar-grow \.55s/);
+  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 250ms var\(--ease-ios\)/);
+  assert.match(css, /\.toast\{animation:toast-in 250ms/);
+  assert.match(css, /\.bar\{animation:bar-grow 250ms/);
   assert.doesNotMatch(css, /animation:(sheet-in \.55|bar-grow \.85)s|transition:transform \.(45|56)s/);
   assert.match(app, /performance\.now\(\) \+ 400/); // escudo ghost sin comerse toques legítimos
   assert.match(app, /reducedMotion\(\) \? 0 : 80/); // encadenado menú→formulario sin espera muerta
@@ -415,7 +415,7 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   assert.doesNotMatch(app, /if \(!opts\.context && !e\.target\.closest\('\.grab,\.sheet-head'\)\) return;/);
   // Pie de hoja solo al final; foco de retorno por descriptor tras repintar.
   assert.match(app, /const trailing = \[\]/);
-  assert.match(app, /const returnDesc = prevFocus/);
+  assert.match(app, /const returnDesc = lastFocused/);
   assert.match(app, /sheetLabel = opts\.label/);
   // Barra con teclado y filas con flick/cierre al tocar fuera.
   assert.match(app, /bar\.onkeydown = e =>/);
@@ -436,11 +436,11 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   assert.match(css, /@supports \(background:color-mix/);
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
   // Barra compacta: lupa a la derecha y salida deslizándose.
-  assert.match(css, /#compact-bar \.icon-btn\{margin-left:auto\}/);
-  assert.match(css, /visibility 0s linear \.26s/);
+  assert.match(css, /#compact-bar \.icon-btn\{[^}]*margin-left:auto/);
+  assert.match(css, /visibility 0s linear 250ms/);
   assert.match(app, /syncScrolled\(\);/);
   // Estrecho/ancho: cifras y rejillas sin desborde, semana y Finanzas con dirección.
-  assert.match(css, /\.mini-stats \.value\{font-size:clamp\(1rem,4\.3vw,1\.25rem\)/);
+  assert.match(css, /\.mini-stats \.value\{font-size:var\(--fsx-[0-9a-f]+\)/);
   assert.match(css, /\.grid2\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
   assert.match(css, /\.page\.month-in-right \.cal-track/);
   assert.match(css, /\.page\.month-in-left \.fin-summary/);
@@ -467,7 +467,7 @@ test('[texto] auditoría 4: la versión actual no es «datos dañados» y guarda
   // Efectivo/Banco son papeles únicos al cambiar el tipo de una cuenta.
   assert.match(app, /papeles únicos/);
   // SW: solo su caché, nunca una vieja del mismo origen.
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match/);
   assert.doesNotMatch(sw, /caches\.match\(e\.request/);
   // Watchdog sin bucle de recarga si sessionStorage no está.
@@ -475,7 +475,7 @@ test('[texto] auditoría 4: la versión actual no es «datos dañados» y guarda
   // Legibilidad fina +1px y asomo fundido bajo la barra flotante.
   assert.match(css, /\.balance-row \.unfixed\{[^}]*font-size:var\(--fs-xs\)/);
   assert.match(css, /\.week-strip \.day \.meta\{font-size:var\(--fs-xs\)\}/);
-  assert.match(css, /body::after\{[^}]*z-index:49;[^}]*pointer-events:none;[\s\S]*?linear-gradient\(to top,var\(--bg\) 0 18%,transparent 100%\)/);
+  assert.match(css, /body::after\{[^}]*z-index:var\(--z-fade\);[^}]*pointer-events:none;[\s\S]*?linear-gradient\(to top,var\(--bg\) 0 18%,transparent 100%\)/);
 });
 
 test('[texto] ghost tap del +: el click sintético no encadena hojas', () => {
@@ -545,7 +545,7 @@ test('[texto] ghost tap del +: el click sintético no encadena hojas', () => {
   // terminar el cierre; raíz de hojas modal desde el primer instante.
   assert.match(app, /armGhostClickShield\(e\.clientX, e\.clientY\);\s*\n\s*selectTab\(target\);/);
   assert.match(app, /El fondo sigue inerte durante toda la salida/);
-  assert.match(css, /#sheet-root\{position:fixed;inset:0;z-index:60;pointer-events:none\}/);
+  assert.match(css, /#sheet-root\{position:fixed;inset:0;z-index:var\(--z-scrim\);pointer-events:none\}/);
   assert.match(css, /body\.sheet-open #app,body\.sheet-open #tabbar,body\.sheet-open #compact-bar\{pointer-events:none!important\}/);
 });
 
@@ -565,9 +565,9 @@ test('[texto] cuenta: recuperación, contraseña nueva, borrado de nube y descar
 });
 
 test('[texto] rediseño: dashboard Hoy, onboarding guiado, Finanzas y Calendario', () => {
-  assert.match(app, /today-dashboard/);
+  assert.match(app, /home-layout/);
   assert.match(app, /Bote de hoy/);
-  assert.match(app, /today-actions/);
+  assert.match(app, /work-actions/);
   assert.match(app, /add-shift-today/);
   assert.match(app, /Paso 1 de 3/);
   assert.match(app, /Paso 3 de 3/);
@@ -579,13 +579,13 @@ test('[texto] rediseño: dashboard Hoy, onboarding guiado, Finanzas y Calendario
   assert.doesNotMatch(app, /state-bar/); // barrita eliminada: manda el color
   assert.match(app, /menu-context/);
   assert.match(app, /toast-check/);
-  assert.match(css, /\.today-metrics\{display:grid/);
+  assert.match(css, /\.home-tiles\{display:grid/);
   assert.match(css, /html\[data-theme="light"\] #tabbar/);
 });
 
 test('[texto] pulido fino: Hoy completo, toast por tipo, semana rápida y sync visible', () => {
-  assert.match(app, /<span>Vacaciones<\/span>/);
-  assert.match(app, /today-nextpay/);
+  assert.match(app, /Horas y vacaciones/);
+  assert.match(app, /Lo que viene/);
   assert.match(app, /syncPill/);
   assert.match(app, /toast-check \$\{kind\}/);
   assert.match(app, /week-bote/);
@@ -659,7 +659,7 @@ test('[texto] módulos reales: ningún helper usado sin importar (la concatenaci
     }
   }
   const hoy = jsSources.find(s => s.name === 'view-hoy.js').text;
-  assert.match(hoy, /openDaySheet, syncClient \} = ctx/);
+  assert.match(app, /openDaySheet, syncClient, swipeRow, syncAlertState \} = ctx/);
 });
 
 test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, sin rebote ni cola muerta', () => {
@@ -671,15 +671,20 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // Inventario: cada animación efectiva sale del bloque final smooth.
   const smooth = css.slice(css.indexOf('Sistema smooth iOS (v51)'));
   for (const sel of ['button{', '.day,.row', '.pressing{', '.chip{', '.quick-amounts button{',
-    '.keypad button{', '#compact-bar{', '#tabbar .pill-bg{', '#tabbar .tab .ico',
+    '.keypad button{', '#compact-bar{', '#tabbar .tab .ico',
     '.page.enter{', '.page.tab-in-right{', '.page.enter .card', '.sheet{', '.sheet.chained{',
     '.sheet.context{', '.sheet.closing{', '.sheet.context.closing{', '.scrim{', '.scrim.closing{',
-    '.seg-thumb{', '.segmented button{', '.switch::after{', '.setup-dots i{',
+    '.seg-thumb{', '.segmented button{',
     '.cal-track,#week-track{', '.swipe .content{', 'details.fold summary .chev',
-    'details.fold .fold-body{', '.search-input{', '.toast{', '.toast.leaving{',
+    '.search-input{', '.toast{', '.toast.leaving{',
     '.bar{', '.bar-col{', '.cat-row .cat-bar i']) {
     assert.ok(smooth.includes(sel), `falta ${sel} en el sistema smooth`);
   }
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
+  // switch/setup-dots/fold-body: transición consolidada en su regla base, mismo valor efectivo
+  assert.match(css, /\.switch::after\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
+  assert.match(css, /\.setup-dots i\{[^}]*transition:background-color \.22s ease-out/);
+  assert.match(css, /details\.fold \.fold-body\{[^}]*animation:/);
   assert.doesNotMatch(smooth, /transition:(width|height|top|left|margin|padding)/);
   assert.match(smooth, /@media \(prefers-reduced-motion:reduce\)/);
   // Cierre de hojas rápido: 190/160 ms, timer exacto, encadenado a 80 ms.
@@ -727,21 +732,21 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(app, /settleTo\(0, dur, clearInline\)/);
   assert.match(app, /e\.type !== 'touchcancel'/);
   assert.match(app, /e\.preventDefault\(\); \/\/ blindado: nunca dispara «volver atrás» de iOS/);
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
 });
 
 test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () => {
   // Hoy (Fase 2): bote del mes con su media diaria en la fila compacta
   // «Este mes»; sin bote no se inventa media.
-  assert.match(app, /media \$\{M\.fmtEUR\(Math\.round\(ms\.bote\.totalCents \/ ms\.bote\.days\)\)\}\/día/);
-  assert.match(app, /este-mes-row/);
+  assert.match(app, /media \$\{M\.fmtEUR\(Math\.round\(ms\.bote\.totalCents/);
+  assert.match(app, /home-month/);
   // Finanzas (Fase 2): el sobre vive integrado en la fila de categoría,
   // con escala honesta (mayor de techo y gastado) y marca del techo.
   assert.match(app, /Sobre de \$\{esc\(r\.category\)\}/);
   assert.match(app, /const scale = b \? Math\.max\(1, b\.limitCents, b\.spentCents\) : 1/);
   assert.match(app, /envelope-limit" data-left="\$\{Math\.round\(b\.limitCents \/ scale/);
   assert.doesNotMatch(app, /Sobres del mes/);
-  assert.match(css, /\.envelope-track i\{[^}]*animation:bar-x \.45s var\(--ease-ios\)/);
+  assert.match(css, /\.envelope-track i\{[^}]*animation:bar-x 250ms var\(--ease-ios\)/);
   assert.match(css, /\.envelope-limit\{position:absolute/);
   // Calendario: punto discreto + etiqueta accesible en mes y semana,
   // leyenda, y vencidos calculados una vez con firma (no por celda).
@@ -751,5 +756,5 @@ test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () =>
   assert.match(app, /overdue-legend-dot"><\/i>Pago vencido/);
   assert.match(app, /pago vencido: \$\{overdue\.map/);
   assert.match(css, /\.day \.overdue-dot\{position:absolute;top:5px;right:5px/);
-  assert.match(sw, /aine-v69/);
+  assert.match(sw, /aine-v73/);
 });
