@@ -160,11 +160,12 @@ export function createViewCalendario(ctx) {
         <span class="chev" aria-hidden="true">›</span></button>`).join(''), 'Este mes aún no tiene turnos. Toca un día del calendario para marcarlo.')}
     ${fold('Bote del mes', `${monthBotes.length} en el mes`, monthBotes.map(b =>
       `<button class="row" data-action="day" data-date="${b.date}">
+        <span class="tile-ico orange" aria-hidden="true">${icon('coins')}</span>
         <span class="grow"><span class="title lg">${capFirst(fmtDate(b.date, { weekday: 'long', day: 'numeric' }))}</span>
         <span class="detail lg">${b.status === 'pendiente' ? 'Pendiente de cobrar' : `Cobrado · ${{ efectivo: 'Efectivo', tarjeta: 'Tarjeta', mixto: 'Mixto' }[b.method || 'efectivo']}`}</span></span>
         <span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`).join(''), 'Todavía no hay bote este mes. El primero se apunta en segundos.')}
     ${fold('Ajustes de bolsa', `${horaAll.length} apuntados`, horaRows.map(h =>
-      `<button class="row" data-action="hora-edit" data-id="${esc(h.id)}"><span class="grow"><span class="title lg">${esc(h.note || 'Ajuste')}</span>
+      `<button class="row" data-action="hora-edit" data-id="${esc(h.id)}"><span class="tile-ico blue" aria-hidden="true">${icon('clock')}</span><span class="grow"><span class="title lg">${esc(h.note || 'Ajuste')}</span>
         <span class="detail lg">${capFirst(fmtDate(h.date, { weekday: 'long', day: 'numeric', month: 'long' }))} · tocar para editar o borrar</span></span>
         <span class="amount">${M.fmtHours(h.minutes)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')
       + (horaAll.length > horaRows.length ? `<button class="btn secondary small-btn m-8" data-action="hora-more">Ver más (${horaAll.length - horaRows.length} restantes)</button>` : ''), 'Sin ajustes: tu bolsa se mueve sola con tus turnos.')}

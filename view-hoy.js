@@ -170,7 +170,12 @@ export function createViewHoy(ctx) {
     const more = x.action==='pay'
       ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">⋯</button>`
       : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">⋯</button>`;
+    const [tone, ic] = x.group==='vencido' ? ['red','clock']
+      : x.group==='bote-pendiente'||x.group==='bote-falta' ? ['orange','coins']
+      : x.group==='previsto' ? ['purple','calendarClock']
+      : x.kind==='ingreso' ? ['green','arrowDownLeft'] : ['blue','arrowUpRight'];
     const inner = `<div class="pay-row home-coming-row" data-key="${esc(x.key)}">
+      <span class="tile-ico ${tone}" aria-hidden="true">${icon(ic)}</span>
       <span class="grow"><span class="title lg">${esc(x.name)}</span>
       <span class="detail lg">${comingDetail(x, hm, state)}</span></span>
       <span class="amount selectable">${x.amountCents?`${x.kind==='ingreso'?'+':'−'}${M.fmtEUR(x.amountCents)}`:''}</span>

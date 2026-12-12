@@ -1,6 +1,9 @@
 // Áine v11 Fase 4: una página por pestaña, sin sub-vistas de navegación.
 // Comportamiento: se pintan las vistas reales con seed fijo y se comprueba
 // orden, acciones únicas y jerarquía en el HTML resultante.
+// Reloj fijo: homeModel usa la hora real y el orden de Hoy cambia al acabar el turno.
+import { mock } from 'node:test';
+mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 11, 10, 0) });
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html as indexHtml, sw, projectFileExists } from './sources.mjs';
@@ -141,7 +144,7 @@ test('4.6 Ajustes agrupados, copias en lista y diagnóstico; categorías fuera',
     '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>|id="new-category"/);
   assert.match(html, /class="auto-backup-row"[\s\S]*?Restaurar/);
-  assert.match(html, /Versión aine-v75/);
+  assert.match(html, /Versión aine-v84/);
   assert.match(html, /Festivos locales/);
 });
 
@@ -173,5 +176,5 @@ test('4.8 sin style inline en plantillas ni unsafe-inline en style-src', () => {
   const html = fin(seed()) + createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(indexHtml, /style-src[^;]*unsafe-inline/);
-  assert.match(sw, /aine-v75/);
+  assert.match(sw, /aine-v84/);
 });

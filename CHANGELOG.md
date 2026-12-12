@@ -1,5 +1,83 @@
 # Áine — cambios
 
+## aine-v84 (2026-12-12) — Revisión visual de la capa iOS
+
+- Calendario en claro: «previsto» ya no sale oscuro con anillo azul.
+- Barra: «Calendario» ya no se recorta al estar activo.
+- 320 px: fichas y «Este mes» sin apreturas, nombres sin cortar y los 12 meses del bote visibles.
+- Tests 2.1 y 4.3: fallaban según la hora; ahora usan reloj fijo.
+- Revisado en Chromium a 320/375/390, claro y oscuro. Falta Safari en iPhone.
+
+## aine-v83 (2026-12-12) — Capa iOS nativa, fase 8 (contraste y Ajustes)
+
+- Contraste AA medido a mano, par por par, en ambos temas (los tests no leen
+  `ios.css`). Corregidos tres fallos: texto secundario oscuro sobre gris medio
+  (3,96 → 4,75), azul de acento oscuro sobre botón tintado (3,86 → 4,56) y azul
+  de acento claro sobre fondo agrupado (4,33 → 4,66).
+- Acento: #66b0ff oscuro y #005ec2 claro; relleno claro #005ec2.
+- Ajustes: las filas con interruptor se separan con una línea fina.
+- Sin verificar en navegador.
+
+## aine-v82 (2026-12-12) — Capa iOS nativa, fase 7 (hojas de formulario)
+
+- Campos con esquinas de 14 px; segmentados sin borde y con selector gris
+  (oscuro) o blanco con sombra fina (claro); teclado de importe con radio 14;
+  botón de cerrar en gris suave.
+- Solo CSS en `ios.css`. Sin verificar en navegador.
+
+## aine-v81 (2026-12-12) — Capa iOS nativa, fase 6 (listas agrupadas)
+
+- Separadores finos a media fila: empiezan tras el icono (56 px; 48 px en «Lo
+  que viene») o a 12 px si la fila no lleva icono. Afecta a movimientos,
+  festivos, turnos, categorías y «Lo que viene».
+- Cuentas de Finanzas: un solo grupo con separadores en vez de píldoras grises.
+- Solo CSS en `ios.css` (usa `:has`, iOS 15.4+). Sin verificar en navegador.
+
+## aine-v80 (2026-12-12) — Capa iOS nativa, fase 5 (hoja Añadir)
+
+- Hoja Añadir: iconos en cuadrado de color (naranja bote, morado turno, rojo
+  gasto, verde ingreso, azul transferencia, gris ajuste de bolsa) y «Cerrar el
+  día» en azul de sistema con texto blanco.
+- Todas las hojas: sin línea ni sombra superior; grabber más visible.
+- Solo CSS en `ios.css`. Sin verificar en navegador.
+
+## aine-v79 (2026-12-12) — Capa iOS nativa, fase 4 (Ajustes e icono de la barra)
+
+- Barra inferior: el «+» se sustituye por el icono de la app (trisquel,
+  `icon-192.png`) con esquinas de icono iOS. Etiqueta «Añadir» y acción iguales.
+- Ajustes: interruptores en verde de sistema y botones tintados en vez de
+  rellenos de azul; el azul macizo queda para la acción principal de cada hoja.
+- Sin verificar en navegador: revisar el icono a 375/390, en claro y oscuro.
+
+## aine-v78 (2026-12-12) — Capa iOS nativa, fase 3 (Calendario)
+
+- Navegación de mes sin círculos: flechas con el acento y título en color de texto.
+- Filas de «Bote del mes» (naranja) y «Ajustes de bolsa» (azul) con icono en
+  cuadrado redondeado. Los puntos de color de turnos y festivos se conservan:
+  son la leyenda del calendario.
+- El «›» de las filas pasa a ser más fino y claro, en todas las pestañas.
+- Sin verificar en navegador: revisar capturas en 375/390, claro y oscuro.
+
+## aine-v77 (2026-12-12) — Capa iOS nativa, fase 2 (Finanzas)
+
+- Movimientos: icono en cuadrado redondeado de color de sistema (verde
+  ingreso, rojo gasto, naranja bote), igual que «Lo que viene» en Hoy.
+- Acciones rápidas (Gasto, Ingreso, Mover): radio 16 e icono con su color.
+- Solo CSS en `ios.css`; sin tocar marcado, modelo ni datos.
+- Sin verificar en navegador: revisar capturas en 375/390, claro y oscuro.
+
+## aine-v76 (2026-12-12) — Capa iOS nativa, fase 1 (base + Hoy)
+
+- Nueva `ios.css` (sin `@layer`, carga tras `styles.css`): acento systemBlue
+  (texto/icono `--accent`, relleno `--ios-fill` con texto blanco), fondo agrupado
+  `#f2f2f7` en claro, tarjetas planas sin borde ni sombra, barra compacta y de
+  pestañas translúcidas, botones de 50 px con radio 14, acción de fila tintada.
+- Hoy · Lo que viene: icono en cuadrado redondeado de color (rojo vencido,
+  naranja bote, morado previsto, verde ingreso, azul pago) en cada fila.
+- Sin tocar modelo, sincronización, cifrado ni almacenamiento.
+- Sin verificar en navegador (el entorno no tenía): revisar capturas en 375/390.
+- Tests: 296/298; los 2 que fallan (2.1 y 4.3, orden de Hoy) ya fallaban en v75.
+
 ## aine-v75 (2026-12-12) — Áine v15 · Apple Balanced, fase 4 (pulido de interfaz)
 
 Revisión visual de las cuatro pestañas completas (no solo lo visible sin

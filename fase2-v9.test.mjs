@@ -1,6 +1,9 @@
 // Fase 2 v9: reestructurar la interfaz sin tocar datos ni sync.
 // Tests de comportamiento: pintan las vistas reales con un seed fijo
 // (2026-12-11) y comprueban orden, duplicados y enlaces en el HTML.
+// Reloj fijo: homeModel usa la hora real y el orden de Hoy cambia al acabar el turno.
+import { mock } from 'node:test';
+mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 11, 10, 0) });
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { app, css, sw, projectFileExists, readProject } from './sources.mjs';
@@ -262,5 +265,5 @@ test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => 
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).
   assert.match(css, /#tabbar \.tab\{[^}]*color:var\(--[a-z][a-z0-9-]+\)/);
   assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:var\(--[a-z][a-z0-9-]+\)\}/);
-  assert.match(sw, /aine-v75/);
+  assert.match(sw, /aine-v84/);
 });

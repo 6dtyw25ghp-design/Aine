@@ -1,0 +1,128 @@
+/* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
+   Acento systemBlue; el relleno lleva texto blanco (--ios-fill), el texto/icono usa --accent. */
+:root{
+  --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
+  --ios-fill:#0a6cf0;--bar-bg:rgba(28,28,30,.74);--switch-on:#30d158;
+  --hairline:rgba(84,84,88,.42);--border:transparent;
+  --dim:#a7a7ae;--muted:#a7a7ae;
+  --radius:20px;--card-shadow:none;--shadow-card:none;
+}
+html[data-theme="light"]{
+  --bg:#f2f2f7;--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
+  --ios-fill:#005ec2;--bar-bg:rgba(249,249,251,.78);--switch-on:#34c759;
+  --hairline:rgba(60,60,67,.2);--dim:#5c5c62;--muted:#5c5c62;
+}
+/* Tarjetas planas, agrupadas sobre el fondo (como Ajustes de iOS). */
+.card{border:0;box-shadow:none}
+header.top h1{font-weight:700;letter-spacing:.01em}
+/* Materiales: barra compacta y de pestañas translúcidas. */
+#compact-bar{background:var(--bar-bg);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border-bottom-color:var(--hairline)}
+#tabbar{border:0;box-shadow:0 8px 30px rgba(0,0,0,.28),inset 0 0 0 .5px var(--hairline)}
+html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
+#tabbar .pill-bg{background:var(--accent-soft)}
+/* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
+.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.fin-pending-btn.active,.quick-amounts button.active,
+.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,
+.work-actions button.primary{background:var(--ios-fill);color:#fff}
+.btn{min-height:50px;border-radius:14px;font-weight:600;box-shadow:none}
+.btn.secondary{background:var(--accent-soft);color:var(--accent)}
+.pay-btn:not(.secondary){background:var(--accent-soft);color:var(--accent);font-weight:600}
+/* Icono en cuadrado redondeado con color de sistema (Lo que viene). */
+.tile-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+.tile-ico .svg-ico{width:18px;height:18px;stroke-width:2}
+.tile-ico.red{background:#ff453a}.tile-ico.orange{background:#ff9f0a}.tile-ico.green{background:#30d158}
+.tile-ico.blue{background:#0a84ff}.tile-ico.purple{background:#bf5af2}
+html[data-theme="light"] .tile-ico.red{background:#ff3b30}html[data-theme="light"] .tile-ico.orange{background:#ff9500}
+html[data-theme="light"] .tile-ico.green{background:#34c759}html[data-theme="light"] .tile-ico.blue{background:#007aff}
+html[data-theme="light"] .tile-ico.purple{background:#af52de}
+.home-coming-row{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:12px}
+.home-coming-row .tile-ico{grid-column:1;grid-row:1/3;align-self:center}
+.home-coming-row .title,.home-coming-row .detail{grid-column:2}
+.home-coming-row .amount{grid-column:3/5}
+.home-coming-row .pay-btn{grid-column:3}
+.home-coming-row .more-btn{grid-column:4}
+/* Finanzas: movimientos y acciones rápidas con el mismo lenguaje que Hoy. */
+.move-ico{width:32px;height:32px;border-radius:9px;color:#fff}
+.move-ico.ingreso{background:#30d158}.move-ico.gasto{background:#ff453a}.move-ico.bote{background:#ff9f0a}
+html[data-theme="light"] .move-ico.ingreso{background:#34c759}html[data-theme="light"] .move-ico.gasto{background:#ff3b30}
+html[data-theme="light"] .move-ico.bote{background:#ff9500}
+.quick-actions button{border-radius:16px}
+.quick-actions [data-action="quick-gasto"] .svg-ico{color:#ff453a}
+.quick-actions [data-action="quick-ingreso"] .svg-ico{color:#30d158}
+.quick-actions [data-action="transfer"] .svg-ico{color:var(--accent)}
+html[data-theme="light"] .quick-actions [data-action="quick-gasto"] .svg-ico{color:#ff3b30}
+html[data-theme="light"] .quick-actions [data-action="quick-ingreso"] .svg-ico{color:#34c759}
+/* Calendario: navegación de mes y acceso «›» como en iOS. */
+.month-nav .nav-btn{background:transparent;color:var(--accent)}
+.month-nav .title{color:var(--text)}
+.row .chev,.account-row .chev{font-size:1.25rem;font-weight:600;opacity:.5}
+/* Barra: el botón Añadir muestra el icono de la app (trisquel); la etiqueta y la acción no cambian. */
+#tabbar .tab.add .ico{width:34px;height:34px;border-radius:8px;background:url(icon-192.png) center/cover no-repeat;
+  box-shadow:0 2px 8px rgba(0,0,0,.3),inset 0 0 0 .5px rgba(255,255,255,.22)}
+#tabbar .tab.add .svg-ico{display:none}
+/* Ajustes: interruptores en verde de sistema y botones tintados (el relleno queda para la acción principal). */
+.settings-card .btn:not(.secondary):not(.danger){background:var(--accent-soft);color:var(--accent)}
+/* Hojas: menú Añadir con iconos de color de sistema, acción principal en azul, grabber visible. */
+.sheet{border-top:0;box-shadow:none}
+.sheet .grab{background:var(--dim);opacity:.45}
+.menu-item .ico{width:32px;height:32px;border-radius:9px}
+.menu-item .ico .svg-ico{width:18px;height:18px;stroke-width:2}
+.menu-item[data-menu] .ico{color:#fff}
+.menu-item[data-menu="bote"] .ico{background:#ff9f0a}.menu-item[data-menu="shift"] .ico{background:#bf5af2}
+.menu-item[data-menu="gasto"] .ico{background:#ff453a}.menu-item[data-menu="ingreso"] .ico{background:#30d158}
+.menu-item[data-menu="transfer"] .ico{background:#0a84ff}.menu-item[data-menu="hora"] .ico{background:#8e8e93}
+html[data-theme="light"] .menu-item[data-menu="bote"] .ico{background:#ff9500}
+html[data-theme="light"] .menu-item[data-menu="shift"] .ico{background:#af52de}
+html[data-theme="light"] .menu-item[data-menu="gasto"] .ico{background:#ff3b30}
+html[data-theme="light"] .menu-item[data-menu="ingreso"] .ico{background:#34c759}
+html[data-theme="light"] .menu-item[data-menu="transfer"] .ico{background:#007aff}
+.add-hero{background:var(--ios-fill);color:#fff;border-radius:16px}
+.add-hero .ico{background:rgba(255,255,255,.2);color:#fff}
+.add-hero .menu-detail{opacity:.85}
+/* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
+.list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,
+.home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{
+  border-top:0;background-image:linear-gradient(var(--hairline),var(--hairline));background-repeat:no-repeat;
+  background-position:right top;background-size:calc(100% - 12px) 1px}
+.list-card .row+.row:has(>.tile-ico,>.move-ico),.fold-body .row+.row:has(>.tile-ico),
+.list-card .swipe+.swipe .content .row:has(>.move-ico){background-size:calc(100% - 56px) 1px}
+.home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{background-size:calc(100% - 48px) 1px}
+/* Cuentas: un solo grupo con separadores, no píldoras sueltas. */
+.account-row{background-color:transparent;border-radius:12px;margin-bottom:0;padding:12px 4px}
+.account-row+.account-row{background-size:calc(100% - 4px) 1px}
+/* Hojas de formulario: campos, segmentado, teclado y cierre al estilo iOS. */
+.field input,.field select,.field textarea,.text-input{border-radius:14px;min-height:50px}
+.seg-thumb{background:#636366;box-shadow:none}
+html[data-theme="light"] .seg-thumb{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.segmented{border:0}
+.segmented button.active{font-weight:600}
+.keypad button{border-radius:14px}
+.sheet-close{background:var(--surface2);color:var(--dim)}
+/* Ajustes: filas con interruptor en grupo, separadas por una línea fina. */
+.settings-card .row.plain+.row.plain{background-image:linear-gradient(var(--hairline),var(--hairline));
+  background-repeat:no-repeat;background-position:right top;background-size:100% 1px}
+
+/* v84: previsto en claro (se confundía con «hoy/seleccionado») */
+html[data-theme="light"] #app .day.previsto{background:repeating-linear-gradient(45deg,var(--surface2) 0 7px,var(--surface3) 7px 14px);color:var(--text);border:1.5px dashed var(--dim);box-shadow:none}
+html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var(--text)}
+#tabbar .tab>span:last-child{overflow:visible;letter-spacing:-.01em}
+
+/* v84: pantallas de 320 px */
+@media (max-width:340px){
+  .home-tiles{grid-template-columns:1fr 1fr}
+  .home-tiles .home-tile:first-child{grid-column:1/-1}
+  .home-month-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .home-coming-row .grow{flex-basis:130px}
+  .bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr))}
+  .bars:not(.weeks) .bar-col{min-width:0}
+  .bars:not(.weeks) .bar-col .lab{font-size:.625rem}
+}
+@media (max-width:340px){
+  .home-coming-row{grid-template-columns:auto minmax(0,1fr) auto}
+  .home-coming-row .tile-ico{grid-row:1/4}
+  .home-coming-row .amount{grid-column:3}
+  .home-coming-row .detail{grid-column:2/4}
+  .home-coming-row .pay-btn{grid-column:2;grid-row:3;justify-self:start}
+  .home-coming-row .more-btn{grid-column:3;grid-row:3;justify-self:end}
+  .row .title.lg{white-space:normal}
+}

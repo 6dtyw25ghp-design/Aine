@@ -173,7 +173,7 @@ test('[texto] auditoría interfaz: estados accesibles y etiquetas completas', ()
 test('[texto] auditoría interfaz: contraste, safe-areas y SW con núcleo obligatorio', () => {
   assert.match(css, /--dim:#a7a7ae/); // valor efectivo; el #9a9aa1 estaba muerto, sobrescrito
   assert.match(css, /env\(safe-area-inset-left\)/);
-  assert.match(sw, /aine-v75/);
+  assert.match(sw, /aine-v84/);
   assert.match(sw, /cache\.addAll/);
   assert.equal(manifest.lang, 'es-ES');
 });
@@ -467,7 +467,7 @@ test('[texto] auditoría 4: la versión actual no es «datos dañados» y guarda
   // Efectivo/Banco son papeles únicos al cambiar el tipo de una cuenta.
   assert.match(app, /papeles únicos/);
   // SW: solo su caché, nunca una vieja del mismo origen.
-  assert.match(sw, /aine-v75/);
+  assert.match(sw, /aine-v84/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match/);
   assert.doesNotMatch(sw, /caches\.match\(e\.request/);
   // Watchdog sin bucle de recarga si sessionStorage no está.
@@ -732,7 +732,7 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(app, /settleTo\(0, dur, clearInline\)/);
   assert.match(app, /e\.type !== 'touchcancel'/);
   assert.match(app, /e\.preventDefault\(\); \/\/ blindado: nunca dispara «volver atrás» de iOS/);
-  assert.match(sw, /aine-v75/);
+  assert.match(sw, /aine-v84/);
 });
 
 test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () => {
@@ -756,5 +756,5 @@ test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () =>
   assert.match(app, /overdue-legend-dot"><\/i>Pago vencido/);
   assert.match(app, /pago vencido: \$\{overdue\.map/);
   assert.match(css, /\.day \.overdue-dot\{position:absolute;top:5px;right:5px/);
-  assert.match(sw, /aine-v75/);
+  assert.match(sw, /aine-v84/);
 });

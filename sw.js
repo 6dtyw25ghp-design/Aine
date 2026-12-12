@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v75';
+const CACHE = 'aine-v84';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -7,7 +7,7 @@ const ASSETS = [
   // Documento
   '.', 'index.html',
   // Estilos
-  'styles.css',
+  'styles.css', 'ios.css',
   // Módulos
   'app.js', 'model.js', 'migrations.js', 'sync.js', 'util.js', 'keypad.js', 'toast.js',
   'sheets.js', 'gestures.js', 'store.js', 'sync-ui.js', 'dispatch.js',
