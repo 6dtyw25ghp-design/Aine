@@ -20,5 +20,8 @@ export const LEGEND = Object.freeze([
   ['baja', 'Baja', 'var(--p-baja)'], ['festivo', 'Festivo', 'var(--p-fest)'],
 ].map(row => Object.freeze(row)));
 
-// Nombre de versión de la app: debe coincidir con CACHE en sw.js.
-export const VERSION = 'Áine';
+// Nombre visible de la app.
+export const APP_NAME = 'Áine';
+// Identificador de build / caché del service worker: debe coincidir con CACHE en sw.js.
+// Súbelo (aine-2, aine-3…) cada vez que publiques archivos nuevos; si no, el SW puede servir la copia vieja.
+export const VERSION = 'aine-3';

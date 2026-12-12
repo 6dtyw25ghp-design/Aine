@@ -32,7 +32,7 @@
         caches.keys().then(function (keys) {
           return Promise.all(keys
             // argent-* no se toca
-            .filter(function (k) { return k.indexOf('aine-alba-') === 0 || (k.indexOf('aine-') === 0 && k !== 'Áine'); })
+            .filter(function (k) { return k.indexOf('aine-alba-') === 0 || k.indexOf('aine-') === 0 || k === 'Áine' || k.indexOf('Áine') === 0; })
             .map(function (k) { return caches.delete(k); }));
         }).then(finish, finish);
       } else done();
@@ -61,4 +61,7 @@
       a.download = 'aine-datos-crudos.json';
       document.body.appendChild(a);
       a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); 
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    };
+  }, 4000);
+})();

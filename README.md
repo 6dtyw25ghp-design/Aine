@@ -60,3 +60,10 @@ El `Content-Security-Policy` limita scripts, estilos, fuentes, imágenes y conex
 - `tests/vendor/axe.min.js`: motor de pruebas accesible; no forma parte de la app en ejecución.
 
 Al crear una versión nueva, cambia el mismo identificador en `constants.js` y en la primera línea de `sw.js`, para que el service worker descargue la caché actualizada.
+
+## Publicar en GitHub Pages
+1. Sube **el contenido** de este directorio a la raíz del repo (no el `.zip`).
+2. Pages: rama `main`, carpeta `/`.
+3. Comprueba: `https://…/constants.js` debe mostrar `VERSION = 'aine-2'`.
+4. Nube: ver `SUPABASE.md` y `schema.sql`.
+

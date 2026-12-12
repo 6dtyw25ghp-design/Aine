@@ -7,8 +7,8 @@ import { PROFILE, DEFAULT_CATEGORIES } from './model.js';
 /** Error de red/sync con los campos que request() le cuelga.
  * @typedef {Error & {status?: number, code?: string, hint?: string}} SyncError */
 
-export const SUPABASE_URL = '';
-export const SUPABASE_PUBLISHABLE_KEY = '';
+export const SUPABASE_URL = 'https://maektudgytoaygyetsoj.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JeclZ279ShUS7SySpeRhUw_1gKyCE7c';
 export const SESSION_KEY = 'aine-supabase-session-v1';
 // Tope de la fila en la nube: el CHECK de schema.sql limita
 // pg_column_size(data) a 5 MiB; el cliente mide antes de subir para

@@ -1,6 +1,6 @@
 import * as M from './model.js';
 import {esc,fmtDate,capFirst,icon} from './util.js';
-import {VERSION} from './constants.js';
+import {VERSION, APP_NAME} from './constants.js';
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './sync.js';
 import {demo,displayName} from './profile.js';
 import {avatar,chevron,withBadge,group,duration,ui} from './design.js';
@@ -64,7 +64,7 @@ export function createViewAjustes(ctx){
     ${actionLine('help-install','Instalar en el iPhone','Añadir a la pantalla de inicio','phone','indigo')}
     ${pref('privacy','Privacidad y espacio',cloud?'Sincronización opcional':'Almacenamiento local','secure','mint',`<p class="desc">${cloud?'Con una cuenta, si no activas el cifrado, quien administra la nube puede leer tus datos.':'Esta versión no sincroniza con la nube. Tus registros se guardan en el navegador o en la app instalada.'} Los archivos exportados contienen tus cifras en texto legible. Guárdalos en un lugar seguro.</p><p id="storage-usage" class="help"></p>`)}
     ${pref('history','Historial de cambios','Últimas acciones en este dispositivo','scroll','orange',history.length?rows(history,'Borrar historial','history-clear'):'<p class="help">Todavía no se han registrado cambios.</p>')}
-    ${pref('diagnostics','Diagnóstico',`${st.movements.length} movimientos · ${st.shifts.length} turnos`,'gauge','slate',`<p class="help">Versión ${VERSION}</p>${errors.length?`<button class="btn secondary" data-action="export-error-log">Exportar registro de errores</button>${rows(errors,'Vaciar registro','clear-error-log')}`:'<p class="desc">Sin errores registrados en este dispositivo.</p>'}`)}
+    ${pref('diagnostics','Diagnóstico',`${st.movements.length} movimientos · ${st.shifts.length} turnos`,'gauge','slate',`<p class="help">Versión ${APP_NAME} · ${VERSION}</p>${errors.length?`<button class="btn secondary" data-action="export-error-log">Exportar registro de errores</button>${rows(errors,'Vaciar registro','clear-error-log')}`:'<p class="desc">Sin errores registrados en este dispositivo.</p>'}`)}
     </div></section>`;
   }
   function syncOptions(){return `
@@ -104,7 +104,7 @@ export function createViewAjustes(ctx){
     <div class="two-cols settings-layout"><div class="stack">
       <section class="card account-card"><button data-action="profile" class="row-line profile-row">${avatar()}<span class="grow"><span class="title">${esc(displayName())}</span><span class="detail">${demo?'Datos de ejemplo · Cambiar perfil':'Perfil personal · Editar nombre'}</span></span>${chevron()}</button></section>
       ${appearance(st.settings)}${preferences(st.settings)}
-    </div><div class="stack">${cloud?syncOptions():''}${backups()}${info(st)}<div class="app-version"><img src="icon-192.png" alt="" width="27" height="27"> ${VERSION}</div></div></div>`;
+    </div><div class="stack">${cloud?syncOptions():''}${backups()}${info(st)}<div class="app-version"><img src="icon-192.png" alt="" width="27" height="27"> ${APP_NAME}</div></div></div>`;
   }
   return {renderAjustes};
 }

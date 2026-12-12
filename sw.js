@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js; test_ui.py comprueba sincronía.
-const CACHE = 'Áine';
+const CACHE = 'aine-3';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -28,11 +28,13 @@ const ASSETS = [
 const swSelf = /** @type {ServiceWorkerScopeLike} */ (/** @type {unknown} */ (self));
 
 swSelf.addEventListener('install', /** @param {ExtendableEventLike} e */ e => {
-  // Atómico: cache.addAll o entra la versión entera o no entra nada; la
-  // anterior sigue sirviendo. Sin skipWaiting automático: la app avisa y
-  // se confirma explícitamente cuándo actualizar (mensaje SKIP_WAITING).
-  e.waitUntil(caches.open(CACHE).then(c =>
-    c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' })))));
+  // Atómico: cache.addAll o no entra la versión. Tras precache, skipWaiting
+  // para que iOS/Safari no se queden con el worker viejo hasta un toast.
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' }))))
+      .then(() => swSelf.skipWaiting())
+  );
 });
 swSelf.addEventListener('message', /** @param {MessageEvent} e */ e => {
   if (e.data && e.data.type === 'SKIP_WAITING') swSelf.skipWaiting();
@@ -43,7 +45,7 @@ swSelf.addEventListener('activate', /** @param {ExtendableEventLike} e */ e => {
     // las ajenas, y las argent-* de la app anterior tampoco (v12 Fase
     // 1.7: sin migración explícita y documentada, no se tocan).
     .then(keys => Promise.all(keys
-      .filter(k => k !== CACHE && (k.startsWith('aine-alba-') || k.startsWith('aine-') || k === 'Áine'))
+      .filter(k => k !== CACHE && (k.startsWith('aine-alba-') || k.startsWith('aine-') || k === 'Áine' || k.startsWith('Áine')))
       .map(k => caches.delete(k))))
     .then(() => swSelf.clients.claim()));
 });
@@ -62,3 +64,6 @@ swSelf.addEventListener('fetch', /** @param {FetchEventLike} e */ e => {
       return res;
     }).catch(() => e.request.mode === 'navigate'
       ? caches.open(CACHE).then(c => c.match('index.html').then(m => m || c.match('.')))
+      : Response.error()))
+  );
+});
