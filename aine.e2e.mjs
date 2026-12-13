@@ -13,9 +13,15 @@ const keypad = async (page, keys) => {
   for (const k of keys)
     await page.click(`#sheet-root [data-key="${k}"]`);
 };
+// CDP solo existe en Chromium: con otro motor (WebKit) el escenario se salta.
+const needCDP = page => {
+  if (page.context().browser()?.browserType().name() !== 'chromium')
+    throw Object.assign(new Error('arrastre táctil por CDP: solo Chromium'), { name: 'Skip' });
+};
 // Arrastre táctil real vía CDP (Playwright solo trae tap): pasos
 // intermedios con pausa para que la velocidad no sea un flick.
 const dragTouch = async (page, x, y, dy, { steps = 12, pause = 16 } = {}) => {
+  needCDP(page);
   const cdp = await page.context().newCDPSession(page);
   const pt = yy => [{ x, y: yy, id: 1 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(y) });
@@ -28,6 +34,7 @@ const dragTouch = async (page, x, y, dy, { steps = 12, pause = 16 } = {}) => {
   await cdp.detach();
 };
 const dragTouchXY = async (page, x, y, dx, dy, { steps = 12, pause = 16, hold = 0 } = {}) => {
+  needCDP(page);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent',
     { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });

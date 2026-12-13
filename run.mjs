@@ -3,16 +3,20 @@
 // esto y la app no lleva dependencias. Para correrla:
 //   cd tests/e2e && npm install && npx playwright-core install chromium
 //   npm test
+// Motor de WebKit (el de Safari): AINE_E2E_BROWSER=webkit y
+//   npx playwright-core install webkit. Los escenarios que necesitan CDP
+//   (arrastres táctiles) solo existen en Chromium y se saltan con aviso.
 // (o AINE_E2E_EXECUTABLE=/ruta/a/chromium npm test con un Chromium ya
 // presente; AINE_E2E_ROUTE=1 sirve por interceptación sin red local.)
 import { scenarios } from './aine.e2e.mjs';
 import { startServer } from './helpers.mjs';
 
-let chromium = null;
+const engineName = process.env.AINE_E2E_BROWSER || 'chromium';
+let engine = null;
 for (const pkg of ['playwright-core', 'playwright']) {
-  try { ({ chromium } = await import(pkg)); break; } catch { /* sigue */ }
+  try { engine = (await import(pkg))[engineName]; if (engine) break; } catch { /* sigue */ }
 }
-if (!chromium) {
+if (!engine) {
   console.log('E2E saltado: Playwright no está instalado ' +
     '(cd tests/e2e && npm install). La suite queda lista; ' +
     'los tests de Node no se ven afectados.');
@@ -22,13 +26,13 @@ if (!chromium) {
 const { baseURL, close } = await startServer();
 let browser;
 try {
-  browser = await chromium.launch({
+  browser = await engine.launch({
     executablePath: process.env.AINE_E2E_EXECUTABLE || undefined,
-    args: ['--no-sandbox'] });
+    args: engineName === 'chromium' ? ['--no-sandbox'] : [] });
 } catch (e) {
-  console.log(`E2E saltado: no se pudo lanzar Chromium (${e.message.split('\n')[0]}). ` +
-    'Instala el navegador con «npx playwright-core install chromium» o ' +
-    'apunta AINE_E2E_EXECUTABLE a un Chromium presente.');
+  console.log(`E2E saltado: no se pudo lanzar ${engineName} (${e.message.split('\n')[0]}). ` +
+    `Instala el navegador con «npx playwright-core install ${engineName}» o ` +
+    'apunta AINE_E2E_EXECUTABLE a uno presente.');
   close();
   process.exit(0);
 }
@@ -41,6 +45,7 @@ for (const [name, fn] of scenarios) {
       skipped++; console.log(`- ${name}: ${note}`);
     } else { pass++; console.log(`✔ ${name}`); }
   } catch (e) {
+    if (e.name === 'Skip') { skipped++; console.log(`- ${name}: saltado (${e.message})`); continue; }
     fail++; console.log(`✖ ${name}\n  ${e.message.split('\n').join('\n  ')}`);
   }
 }
