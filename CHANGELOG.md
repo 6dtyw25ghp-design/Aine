@@ -1,5 +1,20 @@
 # Áine — cambios
 
+## aine-v93 (2026-12-13) — Ajustes con cara de iOS de verdad
+
+- El usuario confirma v92 actualizada pero Ajustes «no se parece en nada
+  a una app nativa de iOS». Reestructura al estilo del Ajustes de iPhone:
+  - **Cabeceras de sección fuera del grupo**: gris13 px, regular, sobre
+    el fondo (antes vivían dentro de la tarjeta en negrita).
+  - **Grupos sin borde** con esquinas de16 px (antes borde1 px y radio
+    de28 px: parecían píldoras, no celdas agrupadas).
+  - **Separadores hairline entre filas y entre campos**, como en la app
+    de Ajustes (antes las filas flotaban sin línea).
+  - **Etiquetas de fila en peso regular** (400), como SF Pro en iOS.
+- Interruptores: se mantienen el verde `--switch-on` pineado por tests
+  (ya en verde, como el de iOS).
+- `aine-v93` con caché reescrita, pins y docs. Suite 298/298.
+
 ## aine-v92 (2026-12-13) — Botón «Comprobar actualización» en Diagnóstico
 
 - El único camino de actualización era un aviso automático de 30 s que

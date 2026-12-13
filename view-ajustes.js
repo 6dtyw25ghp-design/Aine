@@ -21,7 +21,9 @@ export function createViewAjustes(ctx) {
     const exportDays = lastExport ? Math.floor((Date.now() - Number(lastExport)) / 864e5) : null;
     return `
     ${header('Ajustes', { search: false })}
-    <section class="card settings-card"><h2>Cuenta y sincronización</h2>
+    <div class="grp">
+    <h2>Cuenta y sincronización</h2>
+    <section class="card settings-card">
       ${syncClient.session ? `
       <p class="desc">Sesión iniciada como <strong>${esc(syncClient.session.user.email || 'tu cuenta')}</strong>.
       Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí.
@@ -50,7 +52,10 @@ export function createViewAjustes(ctx) {
         <button class="btn secondary" data-action="sync-signup">Crear cuenta</button>
       </div>`}
     </section>
-    <section class="card settings-card"><h2>Datos</h2>
+    </div>
+    <div class="grp">
+    <h2>Datos</h2>
+    <section class="card settings-card">
       <p class="desc">${!lastExport
         ? 'Nunca has exportado una copia en este aparato. Exporta una y guárdala donde quieras.'
         : stale
@@ -79,7 +84,10 @@ export function createViewAjustes(ctx) {
       <button class="btn secondary mt-10" data-action="corrupt-accept">Seguir con lo recuperado</button>` : ''}
       <p class="desc mt-14" id="storage-usage">Calculando el espacio que usa Áine…</p>
     </section>
-    <section class="card settings-card"><h2>Calendario laboral</h2>
+    </div>
+    <div class="grp">
+    <h2>Calendario laboral</h2>
+    <section class="card settings-card">
       <p class="desc">Tu jornada de referencia marca cuánto suma o resta cada turno en la bolsa.</p>
       ${field('Jornada de referencia', `<span class="suffix-wrap block"><input id="set-work" inputmode="decimal" value="${(s.workdayMinutes / 60).toString().replace('.', ',')}"><span class="suffix">h/día</span></span>`)}
       ${field('Vacaciones al año', `<span class="suffix-wrap block"><input id="set-vac" inputmode="numeric" value="${s.vacationDays}"><span class="suffix">días</span></span>`)}
@@ -116,7 +124,10 @@ export function createViewAjustes(ctx) {
       <button class="btn secondary" data-action="add-local-holiday">Añadir festivo local</button>
     
     </section>
-    <section class="card settings-card"><h2>Dinero</h2>
+    </div>
+    <div class="grp">
+    <h2>Dinero</h2>
+    <section class="card settings-card">
       <p class="desc">El salario es solo una referencia: la previsión nunca cuenta una nómina media. Las cuentas se ajustan desde Hoy o Finanzas.</p>
       <div class="mt-14">
       ${field('Salario (opcional)', `<span class="suffix-wrap block"><input id="set-salary" inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"><span class="suffix">€/mes</span></span>
@@ -136,7 +147,10 @@ export function createViewAjustes(ctx) {
         <button class="switch ${s.boteIncome ? 'on' : ''}" data-action="bote-income" role="switch" aria-label="El bote cuenta como ingreso" aria-checked="${!!s.boteIncome}"></button></div>
       <p class="muted small">Los ajustes se guardan al momento al salir de cada campo.</p>
     </section>
-    <section class="card settings-card"><h2>Apariencia</h2>
+    </div>
+    <div class="grp">
+    <h2>Apariencia</h2>
+    <section class="card settings-card">
       <p class="desc">Oscuro es el modo principal de Áine; el claro queda a un toque.</p>
       <div class="segmented seg-3">
         ${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
@@ -146,7 +160,10 @@ export function createViewAjustes(ctx) {
         <span class="detail lg">Confirmaciones y avisos al guardar y al tocar</span></span>
         <button class="switch ${s.vibration ? 'on' : ''}" data-action="vibration" role="switch" aria-label="Vibración suave" aria-checked="${!!s.vibration}"></button></div>` : ''}
     </section>
-    <section class="card settings-card"><h2>Privacidad, en claro</h2>
+    </div>
+    <div class="grp">
+    <h2>Privacidad, en claro</h2>
+    <section class="card settings-card">
       <details class="privacy-fold">
         <summary>Sin cuenta, nada sale de este aparato. Con cuenta, se guarda en Supabase; el cifrado de extremo a extremo es opcional.<span class="chev" aria-hidden="true">›</span></summary>
         <p class="desc">Sin cuenta, tus datos no salen de este aparato: Áine no los manda a ningún sitio.
@@ -162,7 +179,10 @@ export function createViewAjustes(ctx) {
         pide a quien administra el proyecto que la borre.</p>
       </details>
     </section>
-    <section class="card settings-card"><h2>Diagnóstico</h2>
+    </div>
+    <div class="grp">
+    <h2>Diagnóstico</h2>
+    <section class="card settings-card">
       <p class="desc">Versión ${VERSION} · ${getState().movements.length} ${getState().movements.length === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados.</p>
       <button class="btn secondary mt-10" data-action="check-update">Comprobar actualización</button>
       <div class="row plain"><span class="grow"><span class="title lg">Gestos avanzados</span>
@@ -181,6 +201,7 @@ export function createViewAjustes(ctx) {
         <span class="detail lg">${capFirst(fmtDate(String(r.at).slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' }))}</span></span></div>`).join('')}
       <button class="btn secondary mt-10" data-action="history-clear">Borrar histórico</button>` : '<p class="muted small">Sin acciones registradas en este aparato.</p>'; })()}
     </section>
+    </div>
     <p class="footer-counts">${syncClient.session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
   }
   return { renderAjustes };

@@ -1,5 +1,11 @@
 # Cambios · rama arena/cd111067-aine
 
+## Ajustes estilo iOS — aine-v93
+
+- Cabeceras de sección fuera del grupo (gris13 regular), grupos sin
+  borde de16 px, separadores hairline entre filas/campos, etiquetas
+  peso400. `aine-v93`.
+
 ## Botón «Comprobar actualización» — aine-v92
 
 - Botón en Ajustes → Diagnóstico que fuerza la comprobación, activa la

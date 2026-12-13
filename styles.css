@@ -1447,4 +1447,17 @@ html[data-theme="light"] .work-strip{border-color:var(--border)}
    degradado inferior: mismo aspecto, sin parpadeo. */
 #tabbar{transform:translateZ(0)}
 body::after{transform:translateZ(0)}
+
+/* ---------- aine-v93 · Ajustes estilo iOS ----------
+   El Ajustes de iPhone: cabeceras de sección en gris FUERA del grupo,
+   grupos sin borde con esquinas suaves, separadores hairline entre filas
+   y campos, etiquetas en peso regular. Interruptores: el verde pineado
+   de siempre (--switch-on), como el de iOS. */
+.grp>h2{font-size:13px;font-weight:400;color:var(--dim);margin:18px 16px 6px;letter-spacing:.01em}
+.grp{margin-bottom:12px}
+.settings-card{border-radius:var(--radius-16);border:none;margin-bottom:0}
+.settings-card .row.plain+.row.plain{border-top:1px solid var(--hairline)}
+.settings-card>.field+.field,.settings-card>.help+.field{border-top:1px solid var(--hairline);padding-top:14px}
+.settings-card .row .title.lg{font-weight:400}
+@media (forced-colors:active){.settings-card{border:1px solid ButtonText}}
 }
