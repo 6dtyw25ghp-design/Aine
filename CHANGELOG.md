@@ -1,5 +1,18 @@
 # Áine — cambios
 
+## aine-v95 (2026-12-13) — Se acabó el azul: acento plata en toda la app
+
+- El usuario elige «quitar el azul y poner plata». El azul venía de la
+  capa iOS nativa (`ios.css`, v76) que pisaba el acento de `styles.css`
+  porque se carga después: `--accent/--silver` systemBlue (`#66b0ff` y
+  `#005ec2`), relleno `--ios-fill` azul, pestaña activa y botones azules.
+- `ios.css` ahora usa la plata de la marca: `#c9ccd1` (oscuro) y
+  `#4c5261` (claro), con `--ios-fill` plata y texto de tinta
+  (`--on-accent`) en botones primarios y en el hero «Añadir» (antes
+  blanco sobre plata, ilegible). Los cuadraditos de iconos de colores
+  se mantienen (son señas de iOS, no el acento).
+- `aine-v95` con caché reescrita, pins y docs. Suite 298/298.
+
 ## aine-v94 (2026-12-13) — Actualización a prueba de cachés
 
 - Síntoma confirmado con captura: el botón decía «última versión» con

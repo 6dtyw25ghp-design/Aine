@@ -1,15 +1,16 @@
 /* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
-   Acento systemBlue; el relleno lleva texto blanco (--ios-fill), el texto/icono usa --accent. */
+   Acento plata (v95: antes systemBlue, el usuario pidió quitar el azul);
+   el relleno lleva texto de tinta (--ios-fill + --on-accent), el texto/icono usa --accent. */
 :root{
-  --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
-  --ios-fill:#0a6cf0;--bar-bg:rgba(28,28,30,.74);--switch-on:#30d158;
+  --accent:#c9ccd1;--silver:#c9ccd1;--accent-soft:rgba(201,204,209,.16);
+  --ios-fill:#c9ccd1;--bar-bg:rgba(28,28,30,.74);--switch-on:#30d158;
   --hairline:rgba(84,84,88,.42);--border:transparent;
   --dim:#a7a7ae;--muted:#a7a7ae;
   --radius:20px;--card-shadow:none;--shadow-card:none;
 }
 html[data-theme="light"]{
-  --bg:#f2f2f7;--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
-  --ios-fill:#005ec2;--bar-bg:rgba(249,249,251,.78);--switch-on:#34c759;
+  --bg:#f2f2f7;--accent:#4c5261;--silver:#4c5261;--accent-soft:rgba(76,82,97,.14);
+  --ios-fill:#4c5261;--bar-bg:rgba(249,249,251,.78);--switch-on:#34c759;
   --hairline:rgba(60,60,67,.2);--dim:#5c5c62;--muted:#5c5c62;
 }
 /* Tarjetas planas, agrupadas sobre el fondo (como Ajustes de iOS). */
@@ -23,7 +24,7 @@ html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 /* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
 .btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.fin-pending-btn.active,.quick-amounts button.active,
 .month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,
-.work-actions button.primary{background:var(--ios-fill);color:#fff}
+.work-actions button.primary{background:var(--ios-fill);color:var(--on-accent)}
 .btn{min-height:50px;border-radius:14px;font-weight:600;box-shadow:none}
 .btn.secondary{background:var(--accent-soft);color:var(--accent)}
 .pay-btn:not(.secondary){background:var(--accent-soft);color:var(--accent);font-weight:600}
@@ -80,8 +81,8 @@ html[data-theme="light"] .menu-item[data-menu="shift"] .ico{background:#af52de}
 html[data-theme="light"] .menu-item[data-menu="gasto"] .ico{background:#ff3b30}
 html[data-theme="light"] .menu-item[data-menu="ingreso"] .ico{background:#34c759}
 html[data-theme="light"] .menu-item[data-menu="transfer"] .ico{background:#007aff}
-.add-hero{background:var(--ios-fill);color:#fff;border-radius:16px}
-.add-hero .ico{background:rgba(255,255,255,.2);color:#fff}
+.add-hero{background:var(--ios-fill);color:var(--on-accent);border-radius:16px}
+.add-hero .ico{background:rgba(23,24,26,.12);color:var(--on-accent)}
 .add-hero .menu-detail{opacity:.85}
 /* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
 .list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,

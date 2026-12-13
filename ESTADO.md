@@ -68,11 +68,11 @@ cierre, todo verificado en verde):
   cuatro pestañas se rediseñan con aspecto iOS nativo (capa final en
   `styles.css`: títulos grandes, listas agrupadas, hairlines, botones
   y controles con radio de sistema).
-- **Versiones `aine-v85` → `aine-v94`**: ASSETS cambiados →
+- **Versiones `aine-v85` → `aine-v95`**: ASSETS cambiados →
   `VERSION`/`CACHE` subidas, registro de caché reescrito y los tests que
   pineaban la versión actualizados (paso obligatorio de cada release).
 - **Docs**: este `ESTADO.md`, entrada en `CAMBIOS.md`, entradas `aine-v85`
-  y `aine-v94` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
+  y `aine-v95` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
 
 Verificado: `npm test` → **298/298** (242 comportamiento + 56 `[texto]`);
 `npm run lint` → 0; `tsc` ×2 → 0; `check-cache-version` → ok

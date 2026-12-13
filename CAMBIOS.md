@@ -1,5 +1,11 @@
 # Cambios · rama arena/cd111067-aine
 
+## Acento plata en toda la app — aine-v95
+
+- `ios.css` (capa que gana a styles.css) deja el systemBlue y usa la
+  plata de la marca en `--accent/--silver/--ios-fill`, con texto de
+  tinta en primarios y hero. Iconos de colores intactos. `aine-v95`.
+
 ## Actualización a prueba de cachés — aine-v94
 
 - Botón con verdad cruda (fetch no-store de URL única), registro del
