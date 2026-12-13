@@ -1,5 +1,39 @@
 # Áine — cambios
 
+## aine-v90 (2026-12-13) — Pulido: sin barra lateral, textos y cifras más limpios
+
+- Sin barra de desplazamiento visible: `*{scrollbar-width:none}` y
+  `*::-webkit-scrollbar{display:none}` en `ios.css`, para la página, las hojas
+  y las listas. El desplazamiento no cambia; solo se oculta el indicador.
+- Saltos de línea: `text-wrap:balance` en títulos (`h1`, `h2`, cabecera de
+  hojas, aviso de «Puedes gastar») y `text-wrap:pretty` en textos de apoyo y
+  detalles de fila, para evitar palabras sueltas en la última línea. Solo mueve
+  dónde se parte la línea, no el ancho; donde el navegador no lo entiende
+  (iOS < 17.5 el equilibrado, < 26 el `pretty`) se ignora.
+- Cifras tabulares (`font-variant-numeric:tabular-nums`) en lo que lleva
+  importes y fechas dentro de una frase: «≈ X al día», avisos de sobre,
+  historial, evolución, detalles de fila, toasts y pendientes. Las cifras
+  grandes ya las tenían.
+- Sin tocar: anchos, desbordes, tamaños de letra, formato de importes
+  (`fmtEUR`, `fmtEURCell`), modelo, sync, SW (solo sube la versión).
+- Pendiente de decisión, no cambiado: los negativos de `fmtEUR` y `fmtEURCell`
+  salen con guion («-50,00 €») mientras que los gastos de filas y flujos llevan
+  «−» (U+2212). Unificarlos ensancha la celda del calendario, que está ajustada
+  a 320 px; se decide con capturas.
+- E2E con WebKit: `AINE_E2E_BROWSER=webkit` en `tests/e2e/run.mjs`; los
+  escenarios de arrastre táctil por CDP (solo Chromium) se saltan con aviso.
+  `ci.yml` corre Chromium y WebKit; WebKit no bloquea (`continue-on-error`)
+  hasta ver una ejecución en verde.
+- Tests: `tests/v90.test.mjs` (4, todos `[texto]`: leen la fuente, no miden el
+  pintado). Se actualizó la versión esperada en los tests que la comprueban.
+  329 en verde; `tsc --noEmit --checkJs` sin errores (6.0.3 local; el CI fija
+  5.6.3).
+- Sin verificar (no hay WebKit ni navegador aquí): que el indicador de scroll de
+  la página desaparezca en Safari de iPhone con la app instalada, y el aspecto
+  real del `text-wrap` y de las cifras. Si el indicador de la página siguiera
+  saliendo, la salida es hacer scroll en un contenedor propio en vez de en el
+  documento.
+
 ## aine-v89 (2026-12-13) — Ajustes con sesión sin duplicados y Dynamic Type hasta AX2
 
 - Con sesión, Ajustes tenía el estado de sincronización dos veces: una

@@ -115,6 +115,10 @@ npx playwright-core install chromium   # o AINE_E2E_EXECUTABLE=/ruta/a/chromium
 npm test
 ```
 
+Con el motor de Safari: `npx playwright-core install webkit` y
+`AINE_E2E_BROWSER=webkit npm test` (los arrastres táctiles por CDP, solo
+Chromium, se saltan con aviso).
+
 Cubre arranque sembrado, barrido sin `undefined`/`NaN`, tipos de turno,
 importes con teclado, cerrar día, pagar un vencido (también desde Hoy),
 persistencia tras recarga, offline con service worker, decisión de
