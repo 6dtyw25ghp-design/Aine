@@ -1,5 +1,17 @@
 # Áine — cambios
 
+## aine-v88 (2026-12-13) — Barra: máscara sin recorte
+
+- La primera máscara quedaba demasiado justa: la silueta llenaba casi
+  todo el lienzo y el resplandor del icono se cortaba en el borde
+  («se ve cortado»). Regenerada con recorte **cuadrado** de 154 px:
+  15 px de margen alrededor del trazo, glow completo, **cero contenido
+  en los bordes** y sin deformación (el recorte anterior era rectangular
+  y deformaba el glifo un ~5 %).
+- Botón de **28 px** para que el glifo pese como el resto de la barra
+  (≈23 px, igual que los SVG).
+- `aine-v88` con caché reescrita, pins de tests y docs. Suite 298/298.
+
 ## aine-v87 (2026-12-13) — Barra: el trisquel real del icono de app
 
 - El trisquel del set de iconos SVG no se parecía al del icono de app

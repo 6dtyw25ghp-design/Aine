@@ -23,7 +23,7 @@
 
 ## Funcionalidades terminadas y archivos clave
 
-Todo el producto está implementado (v87 según `CHANGELOG.md`): Hoy,
+Todo el producto está implementado (v88 según `CHANGELOG.md`): Hoy,
 Calendario, Finanzas, Ajustes, bote/pagos/previsión, turnos y festivos,
 copias de seguridad, sync con conflictos, deshacer en cadena, gestos,
 accesibilidad y PWA instalable.
@@ -58,20 +58,22 @@ cierre, todo verificado en verde):
 - **`.gitignore`**: `node_modules/`, salidas de capturas/Python.
 - **`legacy/`**: 8 módulos muertos (`demo/design/interactions/
   navigation/overview/profile/search/symbols.js`).
-- **Barra «Añadir» con el trisquel real del icono (`aine-v87`)**: sin
+- **Barra «Añadir» con el trisquel real del icono (`aine-v87/v88`)**: sin
   caja negra; usa la silueta del propio `icon-192.png`
   (`trisquel-mask.png`) como máscara CSS sobre `currentColor`
   (`ios.css`; el asset está en los ASSETS del SW): mismo dibujo que el
-  icono de app, teñido como el resto de botones (estado y tema).
-- **Versiones `aine-v85` → `aine-v87`**: ASSETS cambiados →
+  icono de app, teñido como el resto de botones (estado y tema). En
+  `aine-v88` la máscara se regeneró sin recorte (cuadrada, 15 px de
+  margen, sin cortar el glow) y el botón mide 28 px.
+- **Versiones `aine-v85` → `aine-v88`**: ASSETS cambiados →
   `VERSION`/`CACHE` subidas, registro de caché reescrito y los tests que
   pineaban la versión actualizados (paso obligatorio de cada release).
 - **Docs**: este `ESTADO.md`, entrada en `CAMBIOS.md`, entradas `aine-v85`
-  y `aine-v87` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
+  y `aine-v88` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
 
 Verificado: `npm test` → **298/298** (242 comportamiento + 56 `[texto]`);
 `npm run lint` → 0; `tsc` ×2 → 0; `check-cache-version` → ok
-(`aine-v87`, hash `f7e1c2bb2b345075`).
+(`aine-v88`, hash `d4a57ef38d9d74b3`).
 
 ## Errores abiertos o tareas a medias
 

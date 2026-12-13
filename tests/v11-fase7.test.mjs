@@ -82,6 +82,6 @@ test('7.3/7.5 accesibilidad y interruptor interno de gestos', () => {
 
 test('7.6 actualización atómica y offline documentados en código', () => {
   assert.match(sw, /cache\.addAll/);
-  assert.match(sw, /aine-v87/);
+  assert.match(sw, /aine-v88/);
   assert.match(app, /Nueva versión de Áine lista/);
 });

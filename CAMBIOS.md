@@ -1,5 +1,11 @@
 # Cambios · rama arena/cd111067-aine
 
+## Barra: máscara sin recorte — aine-v88
+
+- La máscara v87 quedaba flush (glow cortado en el borde → «se ve
+  cortado»): regenerada **cuadrada** con 15 px de margen, sin cortar el
+  glow ni deformar; botón de 28 px. Asset en ASSETS → `aine-v88`.
+
 ## Barra: el trisquel real del icono de app — aine-v87
 
 - El glifo del set SVG no se parecía al icono de app: la barra pasa a
