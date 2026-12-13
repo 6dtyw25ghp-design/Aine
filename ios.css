@@ -180,3 +180,19 @@ button.set-row:active{transform:none;background:var(--surface2)}
 /* Dynamic Type: la barra de pestañas tiene alto fijo y cinco columnas, y las etiquetas de
    iOS no escalan con el tamaño de texto; a 17 px de raíz es el mismo 13 px de siempre. */
 #tabbar .tab{font-size:13px}
+/* v90 · Pulido.
+   1) Sin barra de desplazamiento visible: ni el indicador lateral de la página ni el de las
+      hojas y listas. El desplazamiento no cambia, solo se oculta el indicador. */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+/* 2) Saltos de línea: títulos equilibrados y textos de apoyo sin palabra huérfana en la última
+      línea. Solo cambia dónde se parte la línea, nunca el ancho; si el navegador no lo
+      entiende (iOS < 17.5 / < 26), lo ignora. */
+h1,h2,.card h2,.sheet-head h2,.cb-title,.hero-state{text-wrap:balance}
+p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line,.backup-text small,
+.spend-sub,.alert-card p{text-wrap:pretty}
+/* 3) Cifras con ancho fijo también donde van dentro de una frase o de un detalle: así las filas
+      con importes y fechas se leen alineadas al recorrer la lista. */
+.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.evolution-marks,
+.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg,.pending-row .title{
+  font-variant-numeric:tabular-nums}
