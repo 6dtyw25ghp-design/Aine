@@ -23,7 +23,7 @@
 
 ## Funcionalidades terminadas y archivos clave
 
-Todo el producto está implementado (v86 según `CHANGELOG.md`): Hoy,
+Todo el producto está implementado (v87 según `CHANGELOG.md`): Hoy,
 Calendario, Finanzas, Ajustes, bote/pagos/previsión, turnos y festivos,
 copias de seguridad, sync con conflictos, deshacer en cadena, gestos,
 accesibilidad y PWA instalable.
@@ -58,19 +58,20 @@ cierre, todo verificado en verde):
 - **`.gitignore`**: `node_modules/`, salidas de capturas/Python.
 - **`legacy/`**: 8 módulos muertos (`demo/design/interactions/
   navigation/overview/profile/search/symbols.js`).
-- **Barra «Añadir» sin caja (`aine-v86`)**: el PNG del icono de app
-  (fondo negro horneado + anillo) se sustituye por el trisquel SVG del
-  set de iconos en `currentColor` (`gestures.js` + `ios.css`): se tiñe
-  como el resto de botones, con el estado y el tema.
-- **Versiones `aine-v85` → `aine-v86`**: ASSETS cambiados →
+- **Barra «Añadir» con el trisquel real del icono (`aine-v87`)**: sin
+  caja negra; usa la silueta del propio `icon-192.png`
+  (`trisquel-mask.png`) como máscara CSS sobre `currentColor`
+  (`ios.css`; el asset está en los ASSETS del SW): mismo dibujo que el
+  icono de app, teñido como el resto de botones (estado y tema).
+- **Versiones `aine-v85` → `aine-v87`**: ASSETS cambiados →
   `VERSION`/`CACHE` subidas, registro de caché reescrito y los tests que
   pineaban la versión actualizados (paso obligatorio de cada release).
 - **Docs**: este `ESTADO.md`, entrada en `CAMBIOS.md`, entradas `aine-v85`
-  y `aine-v86` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
+  y `aine-v87` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
 
 Verificado: `npm test` → **298/298** (242 comportamiento + 56 `[texto]`);
 `npm run lint` → 0; `tsc` ×2 → 0; `check-cache-version` → ok
-(`aine-v86`, hash `83404ca55e6962de`).
+(`aine-v87`, hash `f7e1c2bb2b345075`).
 
 ## Errores abiertos o tareas a medias
 

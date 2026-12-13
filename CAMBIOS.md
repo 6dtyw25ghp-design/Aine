@@ -1,5 +1,12 @@
 # Cambios · rama arena/cd111067-aine
 
+## Barra: el trisquel real del icono de app — aine-v87
+
+- El glifo del set SVG no se parecía al icono de app: la barra pasa a
+  usar `trisquel-mask.png` (silueta del `icon-192.png` sin fondo) como
+  máscara CSS sobre `currentColor` — idéntico al icono, teñido como el
+  resto de botones. Asset nuevo en ASSETS; versión `aine-v87`.
+
 ## Barra: trisquel sin caja — aine-v86
 
 - «Añadir» perdía el PNG del icono de app (fondo negro horneado + anillo)

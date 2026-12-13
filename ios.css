@@ -56,11 +56,14 @@ html[data-theme="light"] .quick-actions [data-action="quick-ingreso"] .svg-ico{c
 .month-nav .nav-btn{background:transparent;color:var(--accent)}
 .month-nav .title{color:var(--text)}
 .row .chev,.account-row .chev{font-size:1.25rem;font-weight:600;opacity:.5}
-/* Barra: el botón Añadir lleva el trisquel SVG en el color de la pestaña,
-   sin caja ni sombra: se integra con el resto de botones (antes usaba el
-   PNG del icono de app, con el fondo negro horneado). Etiqueta y acción
-   no cambian. */
-#tabbar .tab.add .ico{background:transparent;color:inherit;box-shadow:none}
+/* Barra: el botón Añadir usa la silueta del trisquel del icono de app
+   (trisquel-mask.png) como MÁSCARA sobre currentColor: mismo dibujo que
+   el icono, teñido como el resto de botones (estado y tema), sin caja.
+   La etiqueta y la acción no cambian; el SVG del set se oculta. */
+#tabbar .tab.add .ico{width:26px;height:26px;background:currentColor;color:inherit;box-shadow:none;
+  -webkit-mask:url(trisquel-mask.png) center/contain no-repeat;
+  mask:url(trisquel-mask.png) center/contain no-repeat}
+#tabbar .tab.add .svg-ico{display:none}
 /* Ajustes: interruptores en verde de sistema y botones tintados (el relleno queda para la acción principal). */
 .settings-card .btn:not(.secondary):not(.danger){background:var(--accent-soft);color:var(--accent)}
 /* Hojas: menú Añadir con iconos de color de sistema, acción principal en azul, grabber visible. */

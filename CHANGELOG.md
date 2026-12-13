@@ -1,5 +1,20 @@
 # Áine — cambios
 
+## aine-v87 (2026-12-13) — Barra: el trisquel real del icono de app
+
+- El trisquel del set de iconos SVG no se parecía al del icono de app
+  (en la barra parecía otro glifo). Ahora la barra usa la **propia
+  silueta del `icon-192.png`**: `trisquel-mask.png` (fondo negro
+  eliminado por luminancia, recortado a la espiral) aplicado como
+  **máscara CSS sobre `currentColor`** — mismo dibujo que el icono,
+  teñido como el resto de botones (estado activo/inactivo y tema
+  claro/oscuro), sin caja.
+- `trisquel-mask.png` entra en los `ASSETS` del service worker (precarga
+  atómica). El SVG del set se oculta en la barra; el de «Bienvenido» en
+  Hoy no se toca.
+- Subida de versión `aine-v87` con registro de caché reescrito y pins de
+  tests actualizados. Suite 298/298, lint 0, tsc 0.
+
 ## aine-v86 (2026-12-13) — Barra: trisquel sin caja
 
 - El botón «Añadir» de la barra usaba el PNG del icono de app
