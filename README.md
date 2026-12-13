@@ -64,6 +64,9 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   modelo (`tests/seed.mjs`, el mismo de E2E y preview), la fixture de
   copia antigua (`tests/fixture-v3.json`, compatibilidad v3→v10) y la
   suite E2E en `tests/e2e/` (solo tests: fuera de ASSETS y del zip).
+- `legacy/` — módulos de una arquitectura anterior (`design.js`, `profile.js`,
+  `navigation.js`…) que no referencia nada vivo: fuera de la raíz para que el
+  despliegue y la paridad de `modulepreload`/ASSETS sigan cuadrando.
 - `SUPABASE.md` — contrato de la tabla `aine_data`, RLS, claves y endurecimiento.
 - `schema.sql` — SQL real del proyecto Supabase, en la raíz (no en una
   carpeta `supabase/`) para que la subida plana desde el iPhone no dependa
