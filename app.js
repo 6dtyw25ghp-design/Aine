@@ -544,7 +544,15 @@ $('#compact-bar')?.addEventListener('click', e => {
 addEventListener('resize', () => {
   repositionPill(); // la pastilla segmentada va en %: se recoloca sola
 });
-const syncScrolled = () => document.body.classList.toggle('scrolled', scrollY > 96);
+// Histérisis de umbral: durante el rebote elástico al llegar arriba o
+// abajo, scrollY oscila alrededor del umbral y con un único corte la
+// barra compacta entraba y salía a trompicones. Se enciende pasando de
+// 96 px y solo se apaga por debajo de 48 px.
+let scrolledState = false;
+const syncScrolled = () => {
+  const next = scrolledState ? scrollY > 48 : scrollY > 96;
+  if (next !== scrolledState) { scrolledState = next; document.body.classList.toggle('scrolled', next); }
+};
 addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
 if (!corrupt.decisionPending) save(); // con datos dañados, nada se sobrescribe hasta decidir

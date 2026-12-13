@@ -65,7 +65,11 @@ body{
   font-size:var(--fs-base);line-height:1.35;letter-spacing:-.01em;
   -webkit-font-smoothing:antialiased;
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
-  overscroll-behavior-y:none;
+  /* Sin overscroll-behavior en el documento: el rebote elástico nativo
+     al llegar arriba/abajo queda intacto (por propagación, el none del
+     body llegaba al viewport y alteraba el rebote). Las hojas y la
+     rejilla ya contienen su desbordamiento con overscroll-behavior:
+     contain, y body.sheet-open sigue bloqueando el fondo. */
 }
 input,textarea,select,[contenteditable="true"],.selectable,[data-selectable]{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 img{-webkit-user-drag:none;user-drag:none}
@@ -1281,7 +1285,7 @@ button:disabled{opacity:.45;pointer-events:none}
 .week-fold{margin-top:8px}
 .week-fold summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;list-style:none}
 .week-fold summary::-webkit-details-marker{display:none}
-.week-fold summary .chev{margin-left:auto;transition:transform var(--motion) ease}
+.week-fold summary .chev{margin-left:auto;transition:transform .22s var(--ease-ios)}
 .week-fold[open] summary .chev{transform:rotate(90deg)}
 .work-link{min-height:44px;color:var(--dim);font-size:var(--fs-body);font-weight:650}
 .fin-chart{padding:16px}
@@ -1391,8 +1395,10 @@ html[data-theme="light"] .card{border-color:var(--border);box-shadow:0 1px 2px r
 .add-hero{border-radius:16px}
 .context-cancel{border-radius:16px}
 
-/* UISegmentedControl: pista y pulgar con esquina redonda */
-.segmented{border-radius:12px}
+/* UISegmentedControl: pista y pulgar con esquina redonda; overflow
+   recorta el sobresalido del muelle del pulgar en la primera/última
+   opción (el rebote del spring no asoma fuera de la pista). */
+.segmented{border-radius:12px;overflow:hidden}
 .segmented button{border-radius:9px}
 .seg-thumb{border-radius:9px}
 

@@ -1,5 +1,17 @@
 # Cambios · rama arena/cd111067-aine
 
+## Animaciones: rebote de página arreglado — aine-v90
+
+- Auditoría completa (20 keyframes, ~40 transiciones): todo ≤250 ms,
+  transform/opacity, reduced-motion cubierto.
+- Fixes en los bordes de página: (1) se quita
+  `overscroll-behavior-y:none` del `body` (por propagación llegaba al
+  viewport y alteraba el rebote nativo); (2) histérisis en
+  `syncScrolled` (96/48) para que la barra compacta no parpadee
+  durante el rebote; (3) `.segmented{overflow:hidden}` para que el
+  muelle del pulgar no asome en la primera/última opción; (4) chevón
+  de «Tu semana» al timing común. Versión `aine-v90`.
+
 ## Rediseño nativo iOS (todas las pestañas) — aine-v89
 
 - Capa final en `styles.css` (solo CSS): títulos grandes, tarjetas

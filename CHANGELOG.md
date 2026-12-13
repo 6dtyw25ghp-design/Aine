@@ -1,5 +1,29 @@
 # Áine — cambios
 
+## aine-v90 (2026-12-13) — Animaciones: rebote de página arreglado
+
+Revisión completa del sistema de animaciones (20 keyframes y ~40
+transiciones): todas ≤ 250 ms, solo transform/opacity/color y con
+`prefers-reduced-motion` bien cubierto. Tres correcciones en los
+límites de página:
+
+- **Rebote elástico nativo restaurado**: `body` declaraba
+  `overscroll-behavior-y:none` y, por propagación, ese valor llegaba
+  al viewport: el rebote al llegar arriba o abajo se alteraba o
+  suprimía según el navegador. Se quita del documento —hojas y
+  rejilla ya usan `overscroll-behavior:contain` donde hace falta y
+  `body.sheet-open` sigue bloqueando el fondo—.
+- **Barra compacta sin trompicones**: `syncScrolled` usaba un único
+  umbral (`scrollY > 96`); durante el rebote el valor oscila y la
+  barra entraba y salía. Ahora histérisis: encender por encima de 96,
+  apagar por debajo de 48.
+- **Pulgar del segmentado sin sobresalir**: el muelle del `.seg-thumb`
+  podía asomar en la primera/última opción; `.segmented` recorta con
+  `overflow:hidden` (el radio redondeado se conserva).
+- Chevón de «Tu semana» unificado al timing del resto de plegables
+  (`.22s var(--ease-ios)`; antes `var(--motion) ease`).
+- `aine-v90` con caché reescrita, pins de tests y docs. Suite 298/298.
+
 ## aine-v89 (2026-12-13) — Rediseño nativo iOS (todas las pestañas)
 
 - Las cuatro pestañas se rediseñan con aspecto de app **nativa de iOS**
