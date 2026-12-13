@@ -1,3 +1,26 @@
+# Cambios · rama arena/cd111067-aine
+
+## Restauración del layout de tests + CI (PR #1)
+
+### Tests
+- El snapshot estaba plano pero los tests asumen `tests/` + `tests/e2e/`: los 28 ficheros morían con `ERR_MODULE_NOT_FOUND`. Layout restaurado según el README (`git mv`, historia preservada).
+- `npm test` → **298/298** (242 comportamiento + 56 `[texto]`); `check-cache-version` ok (`aine-v84`); E2E se salta con código 0 sin Playwright.
+
+### Estructura
+- `package.json` nuevo en raíz (`type: module`; scripts `test`, `test:count`, `test:e2e`, `check:cache`); el de Playwright queda en `tests/e2e/`.
+- 8 módulos muertos (`demo/design/interactions/navigation/overview/profile/search/symbols.js`) a `legacy/`: no cargaba nadie y rompían la paridad `modulepreload` (test 5.1) y de ASSETS (test SW).
+- `.gitignore` nuevo (`node_modules/`, salidas de capturas/Python, `.DS_Store`).
+
+### CI y tipos
+- `.github/workflows/ci.yml`: `node --test` + conteo generado + `tsc 5.6.3` con `jsconfig.json` **y** `tsconfig.json`.
+- `tsconfig.json`: `lib` ES2022 → ES2023 (`useGrouping: 'always'` se tipa desde `lib.es2023.intl`); ambos configs pasan a 0 diagnósticos con TS 5.6.3.
+
+### Docs
+- `ESTADO.md` en la raíz: objetivo, tecnologías, estado, errores abiertos y siguiente paso.
+- README: entrada de `legacy/`.
+
+Sin cambios de modelo, datos ni interfaz. Rama subida y PR #1 abierto contra `main` sin tocarla.
+
 # Cambios · aine-alba-24
 
 ## Auditoría final · micro-pulido
