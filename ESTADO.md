@@ -23,7 +23,7 @@
 
 ## Funcionalidades terminadas y archivos clave
 
-Todo el producto está implementado (v88 según `CHANGELOG.md`): Hoy,
+Todo el producto está implementado (v89 según `CHANGELOG.md`): Hoy,
 Calendario, Finanzas, Ajustes, bote/pagos/previsión, turnos y festivos,
 copias de seguridad, sync con conflictos, deshacer en cadena, gestos,
 accesibilidad y PWA instalable.
@@ -64,16 +64,19 @@ cierre, todo verificado en verde):
   (`ios.css`; el asset está en los ASSETS del SW): mismo dibujo que el
   icono de app, teñido como el resto de botones (estado y tema). En
   `aine-v88` la máscara se regeneró sin recorte (cuadrada, 15 px de
-  margen, sin cortar el glow) y el botón mide 28 px.
-- **Versiones `aine-v85` → `aine-v88`**: ASSETS cambiados →
+  margen, sin cortar el glow) y el botón mide 28 px. En `aine-v89` las
+  cuatro pestañas se rediseñan con aspecto iOS nativo (capa final en
+  `styles.css`: títulos grandes, listas agrupadas, hairlines, botones
+  y controles con radio de sistema).
+- **Versiones `aine-v85` → `aine-v89`**: ASSETS cambiados →
   `VERSION`/`CACHE` subidas, registro de caché reescrito y los tests que
   pineaban la versión actualizados (paso obligatorio de cada release).
 - **Docs**: este `ESTADO.md`, entrada en `CAMBIOS.md`, entradas `aine-v85`
-  y `aine-v88` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
+  y `aine-v89` en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
 
 Verificado: `npm test` → **298/298** (242 comportamiento + 56 `[texto]`);
 `npm run lint` → 0; `tsc` ×2 → 0; `check-cache-version` → ok
-(`aine-v88`, hash `d4a57ef38d9d74b3`).
+(`aine-v89`, hash `c5eb864c42631850`).
 
 ## Errores abiertos o tareas a medias
 

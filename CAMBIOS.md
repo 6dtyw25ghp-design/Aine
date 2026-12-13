@@ -1,5 +1,14 @@
 # Cambios · rama arena/cd111067-aine
 
+## Rediseño nativo iOS (todas las pestañas) — aine-v89
+
+- Capa final en `styles.css` (solo CSS): títulos grandes, tarjetas
+  inset grouped planas, encabezados de grupo de 13 px gris, filas a
+  17 regular con hairlines en Ajustes, botones radio 14/12, segmentados
+  con esquina redonda, navegación de mes estilo Calendario, hojas a
+  radio 16 y campos a 12 px. Sin tocar JS ni variables de color.
+  Versión `aine-v89`.
+
 ## Barra: máscara sin recorte — aine-v88
 
 - La máscara v87 quedaba flush (glow cortado en el borde → «se ve

@@ -1,5 +1,31 @@
 # Áine — cambios
 
+## aine-v89 (2026-12-13) — Rediseño nativo iOS (todas las pestañas)
+
+- Las cuatro pestañas se rediseñan con aspecto de app **nativa de iOS**
+  en una capa final de `styles.css` (solo CSS: sin tocar JS, ni
+  variables de color —el contraste WCAG se sigue midiendo sobre las
+  mismas—, ni las reglas que fijan los tests):
+  - **Título grande** de navegación (34 px bold, tracking cerrado),
+    subtítulo semibold y botón de búsqueda plano teñido.
+  - **Tarjetas inset grouped**: radio 16 px, sin sombra en oscuro y
+    hairline en claro; **filas planas** con separadores hairline en
+    Ajustes (antes filas redondeadas sin separar).
+  - **Encabezados de grupo de 13 px gris** en Ajustes, secciones de
+    Finanzas y grupos de pagos/movimientos, como en Ajustes del sistema.
+  - **Etiqueta de fila a 17 px regular** (antes 16 semibold) y
+    **chevrones finos**.
+  - **Botones** con radio 14 (primarios) y 12 (acciones de fila),
+    peso 600; segmentados con esquina redonda (12/9 px) conservando el
+    pulgar JS.
+  - **Navegación de mes estilo Calendario**: chevrones planos, título
+    17 bold, «Hoy» como texto teñido (aviso = acento, actual = tenue).
+  - **Hojas** a radio 16 px, **menús contextuales** con ítems a 17 px
+    regular, **campos** a 12 px, **tiles y tira de trabajo** planos.
+- Barra de pestañas: etiqueta a 12 px (suelo de accesibilidad de la
+  app) y activo semibold.
+- `aine-v89` con caché reescrita, pins de tests y docs. Suite 298/298.
+
 ## aine-v88 (2026-12-13) — Barra: máscara sin recorte
 
 - La primera máscara quedaba demasiado justa: la silueta llenaba casi
