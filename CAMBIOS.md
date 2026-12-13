@@ -1,3 +1,111 @@
+# Cambios · rama arena/cd111067-aine
+
+## Acento plata en toda la app — aine-v95
+
+- `ios.css` (capa que gana a styles.css) deja el systemBlue y usa la
+  plata de la marca en `--accent/--silver/--ios-fill`, con texto de
+  tinta en primarios y hero. Iconos de colores intactos. `aine-v95`.
+
+## Actualización a prueba de cachés — aine-v94
+
+- Botón con verdad cruda (fetch no-store de URL única), registro del
+  sellado por versión (`sw.js?v=`), activación con recarga garantizada
+  (fallback2,5 s) y recarga con URL única si la página va desfasada.
+
+## Ajustes estilo iOS — aine-v93
+
+- Cabeceras de sección fuera del grupo (gris13 regular), grupos sin
+  borde de16 px, separadores hairline entre filas/campos, etiquetas
+  peso400. `aine-v93`.
+
+## Botón «Comprobar actualización» — aine-v92
+
+- Botón en Ajustes → Diagnóstico que fuerza la comprobación, activa la
+  versión nueva al momento y recarga, o confirma que ya estás en la
+  última. Antes solo existía un aviso automático de 30 s. `aine-v92`.
+
+## Barra sin parpadeo durante el rebote — aine-v91
+
+- Capa de composición (`translateZ(0)`) en `#tabbar` y `body::after`
+  para el parpadeo de WebKit (fixed + backdrop-filter) durante el
+  rebote elástico. Versión `aine-v91`.
+
+## Animaciones: rebote de página arreglado — aine-v90
+
+- Auditoría completa (20 keyframes, ~40 transiciones): todo ≤250 ms,
+  transform/opacity, reduced-motion cubierto.
+- Fixes en los bordes de página: (1) se quita
+  `overscroll-behavior-y:none` del `body` (por propagación llegaba al
+  viewport y alteraba el rebote nativo); (2) histérisis en
+  `syncScrolled` (96/48) para que la barra compacta no parpadee
+  durante el rebote; (3) `.segmented{overflow:hidden}` para que el
+  muelle del pulgar no asome en la primera/última opción; (4) chevón
+  de «Tu semana» al timing común. Versión `aine-v90`.
+
+## Rediseño nativo iOS (todas las pestañas) — aine-v89
+
+- Capa final en `styles.css` (solo CSS): títulos grandes, tarjetas
+  inset grouped planas, encabezados de grupo de 13 px gris, filas a
+  17 regular con hairlines en Ajustes, botones radio 14/12, segmentados
+  con esquina redonda, navegación de mes estilo Calendario, hojas a
+  radio 16 y campos a 12 px. Sin tocar JS ni variables de color.
+  Versión `aine-v89`.
+
+## Barra: máscara sin recorte — aine-v88
+
+- La máscara v87 quedaba flush (glow cortado en el borde → «se ve
+  cortado»): regenerada **cuadrada** con 15 px de margen, sin cortar el
+  glow ni deformar; botón de 28 px. Asset en ASSETS → `aine-v88`.
+
+## Barra: el trisquel real del icono de app — aine-v87
+
+- El glifo del set SVG no se parecía al icono de app: la barra pasa a
+  usar `trisquel-mask.png` (silueta del `icon-192.png` sin fondo) como
+  máscara CSS sobre `currentColor` — idéntico al icono, teñido como el
+  resto de botones. Asset nuevo en ASSETS; versión `aine-v87`.
+
+## Barra: trisquel sin caja — aine-v86
+
+- «Añadir» perdía el PNG del icono de app (fondo negro horneado + anillo)
+  y pasa al trisquel SVG en `currentColor`: mismo tratamiento que el resto
+  de botones de la barra, tinte por estado y por tema.
+- `gestures.js` (`ico: 'trisquel'`) + `ios.css` (regla plana). Sin asset
+  nuevo; versión `aine-v86` con caché reescrita.
+
+## Lint (ESLint) y código muerto — aine-v85
+
+- `npm run lint` en verde con ESLint 10: solo reglas de bug, sin estilo;
+  config en `eslint.config.mjs` (un `.js` nuevo en raíz rompe la paridad
+  de `modulepreload`, lo descubrió el test 5.1).
+- Muerto retirado: destructuras sin usar en `app.js`/`actions.js`/vistas,
+  imports sin usar (`fmtDate`, `spendHorizon`, `decideSync`, `unpayR2`),
+  `movementIds` sin leer, asignaciones inútiles y `catch (e)` vacíos.
+- Test v11-fase7: `notified` ahora se aserciona (guardar sin espacio no
+  notifica); ui.test: `hoy` vuelve a leerse en su `assert.match`.
+- CI: `npm ci` + ESLint + tsc ×2 + suite + conteo.
+- Versión `aine-v85` (ASSETS cambiados) y registro de caché reescrito.
+
+## Restauración del layout de tests + CI (PR #1)
+
+### Tests
+- El snapshot estaba plano pero los tests asumen `tests/` + `tests/e2e/`: los 28 ficheros morían con `ERR_MODULE_NOT_FOUND`. Layout restaurado según el README (`git mv`, historia preservada).
+- `npm test` → **298/298** (242 comportamiento + 56 `[texto]`); `check-cache-version` ok (`aine-v85`); E2E se salta con código 0 sin Playwright.
+
+### Estructura
+- `package.json` nuevo en raíz (`type: module`; scripts `test`, `test:count`, `test:e2e`, `check:cache`); el de Playwright queda en `tests/e2e/`.
+- 8 módulos muertos (`demo/design/interactions/navigation/overview/profile/search/symbols.js`) a `legacy/`: no cargaba nadie y rompían la paridad `modulepreload` (test 5.1) y de ASSETS (test SW).
+- `.gitignore` nuevo (`node_modules/`, salidas de capturas/Python, `.DS_Store`).
+
+### CI y tipos
+- `.github/workflows/ci.yml`: `node --test` + conteo generado + `tsc 5.6.3` con `jsconfig.json` **y** `tsconfig.json`.
+- `tsconfig.json`: `lib` ES2022 → ES2023 (`useGrouping: 'always'` se tipa desde `lib.es2023.intl`); ambos configs pasan a 0 diagnósticos con TS 5.6.3.
+
+### Docs
+- `ESTADO.md` en la raíz: objetivo, tecnologías, estado, errores abiertos y siguiente paso.
+- README: entrada de `legacy/`.
+
+Sin cambios de modelo, datos ni interfaz. Rama subida y PR #1 abierto contra `main` sin tocarla.
+
 # Cambios · aine-alba-24
 
 ## Auditoría final · micro-pulido

@@ -524,7 +524,7 @@ test('auditoría 2: importación suelta referencias corruptas sin tocar el diner
   assert.match(accountDeleteBlocker(st2, 'h'), /saldo/);
 });
 
-import { accountDeleteBlocker, unpayRecurring as unpayR2, prevPeriod } from '../model.js';
+import { accountDeleteBlocker, prevPeriod } from '../model.js';
 
 import { parseEUR as parseEUR3, fmtEUR, deleteAccount as deleteAccount3, daysInMonth } from '../model.js';
 

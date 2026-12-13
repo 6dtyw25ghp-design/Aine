@@ -1,5 +1,185 @@
 # Áine — cambios
 
+## aine-v95 (2026-12-13) — Se acabó el azul: acento plata en toda la app
+
+- El usuario elige «quitar el azul y poner plata». El azul venía de la
+  capa iOS nativa (`ios.css`, v76) que pisaba el acento de `styles.css`
+  porque se carga después: `--accent/--silver` systemBlue (`#66b0ff` y
+  `#005ec2`), relleno `--ios-fill` azul, pestaña activa y botones azules.
+- `ios.css` ahora usa la plata de la marca: `#c9ccd1` (oscuro) y
+  `#4c5261` (claro), con `--ios-fill` plata y texto de tinta
+  (`--on-accent`) en botones primarios y en el hero «Añadir» (antes
+  blanco sobre plata, ilegible). Los cuadraditos de iconos de colores
+  se mantienen (son señas de iOS, no el acento).
+- `aine-v95` con caché reescrita, pins y docs. Suite 298/298.
+
+## aine-v94 (2026-12-13) — Actualización a prueba de cachés
+
+- Síntoma confirmado con captura: el botón decía «última versión» con
+  la página desfasada (código viejo corriendo mientras el registro del
+  service worker u otra pestaña ya estaba por delante), y un proxy
+  intermedio puede servir `sw.js` cacheado.
+- **Comprobación con verdad cruda**: el botón descarga `sw.js` con URL
+  única y `cache:'no-store'` → ni el navegador ni el proxy pueden
+  mentir; compara el `CACHE` remoto con la `VERSION` de la página.
+- **Activación garantizada**: registra la URL con la versión nueva,
+  espera al worker, `SKIP_WAITING` y **recarga siempre** (con reserva
+  de2,5 s por si la página no está controlada y no llega
+  `controllerchange`); si no hay worker, recarga la página con URL
+  única.
+- **Registro sellado por versión**: `register('sw.js?v=' + VERSION)` —
+  cada release cambia la URL del worker y la caché intermedia no puede
+  responder con el archivo viejo.
+- `aine-v94` con caché reescrita, pins y docs. Suite 298/298.
+
+## aine-v93 (2026-12-13) — Ajustes con cara de iOS de verdad
+
+- El usuario confirma v92 actualizada pero Ajustes «no se parece en nada
+  a una app nativa de iOS». Reestructura al estilo del Ajustes de iPhone:
+  - **Cabeceras de sección fuera del grupo**: gris13 px, regular, sobre
+    el fondo (antes vivían dentro de la tarjeta en negrita).
+  - **Grupos sin borde** con esquinas de16 px (antes borde1 px y radio
+    de28 px: parecían píldoras, no celdas agrupadas).
+  - **Separadores hairline entre filas y entre campos**, como en la app
+    de Ajustes (antes las filas flotaban sin línea).
+  - **Etiquetas de fila en peso regular** (400), como SF Pro en iOS.
+- Interruptores: se mantienen el verde `--switch-on` pineado por tests
+  (ya en verde, como el de iOS).
+- `aine-v93` con caché reescrita, pins y docs. Suite 298/298.
+
+## aine-v92 (2026-12-13) — Botón «Comprobar actualización» en Diagnóstico
+
+- El único camino de actualización era un aviso automático de 30 s que
+  se podía no ver (y no había forma de forzarlo desde la app): por eso
+  «seguía sin actualizarse».
+- Nuevo botón **«Comprobar actualización»** en Ajustes → Diagnóstico:
+  fuerza la comprobación del service worker, activa la versión nueva
+  al momento (SKIP_WAITING + recarga) o dice «Estás en la última
+  versión (aine-vXX)» si no hay nada nuevo; errores con aviso claro.
+- `aine-v92` con caché reescrita, pins y docs. Suite 298/298.
+
+## aine-v91 (2026-12-13) — Barra sin parpadeo durante el rebote
+
+- Confirmado con capturas: la barra de pestañas parpadea al llegar
+  arriba/abajo. Causa: glitch de composición de WebKit con
+  `position:fixed` + `backdrop-filter` durante el rebote elástico.
+- Fix: capa de composición propia (`translateZ(0)`) en `#tabbar` y en
+  el degradado inferior (`body::after`). Mismo aspecto (el desenfoque
+  de22 px sigue intacto —lo fijan los tests—), sin parpadeo.
+- `aine-v91` con caché reescrita, pins y docs. Suite 298/298.
+
+## aine-v90 (2026-12-13) — Animaciones: rebote de página arreglado
+
+Revisión completa del sistema de animaciones (20 keyframes y ~40
+transiciones): todas ≤ 250 ms, solo transform/opacity/color y con
+`prefers-reduced-motion` bien cubierto. Tres correcciones en los
+límites de página:
+
+- **Rebote elástico nativo restaurado**: `body` declaraba
+  `overscroll-behavior-y:none` y, por propagación, ese valor llegaba
+  al viewport: el rebote al llegar arriba o abajo se alteraba o
+  suprimía según el navegador. Se quita del documento —hojas y
+  rejilla ya usan `overscroll-behavior:contain` donde hace falta y
+  `body.sheet-open` sigue bloqueando el fondo—.
+- **Barra compacta sin trompicones**: `syncScrolled` usaba un único
+  umbral (`scrollY > 96`); durante el rebote el valor oscila y la
+  barra entraba y salía. Ahora histérisis: encender por encima de 96,
+  apagar por debajo de 48.
+- **Pulgar del segmentado sin sobresalir**: el muelle del `.seg-thumb`
+  podía asomar en la primera/última opción; `.segmented` recorta con
+  `overflow:hidden` (el radio redondeado se conserva).
+- Chevón de «Tu semana» unificado al timing del resto de plegables
+  (`.22s var(--ease-ios)`; antes `var(--motion) ease`).
+- `aine-v90` con caché reescrita, pins de tests y docs. Suite 298/298.
+
+## aine-v89 (2026-12-13) — Rediseño nativo iOS (todas las pestañas)
+
+- Las cuatro pestañas se rediseñan con aspecto de app **nativa de iOS**
+  en una capa final de `styles.css` (solo CSS: sin tocar JS, ni
+  variables de color —el contraste WCAG se sigue midiendo sobre las
+  mismas—, ni las reglas que fijan los tests):
+  - **Título grande** de navegación (34 px bold, tracking cerrado),
+    subtítulo semibold y botón de búsqueda plano teñido.
+  - **Tarjetas inset grouped**: radio 16 px, sin sombra en oscuro y
+    hairline en claro; **filas planas** con separadores hairline en
+    Ajustes (antes filas redondeadas sin separar).
+  - **Encabezados de grupo de 13 px gris** en Ajustes, secciones de
+    Finanzas y grupos de pagos/movimientos, como en Ajustes del sistema.
+  - **Etiqueta de fila a 17 px regular** (antes 16 semibold) y
+    **chevrones finos**.
+  - **Botones** con radio 14 (primarios) y 12 (acciones de fila),
+    peso 600; segmentados con esquina redonda (12/9 px) conservando el
+    pulgar JS.
+  - **Navegación de mes estilo Calendario**: chevrones planos, título
+    17 bold, «Hoy» como texto teñido (aviso = acento, actual = tenue).
+  - **Hojas** a radio 16 px, **menús contextuales** con ítems a 17 px
+    regular, **campos** a 12 px, **tiles y tira de trabajo** planos.
+- Barra de pestañas: etiqueta a 12 px (suelo de accesibilidad de la
+  app) y activo semibold.
+- `aine-v89` con caché reescrita, pins de tests y docs. Suite 298/298.
+
+## aine-v88 (2026-12-13) — Barra: máscara sin recorte
+
+- La primera máscara quedaba demasiado justa: la silueta llenaba casi
+  todo el lienzo y el resplandor del icono se cortaba en el borde
+  («se ve cortado»). Regenerada con recorte **cuadrado** de 154 px:
+  15 px de margen alrededor del trazo, glow completo, **cero contenido
+  en los bordes** y sin deformación (el recorte anterior era rectangular
+  y deformaba el glifo un ~5 %).
+- Botón de **28 px** para que el glifo pese como el resto de la barra
+  (≈23 px, igual que los SVG).
+- `aine-v88` con caché reescrita, pins de tests y docs. Suite 298/298.
+
+## aine-v87 (2026-12-13) — Barra: el trisquel real del icono de app
+
+- El trisquel del set de iconos SVG no se parecía al del icono de app
+  (en la barra parecía otro glifo). Ahora la barra usa la **propia
+  silueta del `icon-192.png`**: `trisquel-mask.png` (fondo negro
+  eliminado por luminancia, recortado a la espiral) aplicado como
+  **máscara CSS sobre `currentColor`** — mismo dibujo que el icono,
+  teñido como el resto de botones (estado activo/inactivo y tema
+  claro/oscuro), sin caja.
+- `trisquel-mask.png` entra en los `ASSETS` del service worker (precarga
+  atómica). El SVG del set se oculta en la barra; el de «Bienvenido» en
+  Hoy no se toca.
+- Subida de versión `aine-v87` con registro de caché reescrito y pins de
+  tests actualizados. Suite 298/298, lint 0, tsc 0.
+
+## aine-v86 (2026-12-13) — Barra: trisquel sin caja
+
+- El botón «Añadir» de la barra usaba el PNG del icono de app
+  (`icon-192.png`), con el **fondo negro horneado** y un anillo/sombra:
+  se veía una caja suelta en la barra.
+- Ahora muestra el **trisquel SVG** del set de iconos (`icon('trisquel')`,
+  el mismo del bienvenido de Hoy) en `currentColor` — igual que el resto
+  de botones de la barra, se tiñe con el estado (activa/inactiva) y con el
+  tema claro/oscuro. Regla iOS: `background:transparent;color:inherit;
+  box-shadow:none`.
+- Sin asset nuevo: se reutiliza el SVG que ya estaba en `util.js`.
+- `gestures.js`: `ico: 'plus'` → `ico: 'trisquel'` en la pestaña `anadir`
+  (etiqueta, acción y `aria-haspopup` intactos).
+- Subida de versión `aine-v86` (ASSETS cambiados) con registro de caché
+  reescrito. Suite 298/298, lint 0, tsc 0.
+
+## aine-v85 (2026-12-13) — Lint (ESLint) y código muerto
+
+- **ESLint en verde** (`npm run lint`): solo reglas de bug (`no-undef`,
+  `no-unused-vars`, `no-empty`, `no-useless-assignment`…), sin reglas de
+  estilo; `legacy/` queda fuera. Config en `eslint.config.mjs` (no `.js`:
+  un `.js` nuevo en la raíz rompería la paridad de `modulepreload`).
+- **Código muerto retirado sin cambio de comportamiento**: destructuras
+  con nombres sin usar (`app.js`, `actions.js`, `view-hoy`,
+  `view-calendario`, `view-ajustes`), import de `fmtDate`/`spendHorizon`
+  sin usar, `movementIds` sin leer, asignaciones inútiles (`apply`,
+  `winner`, `main`) y `catch (e)` vacíos con comentario.
+- **Tests**: captura de `notified` convertida en aserción (guardar sin
+  espacio no notifica), `hoy` dejaba de leerse en un `assert.match`, y
+  imports/auxiliares sin uso limpiados.
+- **CI**: `npm ci` + ESLint + `tsc ×2` (jsconfig y tsconfig) + suite +
+  conteo.
+- Subida de versión `aine-v85` (el contenido de ASSETS cambió) con
+  registro de caché reescrito. Suite **298/298**, lint 0, tsc 0.
+
 ## aine-v84 (2026-12-12) — Revisión visual de la capa iOS
 
 - Calendario en claro: «previsto» ya no sale oscuro con anillo azul.

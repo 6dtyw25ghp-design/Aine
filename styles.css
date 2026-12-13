@@ -65,7 +65,11 @@ body{
   font-size:var(--fs-base);line-height:1.35;letter-spacing:-.01em;
   -webkit-font-smoothing:antialiased;
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
-  overscroll-behavior-y:none;
+  /* Sin overscroll-behavior en el documento: el rebote elástico nativo
+     al llegar arriba/abajo queda intacto (por propagación, el none del
+     body llegaba al viewport y alteraba el rebote). Las hojas y la
+     rejilla ya contienen su desbordamiento con overscroll-behavior:
+     contain, y body.sheet-open sigue bloqueando el fondo. */
 }
 input,textarea,select,[contenteditable="true"],.selectable,[data-selectable]{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 img{-webkit-user-drag:none;user-drag:none}
@@ -1281,7 +1285,7 @@ button:disabled{opacity:.45;pointer-events:none}
 .week-fold{margin-top:8px}
 .week-fold summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;list-style:none}
 .week-fold summary::-webkit-details-marker{display:none}
-.week-fold summary .chev{margin-left:auto;transition:transform var(--motion) ease}
+.week-fold summary .chev{margin-left:auto;transition:transform .22s var(--ease-ios)}
 .week-fold[open] summary .chev{transform:rotate(90deg)}
 .work-link{min-height:44px;color:var(--dim);font-size:var(--fs-body);font-weight:650}
 .fin-chart{padding:16px}
@@ -1342,4 +1346,118 @@ button:disabled{opacity:.45;pointer-events:none}
   #tabbar .tab>span:last-child{letter-spacing:-.04em;font-size:calc(var(--fs-xs) * .94)}
 }
 .add-hero .menu-detail{display:block;margin-top:2px}
+
+/* ---------- aine-v89 · Rediseño nativo iOS (todas las pestañas) ----------
+   Capa final dentro de la capa aine: las cuatro pestañas toman el
+   aspecto de una app nativa de iOS — título grande de navegación,
+   listas agrupadas planas con hairlines y sin sombras, encabezados de
+   grupo gris finos como en Ajustes del sistema, botones a 14 px,
+   UISegmented de esquina redonda, campos a 12 px, chevrones finos y
+   navegación de mes estilo Calendario. Solo CSS: ni JS, ni variables
+   de color (el contraste WCAG se sigue midiendo sobre las mismas), ni
+   las reglas que fijan los tests. */
+
+/* Título grande + subtítulo (UINavigationBar large title) */
+header.top{align-items:flex-start;margin:4px 0 16px}
+header.top .date-line{font-size:var(--fs-body);font-weight:600;letter-spacing:0;margin:0 0 4px}
+header.top h1{font-size:var(--fs-34);font-weight:700;letter-spacing:-.02em;line-height:1.12}
+header.top .icon-btn{background:transparent;border-color:transparent;color:var(--accent);margin-top:2px}
+#app{padding-top:calc(env(safe-area-inset-top) + 18px)}
+#compact-bar .cb-title{font-weight:600}
+
+/* Tarjetas: inset grouped planas en oscuro, hairline en claro */
+.card{border-radius:16px;border-color:transparent;box-shadow:none}
+html[data-theme="light"] .card{border-color:var(--border);box-shadow:0 1px 2px rgba(20,20,40,.05)}
+.card.list-card{padding:2px 8px}
+.pending-head h2,.bolsa-head h2{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.01em}
+.card h3{font-size:var(--fs-sm);font-weight:600;color:var(--dim);letter-spacing:.01em;margin:0 0 8px}
+
+/* Encabezados de grupo estilo Ajustes del sistema (13 px gris) */
+.settings-card h2{font-size:var(--fs-sm);font-weight:600;color:var(--dim);letter-spacing:.01em;margin:0 0 8px}
+.section-title{font-size:var(--fs-sm);font-weight:600;color:var(--dim);letter-spacing:.01em;margin:26px 4px 8px}
+.day-group-title,.pay-group-title{font-size:var(--fs-sm);font-weight:600;color:var(--dim);letter-spacing:.01em}
+.settings-card .desc{font-size:var(--fs-sm);line-height:1.45;margin:0 0 12px}
+
+/* Filas de lista planas, etiqueta a 17 regular, hairlines en Ajustes */
+.row{border-radius:0}
+.list-card .row{border-radius:0}
+.list-card .swipe{border-radius:0}
+.row .title,.row .title.lg{font-size:var(--fs-lg);font-weight:500;letter-spacing:-.012em}
+.chev{font-size:var(--fs-xl);font-weight:400}
+.settings-card .row+.row{border-top:1px solid var(--hairline)}
+
+/* Botones rellenos con esquina iOS */
+.btn{min-height:50px;border-radius:14px;font-weight:600;letter-spacing:-.005em}
+.pay-btn{min-height:44px;border-radius:12px;font-weight:600}
+.work-actions button{border-radius:12px;font-weight:600}
+.quick-actions button{border-radius:16px;font-weight:600}
+.alert-action{border-radius:10px}
+.add-hero{border-radius:16px}
+.context-cancel{border-radius:16px}
+
+/* UISegmentedControl: pista y pulgar con esquina redonda; overflow
+   recorta el sobresalido del muelle del pulgar en la primera/última
+   opción (el rebote del spring no asoma fuera de la pista). */
+.segmented{border-radius:12px;overflow:hidden}
+.segmented button{border-radius:9px}
+.seg-thumb{border-radius:9px}
+
+/* Navegación de mes estilo Calendario: chevrones planos, «Hoy» en texto */
+.month-nav .nav-btn{background:transparent;color:var(--accent)}
+.month-nav .title{font-size:var(--fs-lg);font-weight:700;color:var(--text);letter-spacing:-.015em}
+.month-nav.standalone .title{font-size:var(--fs-lg);font-weight:700;color:var(--text)}
+.month-nav .today-btn{background:transparent;color:var(--dim);font-weight:600}
+.month-nav .today-btn.away{background:transparent;color:var(--accent);font-weight:700}
+
+/* Hojas y menús con el radio de una página iOS */
+.sheet{border-radius:16px 16px 0 0}
+.context-menu{border-radius:16px}
+.menu-item{font-size:var(--fs-lg);font-weight:400}
+
+/* Plegables como grupos iOS */
+details.fold summary{border-radius:16px;font-weight:600;min-height:50px}
+details.fold[open] summary{border-radius:16px 16px 0 0}
+details.fold .fold-body{border-radius:0 0 16px 16px}
+
+/* Hoy: tiles y tira de trabajo planos */
+.home-tile{border-radius:14px;box-shadow:none;border-color:transparent}
+html[data-theme="light"] .home-tile{border-color:var(--border)}
+.work-strip{border-radius:16px;box-shadow:none;border-color:transparent}
+html[data-theme="light"] .work-strip{border-color:var(--border)}
+.backup-row{border-radius:14px}
+
+/* Finanzas: cuentas y chips de filtro con radio de celda */
+.account-row{border-radius:12px}
+.fin-chip{border-radius:10px}
+
+/* Calendario: la celda conserva su regla única (test: una sola .day) */
+
+/* Campos a 12 px (la búsqueda sigue en cápsula, como en iOS) */
+.field input,.field select,.field textarea,.text-input{border-radius:12px;min-height:48px}
+
+/* Barra de pestañas: etiqueta al suelo nativo de 12 px y activo semibold */
+#tabbar .tab{font-size:12px}
+#tabbar .tab.active{font-weight:600}
+
+/* ---------- aine-v91 · Barra estable durante el rebote elástico ----------
+   Glitch de composición conocido en WebKit: un elemento position:fixed
+   con backdrop-filter puede parpadear o perder fotogramas mientras el
+   documento hace el rebote elástico al llegar arriba/abajo. Capa de
+   composición propia (translateZ(0)) en la barra de pestañas y en el
+   degradado inferior: mismo aspecto, sin parpadeo. */
+#tabbar{transform:translateZ(0)}
+body::after{transform:translateZ(0)}
+
+/* ---------- aine-v93 · Ajustes estilo iOS ----------
+   El Ajustes de iPhone: cabeceras de sección en gris FUERA del grupo,
+   grupos sin borde con esquinas suaves, separadores hairline entre filas
+   y campos, etiquetas en peso regular. Interruptores: el verde pineado
+   de siempre (--switch-on), como el de iOS. */
+.grp>h2{font-size:13px;font-weight:400;color:var(--dim);margin:18px 16px 6px;letter-spacing:.01em}
+.grp{margin-bottom:12px}
+.settings-card{border-radius:var(--radius-16);border:none;margin-bottom:0}
+.settings-card .row.plain+.row.plain{border-top:1px solid var(--hairline)}
+.settings-card>.field+.field,.settings-card>.help+.field{border-top:1px solid var(--hairline);padding-top:14px}
+.settings-card .row .title.lg{font-weight:400}
+@media (forced-colors:active){.settings-card{border:1px solid ButtonText}}
 }

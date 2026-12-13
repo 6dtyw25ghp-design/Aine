@@ -1,1 +1,19 @@
-{"description":"Suite E2E de Áine (solo tests: fuera de ASSETS del service worker y fuera del zip de la app).","devDependencies":{"playwright-core":"^1.66.0"},"name":"aine-e2e","private":true,"scripts":{"test":"node run.mjs"},"type":"module"}
+{
+  "name": "aine",
+  "private": true,
+  "type": "module",
+  "description": "Áine — finanzas y calendario laboral (PWA). Manifest de la raíz: los tests viven en tests/ y la suite E2E en tests/e2e/.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "lint": "eslint .",
+    "test:count": "node tests/count-tests.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "check:cache": "node tests/check-cache-version.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^5.6.3"
+  }
+}

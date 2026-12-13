@@ -1882,7 +1882,7 @@ export function mergeStates(local, cloud, now = Date.now()) {
     const merged = [];
     for (const key of new Set([...localRows.keys(), ...cloudRows.keys()])) {
       const l = localRows.get(key), cl = cloudRows.get(key);
-      let winner = null, fromCloud = false;
+      let winner, fromCloud = false;
       if (l && cl) {
         if (rowContent(l) === rowContent(cl)) {
           winner = (cl.updatedAt || 0) > (l.updatedAt || 0) ? cl : l;

@@ -1,0 +1,11 @@
+# Dependencias (la app no tiene; solo tests/E2E y tooling)
+node_modules/
+
+# Salidas de las pruebas Python
+__pycache__/
+*.pyc
+tests/capturas/
+
+# Sistema
+.DS_Store
+Thumbs.db

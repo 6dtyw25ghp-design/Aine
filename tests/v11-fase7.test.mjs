@@ -54,6 +54,7 @@ test('7.2 rescate: corrupto, colección no lista, lleno y bloqueado no pisan', (
     let notified = '';
     const store = createStore({ onLocalChange() {}, notify: m => { notified = m; }, getTab: () => 'hoy' });
     assert.equal(store.save(), false);
+    assert.equal(notified, ''); // guardar sin espacio no debe notificar
   });
   const blocked = { get length() { throw new Error('bloqueado'); },
     key() { throw new Error('bloqueado'); }, getItem() { throw new Error('bloqueado'); },
@@ -81,6 +82,6 @@ test('7.3/7.5 accesibilidad y interruptor interno de gestos', () => {
 
 test('7.6 actualización atómica y offline documentados en código', () => {
   assert.match(sw, /cache\.addAll/);
-  assert.match(sw, /aine-v84/);
+  assert.match(sw, /aine-v95/);
   assert.match(app, /Nueva versión de Áine lista/);
 });

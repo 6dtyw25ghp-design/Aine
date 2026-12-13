@@ -254,7 +254,7 @@ export function createStore(ctx) {
       autoCache = rows;
       await idbDelete('tmp').catch(() => {});
       return { at };
-    } catch (e) {
+    } catch {
       // Fallback honesto: si IndexedDB falla al escribir, se intenta en
       // localStorage y queda el aviso; si tampoco cabe, quien llama aborta.
       autoBackend = 'localStorage';

@@ -2,7 +2,7 @@
 try {
   var d = null;
   for (var i = 0; i < 2 && !d; i++) {
-    try { d = JSON.parse(localStorage.getItem(['aine-data-v1', 'argent-data-v1'][i]) || 'null'); } catch (e) {}
+    try { d = JSON.parse(localStorage.getItem(['aine-data-v1', 'argent-data-v1'][i]) || 'null'); } catch { /* copia ilegible */ }
   }
   var t = d && d.settings && d.settings.theme;
   var dark = t === 'dark' || (t !== 'light' && t !== 'system') ||
@@ -10,4 +10,4 @@ try {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) /** @type {HTMLMetaElement} */ (meta).content = dark ? '#000000' : '#f2f2f7';
-} catch (e) {}
+} catch { /* sin localStorage */ }

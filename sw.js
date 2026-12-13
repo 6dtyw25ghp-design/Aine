@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v84';
+const CACHE = 'aine-v95';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -17,7 +17,7 @@ const ASSETS = [
   'theme-boot.js',
   // Iconos y manifiesto
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
-  'icon-maskable-512.png',
+  'icon-maskable-512.png', 'trisquel-mask.png',
 ];
 // Tipos mínimos del service worker para checkJs: la lib WebWorker no
 // puede convivir con DOM en el mismo programa tsc, y esto es todo lo
