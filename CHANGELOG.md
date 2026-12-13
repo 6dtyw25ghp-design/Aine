@@ -1,5 +1,21 @@
 # Áine — cambios
 
+## aine-v86 (2026-12-13) — Barra: trisquel sin caja
+
+- El botón «Añadir» de la barra usaba el PNG del icono de app
+  (`icon-192.png`), con el **fondo negro horneado** y un anillo/sombra:
+  se veía una caja suelta en la barra.
+- Ahora muestra el **trisquel SVG** del set de iconos (`icon('trisquel')`,
+  el mismo del bienvenido de Hoy) en `currentColor` — igual que el resto
+  de botones de la barra, se tiñe con el estado (activa/inactiva) y con el
+  tema claro/oscuro. Regla iOS: `background:transparent;color:inherit;
+  box-shadow:none`.
+- Sin asset nuevo: se reutiliza el SVG que ya estaba en `util.js`.
+- `gestures.js`: `ico: 'plus'` → `ico: 'trisquel'` en la pestaña `anadir`
+  (etiqueta, acción y `aria-haspopup` intactos).
+- Subida de versión `aine-v86` (ASSETS cambiados) con registro de caché
+  reescrito. Suite 298/298, lint 0, tsc 0.
+
 ## aine-v85 (2026-12-13) — Lint (ESLint) y código muerto
 
 - **ESLint en verde** (`npm run lint`): solo reglas de bug (`no-undef`,

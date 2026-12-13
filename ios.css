@@ -56,10 +56,11 @@ html[data-theme="light"] .quick-actions [data-action="quick-ingreso"] .svg-ico{c
 .month-nav .nav-btn{background:transparent;color:var(--accent)}
 .month-nav .title{color:var(--text)}
 .row .chev,.account-row .chev{font-size:1.25rem;font-weight:600;opacity:.5}
-/* Barra: el botón Añadir muestra el icono de la app (trisquel); la etiqueta y la acción no cambian. */
-#tabbar .tab.add .ico{width:34px;height:34px;border-radius:8px;background:url(icon-192.png) center/cover no-repeat;
-  box-shadow:0 2px 8px rgba(0,0,0,.3),inset 0 0 0 .5px rgba(255,255,255,.22)}
-#tabbar .tab.add .svg-ico{display:none}
+/* Barra: el botón Añadir lleva el trisquel SVG en el color de la pestaña,
+   sin caja ni sombra: se integra con el resto de botones (antes usaba el
+   PNG del icono de app, con el fondo negro horneado). Etiqueta y acción
+   no cambian. */
+#tabbar .tab.add .ico{background:transparent;color:inherit;box-shadow:none}
 /* Ajustes: interruptores en verde de sistema y botones tintados (el relleno queda para la acción principal). */
 .settings-card .btn:not(.secondary):not(.danger){background:var(--accent-soft);color:var(--accent)}
 /* Hojas: menú Añadir con iconos de color de sistema, acción principal en azul, grabber visible. */

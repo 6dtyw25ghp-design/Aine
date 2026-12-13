@@ -1,5 +1,13 @@
 # Cambios · rama arena/cd111067-aine
 
+## Barra: trisquel sin caja — aine-v86
+
+- «Añadir» perdía el PNG del icono de app (fondo negro horneado + anillo)
+  y pasa al trisquel SVG en `currentColor`: mismo tratamiento que el resto
+  de botones de la barra, tinte por estado y por tema.
+- `gestures.js` (`ico: 'trisquel'`) + `ios.css` (regla plana). Sin asset
+  nuevo; versión `aine-v86` con caché reescrita.
+
 ## Lint (ESLint) y código muerto — aine-v85
 
 - `npm run lint` en verde con ESLint 10: solo reglas de bug, sin estilo;
