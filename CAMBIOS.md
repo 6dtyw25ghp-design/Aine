@@ -1,5 +1,11 @@
 # Cambios · rama arena/cd111067-aine
 
+## Actualización a prueba de cachés — aine-v94
+
+- Botón con verdad cruda (fetch no-store de URL única), registro del
+  sellado por versión (`sw.js?v=`), activación con recarga garantizada
+  (fallback2,5 s) y recarga con URL única si la página va desfasada.
+
 ## Ajustes estilo iOS — aine-v93
 
 - Cabeceras de sección fuera del grupo (gris13 regular), grupos sin

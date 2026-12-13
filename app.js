@@ -677,7 +677,9 @@ if ('serviceWorker' in navigator) {
       return false;
     }, { kind: 'info', actionLabel: 'Actualizar', duration: 30000, keepUndo: true, noRender: true });
   };
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+  // URL con la versión: cada release cambia la URL y ni el caché del
+  // navegador ni el del proxy pueden responder con el sw.js viejo.
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=' + VERSION).then(reg => {
     if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const worker = reg.installing;

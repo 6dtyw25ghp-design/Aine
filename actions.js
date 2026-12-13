@@ -249,27 +249,59 @@ export function createActions(ctx) {
     toast('Comprobando actualización…', null, { kind: 'info', duration: 3000 });
     try {
       const reg = (await navigator.serviceWorker.getRegistration()) ||
-        await navigator.serviceWorker.register('sw.js');
-      await reg.update();
-      const worker = reg.waiting || reg.installing;
-      if (!worker) {
-        toast(`Estás en la última versión (${VERSION}).`, null, { kind: 'info', duration: 5000 });
-        return;
+        await navigator.serviceWorker.register('sw.js?v=' + VERSION);
+      // Verdad cruda del servidor: URL única + no-store. Ni el caché del
+      // navegador ni el del proxy pueden responder con un sw.js viejo.
+      const truth = async url => {
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const t = await (await fetch(url + sep + '_=' + Date.now(), { cache: 'no-store' })).text();
+          return t.match(/CACHE = '([^']+)'/)?.[1] || null;
+        } catch { return null; }
+      };
+      const remote = await truth('sw.js');
+      await reg.update().catch(() => {});
+      let worker = reg.waiting || reg.installing;
+      if (!worker && remote && remote !== VERSION) {
+        // El registro sigue con la URL vieja: registramos la URL con la
+        // versión nueva (query única) para forzar la descarga limpia.
+        const r2 = await navigator.serviceWorker.register('sw.js?v=' + remote).catch(() => null);
+        worker = r2 ? (r2.waiting || r2.installing) : null;
       }
-      const installed = await new Promise(res => {
-        if (worker.state === 'installed') return res(true);
-        worker.addEventListener('statechange', () => {
-          if (worker.state === 'installed') res(true);
-          else if (worker.state === 'redundant') res(false);
+      if (worker) {
+        const installed = await new Promise(res => {
+          if (worker.state === 'installed' || worker.state === 'activated') return res(true);
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' || worker.state === 'activated') res(true);
+            else if (worker.state === 'redundant') res(false);
+          });
         });
-      });
-      if (!installed) {
-        toast('No se pudo preparar la actualización: inténtalo otra vez.', null, { kind: 'error' });
+        if (!installed) {
+          toast('No se pudo preparar la actualización: inténtalo otra vez.', null, { kind: 'error' });
+          return;
+        }
+        let done = false;
+        const go = () => { if (!done) { done = true; location.reload(); } };
+        navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
+        setTimeout(go, 2500); // página no controlada: sin controllerchange
+        worker.postMessage({ type: 'SKIP_WAITING' });
+        toast('Actualizando…', null, { kind: 'info', duration: 3000 });
         return;
       }
-      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-      worker.postMessage({ type: 'SKIP_WAITING' });
-      toast('Actualizando…', null, { kind: 'info', duration: 3000 });
+      if (remote && remote !== VERSION) {
+        // Hay versión en el servidor y no se pudo activar: recarga con
+        // URL única para que ni el HTML ni los assets vengan de caché.
+        location.replace(location.pathname + '?_=' + Date.now());
+        return;
+      }
+      const activeV = reg.active ? await truth(reg.active.scriptURL) : null;
+      if (activeV && activeV !== VERSION) {
+        // La página va desfasada del service worker: recarga y que el
+        // service worker sirva el conjunto entero fresco.
+        location.replace(location.pathname + '?_=' + Date.now());
+        return;
+      }
+      toast(`Estás en la última versión (${VERSION}).`, null, { kind: 'info', duration: 5000 });
     } catch {
       toast('No se pudo comprobar la actualización: revisa la conexión.', null, { kind: 'error' });
     }

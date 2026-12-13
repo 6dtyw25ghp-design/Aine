@@ -1,5 +1,24 @@
 # Áine — cambios
 
+## aine-v94 (2026-12-13) — Actualización a prueba de cachés
+
+- Síntoma confirmado con captura: el botón decía «última versión» con
+  la página desfasada (código viejo corriendo mientras el registro del
+  service worker u otra pestaña ya estaba por delante), y un proxy
+  intermedio puede servir `sw.js` cacheado.
+- **Comprobación con verdad cruda**: el botón descarga `sw.js` con URL
+  única y `cache:'no-store'` → ni el navegador ni el proxy pueden
+  mentir; compara el `CACHE` remoto con la `VERSION` de la página.
+- **Activación garantizada**: registra la URL con la versión nueva,
+  espera al worker, `SKIP_WAITING` y **recarga siempre** (con reserva
+  de2,5 s por si la página no está controlada y no llega
+  `controllerchange`); si no hay worker, recarga la página con URL
+  única.
+- **Registro sellado por versión**: `register('sw.js?v=' + VERSION)` —
+  cada release cambia la URL del worker y la caché intermedia no puede
+  responder con el archivo viejo.
+- `aine-v94` con caché reescrita, pins y docs. Suite 298/298.
+
 ## aine-v93 (2026-12-13) — Ajustes con cara de iOS de verdad
 
 - El usuario confirma v92 actualizada pero Ajustes «no se parece en nada
