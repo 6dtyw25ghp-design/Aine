@@ -1,5 +1,11 @@
 # Cambios · rama arena/cd111067-aine
 
+## Barra sin parpadeo durante el rebote — aine-v91
+
+- Capa de composición (`translateZ(0)`) en `#tabbar` y `body::after`
+  para el parpadeo de WebKit (fixed + backdrop-filter) durante el
+  rebote elástico. Versión `aine-v91`.
+
 ## Animaciones: rebote de página arreglado — aine-v90
 
 - Auditoría completa (20 keyframes, ~40 transiciones): todo ≤250 ms,

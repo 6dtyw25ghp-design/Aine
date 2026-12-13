@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Áine · vista previa</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0b0c;color:#f5f5f7;
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:30px 20px;min-height:100vh;text-align:center}
+  h1{font-size:22px;margin:0;letter-spacing:-.01em;font-weight:700}
+  p{margin:0;max-width:52ch;color:#a7a7ae}
+  p strong{color:#f5f5f7}
+  .url{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9ccd1;
+    background:#1c1c1e;border:1px solid rgba(255,255,255,.08);border-radius:10px;
+    padding:8px 12px;overflow-wrap:anywhere}
+  .badge{display:inline-block;padding:4px 12px;border-radius:999px;
+    background:rgba(201,204,209,.16);color:#c9ccd1;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+  <span class="badge">aine-v90 · servidor en vivo</span>
+  <h1>La vista previa se ve en el panel de Arena</h1>
+  <p>El dominio <strong>8081-ijt325ljrqx9mgsdvn7ja.e2b.app</strong> está
+  protegido por E2B con un <strong>token de tráfico</strong> que se manda en
+  una cabecera HTTP. Las pestañas y ventanas emergentes del navegador no
+  pueden añadir cabeceras, por eso una apertura directa responde
+  <strong>403 Forbidden</strong>. El panel de vista previa de Arena sí
+  inyecta ese token, así que la preview funciona allí.</p>
+  <p class="url">https://8081-ijt325ljrqx9mgsdvn7ja.e2b.app</p>
+  <p>Si el panel está cerrado, se vuelve a abrir solo: reinicia la vista
+  previa desde la sesión (el servidor sigue corriendo en el puerto 8081).</p>
+</body>
+</html>

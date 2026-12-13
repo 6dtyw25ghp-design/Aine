@@ -1438,4 +1438,13 @@ html[data-theme="light"] .work-strip{border-color:var(--border)}
 /* Barra de pestañas: etiqueta al suelo nativo de 12 px y activo semibold */
 #tabbar .tab{font-size:12px}
 #tabbar .tab.active{font-weight:600}
+
+/* ---------- aine-v91 · Barra estable durante el rebote elástico ----------
+   Glitch de composición conocido en WebKit: un elemento position:fixed
+   con backdrop-filter puede parpadear o perder fotogramas mientras el
+   documento hace el rebote elástico al llegar arriba/abajo. Capa de
+   composición propia (translateZ(0)) en la barra de pestañas y en el
+   degradado inferior: mismo aspecto, sin parpadeo. */
+#tabbar{transform:translateZ(0)}
+body::after{transform:translateZ(0)}
 }

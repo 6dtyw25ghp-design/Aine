@@ -1,5 +1,15 @@
 # Áine — cambios
 
+## aine-v91 (2026-12-13) — Barra sin parpadeo durante el rebote
+
+- Confirmado con capturas: la barra de pestañas parpadea al llegar
+  arriba/abajo. Causa: glitch de composición de WebKit con
+  `position:fixed` + `backdrop-filter` durante el rebote elástico.
+- Fix: capa de composición propia (`translateZ(0)`) en `#tabbar` y en
+  el degradado inferior (`body::after`). Mismo aspecto (el desenfoque
+  de22 px sigue intacto —lo fijan los tests—), sin parpadeo.
+- `aine-v91` con caché reescrita, pins y docs. Suite 298/298.
+
 ## aine-v90 (2026-12-13) — Animaciones: rebote de página arreglado
 
 Revisión completa del sistema de animaciones (20 keyframes y ~40
