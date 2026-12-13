@@ -47,7 +47,7 @@ const hours = min => (min / 60).toString().replace('.', ',');
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, header, vacMode, today, dias, corrupt, safeGet,
-    syncPill, syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState } = ctx;
+    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
     const s = getState().settings;
@@ -65,18 +65,18 @@ export function createViewAjustes(ctx) {
       ? group('Cuenta y sincronización', `
         ${row('user', 'blue', 'Sesión iniciada', esc(session.user.email || 'tu cuenta'))}
         <div class="set-row">${tile('cloud', 'green')}<span class="grow"><span class="set-title">Sincronización</span>
-          <span class="set-detail sync-line" aria-live="polite">${syncPill()}<span>${esc(syncStatusText())}</span></span></span></div>
+          <span class="set-detail" aria-live="polite">${esc(syncStatusText())}</span></span></div>
         <div class="set-row enc-line">${tile('lock', 'purple')}${lines('Cifrado de extremo a extremo', e2e !== 'off'
           ? '<strong>Cifrado de extremo a extremo activado:</strong> lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
           : '<strong>Sin cifrado de extremo a extremo:</strong> quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.')}</div>
         ${action('sync-now', 'Sincronizar ahora')}
         ${action('sync-e2e', e2e === 'locked' ? 'Desbloquear el cifrado' : e2e === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo')}
         ${action('sync-logout', 'Cerrar sesión', 'danger')}
-        <div class="set-fold"><details class="privacy-fold adv-fold">
+        <div class="set-fold flush"><details class="privacy-fold adv-fold">
           <summary>Opciones avanzadas<span class="chev" aria-hidden="true">›</span></summary>
-          <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está el segundo botón.</p>
-          <button class="btn danger" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>
-          <button class="btn danger mt-10" data-action="sync-delete-account">Borrar mi cuenta</button>
+          <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está «Borrar mi cuenta».</p>
+          ${action('sync-delete-cloud', 'Borrar mis datos de la nube', 'danger')}
+          ${action('sync-delete-account', 'Borrar mi cuenta', 'danger')}
         </details></div>`,
       foot('Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí. Las demás cuentas no pueden verlos.'))
       : group('Cuenta y sincronización', `

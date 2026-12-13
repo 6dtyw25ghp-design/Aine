@@ -140,7 +140,6 @@ button.set-row:active{transform:none;background:var(--surface2)}
 .set-title{display:block;font-size:var(--fs-base);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .set-detail{display:block;margin-top:2px;font-size:var(--fs-body);line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
 .set-detail strong{color:var(--text);font-weight:600}
-.set-detail.sync-line{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:6px}
 .set-link .chev{font-size:1.25rem;font-weight:600;opacity:.5}
 .set-action{color:var(--accent);font-weight:600}
 .set-action.danger{color:var(--danger)}
@@ -150,7 +149,7 @@ button.set-row:active{transform:none;background:var(--surface2)}
 .set-input{flex:0 1 5.5rem;min-width:0;min-height:44px;padding:0;margin:0;text-align:right;background:transparent;border:0;border-radius:0;
   color:var(--text);font:inherit;font-size:var(--fs-base);-webkit-appearance:none;appearance:none}
 .set-input.wide{flex:1 1 9rem}
-.set-input[type="date"]{flex:none;-webkit-appearance:auto;appearance:auto}
+.set-input[type="date"]{flex:none;width:auto;-webkit-appearance:auto;appearance:auto}
 .set-input::placeholder{color:var(--dim);opacity:1}
 .set-input:focus-visible{outline:2px solid var(--silver);outline-offset:2px;border-radius:var(--radius-xs)}
 .set-suffix{flex:none;color:var(--dim);font-size:var(--fs-body)}
@@ -161,8 +160,11 @@ button.set-row:active{transform:none;background:var(--surface2)}
 .set-seg .set-hint{padding:8px 0 8px}
 .set-row .switch{margin-left:auto}
 .set-fold{padding:6px 16px}
+.set-fold.flush{padding:0}
+.set-fold.flush summary{padding:6px 16px}
+.set-fold.flush .desc{margin:0;padding:0 16px 12px}
+.set-fold.flush .set-row{border-top:1px solid var(--hairline)}
 .set-card .adv-fold{margin:0;padding-top:0;border-top:0}
-.set-card .adv-fold .btn{margin-bottom:8px}
 .set-card .holiday-form{margin-top:0}
 .set-card .holiday-form>*+*{border-top:1px solid var(--hairline)}
 .set-card>.auto-backup-row{padding:10px 16px;border-top:1px solid var(--hairline)}
@@ -175,3 +177,6 @@ button.set-row:active{transform:none;background:var(--surface2)}
   .set-input:placeholder-shown{flex-basis:6rem}
   .set-input.wide:placeholder-shown{flex-basis:9rem}
 }
+/* Dynamic Type: la barra de pestañas tiene alto fijo y cinco columnas, y las etiquetas de
+   iOS no escalan con el tamaño de texto; a 17 px de raíz es el mismo 13 px de siempre. */
+#tabbar .tab{font-size:13px}

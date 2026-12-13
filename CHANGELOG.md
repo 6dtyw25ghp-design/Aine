@@ -1,5 +1,59 @@
 # Áine — cambios
 
+## aine-v89 (2026-12-13) — Ajustes con sesión sin duplicados y Dynamic Type hasta AX2
+
+- Con sesión, Ajustes tenía el estado de sincronización dos veces: una
+  píldora («Sincronizado · 14:39») y el texto bajo ella («Sincronizado · 13
+  dic, 14:39»). Se queda el texto, que cubre todos los estados («se
+  reintentará solo», última sincronización correcta); la píldora, cuyo botón
+  llevaba a la pestaña en la que ya estabas, desaparece con su función
+  `syncPill`, sus reglas CSS y sus referencias en `app.js`, `view-hoy.js` y
+  `types.js`. La fila queda de dos líneas, como «Sesión iniciada».
+- «Borrar mis datos de la nube» y «Borrar mi cuenta» (Opciones avanzadas)
+  pasan de botones rellenos a filas rojas, como «Cerrar sesión»; mismos
+  `data-action`, y siguen abriendo su hoja de confirmación. La ayuda dice
+  «Borrar mi cuenta» en vez de «el segundo botón».
+- Campo de fecha de Festivos locales: `.holiday-form input{width:100%}` le
+  ganaba en especificidad a `.set-input` y, con `flex:none`, el campo ocupaba
+  toda la fila, se salía 12 px por la derecha y aplastaba la etiqueta «Fecha»
+  a unos 28 px. `.set-input[type="date"]` lleva ahora `width:auto`: 149 px,
+  0 px de desborde a 320/375/390.
+- Dynamic Type (la regla `@supports (font:-apple-system-body)` y los `--fs-*`
+  con suelo en px ya existían desde v13; esto es lo que faltaba al subir el
+  tamaño). Probado en Chromium fijando la raíz a 17/21/23/28/33/40 px.
+  Antes: a 28 px el último tab de la barra se salía 9 px y a 33 px 77 px, el
+  título «Calendario» se salía, «Puedes gastar» se recortaba y la cifra de
+  «Balance del mes» salía de la tarjeta. Ahora:
+  - etiquetas de la barra de pestañas fijas a 13 px (`ios.css`; las de iOS
+    tampoco escalan, y la barra tiene alto fijo);
+  - `--fs-34/30/29/32/40` y `--fs-display` con tope por ancho de pantalla
+    (`min(…rem, …vw)`), y el suelo en rem de «Puedes gastar» topado a 11vw;
+  - `.fin-flow` y `.queda-row` con `flex-wrap`: si la cifra no cabe junto a la
+    etiqueta baja a su línea, alineada a la derecha.
+  A raíz 17 px y desde 320 px de ancho los topes no actúan: Hoy, Calendario y
+  Finanzas son idénticos píxel a píxel a v88 (320/390, claro/oscuro; también
+  con la raíz a 17 px). Única diferencia visible: a 320 px «Balance del mes»
+  baja la cifra a su línea (+5 px) en lugar de partir la etiqueta en «Balance
+  del / mes». Queda a 40 px (AX3): «2 vencidos · …» (Hoy, 6 px) y «Vacaciones
+  por rango» (Calendario).
+- Sin tocar: céntimos enteros, sync por marcas, SW atómico, dispatch/undo,
+  `buildState`.
+- Tests: `tests/v89.test.mjs` (7): estado de sync una sola vez y sin píldora
+  en ninguna fuente, filas rojas en avanzadas, `width:auto` del campo de fecha,
+  topes que no actúan a 17 px desde 320 px (aritmética), `--fs-display` y
+  «Puedes gastar» iguales a v88 a 17 px y topados a 33 px, etiqueta de barra de
+  13 px, `flex-wrap` en Finanzas. Mutación comprobada: quitar `width:auto`,
+  bajar un tope, volver a botón o quitar el `flex-wrap` rompe su test. Se
+  actualizaron `ui`, `modules` (la llamada a `syncPill`), `v74` 3.1 (clase de
+  las filas rojas) y el stub de `v88-ajustes`. 325 en verde.
+- Sin verificar (no hay WebKit aquí): la píldora nativa del selector de fecha
+  de Safari con `appearance:auto`, los interruptores en la fila, las fases 3–7
+  de la capa iOS y Dynamic Type real (Chromium no soporta
+  `-apple-system-body`; se simuló con la raíz).
+- Medido, sin cambiar: `strict` de tsc solo en `model.js` da 798 errores (396
+  en `model.js`, 402 en `migrations.js` por importación; 390 son TS7006,
+  parámetros sin tipo, y 363 TS2339, propiedades sobre objetos sin tipar).
+
 ## aine-v88 (2026-12-13) — Ajustes como Ajustes de iOS
 
 - Ajustes pasa a lista agrupada, en una sola página (sin subpantallas): el

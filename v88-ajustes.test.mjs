@@ -19,7 +19,7 @@ if (!('vibrate' in globalThis.navigator)) globalThis.navigator.vibrate = () => {
 const mk = ({ session = null, e2e = 'off', corrupt = {}, st = M.emptyState(), more = {} } = {}) => ({
   getState: () => st, header: t => `<header><h1>${t}</h1></header>`, holidayYearsLoaded: () => [2026],
   vacMode: () => 'naturales', today: () => '2026-12-11', dias: n => `${n} ${n === 1 ? 'día' : 'días'}`,
-  corrupt, safeGet: () => String(Date.now() - 40 * 864e5), syncPill: () => '<span class="sync-pill">ok</span>',
+  corrupt, safeGet: () => String(Date.now() - 40 * 864e5),
   syncStatusText: () => 'Al día', syncClient: { session },
   localHolidayEntries: () => [['2026-12-25', 'Fiesta <b>x</b>']],
   readHistory: () => [{ at: '2026-12-11T10:00:00', label: 'Bote <i>apuntado</i>' }],

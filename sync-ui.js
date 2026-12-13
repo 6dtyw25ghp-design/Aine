@@ -606,22 +606,6 @@ export function createSyncUI(ctx) {
       };
     });
   }
-  const syncPill = () => {
-    if (!syncClient.session) return '';
-    const m = syncMeta();
-    const cls = syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'locked' ? 'bad'
-      : syncStatus === 'syncing' || m.dirty ? 'warn' : 'ok';
-    const okAt = m.lastSyncOkAt
-      ? new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncOkAt))
-      : null;
-    const label = syncStatus === 'syncing' ? 'Sincronizando…'
-      : syncStatus === 'locked' ? 'Cifrado bloqueado'
-      : syncStatus === 'offline' ? 'Sin conexión · en cola'
-      : syncStatus === 'error' ? 'Sync con problemas'
-      : m.dirty ? 'Cambios por subir'
-      : okAt ? `Sincronizado · ${okAt}` : 'Sincronizado';
-    return `<button class="sync-pill ${cls}" data-action="goto" data-tab="ajustes" aria-label="Estado de sincronización: ${esc(syncStatusText())}. Tocar para ver tu cuenta"><i aria-hidden="true"></i>${label}</button>`;
-  };
   const syncStatusText = () => {
     const m = syncMeta();
     const when = m.lastSyncOkAt
@@ -639,7 +623,7 @@ export function createSyncUI(ctx) {
     syncClient, markLocalChange, scheduleSync, runSync, syncErrorText,
     openAuthSheet, openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet,
     openE2ESheet, openUnlockSheet, e2eState,
-    syncPill, syncStatusText, syncMeta,
+    syncStatusText, syncMeta,
     bumpSyncGeneration,
     getSyncStatus: () => syncStatus,
     syncAlertState: () => ({ status: syncStatus, e2e: e2eState(), cloudDeleted: syncAlertKind==='cloud-deleted', conflict: syncAlertKind==='conflict' }),

@@ -173,7 +173,7 @@ test('[texto] auditoría interfaz: estados accesibles y etiquetas completas', ()
 test('[texto] auditoría interfaz: contraste, safe-areas y SW con núcleo obligatorio', () => {
   assert.match(css, /--dim:#a7a7ae/); // valor efectivo; el #9a9aa1 estaba muerto, sobrescrito
   assert.match(css, /env\(safe-area-inset-left\)/);
-  assert.match(sw, /aine-v88/);
+  assert.match(sw, /aine-v89/);
   assert.match(sw, /cache\.addAll/);
   assert.equal(manifest.lang, 'es-ES');
 });
@@ -467,7 +467,7 @@ test('[texto] auditoría 4: la versión actual no es «datos dañados» y guarda
   // Efectivo/Banco son papeles únicos al cambiar el tipo de una cuenta.
   assert.match(app, /papeles únicos/);
   // SW: solo su caché, nunca una vieja del mismo origen.
-  assert.match(sw, /aine-v88/);
+  assert.match(sw, /aine-v89/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match/);
   assert.doesNotMatch(sw, /caches\.match\(e\.request/);
   // Watchdog sin bucle de recarga si sessionStorage no está.
@@ -583,16 +583,14 @@ test('[texto] rediseño: dashboard Hoy, onboarding guiado, Finanzas y Calendario
   assert.match(css, /html\[data-theme="light"\] #tabbar/);
 });
 
-test('[texto] pulido fino: Hoy completo, toast por tipo, semana rápida y sync visible', () => {
+test('[texto] pulido fino: Hoy completo, toast por tipo, semana rápida', () => {
   assert.match(app, /Horas y vacaciones/);
   assert.match(app, /Lo que viene/);
-  assert.match(app, /syncPill/);
   assert.match(app, /toast-check \$\{kind\}/);
   assert.match(app, /week-bote/);
   assert.doesNotMatch(app, /wr-quick/); // semana de Calendario eliminada (Fase 4)
   assert.match(app, /es-bote/);
   assert.match(app, /También puedes/);
-  assert.match(css, /\.sync-pill\{/);
   assert.match(css, /\.toast-check\.error\{/);
   assert.doesNotMatch(css, /\.wr-quick/);
 });
@@ -732,7 +730,7 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(app, /settleTo\(0, dur, clearInline\)/);
   assert.match(app, /e\.type !== 'touchcancel'/);
   assert.match(app, /e\.preventDefault\(\); \/\/ blindado: nunca dispara «volver atrás» de iOS/);
-  assert.match(sw, /aine-v88/);
+  assert.match(sw, /aine-v89/);
 });
 
 test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () => {
@@ -756,5 +754,5 @@ test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () =>
   assert.match(app, /overdue-legend-dot"><\/i>Pago vencido/);
   assert.match(app, /pago vencido: \$\{overdue\.map/);
   assert.match(css, /\.day \.overdue-dot\{position:absolute;top:5px;right:5px/);
-  assert.match(sw, /aine-v88/);
+  assert.match(sw, /aine-v89/);
 });

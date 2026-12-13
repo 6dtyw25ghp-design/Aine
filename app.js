@@ -57,7 +57,7 @@ const syncUI = createSyncUI({
 const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet,
   openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, e2eState,
-  syncPill, syncStatusText, syncAlertState,
+  syncStatusText, syncAlertState,
   syncMeta, setSyncStatus, bumpSyncGeneration,
 } = syncUI;
 
@@ -250,7 +250,7 @@ const appCtx = {
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
   prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet,
-  syncPill, syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState,
+  syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
   getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; },
@@ -309,10 +309,10 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'restoreAutoBackup'];
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
-  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet syncPill setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
+  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidayName holidaysForYear holidayYearsLoaded vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayType dayCell overdueOn'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState field header holidayYearsLoaded vacMode today dias corrupt safeGet syncPill syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
+  createViewAjustes(pickCtx('getState field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
   createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));

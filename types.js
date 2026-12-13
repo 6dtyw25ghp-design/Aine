@@ -152,7 +152,6 @@
  * @property {Function|object} [setMonthSlide]
  * @property {Function|object} [setSkipTypedOnce]
  * @property {Function|object} [shareOrDownload]
- * @property {Function|object} [syncPill]
  * @property {Function|object} [vibrate]
  * @property {Function|object} [bindAmountKeypad]
  * @property {Function|object} [bumpSyncGeneration]

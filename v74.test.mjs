@@ -96,7 +96,7 @@ test('3.1 Ajustes con cuenta: acciones destructivas plegadas en «Opciones avanz
   const adv = html.slice(a, html.indexOf('</details>', a));
   for (const act of ['sync-delete-cloud', 'sync-delete-account']) {
     assert.ok(adv.includes(`data-action="${act}"`), `${act} dentro de avanzadas`);
-    assert.match(adv, new RegExp(`class="btn danger[^"]*" data-action="${act}"`));
+    assert.match(adv, new RegExp(`class="set-row set-action danger" data-action="${act}"`));
   }
   // lo habitual sigue a la vista, fuera del plegable
   for (const act of ['sync-now', 'sync-logout', 'sync-e2e'])

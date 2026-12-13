@@ -212,7 +212,6 @@ test('sync-ui: sin sesión es local, runSync no-op y errores clasificados', asyn
   });
   assert.equal(ui.syncClient.session, null);
   assert.equal(ui.getSyncStatus(), 'local');
-  assert.equal(ui.syncPill(), '');
   ui.markLocalChange(); // sin sesión: marca local, no programa nada
   await ui.runSync('manual'); // no-op sin sesión
   assert.match(ui.syncErrorText({ code: '42501', message: 'permission denied for table aine_data' }),

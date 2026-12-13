@@ -13,7 +13,7 @@ import { homeModel } from './home-model.js';
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewHoy(ctx) {
   const { getState, save, render, toast, openSheet, closeSheet, field, header, holidayName,
-    vacUsedCount, today, fmtSignedEUR, dias, prefs, corrupt, safeGet, syncPill, setTab,
+    vacUsedCount, today, fmtSignedEUR, dias, prefs, corrupt, safeGet, setTab,
     setFinMonth, openBoteSheet, openDaySheet, syncClient, swipeRow, syncAlertState } = ctx;
   // Vencidos por fecha para el punto del calendario: se calcula una vez
   // y se reutiliza en las ~126 celdas de los tres paneles del mes. La

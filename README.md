@@ -54,7 +54,7 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   `onLocalChange`/`notify` enlazados tarde.
 - `sync-ui.js` — pegamento de cuenta/sync con la interfaz: `runSync` con
   conflictos y copia automática previa, hojas de auth/recuperación/borrado
-  de nube y píldora de estado; factory `createSyncUI(ctx)`. `sync.js` intacto.
+  de nube y texto de estado (`syncStatusText`); factory `createSyncUI(ctx)`. `sync.js` intacto.
 - `dispatch.js` — capa de comandos `dispatch({ msg, mutate, undo, … })`
   envolviendo `withUndo`: mutación -> save -> render -> toast/deshacer.
 - `home-model.js` — modelo puro de Hoy (secciones, estados, orden y
@@ -305,7 +305,14 @@ pueden generar las imágenes por tamaño y enlazarlas en `index.html`.
       hora de fin y de madrugada con ayer sin cerrar.
 - [ ] v13: pagar un vencido desde Hoy y deshacer sin saltos.
 - [ ] v13: tamaños de texto del sistema (Dynamic Type) en varios
-      niveles, empezando por la cifra principal.
+      niveles, empezando por la cifra principal. Desde v89 revisado en
+      Chromium forzando la raíz a 17/21/23/28/33 px: sin desbordes en las
+      cuatro pestañas; a 40 px (AX3) quedan «2 vencidos · …» en Hoy y
+      «Vacaciones por rango» en Calendario. En iPhone: Ajustes › Pantalla y
+      brillo › Tamaño del texto, y Accesibilidad › Texto más grande.
+- [ ] v89: Ajustes en iPhone: selector de fecha de Festivos y de próximo
+      cobro (alineado a la derecha, sin salirse de la fila), «Opciones
+      avanzadas» con sesión (dos filas rojas), interruptores.
 - [ ] v13: copiar un importe y una nota con pulsación larga.
 - [ ] v13: gestos (swipe de fila, tirar de hoja, larga en calendario)
       tras permitir selección de texto.
