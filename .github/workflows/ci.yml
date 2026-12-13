@@ -1,0 +1,28 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test *.test.mjs
+      - run: npx --yes --package=typescript@5.6.3 tsc --noEmit --checkJs -p jsconfig.json
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    continue-on-error: ${{ matrix.browser == 'webkit' }}
+    env:
+      AINE_E2E_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install playwright-core && npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: node run.mjs
