@@ -1,5 +1,24 @@
 # Áine — cambios
 
+## aine-v85 (2026-12-13) — Lint (ESLint) y código muerto
+
+- **ESLint en verde** (`npm run lint`): solo reglas de bug (`no-undef`,
+  `no-unused-vars`, `no-empty`, `no-useless-assignment`…), sin reglas de
+  estilo; `legacy/` queda fuera. Config en `eslint.config.mjs` (no `.js`:
+  un `.js` nuevo en la raíz rompería la paridad de `modulepreload`).
+- **Código muerto retirado sin cambio de comportamiento**: destructuras
+  con nombres sin usar (`app.js`, `actions.js`, `view-hoy`,
+  `view-calendario`, `view-ajustes`), import de `fmtDate`/`spendHorizon`
+  sin usar, `movementIds` sin leer, asignaciones inútiles (`apply`,
+  `winner`, `main`) y `catch (e)` vacíos con comentario.
+- **Tests**: captura de `notified` convertida en aserción (guardar sin
+  espacio no notifica), `hoy` dejaba de leerse en un `assert.match`, y
+  imports/auxiliares sin uso limpiados.
+- **CI**: `npm ci` + ESLint + `tsc ×2` (jsconfig y tsconfig) + suite +
+  conteo.
+- Subida de versión `aine-v85` (el contenido de ASSETS cambió) con
+  registro de caché reescrito. Suite **298/298**, lint 0, tsc 0.
+
 ## aine-v84 (2026-12-12) — Revisión visual de la capa iOS
 
 - Calendario en claro: «previsto» ya no sale oscuro con anillo azul.

@@ -15,49 +15,58 @@
   dependencias en runtime**; service worker atómico versionado (cache-first
   con aviso «Nueva versión · Actualizar»); tema claro/oscuro con tokens y
   contraste AA medido par por par.
-- **Calidad**: `node:test` sin jsdom (DOM mínimo propio), E2E opcional con
-  Playwright (`tests/e2e/`), contraste/capturas con Python + Playwright,
-  tipos con TypeScript 5.6.3 (`tsc --noEmit -p jsconfig.json` y
-  `tsconfig.json`, checkJs) y CI en `.github/workflows/ci.yml` (ya subida,
-  se ejecuta en el PR #1).
+- **Calidad**: `node:test` sin jsdom (DOM mínimo propio), **ESLint 10**
+  (`npm run lint`, solo reglas de bug), E2E opcional con Playwright
+  (`tests/e2e/`), contraste/capturas con Python + Playwright, TypeScript
+  5.6.3 (`tsc --noEmit -p jsconfig.json` y `tsconfig.json`, checkJs) y CI
+  en `.github/workflows/ci.yml` (npm ci + lint + tsc ×2 + suite + conteo).
 
 ## Funcionalidades terminadas y archivos clave
 
-Todo el producto está implementado (v84 según `CHANGELOG.md`): Hoy,
+Todo el producto está implementado (v85 según `CHANGELOG.md`): Hoy,
 Calendario, Finanzas, Ajustes, bote/pagos/previsión, turnos y festivos,
 copias de seguridad, sync con conflictos, deshacer en cadena, gestos,
 accesibilidad y PWA instalable.
 
-Trabajo de esta rama (commits `1408b47`, `ecd86ab` + el de esta
-actualización, todo verificado en verde):
+Trabajo de esta rama (commits `1408b47`, `ecd86ab`, `00db735` + el de
+cierre, todo verificado en verde):
 
 - **Layout restaurado** — el snapshot estaba plano y los tests no podían
-  ejecutarse (importaban `../model.js`). Ahora:
+  ejecutarse (importaban `../model.js`):
   - `tests/` — los 28 `*.test.mjs` + `sources.mjs`, `seed.mjs`,
     `count-tests.mjs`, `fixture-v3.json`, `bench.mjs`,
     `check-cache-version.mjs` + `cache-version.json`, `test_ui.py`,
     `capturas_regresion.py`, `requirements.txt`, `regresion-modelo.mjs`.
   - `tests/e2e/` — `helpers.mjs`, `aine.e2e.mjs`, `run.mjs`,
-    `capturas.mjs`, `contrast.mjs` + `package.json`/`package-lock.json`
-    (playwright-core).
-- **`package.json` en raíz** (nuevo): `type: module` y scripts `test`,
-  `test:count`, `test:e2e`, `check:cache`.
-- **`.github/workflows/ci.yml`** (nuevo): `node --test tests/*.test.mjs`
-  + conteo generado + `tsc 5.6.3` con `jsconfig.json` **y** `tsconfig.json`.
-- **`tsconfig.json` arreglado**: `lib` ES2022 → ES2023 — `useGrouping:
-  'always'` de `model.js` se tipa desde `lib.es2023.intl`, así que con
-  ES2022 daba 2× TS2769. Ahora **ambos configs pasan a 0 diagnósticos**.
-- **`.gitignore`** (nuevo): `node_modules/`, salidas de capturas/Python.
-- **`legacy/`** (nuevo): 8 módulos muertos (`demo/design/interactions/
-  navigation/overview/profile/search/symbols.js`) que no cargaba nadie y
-  rompían la paridad `modulepreload` (test 5.1) y de ASSETS (test SW).
-- **Docs**: `ESTADO.md` (este archivo), entrada de `legacy/` en el README
-  y entrada de cambio en `CAMBIOS.md`.
+    `capturas.mjs`, `contrast.mjs` + `package.json`/`package-lock.json`.
+- **`package.json` en raíz**: `type: module`, scripts `test`, `lint`,
+  `test:count`, `test:e2e`, `check:cache`; devDeps `eslint`, `@eslint/js`,
+  `globals`, `typescript@5.6.3` (+ lock).
+- **`.github/workflows/ci.yml`**: `npm ci` → ESLint → `node --test` →
+  conteo → `tsc ×2` (jsconfig y tsconfig).
+- **ESLint en verde** (`eslint.config.mjs`): `no-undef`, `no-unused-vars`
+  (con `ignoreRestSiblings`), `no-empty`, `no-useless-assignment`… sin
+  reglas de estilo. **Ojo**: la config va en `.mjs`, no `.js` — un `.js`
+  nuevo en la raíz rompe la paridad `modulepreload` (test 5.1).
+- **Código muerto retirado sin cambio de comportamiento**: destructuras
+  sin usar en `app.js`/`actions.js`/vistas, imports sin usar, asignaciones
+  inútiles, `catch (e)` vacíos. Un caso real cazado por el lint:
+  `openBoteSheet` sí se usa en `app.js` (hash `#bote`) y volvió a la
+  destructura.
+- **`tsconfig.json` arreglado**: `lib` ES2022 → ES2023 (`useGrouping:
+  'always'` se tipa desde `lib.es2023.intl`); ambos configs a 0 diagnósticos.
+- **`.gitignore`**: `node_modules/`, salidas de capturas/Python.
+- **`legacy/`**: 8 módulos muertos (`demo/design/interactions/
+  navigation/overview/profile/search/symbols.js`).
+- **Versión `aine-v85`**: ASSETS cambiados → `VERSION`/`CACHE` subidas,
+  registro de caché reescrito y 10 tests que pineaban `aine-v84`
+  actualizados (paso obligatorio de cada release).
+- **Docs**: este `ESTADO.md`, entrada en `CAMBIOS.md`, entrada `aine-v85`
+  en `CHANGELOG.md`, `legacy/` y `npm run lint` en el README.
 
 Verificado: `npm test` → **298/298** (242 comportamiento + 56 `[texto]`);
-`node tests/check-cache-version.mjs` → ok (`aine-v84`, hash
-`bc0e892c6ba44bae`); `tsc -p jsconfig.json` y `tsc -p tsconfig.json` →
-verdes con TS 5.6.3.
+`npm run lint` → 0; `tsc` ×2 → 0; `check-cache-version` → ok
+(`aine-v85`, hash `914a337e91b030c1`).
 
 ## Errores abiertos o tareas a medias
 
@@ -67,20 +76,18 @@ verdes con TS 5.6.3.
 2. **Verificación manual pendiente** (según `CHANGELOG.md`): fases iOS
    v78–v84 marcadas «Sin verificar en navegador» y checklist de
    iPhone/Safari.
-3. **CI sin primera ejecución confirmada** — el workflow está subido en
-   el PR #1; falta comprobar que pasa en GitHub (298 tests + tsc ×2).
-4. **P1 futuro**: ESLint con regla `esc()`/`innerHTML` para XSS y subir
-   `strict` en tsconfig (los 2 errores que quedaban ya están resueltos,
-   así que `strict` es viable por módulos).
+3. **`strict` de TypeScript pendiente** — con los errores actuales ya
+   resueltos, se puede empezar a activar `strictNullChecks` por módulos.
+4. **Fases de producto sin probar en dispositivo** — ver `PRUEBAS-MANUALES.md`.
 
 ## Siguiente paso exacto
 
 1. **Mirar la pestaña «Checks» del PR #1**
    (<https://github.com/6dtyw25ghp-design/Aine/pull/1>): debe pasar el
-   job `CI` (tests + conteo + tsc ×2). Si algo falla, arreglarlo en esta
-   rama y volver a hacer push (el PR se actualiza solo).
+   job `CI` (lint + tests + conteo + tsc ×2). Si algo falla, arreglarlo
+   en esta rama y volver a hacer push (el PR se actualiza solo).
 2. **Decisión del usuario**: fusionar el PR #1 (o pedir cambios). No
    fusionar sin revisar; `main` solo avanza vía PR.
 3. **Después**: verificación real en Safari/iPhone de la capa iOS
-   v78–v84 (única cosa que este entorno no puede comprobar) y, si se
-   quiere, el P1 de ESLint/`strict`.
+   v78–v85 (única cosa que este entorno no puede comprobar) y, opcional,
+   activar `strictNullChecks` por módulos.

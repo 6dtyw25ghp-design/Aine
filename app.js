@@ -1,5 +1,5 @@
 import * as M from './model.js';
-import { $, esc, fmtDate, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
+import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
 import { createStore } from './store.js';
 import { createSyncUI } from './sync-ui.js';
 import { createSheets } from './sheets.js';
@@ -323,14 +323,9 @@ for (const name of LATE_NAMES)
     throw new Error(`late("${name}"): el destino no es una función (${typeof extracted[name]}); ` +
       'las constantes se importan de constants.js, no pasan por late().');
 const {
-  pendingItems, renderHoy, openSetup, renderCalendario,
-  openMonthJump, renderFinanzas, renderAjustes, openHoraAdjust,
-  openBoteSheet, openShiftSheet, openCloseDay, openDaySheet,
-  openDayContext, openContextMenu, openTransferSheet, openAddAccount, openMovementContext,
-  deleteMovement, openMovementSheet, openRecurringSheet,
-  confirmDeletePayment, openPaymentContext, openPaySheet, openScheduledSheet, openAdjustSheet,
-  openCategoryMenu, openDeleteCategory, openAddMenu, openSearch,
-  exportBackup, exportCSV, exportRawText, importFromFile, restoreAutoBackup,
+  renderHoy, renderCalendario, renderFinanzas, renderAjustes,
+  openBoteSheet, openCloseDay, openDayContext, openMovementContext, openPaymentContext,
+  openAddMenu, exportRawText,
 } = extracted;
 
 // ---------- Render y acciones ----------

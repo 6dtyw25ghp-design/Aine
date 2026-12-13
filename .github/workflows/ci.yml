@@ -12,16 +12,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+      - name: Instalar dependencias (eslint, typescript fijado)
+        run: npm ci
+      # Solo reglas de bug (no-undef, no-unused-vars, no-empty…); sin
+      # reglas de estilo. legacy/ queda fuera por ser código muerto.
+      - name: Lint (ESLint)
+        run: npx eslint .
       # Suite de Node: comportamiento + [texto]. Sin navegador ni DOM real.
       - name: Suite de tests
         run: node --test tests/*.test.mjs
       - name: Conteo generado (comportamiento vs [texto])
         run: node tests/count-tests.mjs
-      # TypeScript fijado (5.6.3, checkJs): jsconfig incluye todos los
-      # módulos de la raíz (con sw.js); tsconfig es el subconjunto sin
-      # sw.js. Ambos deben estar en verde.
+      # TypeScript 5.6.3 (checkJs): jsconfig incluye todos los módulos
+      # de la raíz (con sw.js); tsconfig es el subconjunto sin sw.js.
+      # Ambos deben estar en verde.
       - name: Tipos (checkJs)
         run: |
-          npm install --no-save typescript@5.6.3
           npx tsc --noEmit -p jsconfig.json
           npx tsc --noEmit -p tsconfig.json

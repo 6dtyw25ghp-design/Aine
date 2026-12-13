@@ -6,7 +6,7 @@
   /** @type {any} */ (window).__aineBootTimer = setTimeout(function () {
     if (/** @type {any} */ (window).__aineBooted) return;
     var retried = false;
-    try { retried = sessionStorage.getItem('aine-boot-retry') === '1'; } catch (e) {}
+    try { retried = sessionStorage.getItem('aine-boot-retry') === '1'; } catch { /* sin sessionStorage */ }
     // Sin sessionStorage (modo privado raro), la marca va en localStorage
     // con hora: sin esto, un arranque imposible recargaba cada 4 s sin fin.
     var appEl = document.getElementById('app');
@@ -15,7 +15,7 @@
       try {
         var last = Number(localStorage.getItem('aine-boot-retry-at') || 0);
         retried = last && Date.now() - last < 60000;
-      } catch (e) {}
+      } catch { /* sin localStorage */ }
     }
     // Sin conexión no se borra ninguna caché: es justo lo que permite
     // abrir Áine sin red, y borrarla dejaría la app sin nada que servir
@@ -23,8 +23,8 @@
     // que no toca los datos guardados.
     var offline = navigator.onLine === false;
     if (!retried && !offline) {
-      try { sessionStorage.setItem('aine-boot-retry', '1'); } catch (e) {}
-      try { localStorage.setItem('aine-boot-retry-at', String(Date.now())); } catch (e) {}
+      try { sessionStorage.setItem('aine-boot-retry', '1'); } catch { /* sin sessionStorage */ }
+      try { localStorage.setItem('aine-boot-retry-at', String(Date.now())); } catch { /* sin localStorage */ }
       var done = function () { location.reload(); };
       if (window.caches) {
         var guard = setTimeout(done, 1500); // si Cache Storage se cuelga, recargar igual
@@ -48,10 +48,10 @@
     document.getElementById('boot-reload').onclick = function () { location.reload(); };
     document.getElementById('boot-export').onclick = function () {
       var raw = '';
-      try { raw = localStorage.getItem('aine-data-v1') || localStorage.getItem('argent-data-v1') || ''; } catch (e) {}
+      try { raw = localStorage.getItem('aine-data-v1') || localStorage.getItem('argent-data-v1') || ''; } catch { /* sin localStorage */ }
       var blob = new Blob([raw], { type: 'application/json' });
       var file = null;
-      try { file = new File([blob], 'aine-datos-crudos.json', { type: 'application/json' }); } catch (e) {}
+      try { file = new File([blob], 'aine-datos-crudos.json', { type: 'application/json' }); } catch { /* File no soportado */ }
       if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
         navigator.share({ files: [file] }).catch(function () {});
         return;

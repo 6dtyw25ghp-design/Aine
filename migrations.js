@@ -7,7 +7,7 @@ import { HOLIDAY_REGIONS, LIMITS, PROFILE, SCHEMA_VERSION, bankAccount,
   emptyState, isDateStr, isLastDayRecurring, isPeriodStr, isTimeStr,
   normalizeBudgets, normalizeCategories, normalizeEveryMonths,
   normalizeText, numericValue, parseEUR, recurringDueDate, roundHalfAway,
-  signedCents, spendHorizon, todayStr, uid } from './model.js';
+  signedCents, todayStr, uid } from './model.js';
 
 const clampCents = v => Math.min(LIMITS.MAX_CENTS, Math.max(-LIMITS.MAX_CENTS, roundHalfAway(v)));
 const centsOf = row => {
@@ -236,7 +236,6 @@ export function buildState(src) {
       link: movementLink(m), ...upd(m),
     }));
   dedupe(st.movements);
-  const movementIds = new Set(st.movements.map(m => m.id));
   const movementGroups = origGroups(st.movements);
   // Referencia a un id de movimiento repetido en la copia: se elige el que
   // casa con quien lo reclama (fecha/tipo/importe), no siempre el primero.

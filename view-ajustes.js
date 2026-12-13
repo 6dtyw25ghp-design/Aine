@@ -11,7 +11,7 @@ import { esc, fmtDate, capFirst, icon } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
-  const { getState, field, header, holidayYearsLoaded, vacMode, today, dias, corrupt, safeGet,
+  const { getState, field, header, vacMode, today, dias, corrupt, safeGet,
     syncPill, syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {

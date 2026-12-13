@@ -9,7 +9,7 @@ import { $, fmtDate, monthName, capFirst, announce } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js */
 export function createActions(ctx) {
-  const { getState, save, savePrefs, render, toast, dispatch, nav, prefs,
+  const { getState, savePrefs, render, toast, dispatch, nav, prefs,
     corrupt, today, clampPeriod, shiftPeriod, vacMode, vacUsedCount,
     holidayName, dias, vibrate, pendingItems, openSheet, closeSheet,
     openSheetAfterClose, openSearch, openSetup, openAdjustSheet,
@@ -280,7 +280,7 @@ export function createActions(ctx) {
     if (!['set-work', 'set-vac', 'set-salary', 'set-municipality', 'set-next-pay', 'set-weekly-contract', 'set-day-cutoff'].includes(id)) return;
     const v = e.target.value;
     const invalid = msg => { toast(msg, null, { kind: 'error' }); render(); };
-    let apply = null;
+    let apply;
     if (id === 'set-work') {
       const w = parseFloat(String(v).replace(',', '.'));
       if (!(w > 0)) { invalid('Jornada no válida: no se ha guardado.'); return; }

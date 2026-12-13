@@ -253,7 +253,6 @@ test('2.4 Ajustes: orden de secciones y festivo apilado sin recorte', () => {
 });
 
 test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => {
-  const alpha = re => Number(css.match(re)?.[1]);
   const darkA = [...css.matchAll(/--bar-bg:rgba\(18,18,20,([\d.]+)\)/g)].pop();
   const lightA = [...css.matchAll(/--bar-bg:rgba\(252,252,253,([\d.]+)\)/g)].pop();
   assert.ok(Number(darkA[1]) >= 0.94, `bar-bg oscuro ${darkA[1]}`);
@@ -265,5 +264,5 @@ test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => 
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).
   assert.match(css, /#tabbar \.tab\{[^}]*color:var\(--[a-z][a-z0-9-]+\)/);
   assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:var\(--[a-z][a-z0-9-]+\)\}/);
-  assert.match(sw, /aine-v84/);
+  assert.match(sw, /aine-v85/);
 });

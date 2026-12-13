@@ -5,8 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../model.js';
-import { createSyncClient, decideSync, hasData, passwordProblem,
-  syncRetryDelay, syncErrorInfo } from '../sync.js';
+import { createSyncClient, hasData, passwordProblem, syncRetryDelay,
+  syncErrorInfo } from '../sync.js';
 import { createSyncUI } from '../sync-ui.js';
 import { createStore } from '../store.js';
 import { encryptState, decryptState, isEncryptedData,

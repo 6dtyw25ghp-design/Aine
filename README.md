@@ -87,6 +87,7 @@ Pruebas (solo necesitan Node; sin navegador ni DOM):
 ```bash
 node --test tests/*.test.mjs
 node tests/count-tests.mjs   # conteo generado: comportamiento vs [texto]
+npm run lint                 # ESLint: solo bugs (no-undef, sin usar…), sin estilo
 ```
 
 Tipos en desarrollo (opcional, no entra en la app): con TypeScript

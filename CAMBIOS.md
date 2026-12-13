@@ -1,10 +1,23 @@
 # Cambios · rama arena/cd111067-aine
 
+## Lint (ESLint) y código muerto — aine-v85
+
+- `npm run lint` en verde con ESLint 10: solo reglas de bug, sin estilo;
+  config en `eslint.config.mjs` (un `.js` nuevo en raíz rompe la paridad
+  de `modulepreload`, lo descubrió el test 5.1).
+- Muerto retirado: destructuras sin usar en `app.js`/`actions.js`/vistas,
+  imports sin usar (`fmtDate`, `spendHorizon`, `decideSync`, `unpayR2`),
+  `movementIds` sin leer, asignaciones inútiles y `catch (e)` vacíos.
+- Test v11-fase7: `notified` ahora se aserciona (guardar sin espacio no
+  notifica); ui.test: `hoy` vuelve a leerse en su `assert.match`.
+- CI: `npm ci` + ESLint + tsc ×2 + suite + conteo.
+- Versión `aine-v85` (ASSETS cambiados) y registro de caché reescrito.
+
 ## Restauración del layout de tests + CI (PR #1)
 
 ### Tests
 - El snapshot estaba plano pero los tests asumen `tests/` + `tests/e2e/`: los 28 ficheros morían con `ERR_MODULE_NOT_FOUND`. Layout restaurado según el README (`git mv`, historia preservada).
-- `npm test` → **298/298** (242 comportamiento + 56 `[texto]`); `check-cache-version` ok (`aine-v84`); E2E se salta con código 0 sin Playwright.
+- `npm test` → **298/298** (242 comportamiento + 56 `[texto]`); `check-cache-version` ok (`aine-v85`); E2E se salta con código 0 sin Playwright.
 
 ### Estructura
 - `package.json` nuevo en raíz (`type: module`; scripts `test`, `test:count`, `test:e2e`, `check:cache`); el de Playwright queda en `tests/e2e/`.
