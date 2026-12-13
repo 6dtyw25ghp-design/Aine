@@ -5,13 +5,48 @@
 // el objeto (deshacer, importar y la descarga de sync reasignan el
 // estado entero en app.js). Las mutaciones con deshacer pasan por
 // dispatch({ msg, mutate }) (Paso 10).
+//
+// v88: diseño de listas agrupadas como Ajustes de iOS. Una sola página con
+// scroll (sin subpantallas): título de sección fuera de la tarjeta, filas con
+// icono en cuadrado de color, campos con la etiqueta a la izquierda y el valor
+// a la derecha, y el texto explicativo como pie de la sección. Los `id` de los
+// campos y los `data-action` son los de siempre: el binding está en actions.js.
 import * as M from './model.js';
 import { VERSION } from './constants.js';
 import { esc, fmtDate, capFirst, icon } from './util.js';
 
+// ---------- piezas de la lista agrupada (sin estilos en línea: CSP) ----------
+const tile = (name, color) => `<span class="tile-ico ${color}" aria-hidden="true">${icon(name)}</span>`;
+const group = (title, body, foot = '') =>
+  `<section class="set-group"><h2>${title}</h2><div class="card settings-card set-card">${body}</div>${foot}</section>`;
+const foot = (text, id = '') => `<p class="set-foot"${id ? ` id="${id}"` : ''}>${text}</p>`;
+const lines = (title, detail) => `<span class="grow"><span class="set-title">${title}</span>${detail ? `<span class="set-detail">${detail}</span>` : ''}</span>`;
+const row = (ico, color, title, detail, control = '') =>
+  `<div class="set-row">${tile(ico, color)}${lines(title, detail)}${control}</div>`;
+// Fila que lleva a otra cosa (exportar, importar…): icono, texto y «›».
+const link = (act, ico, color, title, detail) =>
+  `<button class="set-row set-link" data-action="${act}">${tile(ico, color)}${lines(title, detail)}<span class="chev" aria-hidden="true">›</span></button>`;
+// Acción de texto (azul; en rojo si es destructiva).
+const action = (act, label, cls = '') =>
+  `<button class="set-row set-action${cls ? ' ' + cls : ''}" data-action="${act}">${label}</button>`;
+// Campo en línea: etiqueta a la izquierda, valor a la derecha, ayuda debajo.
+const inputRow = (label, id, attrs, suffix = '', hint = '', wide = false, type = '') =>
+  `<div class="set-item"><label class="set-row" for="${id}"><span class="set-label">${label}</span>` +
+  `<input class="set-input${wide ? ' wide' : ''}"${type ? ` type="${type}"` : ''} id="${id}" ${attrs}>${suffix ? `<span class="set-suffix">${suffix}</span>` : ''}</label>` +
+  `${hint ? `<p class="set-hint">${hint}</p>` : ''}</div>`;
+const segRow = (label, buttons, hint = '', cls = '') =>
+  `<div class="set-item set-seg"><span class="set-label">${label}</span>` +
+  `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div>` +
+  `${hint ? `<p class="set-hint">${hint}</p>` : ''}</div>`;
+const switchRow = (ico, color, title, detail, act, on, label) =>
+  row(ico, color, title, detail,
+    `<button class="switch${on ? ' on' : ''}" data-action="${act}" role="switch" aria-label="${label}" aria-checked="${!!on}"></button>`);
+const empty = text => `<p class="set-row set-empty">${text}</p>`;
+const hours = min => (min / 60).toString().replace('.', ',');
+
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
-  const { getState, field, header, holidayYearsLoaded, vacMode, today, dias, corrupt, safeGet,
+  const { getState, header, vacMode, today, dias, corrupt, safeGet,
     syncPill, syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
@@ -19,135 +54,118 @@ export function createViewAjustes(ctx) {
     const lastExport = safeGet('aine-last-export') || safeGet('argent-last-export');
     const stale = !lastExport || (Date.now() - Number(lastExport)) > 30 * 864e5;
     const exportDays = lastExport ? Math.floor((Date.now() - Number(lastExport)) / 864e5) : null;
-    return `
-    ${header('Ajustes', { search: false })}
-    <section class="card settings-card"><h2>Cuenta y sincronización</h2>
-      ${syncClient.session ? `
-      <p class="desc">Sesión iniciada como <strong>${esc(syncClient.session.user.email || 'tu cuenta')}</strong>.
-      Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí.
-      Las demás cuentas no pueden verlos.</p>
-      <p class="desc sync-line" aria-live="polite">${syncPill()}<span>${esc(syncStatusText())}</span></p>
-      <p class="desc enc-line">${e2eState && e2eState() !== 'off'
-        ? '<strong>Cifrado de extremo a extremo activado:</strong> lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
-        : '<strong>Sin cifrado de extremo a extremo:</strong> quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.'}</p>
-      <div class="backup-grid">
-        <button class="btn" data-action="sync-now">Sincronizar ahora</button>
-        <button class="btn secondary" data-action="sync-logout">Cerrar sesión</button>
-      </div>
-      <button class="btn secondary mt-10" data-action="sync-e2e">${e2eState && e2eState() === 'locked' ? 'Desbloquear el cifrado' : e2eState && e2eState() === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo'}</button>
-      <details class="privacy-fold adv-fold">
-        <summary>Opciones avanzadas<span class="chev" aria-hidden="true">›</span></summary>
-        <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está el segundo botón.</p>
-        <button class="btn danger" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>
-        <button class="btn danger mt-10" data-action="sync-delete-account">Borrar mi cuenta</button>
-      </details>` : `
-      <p class="desc">Sin cuenta, tus datos no salen de este aparato. Con cuenta se guardan
-      también en Supabase y Áine los sincroniza sola entre aparatos. Por defecto
+    const session = syncClient.session;
+    const e2e = e2eState ? e2eState() : 'off';
+    const backups = autoBackupInfo ? autoBackupInfo() : { rows: [], warning: '' };
+    const backupRows = backups.rows || [];
+    const acts = ['restore-auto', 'restore-auto-prev', 'restore-auto-prev2'];
+
+    // ----- Cuenta y sincronización -----
+    const cuenta = session
+      ? group('Cuenta y sincronización', `
+        ${row('user', 'blue', 'Sesión iniciada', esc(session.user.email || 'tu cuenta'))}
+        <div class="set-row">${tile('cloud', 'green')}<span class="grow"><span class="set-title">Sincronización</span>
+          <span class="set-detail sync-line" aria-live="polite">${syncPill()}<span>${esc(syncStatusText())}</span></span></span></div>
+        <div class="set-row enc-line">${tile('lock', 'purple')}${lines('Cifrado de extremo a extremo', e2e !== 'off'
+          ? '<strong>Cifrado de extremo a extremo activado:</strong> lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
+          : '<strong>Sin cifrado de extremo a extremo:</strong> quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.')}</div>
+        ${action('sync-now', 'Sincronizar ahora')}
+        ${action('sync-e2e', e2e === 'locked' ? 'Desbloquear el cifrado' : e2e === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo')}
+        ${action('sync-logout', 'Cerrar sesión', 'danger')}
+        <div class="set-fold"><details class="privacy-fold adv-fold">
+          <summary>Opciones avanzadas<span class="chev" aria-hidden="true">›</span></summary>
+          <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está el segundo botón.</p>
+          <button class="btn danger" data-action="sync-delete-cloud">Borrar mis datos de la nube</button>
+          <button class="btn danger mt-10" data-action="sync-delete-account">Borrar mi cuenta</button>
+        </details></div>`,
+      foot('Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí. Las demás cuentas no pueden verlos.'))
+      : group('Cuenta y sincronización', `
+        ${row('user', 'gray', 'Sin cuenta', 'Tus datos no salen de este aparato')}
+        ${action('sync-login', 'Entrar')}
+        ${action('sync-signup', 'Crear cuenta')}`,
+      foot(`Con cuenta se guardan también en Supabase y Áine los sincroniza sola entre aparatos. Por defecto
       sin cifrado de extremo a extremo: quien administra el proyecto puede
-      leerlos; puedes activarlo con una frase tuya tras entrar.</p>
-      <div class="backup-grid">
-        <button class="btn" data-action="sync-login">Entrar</button>
-        <button class="btn secondary" data-action="sync-signup">Crear cuenta</button>
-      </div>`}
-    </section>
-    <section class="card settings-card"><h2>Datos</h2>
-      <p class="desc">${!lastExport
-        ? 'Nunca has exportado una copia en este aparato. Exporta una y guárdala donde quieras.'
-        : stale
-          ? `Tu última copia es del ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} días. Exporta una nueva y guárdala donde quieras.`
-          : `Última copia exportada el ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} ${exportDays === 1 ? 'día' : 'días'}.`}
-      Antes de importar se guarda una copia automática de lo que hay.</p>
-      <div class="backup-grid">
-        <button class="btn" data-action="export">${icon('download')}Exportar</button>
-        <button class="btn" data-action="import">${icon('upload')}Importar</button>
-      </div>
-      <div class="backup-grid mt-10">
-        <button class="btn" data-action="export-csv-movements">${icon('download')}CSV movimientos</button>
-        <button class="btn" data-action="export-csv-bote">${icon('download')}CSV bote</button>
-      </div>
-      <p class="muted small">El CSV abre en Excel o Numbers con fecha, categoría, cuenta e importe. La copia completa sigue siendo el JSON.</p>
-      ${(() => { const info = autoBackupInfo ? autoBackupInfo() : { rows: [], warning: '' };
-        const rows = info.rows || [];
-        const acts = ['restore-auto', 'restore-auto-prev', 'restore-auto-prev2'];
-        return rows.length ? `<h3 class="mt-14">Copias automáticas</h3>${rows.map((r, i) =>
-          `<div class="auto-backup-row"><span class="grow"><span class="title lg">Copia automática</span>
-          <span class="detail lg">${r.at ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.at)) : 'sin fecha'}</span></span>
-          <button class="btn secondary" data-action="${acts[i]}">Restaurar</button></div>`).join('')}` : '';
-      })()}
-      ${(() => { const info = autoBackupInfo ? autoBackupInfo() : {}; return info.warning ? `<p class="muted small">${esc(info.warning)}</p>` : ''; })()}
-      ${corrupt.raw ? `<button class="btn secondary mt-10" data-action="export-corrupt">Exportar texto original dañado</button>
-      <button class="btn secondary mt-10" data-action="corrupt-accept">Seguir con lo recuperado</button>` : ''}
-      <p class="desc mt-14" id="storage-usage">Calculando el espacio que usa Áine…</p>
-    </section>
-    <section class="card settings-card"><h2>Calendario laboral</h2>
-      <p class="desc">Tu jornada de referencia marca cuánto suma o resta cada turno en la bolsa.</p>
-      ${field('Jornada de referencia', `<span class="suffix-wrap block"><input id="set-work" inputmode="decimal" value="${(s.workdayMinutes / 60).toString().replace('.', ',')}"><span class="suffix">h/día</span></span>`)}
-      ${field('Vacaciones al año', `<span class="suffix-wrap block"><input id="set-vac" inputmode="numeric" value="${s.vacationDays}"><span class="suffix">días</span></span>`)}
-      ${field('Contrato semanal (opcional)', `<span class="suffix-wrap block"><input id="set-weekly-contract" inputmode="decimal" value="${s.weeklyContractMinutes ? (s.weeklyContractMinutes / 60).toString().replace('.', ',') : ''}" placeholder="Sin contrato semanal"><span class="suffix">h/semana</span></span>`)}
-      <div class="help">Si lo pones, Calendario compara tus horas de la semana con tu contrato. Vacío = solo jornada diaria.</div>
-      ${field('Hora de cambio de día', `<span class="suffix-wrap block"><input id="set-day-cutoff" inputmode="numeric" value="${s.dayCutoffHour || 0}"><span class="suffix">h</span></span>`)}
-      <div class="help">Si tu turno acaba pasada la medianoche, pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.</div>
-      <div class="field"><label>Cómo cuentan las vacaciones</label>
-        <div class="segmented m-0">
+      leerlos; puedes activarlo con una frase tuya tras entrar.`));
+
+    // ----- Datos -----
+    const exportMsg = !lastExport
+      ? 'Nunca has exportado una copia en este aparato. Exporta una y guárdala donde quieras.'
+      : stale
+        ? `Tu última copia es del ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} días. Exporta una nueva y guárdala donde quieras.`
+        : `Última copia exportada el ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} ${exportDays === 1 ? 'día' : 'días'}.`;
+    const datos = group('Datos', `
+        ${link('export', 'download', 'blue', 'Exportar copia', exportMsg)}
+        ${link('import', 'upload', 'orange', 'Importar copia', 'Antes de importar se guarda una copia automática de lo que hay.')}
+        ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
+        ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
+        ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}`,
+    foot('El CSV abre en Excel o Numbers con fecha, categoría, cuenta e importe. La copia completa sigue siendo el JSON.')
+      + (backups.warning ? foot(esc(backups.warning)) : '')
+      + foot('Calculando el espacio que usa Áine…', 'storage-usage'));
+    const copias = backupRows.length ? group('Copias automáticas', backupRows.map((r, i) =>
+      `<div class="auto-backup-row"><span class="grow"><span class="set-title">Copia automática</span>
+          <span class="set-detail">${r.at ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.at)) : 'sin fecha'}</span></span>
+          <button class="btn secondary" data-action="${acts[i]}">Restaurar</button></div>`).join('')) : '';
+
+    // ----- Calendario laboral y festivos -----
+    const region = M.holidayRegion(s);
+    const calendario = group('Calendario laboral', `
+        ${inputRow('Jornada de referencia', 'set-work', `inputmode="decimal" value="${hours(s.workdayMinutes)}"`, 'h/día')}
+        ${inputRow('Vacaciones al año', 'set-vac', `inputmode="numeric" value="${s.vacationDays}"`, 'días')}
+        ${inputRow('Contrato semanal', 'set-weekly-contract',
+          `inputmode="decimal" value="${s.weeklyContractMinutes ? hours(s.weeklyContractMinutes) : ''}" placeholder="Ninguno"`, 'h/semana',
+          'Si lo pones, Calendario compara tus horas de la semana con tu contrato. Vacío = solo jornada diaria.')}
+        ${inputRow('Hora de cambio de día', 'set-day-cutoff', `inputmode="numeric" value="${s.dayCutoffHour || 0}"`, 'h',
+          'Si tu turno acaba pasada la medianoche, pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.')}
+        ${segRow('Cómo cuentan las vacaciones', `
           <button data-action="vac-mode" data-v="laborables" class="${vacMode() === 'laborables' ? 'active' : ''}">Laborables</button>
-          <button data-action="vac-mode" data-v="naturales" class="${vacMode() === 'naturales' ? 'active' : ''}">Naturales</button>
+          <button data-action="vac-mode" data-v="naturales" class="${vacMode() === 'naturales' ? 'active' : ''}">Naturales</button>`,
+          'Laborables: fines de semana y festivos no gastan vacaciones. Se guarda al momento, como el resto de ajustes.')}
+        ${segRow('Festivos de referencia', `
+          <button data-action="holiday-region" data-v="comunitat-valenciana" class="${region === 'comunitat-valenciana' ? 'active' : ''}">Comunitat Valenciana</button>
+          <button data-action="holiday-region" data-v="nacionales" class="${region === 'nacionales' ? 'active' : ''}">Solo nacionales</button>`,
+          region === 'nacionales'
+            ? 'Solo los nacionales, calculados por reglas y marcados como estimados; añade los de tu comunidad o municipio como locales si te faltan.'
+            : 'Comunitat Valenciana: 2026 y 2027 salen del DOGV; de 2028 en adelante son estimados hasta que salga el calendario oficial.')}`,
+    foot('Tu jornada de referencia marca cuánto suma o resta cada turno en la bolsa.'));
+    const locales = localHolidayEntries().sort((a, b) => a[0].localeCompare(b[0])).map(([d, n]) =>
+      `<div class="set-row">${lines(esc(n), capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })))}
+          <button class="chip-del" data-action="del-local-holiday" data-date="${esc(d)}" aria-label="Quitar ${esc(n)}">${icon('trash')}</button></div>`).join('');
+    const festivos = group('Festivos locales', `
+        ${inputRow('Municipio', 'set-municipality', `value="${esc(s.municipality || '')}" placeholder="Tu municipio"`, '', '', true)}
+        ${locales || empty('Sin festivos locales añadidos.')}
+        <div class="holiday-form">
+          ${inputRow('Fecha', 'lh-date', `value="${today()}"`, '', '', false, 'date')}
+          ${inputRow('Nombre', 'lh-name', 'placeholder="Fiestas patronales…"', '', '', true)}
         </div>
-        <div class="help">Laborables: fines de semana y festivos no gastan vacaciones. Se guarda al momento, como el resto de ajustes.</div></div>
-    <div class="field"><label>Festivos de referencia</label>
-        <div class="segmented m-0">
-          <button data-action="holiday-region" data-v="comunitat-valenciana" class="${M.holidayRegion(s) === 'comunitat-valenciana' ? 'active' : ''}">Comunitat Valenciana</button>
-          <button data-action="holiday-region" data-v="nacionales" class="${M.holidayRegion(s) === 'nacionales' ? 'active' : ''}">Solo nacionales</button>
-        </div>
-        <div class="help">${M.holidayRegion(s) === 'nacionales'
-          ? 'Solo los nacionales, calculados por reglas y marcados como estimados; añade los de tu comunidad o municipio como locales si te faltan.'
-          : 'Comunitat Valenciana: 2026 y 2027 salen del DOGV; de 2028 en adelante son estimados hasta que salga el calendario oficial.'}</div></div>
-    <h3 class="mt-14">Festivos locales</h3>
-      <p class="desc">Los de tu municipio, además de los de referencia.</p>
-      ${field('Municipio', `<input id="set-municipality" value="${esc(s.municipality || '')}" placeholder="Tu municipio">`)}
-      ${localHolidayEntries().sort((a, b) => a[0].localeCompare(b[0])).map(([d, n]) =>
-        `<div class="row plain"><span class="grow"><span class="title lg">${esc(n)}</span>
-          <span class="detail lg">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span></span>
-          <button class="chip-del" data-action="del-local-holiday" data-date="${esc(d)}" aria-label="Quitar ${esc(n)}">${icon('trash')}</button></div>`).join('')
-        || '<p class="muted small">Sin festivos locales añadidos.</p>'}
-      <div class="holiday-form">
-        ${field('Fecha', `<input type="date" id="lh-date" value="${today()}">`)}
-        ${field('Nombre', `<input id="lh-name" placeholder="Fiestas patronales…">`)}
-      </div>
-      <button class="btn secondary" data-action="add-local-holiday">Añadir festivo local</button>
-    
-    </section>
-    <section class="card settings-card"><h2>Dinero</h2>
-      <p class="desc">El salario es solo una referencia: la previsión nunca cuenta una nómina media. Las cuentas se ajustan desde Hoy o Finanzas.</p>
-      <div class="mt-14">
-      ${field('Salario (opcional)', `<span class="suffix-wrap block"><input id="set-salary" inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"><span class="suffix">€/mes</span></span>
-        <div class="help">Solo como referencia tuya. Cada mes cobras una cantidad distinta, así que no entra en la previsión.</div>`)}
-      </div>
-      <div class="field"><label>«Puedes gastar» mira hasta</label>
-        <div class="segmented m-0">
+        ${action('add-local-holiday', 'Añadir festivo local')}`,
+    foot('Los de tu municipio, además de los de referencia.'));
+
+    // ----- Dinero -----
+    const dinero = group('Dinero', `
+        ${inputRow('Salario (opcional)', 'set-salary',
+          `inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"`, '€/mes',
+          'Solo como referencia tuya. Cada mes cobras una cantidad distinta, así que no entra en la previsión.')}
+        ${segRow('«Puedes gastar» mira hasta', `
           <button data-action="spend-horizon" data-v="month" class="${s.spendHorizon !== 'payday' ? 'active' : ''}">Fin de mes + 7 días</button>
-          <button data-action="spend-horizon" data-v="payday" class="${s.spendHorizon === 'payday' ? 'active' : ''}">Tu próximo cobro</button>
-        </div>
-        <div class="help">Por defecto descuenta también los pagos de los 7 días siguientes a fin de mes, para que el alquiler del día 1 no te pille por sorpresa.</div></div>
-      ${s.spendHorizon === 'payday' ? field('Fecha de tu próximo cobro',
-        `<input type="date" id="set-next-pay" value="${esc(s.nextPayDate || '')}">
-        <div class="help">«Puedes gastar» descuenta solo lo que vence antes de ese día. Si la fecha pasa, Áine la rueda al mes siguiente.</div>`) : ''}
-      <div class="row plain"><span class="grow"><span class="title lg">El bote cuenta como ingreso</span>
-        <span class="detail lg">Suma en el resumen del mes y entra en Efectivo</span></span>
-        <button class="switch ${s.boteIncome ? 'on' : ''}" data-action="bote-income" role="switch" aria-label="El bote cuenta como ingreso" aria-checked="${!!s.boteIncome}"></button></div>
-      <p class="muted small">Los ajustes se guardan al momento al salir de cada campo.</p>
-    </section>
-    <section class="card settings-card"><h2>Apariencia</h2>
-      <p class="desc">Oscuro es el modo principal de Áine; el claro queda a un toque.</p>
-      <div class="segmented seg-3">
-        ${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
-          `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join('')}
-      </div>
-      ${'vibrate' in navigator ? `<div class="row plain mt-8"><span class="grow"><span class="title lg">Vibración suave</span>
-        <span class="detail lg">Confirmaciones y avisos al guardar y al tocar</span></span>
-        <button class="switch ${s.vibration ? 'on' : ''}" data-action="vibration" role="switch" aria-label="Vibración suave" aria-checked="${!!s.vibration}"></button></div>` : ''}
-    </section>
-    <section class="card settings-card"><h2>Privacidad, en claro</h2>
-      <details class="privacy-fold">
+          <button data-action="spend-horizon" data-v="payday" class="${s.spendHorizon === 'payday' ? 'active' : ''}">Tu próximo cobro</button>`,
+          'Por defecto descuenta también los pagos de los 7 días siguientes a fin de mes, para que el alquiler del día 1 no te pille por sorpresa.')}
+        ${s.spendHorizon === 'payday' ? inputRow('Fecha de tu próximo cobro', 'set-next-pay', `value="${esc(s.nextPayDate || '')}"`, '',
+          '«Puedes gastar» descuenta solo lo que vence antes de ese día. Si la fecha pasa, Áine la rueda al mes siguiente.', false, 'date') : ''}
+        ${switchRow('coins', 'orange', 'El bote cuenta como ingreso', 'Suma en el resumen del mes y entra en Efectivo', 'bote-income', s.boteIncome, 'El bote cuenta como ingreso')}`,
+    foot('El salario es solo una referencia: la previsión nunca cuenta una nómina media. Las cuentas se ajustan desde Hoy o Finanzas.')
+      + foot('Los ajustes se guardan al momento al salir de cada campo.'));
+
+    // ----- Apariencia -----
+    const apariencia = group('Apariencia', `
+        ${segRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
+          `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join(''), '', 'seg-3')}
+        ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
+    foot('Oscuro es el modo principal de Áine; el claro queda a un toque.'));
+
+    // ----- Privacidad -----
+    const privacidad = group('Privacidad, en claro', `
+      <div class="set-fold"><details class="privacy-fold">
         <summary>Sin cuenta, nada sale de este aparato. Con cuenta, se guarda en Supabase; el cifrado de extremo a extremo es opcional.<span class="chev" aria-hidden="true">›</span></summary>
         <p class="desc">Sin cuenta, tus datos no salen de este aparato: Áine no los manda a ningún sitio.
         Con cuenta, se guardan también en Supabase. Por defecto sin cifrado de
@@ -160,27 +178,34 @@ export function createViewAjustes(ctx) {
         Puedes exportar tus datos o borrarlos de la nube desde «Cuenta y sincronización»
         cuando quieras; borrar la nube no borra tu cuenta de acceso, para eliminarla
         pide a quien administra el proyecto que la borre.</p>
-      </details>
-    </section>
-    <section class="card settings-card"><h2>Diagnóstico</h2>
-      <p class="desc">Versión ${VERSION} · ${getState().movements.length} ${getState().movements.length === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados.</p>
-      <div class="row plain"><span class="grow"><span class="title lg">Gestos avanzados</span>
-        <span class="detail lg">Cerrar hojas desde el cuerpo y deslizar filas. Si en tu iPhone fallan, apágalos y quedan el asa, la cabecera y el botón ⋯.</span></span>
-        <button class="switch ${gesturesOff && gesturesOff() ? '' : 'on'}" data-action="gestures-toggle" role="switch" aria-label="Gestos avanzados" aria-checked="${!(gesturesOff && gesturesOff())}"></button></div>
-      <h3 class="mt-14">Registro de errores</h3>
-      ${(() => { const rows = readErrorLog ? readErrorLog() : []; return rows.length ? `
-      ${rows.slice(-5).reverse().map(r => `<div class="row plain"><span class="grow"><span class="title lg">${esc(r.message)}</span>
-        <span class="detail lg">${esc(String(r.at).slice(0, 16).replace('T', ' '))} · ${esc(r.version || '')}</span></span></div>`).join('')}
-      <div class="backup-grid mt-10"><button class="btn secondary" data-action="export-error-log">Exportar registro</button>
-      <button class="btn secondary" data-action="clear-error-log">Borrar registro</button></div>`
-        : '<p class="muted small">Sin errores registrados en este aparato. El registro guarda como máximo 50, sin importes ni datos financieros.</p>'; })()}
-      ${(() => { const rows = readHistory ? readHistory() : []; return rows.length ? `
-      <h3>Últimas acciones</h3>
-      ${rows.slice(0, 8).map(r => `<div class="row plain"><span class="grow"><span class="title lg">${esc(r.label)}</span>
-        <span class="detail lg">${capFirst(fmtDate(String(r.at).slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' }))}</span></span></div>`).join('')}
-      <button class="btn secondary mt-10" data-action="history-clear">Borrar histórico</button>` : '<p class="muted small">Sin acciones registradas en este aparato.</p>'; })()}
-    </section>
-    <p class="footer-counts">${syncClient.session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
+      </details></div>`);
+
+    // ----- Diagnóstico -----
+    const mov = getState().movements.length;
+    const diagnostico = group('Diagnóstico', `
+        ${row('pulse', 'gray', `Versión ${VERSION}`,
+          `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
+        ${switchRow('sliders', 'blue', 'Gestos avanzados',
+          'Cerrar hojas desde el cuerpo y deslizar filas. Si en tu iPhone fallan, apágalos y quedan el asa, la cabecera y el botón ⋯.',
+          'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`);
+    const errores = readErrorLog ? readErrorLog() : [];
+    const registro = group('Registro de errores', `
+        ${errores.length ? errores.slice(-5).reverse().map(r =>
+          `<div class="set-row">${lines(esc(r.message), `${esc(String(r.at).slice(0, 16).replace('T', ' '))} · ${esc(r.version || '')}`)}</div>`).join('')
+          + action('export-error-log', 'Exportar registro') + action('clear-error-log', 'Borrar registro', 'danger')
+          : empty('Sin errores registrados en este aparato.')}`,
+    foot('El registro guarda como máximo 50, sin importes ni datos financieros.'));
+    const historia = readHistory ? readHistory() : [];
+    const acciones = group('Últimas acciones', historia.length
+      ? historia.slice(0, 8).map(r => `<div class="set-row">${lines(esc(r.label),
+          capFirst(fmtDate(String(r.at).slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' })))}</div>`).join('')
+        + action('history-clear', 'Borrar histórico', 'danger')
+      : empty('Sin acciones registradas en este aparato.'));
+
+    return `
+    ${header('Ajustes', { search: false })}
+    ${cuenta}${datos}${copias}${calendario}${festivos}${dinero}${apariencia}${privacidad}${diagnostico}${registro}${acciones}
+    <p class="footer-counts">${session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
   }
   return { renderAjustes };
 }

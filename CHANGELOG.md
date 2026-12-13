@@ -1,5 +1,81 @@
 # Áine — cambios
 
+## aine-v88 (2026-12-13) — Ajustes como Ajustes de iOS
+
+- Ajustes pasa a lista agrupada, en una sola página (sin subpantallas): el
+  título de cada sección va fuera de la tarjeta en mayúsculas pequeñas, las
+  filas llevan icono en cuadrado de color (cuenta, sincronización, cifrado,
+  exportar, importar, bote, vibración, gestos, versión), los campos llevan la
+  etiqueta a la izquierda y el valor a la derecha con su unidad, y los textos
+  explicativos pasan a ser el pie de cada sección o la ayuda bajo su campo.
+- Acciones de texto en azul («Sincronizar ahora», «Entrar»…) y en rojo las
+  destructivas («Cerrar sesión», «Borrar registro»); exportar e importar son
+  filas con «›». «Copias automáticas», «Festivos locales», «Registro de
+  errores» y «Últimas acciones» son grupos propios en vez de subtítulos.
+- Sin cambios de comportamiento: mismos `id` y `data-action` (renderizada la
+  vista antigua y la nueva en 7 escenarios, los conjuntos coinciden), mismos
+  textos de privacidad y cifrado. Cambios de texto, para que quepan a 320 px:
+  el marcador del contrato semanal pasa de «Sin contrato semanal» a «Ninguno»
+  y su etiqueta de «Contrato semanal (opcional)» a «Contrato semanal» (la ayuda
+  ya dice que vacío = solo jornada diaria).
+- Cuatro iconos nuevos (`user`, `cloud`, `lock`, `pulse`) y `.tile-ico.gray`.
+- Tests: `tests/v88-ajustes.test.mjs` (11): acciones e ids presentes y con
+  manejador en `actions.js`, sin `undefined`/`NaN`/`style` en línea, texto de
+  usuario escapado (también en estados vacíos), `label for` válidos,
+  interruptores con `role`/`aria-checked`, campos a 16 px y 44 px, sin hex
+  crudos. El contraste de `--danger` entra en `tests/v87-ios.test.mjs`.
+- e2e: la comprobación de ayudas sueltas mira ahora `.set-hint` frente a
+  `.set-foot`. Sin ejecutar aquí.
+- Verificado en Chromium (390 px oscuro y claro, 320 px oscuro; sin errores de
+  página ni desborde horizontal), no en Safari de iPhone. Capturas hechas
+  durante el desarrollo detectaron y corrigieron: separadores ausentes entre
+  filas `button`/`p` (`border:0` pisaba el separador), estados vacíos pegados
+  arriba, bloque de privacidad sin margen superior y el marcador «Ningu…»
+  cortado a 320 px. Pendiente de mirar en el iPhone: selector de fecha
+  alineado a la derecha, «Opciones avanzadas» con sesión iniciada y el pulso
+  de los interruptores dentro de la fila.
+
+## aine-v87 (2026-12-13) — Orden de `ios.css`
+
+- Colores de sistema como tokens (`--sys-red`, `--sys-orange`, `--sys-green`,
+  `--sys-blue`, `--sys-purple`, `--sys-gray`): se definen una vez en oscuro y
+  una en claro. Desaparecen ~20 reglas duplicadas `html[data-theme="light"]`
+  de iconos (Lo que viene, movimientos, acciones rápidas, menú Añadir) y el
+  interruptor usa `--sys-green`. Mismos colores que en v86.
+- «Este mes» (341–400 px): el importe recupera el `clamp()` de la regla base
+  (suelo `--fs-body`, techo `--fs-xl`); v86 lo había dejado en `4.1vw` a secas.
+- Los dos `@media (max-width:340px)` seguidos son uno solo, en el mismo orden.
+- `ios.css` sigue siendo un archivo aparte (se quita con una línea de
+  `index.html` si algo falla); no se fusiona con `styles.css`.
+- Tests nuevos (`tests/v87-ios.test.mjs`, 9): el contraste AA se mide con los
+  valores efectivos tras `ios.css` (los tests de v74 leían solo `styles.css`,
+  que `ios.css` pisa en `--silver`, `--accent`, `--bg` claro y `--dim` claro),
+  los `--sys-*` están definidos y usados, no quedan hex de sistema en crudo,
+  `--switch-on` se redefine en el bloque claro y los `theme-color` de
+  `theme-boot.js`, `app.js`, `index.html` y manifest coinciden con el `--bg`
+  efectivo. Todos los pares de texto cumplen AA; el tinte sobre `--surface2`
+  en claro (4,33) no se usa y queda fuera de la medición.
+- README: documentado `ios.css`. CI: capturas como artefacto (no bloquean).
+- Solo CSS en la app. Sin verificar en navegador: revisar a 320/375/390, claro
+  y oscuro, y en Safari de iPhone.
+
+## aine-v86 (2026-12-13) — Pulido
+
+- Alta de cuenta: casilla de cifrado antes del botón y texto ajustado.
+- Finanzas: las cuentas, bajo el resumen del mes.
+- «Evolución del mes» con importes; gráfica con colores y estado vacío.
+- Fuera «ancla» y «caracteres» de la interfaz.
+- «Añadir» vuelve al «+».
+- 375 px: «Cierre previsto» ya no toca el borde.
+
+## aine-v85 (2026-12-13) — Cinco fallos
+
+- «€/día» se reparte hasta la fecha mostrada (antes salía inflado).
+- «Próximos 7 días» dice «no incluye vencidos».
+- Vacaciones sin cupo: ya no sale «1/0».
+- Ficha de Efectivo: el selector «Tipo» ocupa todo el ancho.
+- Tests con reloj fijo: dos más caducaban en enero.
+
 ## aine-v84 (2026-12-12) — Revisión visual de la capa iOS
 
 - Calendario en claro: «previsto» ya no sale oscuro con anillo azul.

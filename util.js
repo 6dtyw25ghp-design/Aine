@@ -45,6 +45,10 @@ export const ICON_PATHS = {
   backspace: '<path d="M9 5.5h10a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 18.5H9L3.5 12z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>',
   download: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M4.5 19.5h15"/>',
   upload: '<path d="M12 15V4M7 8.5l5-5 5 5"/><path d="M4.5 19.5h15"/>',
+  user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c.9-3.6 3.8-5.4 7.5-5.4s6.6 1.8 7.5 5.4"/>',
+  cloud: '<path d="M7.5 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.6a4.5 4.5 0 0 0 1.1 8.9z"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   trisquel: '<path d="M12 12c0-2.2 1.8-4 4-4a4 4 0 1 1-4 4Z"/><path d="M12 12c1.9 1.1 2.5 3.5 1.4 5.4a4 4 0 1 1-1.4-5.4Z"/><path d="M12 12c-1.9 1.1-4.3.5-5.4-1.4a4 4 0 1 1 5.4 1.4Z"/>',
 };
 export const icon = name => `<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[name] || ''}</svg>`;

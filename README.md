@@ -16,6 +16,20 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   variables sin definir o sin usar y fija el contraste AA de los pares de
   texto y estado en ambos temas. Medidor sobre lo pintado:
   `tests/e2e/contrast.mjs`.
+- `ios.css` — capa iOS nativa, cargada después de `styles.css` y sin `@layer`:
+  gana por orden de fuente a igual especificidad. Los colores de sistema
+  (rojo, naranja, verde, azul, morado, gris) son tokens `--sys-*`, definidos
+  una vez en oscuro y otra en claro; las reglas los usan con `var()` y no
+  repiten hex. Ojo: `--switch-on` se redefine también en su bloque claro,
+  porque `styles.css` lo fija en el suyo con mayor especificidad que `:root`.
+  Si algo falla, quitar su `<link>` de `index.html` devuelve el diseño anterior.
+  `tests/v87-ios.test.mjs` mide el contraste con los valores efectivos
+  (los de `ios.css` pisan a los de `styles.css`) y ata los `theme-color`.
+  Ajustes (`view-ajustes.js`, desde v88) usa las clases `.set-*` de `ios.css`:
+  título de grupo fuera de la tarjeta, filas con icono, campo con la etiqueta a
+  la izquierda y el valor a la derecha, y el texto de apoyo como pie. Sigue
+  siendo una sola página sin subpantallas; los `id` y `data-action` no cambian
+  (`tests/v88-ajustes.test.mjs` los fija).
 - `model.js` — modelo de datos y reglas (bote, pagos sin duplicar, previsión
   sin salario medio, copia de seguridad). Sin DOM, testeable con Node.
 - `app.js` — raíz de composición: arranque en orden, cabecera,

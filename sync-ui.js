@@ -353,20 +353,22 @@ export function createSyncUI(ctx) {
   function openAuthSheet(mode = 'in') {
     const signup = mode === 'up';
     openSheet(`<h2>${signup ? 'Crear tu cuenta' : 'Entrar en tu cuenta'}</h2>
-      <p class="muted">Sin cuenta, tus datos no salen de este aparato. Con cuenta se
+      <p class="muted">${signup ? `Sin cuenta, tus datos no salen de este aparato. Con cuenta se
+      guardan también en Supabase y se sincronizan solos. Las demás cuentas no pueden verlos.` : `Sin cuenta, tus datos no salen de este aparato. Con cuenta se
       guardan también en Supabase y Áine los sincroniza sola. Por defecto sin
       cifrado de extremo a extremo: quien administra el proyecto puede leerlos.
       Puedes activar el cifrado en Ajustes con una frase tuya. Las demás
-      cuentas no pueden ver los tuyos.</p>
+      cuentas no pueden ver los tuyos.`}</p>
       ${field('Correo', `<input id="auth-email" type="email" aria-describedby="auth-error" autocomplete="email" inputmode="email" placeholder="tu@correo.es">`)}
       ${field('Contraseña', `<input id="auth-pass" type="password" aria-describedby="auth-error" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${signup ? 'Mínimo 8 caracteres' : 'Tu contraseña'}">`)}
       <p class="muted small auth-error" id="auth-error" role="alert"></p>
+      ${signup ? `<label class="check-row"><input type="checkbox" id="auth-e2e" checked aria-label="Activar el cifrado de extremo a extremo (recomendado)">
+        <span><strong>Activar el cifrado de extremo a extremo</strong> (recomendado).
+        Te pediremos una frase tuya al terminar. Hasta que la pongas, quien administra
+        el proyecto puede leer lo que se suba.</span></label>` : ''}
       <button class="btn" id="auth-go">${signup ? 'Crear cuenta' : 'Entrar'}</button>
       <button class="btn secondary mt-10" id="auth-toggle">${signup ? 'Ya tengo cuenta: entrar' : 'No tengo cuenta: crearla'}</button>
-      ${signup ? `<label class="check-row"><input type="checkbox" id="auth-e2e" checked aria-label="Activar el cifrado de extremo a extremo (recomendado)">
-        <span><strong>Activar el cifrado de extremo a extremo</strong> (recomendado):
-        ni quien administra el proyecto podrá leer tus datos. Te pediremos una
-        frase tuya al terminar.</span></label>` : '<button class="btn secondary mt-10" id="auth-recover">He olvidado mi contraseña</button>'}`, sheet => {
+      ${signup ? '' : '<button class="btn secondary mt-10" id="auth-recover">He olvidado mi contraseña</button>'}`, sheet => {
       $('#auth-toggle', sheet).onclick = () => openAuthSheet(signup ? 'in' : 'up');
       $('#auth-recover', sheet)?.addEventListener('click', async () => {
         const email = $('#auth-email', sheet).value.trim();

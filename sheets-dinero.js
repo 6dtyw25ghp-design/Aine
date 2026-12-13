@@ -204,7 +204,7 @@ export function createSheetsDinero(ctx) {
         ${field('Frecuencia', `<select id="r-every">${[[1, 'Cada mes'], [2, 'Cada 2 meses'], [3, 'Cada 3 meses'], [6, 'Cada 6 meses'], [12, 'Cada año']].map(([v, l]) =>
           `<option value="${v}" ${Number(r.everyMonths || 1) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
       </div>
-      ${field('Primer mes (ancla)', `<input type="month" id="r-anchor" value="${esc(r.anchorPeriod || recurringStart(r))}">`)}
+      ${field('Mes en que empieza', `<input type="month" id="r-anchor" value="${esc(r.anchorPeriod || recurringStart(r))}">`)}
       ${field('Cuenta', `<select id="r-account">${accountOptions(r.accountId)}</select>`)}
       ${field('Categoría', `<select id="r-category">${categoryOptions(r.category, kind)}</select>`)}
       ${field('Último pago (opcional)', `<input type="date" id="r-end" value="${r.endDate || ''}">`)}

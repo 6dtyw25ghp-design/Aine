@@ -1,5 +1,8 @@
 // v10: 7 puntos de pulido/producto. Comportamiento real (modelo y
 // vistas pintadas) + reglas CSS que el E2E mide en Chromium.
+// Reloj fijo: este archivo compara textos que cambian con la fecha.
+import { mock } from 'node:test';
+mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 11, 10, 0) });
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { app, css, sw, projectFileExists, readProject } from './sources.mjs';
@@ -121,5 +124,5 @@ test('7 detalles: celda, barras, eje, una barra, late al arrancar, README', () =
   assert.equal((row.match(/cat-bar|envelope-track/g) || []).length, 1, row);
   assert.match(app, /for \(const name of LATE_NAMES\)\s*\n\s*if \(typeof extracted\[name\] !== 'function'\)/);
   assert.doesNotMatch(readProject('README.md'), /argent-pwa/);
-  assert.match(sw, /aine-v84/);
+  assert.match(sw, /aine-v88/);
 });

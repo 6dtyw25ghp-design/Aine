@@ -471,17 +471,16 @@ function renderInner() {
     // práctico y copias automáticas en IndexedDB aparte, sin mezclar
     // la caché de la app. Y si el sistema protege el almacenamiento.
     const LIMIT = 5_000_000;
-    const miles = n => n.toLocaleString('es-ES');
     Promise.all([storageUsage(),
       Promise.resolve(navigator.storage?.persisted?.()).catch(() => null)])
       .then(([u, persisted]) => {
         if (!usage.isConnected) return;
         const pct = Math.round(u.localChars / LIMIT * 100);
         const protegido = persisted === true || storagePersisted === true;
-        usage.innerHTML = `Áine guarda unos ${miles(u.localChars)} caracteres en el almacenamiento local, `
-          + `de unos ${miles(LIMIT)} de tope práctico (${pct} %).`
-          + (u.idbChars ? ` Las copias automáticas ocupan unos ${miles(u.idbChars)} caracteres en IndexedDB, aparte.` : '')
-          + ` Almacenamiento protegido: ${protegido ? 'sí' : 'no'}.`
+        // La medida sigue siendo en caracteres; a la persona le basta el porcentaje.
+        usage.innerHTML = `Tus datos ocupan ${pct < 1 ? 'menos del 1' : 'un ' + pct} % del espacio práctico de este aparato.`
+          + (u.idbChars ? ' Las copias automáticas se guardan aparte.' : '')
+          + ` Protegidos contra el borrado automático: ${protegido ? 'sí' : 'no'}.`
           + (pct >= 70 ? ' <strong class="text-amber">Ojo: pasa del 70 %; exporta una copia y libera espacio si puedes.</strong>' : '');
       }).catch(() => {});
   }

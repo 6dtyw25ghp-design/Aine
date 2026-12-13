@@ -170,8 +170,8 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   const html = finView(seed()).renderFinanzas();
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
-  order(html, ['Balance del mes', 'Pagos del mes',
-    'Por categoría', 'id="fin-movimientos"', 'Entre todas tus cuentas']);
+  order(html, ['Balance del mes', 'Entre todas tus cuentas', 'Pagos del mes',
+    'Por categoría', 'id="fin-movimientos"']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);
   assert.equal(count(html, 'Por categoría'), 1);
@@ -265,5 +265,5 @@ test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => 
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).
   assert.match(css, /#tabbar \.tab\{[^}]*color:var\(--[a-z][a-z0-9-]+\)/);
   assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:var\(--[a-z][a-z0-9-]+\)\}/);
-  assert.match(sw, /aine-v84/);
+  assert.match(sw, /aine-v88/);
 });

@@ -1,6 +1,9 @@
 // Áine v11 Fase 2: reglas de dinero.
 // Comportamiento, no regex: horizonte, bote proyectado, saldo fijado,
 // omitir un mes, cerrar el día en el modelo y bote aleatorio con semilla.
+// Reloj fijo: este archivo compara textos que cambian con la fecha.
+import { mock } from 'node:test';
+mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 11, 10, 0) });
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../model.js';

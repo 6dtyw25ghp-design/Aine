@@ -102,7 +102,7 @@ export function createViewHoy(ctx) {
       <span class="evolution-title">Evolución del mes</span>
       <svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <polyline points="${pts}" /></svg>
-      <span class="evolution-marks"><span>Hoy</span>${steps.at(-1).payday?'<span>Tu próximo cobro</span>':''}</span>
+      <span class="evolution-marks"><span>Hoy ${M.fmtEUR(steps[0].cents)}</span><span>${steps.at(-1).payday?'Tu próximo cobro':'Tras los pagos'} ${M.fmtEUR(steps.at(-1).cents)}</span></span>
       <span class="visually-hidden">${esc(alt)}</span></button>`;
   }
   function heroHtml(hm) {
@@ -150,7 +150,7 @@ export function createViewHoy(ctx) {
         <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong></button>
       <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">
         <span>Próximos 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong>
-        <small>sin vencidos</small></button></section>`;
+        <small>no incluye vencidos</small></button></section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
   // «Vence hoy» ya dice cuándo; el resto sigue «cuándo · estado».

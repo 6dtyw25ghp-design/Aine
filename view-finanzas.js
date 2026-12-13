@@ -135,7 +135,8 @@ export function createViewFinanzas(ctx) {
     const chartLabel = r => capFirst(new Intl.DateTimeFormat('es-ES',{month:'short'}).format(new Date(r.period+'-15T12:00:00')).replace('.',''));
     const chart = `<section class="card fin-chart" aria-label="Ingresos y gastos de los últimos 6 meses">
       <h3>Ingresos y gastos · 6 meses</h3>
-      <div class="fin-chart-bars">${chartRows.map(r=>`<div class="fin-chart-col">
+      ${chartRows.every(r=>!r.entra&&!r.sale) ? '<p class="muted small mt-8">Aún no hay ingresos ni gastos en estos 6 meses. Apunta el primero y aparecerá aquí.</p>' : ''}
+      <div class="fin-chart-bars"${chartRows.every(r=>!r.entra&&!r.sale) ? ' hidden' : ''}>${chartRows.map(r=>`<div class="fin-chart-col">
         <div class="fin-chart-pair" aria-hidden="true">
           <span class="fin-chart-bar in" data-h="${Math.max(2,Math.round(r.entra/chartMax*100))}"></span>
           <span class="fin-chart-bar out" data-h="${Math.max(2,Math.round(r.sale/chartMax*100))}"></span></div>
@@ -260,7 +261,7 @@ export function createViewFinanzas(ctx) {
     return `
     ${header('Finanzas')}
     ${monthNav('fin-', getFinMonth(), isCurrent)}
-    ${mes}${chart}${acciones}<div class="fin-layout"><div>${pagos}${categorias}</div><div>${movimientos}${cuentas}</div></div>`;
+    ${mes}${cuentas}${chart}${acciones}<div class="fin-layout"><div>${pagos}${categorias}</div><div>${movimientos}</div></div>`;
   }
   return { paymentRow, allPaymentsForMonth, renderFinanzas };
 }

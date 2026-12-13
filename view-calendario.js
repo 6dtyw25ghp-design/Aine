@@ -98,8 +98,8 @@ export function createViewCalendario(ctx) {
         <div class="muted small">en ${new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(first + 'T12:00:00'))}</div></section>
       <section class="card"><div class="label">Bote del mes</div><div class="value">${M.fmtEUR(monthBote.totalCents)}</div>
         <div class="muted small">${dias(monthBote.days)}</div></section>
-      <section class="card"><div class="label">Vacaciones ${vacYear}</div><div class="value">${vacUsed}/${getState().settings.vacationDays}</div>
-        <div class="muted small">días ${vacMode()} usados</div></section>
+      <section class="card"><div class="label">Vacaciones ${vacYear}</div><div class="value">${getState().settings.vacationDays ? `${vacUsed}/${getState().settings.vacationDays}` : vacUsed}</div>
+        <div class="muted small">días ${vacMode()} usados${getState().settings.vacationDays ? '' : ' · sin cupo fijado'}</div></section>
     </div>
     <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día trabajado` : ''}.</p>
     <section class="card card-bars">
@@ -142,7 +142,7 @@ export function createViewCalendario(ctx) {
       <div class="bolsa-lines">
         ${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}<br>
         Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.<br>
-        Vacaciones en ${vacYear}: ${vacUsed} de ${dias(getState().settings.vacationDays)} ${vacMode()} usados.
+        Vacaciones en ${vacYear}: ${getState().settings.vacationDays ? `${vacUsed} de ${dias(getState().settings.vacationDays)} ${vacMode()} usados` : `${dias(vacUsed)} ${vacMode()} marcados (fija tu cupo en Ajustes)`}.
         ${(() => { const w = M.weeklyContractSummary(getState(), today());
           return w.contractMinutes ? `<br>Contrato semanal: ${M.fmtHours(w.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(w.contractMinutes).replace('+', '')} (${w.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(w.diffMinutes)).replace('+', '')}).` : ''; })()}
       </div>

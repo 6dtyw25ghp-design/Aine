@@ -1360,12 +1360,10 @@ export function forecast(st, today = todayStr(), pendingList = null) {
     .reduce((s, p) => s + p.amountCents, 0);
   const spendable = spendableBalance(st);
   const puedesGastar = spendable - horizonPendingCents;
-  const [y, m, d] = today.split('-').map(Number);
-  const dim = daysInMonth(y, m);
-  const daysLeft = horizon.mode === 'payday'
-    ? Math.max(1, Math.round((new Date(horizon.date + 'T12:00:00').getTime() -
-        new Date(today + 'T12:00:00').getTime()) / 86400000) + 1)
-    : dim - d + 1; // incluyendo hoy
+    // Se reparte hasta la MISMA fecha que se muestra (incluida), en los dos
+  // modos: dividir solo hasta fin de mes inflaba el €/día.
+  const daysLeft = Math.max(1, Math.round((new Date(horizon.date + 'T12:00:00').getTime() -
+    new Date(today + 'T12:00:00').getTime()) / 86400000) + 1);
   // Ritmo de bote (media de 90 días o del mes) y turnos previstos que
   // quedan en el mes: el cierre sigue siendo el de fin de mes.
   const avgPerDay = boteAveragePerDay(st, today);

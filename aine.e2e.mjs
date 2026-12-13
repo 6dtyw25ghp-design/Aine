@@ -626,8 +626,8 @@ export const scenarios = [
     assert.equal(await page.locator('.add-hero .menu-detail').evaluate(e => getComputedStyle(e).display), 'block');
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('#tab-ajustes')?.click()); await page.waitForTimeout(450);
-    const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.field label')).color;
-      return [...document.querySelectorAll('.settings-card>.help')].map(e => ({ ok: getComputedStyle(e).color === dim && parseFloat(getComputedStyle(e).fontSize) <= 14 })); });
+    const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.set-foot')).color;
+      return [...document.querySelectorAll('.set-hint')].map(e => ({ ok: getComputedStyle(e).color === dim && parseFloat(getComputedStyle(e).fontSize) <= 14 })); });
     assert.ok(h.length >= 2 && h.every(x => x.ok), 'ayudas sueltas en tono secundario y tamaño pequeño');
     await ctx.close();
   }],

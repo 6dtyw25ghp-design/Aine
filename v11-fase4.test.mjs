@@ -71,11 +71,11 @@ function fin(st) {
     getFinShow: () => 120 }).renderFinanzas();
 }
 
-test('4.1 Finanzas: una página, orden mes→pagos→categorías→movimientos→cuentas', () => {
+test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→movimientos', () => {
   const html = fin(seed());
   assert.doesNotMatch(html, /fin-view|Vista de finanzas/);
-  order(html, ['Balance del mes', 'id="fin-pagos"', 'Por categoría',
-    'id="fin-movimientos"', 'Entre todas tus cuentas']);
+  order(html, ['Balance del mes', 'Entre todas tus cuentas', 'id="fin-pagos"', 'Por categoría',
+    'id="fin-movimientos"']);
   assert.match(html, /data-action="fin-filters" aria-expanded="false"/);
   assert.match(html, /Gestionar categorías/);
   assert.match(html, /id="new-category"/);
@@ -144,7 +144,7 @@ test('4.6 Ajustes agrupados, copias en lista y diagnóstico; categorías fuera',
     '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>|id="new-category"/);
   assert.match(html, /class="auto-backup-row"[\s\S]*?Restaurar/);
-  assert.match(html, /Versión aine-v84/);
+  assert.match(html, /Versión aine-v88/);
   assert.match(html, /Festivos locales/);
 });
 
@@ -176,5 +176,5 @@ test('4.8 sin style inline en plantillas ni unsafe-inline en style-src', () => {
   const html = fin(seed()) + createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(indexHtml, /style-src[^;]*unsafe-inline/);
-  assert.match(sw, /aine-v84/);
+  assert.match(sw, /aine-v88/);
 });
