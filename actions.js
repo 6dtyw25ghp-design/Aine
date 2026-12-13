@@ -6,6 +6,7 @@
 // setters de app.js) y el estado se pide fresco con getState().
 import * as M from './model.js';
 import { $, fmtDate, monthName, capFirst, announce } from './util.js';
+import { VERSION } from './constants.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js */
 export function createActions(ctx) {
@@ -235,6 +236,44 @@ export function createActions(ctx) {
     msg: 'Seguimos con lo recuperado. El texto original queda guardado aparte.',
     mutate: () => { corrupt.decisionPending = false; } }),
   'sync-login': el => openAuthSheet('in'),
+  // Botón «Comprobar actualización» de Diagnóstico: el aviso automático
+  // duraba 30 s y si no se veía, no había forma de actualizar desde la
+  // app. Aquí la comprobación es a petición, con activación inmediata
+  // (SKIP_WAITING + recarga al tomar el control) o el aviso de que ya
+  // estás en la última versión.
+  'check-update': async () => {
+    if (!('serviceWorker' in navigator)) {
+      toast('Este navegador no guarda la app sin conexión: recarga la página para cargar la versión más reciente.', null, { kind: 'info', duration: 7000 });
+      return;
+    }
+    toast('Comprobando actualización…', null, { kind: 'info', duration: 3000 });
+    try {
+      const reg = (await navigator.serviceWorker.getRegistration()) ||
+        await navigator.serviceWorker.register('sw.js');
+      await reg.update();
+      const worker = reg.waiting || reg.installing;
+      if (!worker) {
+        toast(`Estás en la última versión (${VERSION}).`, null, { kind: 'info', duration: 5000 });
+        return;
+      }
+      const installed = await new Promise(res => {
+        if (worker.state === 'installed') return res(true);
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed') res(true);
+          else if (worker.state === 'redundant') res(false);
+        });
+      });
+      if (!installed) {
+        toast('No se pudo preparar la actualización: inténtalo otra vez.', null, { kind: 'error' });
+        return;
+      }
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+      worker.postMessage({ type: 'SKIP_WAITING' });
+      toast('Actualizando…', null, { kind: 'info', duration: 3000 });
+    } catch {
+      toast('No se pudo comprobar la actualización: revisa la conexión.', null, { kind: 'error' });
+    }
+  },
   'sync-signup': el => openAuthSheet('up'),
   'sync-now': el => runSync('manual'),
   'sync-delete-cloud': el => openDeleteCloudSheet(),

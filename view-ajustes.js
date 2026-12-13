@@ -164,6 +164,7 @@ export function createViewAjustes(ctx) {
     </section>
     <section class="card settings-card"><h2>Diagnóstico</h2>
       <p class="desc">Versión ${VERSION} · ${getState().movements.length} ${getState().movements.length === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados.</p>
+      <button class="btn secondary mt-10" data-action="check-update">Comprobar actualización</button>
       <div class="row plain"><span class="grow"><span class="title lg">Gestos avanzados</span>
         <span class="detail lg">Cerrar hojas desde el cuerpo y deslizar filas. Si en tu iPhone fallan, apágalos y quedan el asa, la cabecera y el botón ⋯.</span></span>
         <button class="switch ${gesturesOff && gesturesOff() ? '' : 'on'}" data-action="gestures-toggle" role="switch" aria-label="Gestos avanzados" aria-checked="${!(gesturesOff && gesturesOff())}"></button></div>

@@ -1,5 +1,11 @@
 # Cambios · rama arena/cd111067-aine
 
+## Botón «Comprobar actualización» — aine-v92
+
+- Botón en Ajustes → Diagnóstico que fuerza la comprobación, activa la
+  versión nueva al momento y recarga, o confirma que ya estás en la
+  última. Antes solo existía un aviso automático de 30 s. `aine-v92`.
+
 ## Barra sin parpadeo durante el rebote — aine-v91
 
 - Capa de composición (`translateZ(0)`) en `#tabbar` y `body::after`

@@ -1,5 +1,16 @@
 # Áine — cambios
 
+## aine-v92 (2026-12-13) — Botón «Comprobar actualización» en Diagnóstico
+
+- El único camino de actualización era un aviso automático de 30 s que
+  se podía no ver (y no había forma de forzarlo desde la app): por eso
+  «seguía sin actualizarse».
+- Nuevo botón **«Comprobar actualización»** en Ajustes → Diagnóstico:
+  fuerza la comprobación del service worker, activa la versión nueva
+  al momento (SKIP_WAITING + recarga) o dice «Estás en la última
+  versión (aine-vXX)» si no hay nada nuevo; errores con aviso claro.
+- `aine-v92` con caché reescrita, pins y docs. Suite 298/298.
+
 ## aine-v91 (2026-12-13) — Barra sin parpadeo durante el rebote
 
 - Confirmado con capturas: la barra de pestañas parpadea al llegar
