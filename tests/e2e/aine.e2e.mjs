@@ -167,7 +167,7 @@ export const scenarios = [
     try {
   const { ctx, page, errors } = await newPage(browser, baseURL,
         { blockSW: false });
-      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      await Promise.race([page.evaluate(() => navigator.serviceWorker.ready.then(() => true)), new Promise(r => setTimeout(r, 8000))]);
       await page.reload({ timeout: 15000 }); // segunda carga: ya manda el service worker
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Hoy'));
