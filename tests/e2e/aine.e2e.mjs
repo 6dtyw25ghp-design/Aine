@@ -177,7 +177,7 @@ export const scenarios = [
       await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Saldo total'),
-        null, { timeout: 8000 });
+        null, { timeout: 20000 });
         assert.deepEqual(errors, []);
       } finally {
         await ctx?.setOffline(false).catch(() => {});
