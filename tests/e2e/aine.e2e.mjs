@@ -173,7 +173,7 @@ export const scenarios = [
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Hoy'));
       await ctx.setOffline(true);
-      await page.reload({ timeout: 15000 }).catch(() => page.evaluate(() => window.location.reload()));
+      try { await page.reload({ timeout: 15000 }); } catch { await page.evaluate(() => { try { window.location.reload(); } catch {} }).catch(() => {}); }
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Saldo total'),
         null, { timeout: 8000 });
