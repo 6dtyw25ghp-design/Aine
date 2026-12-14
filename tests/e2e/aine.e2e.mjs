@@ -178,8 +178,8 @@ export const scenarios = [
         null, { timeout: 8000 });
         assert.deepEqual(errors, []);
       } finally {
-        await ctx.setOffline(false).catch(() => {});
-        await ctx.close().catch(() => {});
+        await ctx?.setOffline(false).catch(() => {});
+        await ctx?.close().catch(() => {});
       }
     }],
 
