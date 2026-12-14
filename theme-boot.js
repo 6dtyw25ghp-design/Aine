@@ -11,3 +11,8 @@ try {
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) /** @type {HTMLMetaElement} */ (meta).content = dark ? '#000000' : '#f2f2f7';
 } catch (e) {}
+// Aspecto del calendario (pref local): también antes del primer pintado, para que no salte.
+try {
+  var p = JSON.parse(localStorage.getItem('aine-prefs-v1') || 'null');
+  document.documentElement.dataset.cal = p && p.calStyle === 'relleno' ? 'relleno' : 'puntos';
+} catch (e) {}

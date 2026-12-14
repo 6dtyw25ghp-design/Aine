@@ -8,6 +8,7 @@
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
 import { TYPE_LABEL } from './constants.js';
+import * as I from './import-csv.js';
 
 // Problemas graves tras importar: importBackup ya reconcilia casi todo
 // (patas, enlaces, duplicados…), así que lo que quede aquí es una copia
@@ -21,7 +22,7 @@ const graveImportProblems = st =>
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsMisc(ctx) {
-  const { getState, setState, save, render, toast, snapshot, pushUndo, openSheet, closeSheet, chainSheet,
+  const { getState, setState, save, render, toast, snapshot, pushUndo, dispatch, accountOptions, categoryOptions, openSheet, closeSheet, chainSheet,
     holidayName, freqLabel, today, dias, corrupt, safeGet, saveAutoBackup, getAutoBackups, getTab, setTab, setCalMonth,
     setCatKind, setSkipTypedOnce, openHoraAdjust, openBoteSheet,
     openShiftSheet, openCloseDay, openDaySheet, openTransferSheet, openMovementSheet,
@@ -244,6 +245,179 @@ export function createSheetsMisc(ctx) {
     if (graveImportProblems(next).length) { toast('La copia automática está dañada: no se ha restaurado nada.', null, { kind: 'error' }); return; }
     confirmReplace(next, 'Restaurar copia automática', 'Copia automática restaurada.');
   }
+  // ---------- Importar CSV del banco ----------
+  // El archivo se lee, se adivinan las columnas y se enseña TODO para revisar:
+  // qué entra, qué ya tenías apuntado (sin marcar) y con qué categoría. Hasta
+  // pulsar «Importar» no se toca nada; al importar, un solo «Deshacer» lo quita.
+  function importCsvFromFile(file) {
+    if (file.size > I.MAX_CSV_BYTES) { toast('El archivo es demasiado grande (máximo 5 MB). Divídelo por años.', null, { kind: 'error' }); return; }
+    file.arrayBuffer().then(buf => openImportCsv(I.decodeCsvBytes(buf), file.name))
+      .catch(() => toast('No se pudo leer el archivo.', null, { kind: 'error' }));
+  }
+  function openImportCsv(text, fileName) {
+    let rows;
+    try { rows = I.parseCsv(text); }
+    catch (e) { toast(e.message || 'No se pudo leer el CSV.', null, { kind: 'error' }); return; }
+    if (rows.length < 2) { toast('No hay movimientos que leer en ese archivo.', null, { kind: 'error' }); return; }
+    const guess = I.guessMapping(rows);
+    /** @type {{accountId: string, mapping: import('./import-csv.js').CsvMapping, positive: 'ingreso'|'gasto',
+     *   keepBalance: boolean, show: number, prepared: any, items: import('./import-csv.js').CsvItem[]}} */
+    const ui = { accountId: M.bankAccount(getState()).id, mapping: guess.mapping,
+      positive: I.signHint(rows, guess.mapping), keepBalance: true, show: 100, prepared: null, items: [] };
+    const dataRows = rows.length - (guess.mapping.headerRow + 1);
+    const colLabel = c => {
+      const sample = rows[guess.mapping.headerRow + 1]?.[c] ?? '';
+      return `${guess.headers[c] || `Columna ${c + 1}`}${sample ? ` · ${sample.slice(0, 22)}` : ''}`;
+    };
+    const colOptions = (sel, allowNone) => (allowNone
+      ? `<option value="-1" ${sel < 0 ? 'selected' : ''}>— ninguna —</option>` : '')
+      + Array.from({ length: guess.width }, (_, c) =>
+        `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(colLabel(c))}</option>`).join('');
+    const m0 = guess.mapping;
+    openSheet(`<h2>Importar CSV</h2>
+      <p class="muted">${esc(fileName || 'Archivo')} · ${dataRows} filas. Revisa antes de guardar: no se apunta nada hasta que pulses el botón.</p>
+      <div class="field"><label for="csv-account">Cuenta donde entran</label>
+        <select id="csv-account">${accountOptions(ui.accountId)}</select></div>
+      <details class="csv-map"${I.mappingReady(m0) ? '' : ' open'}>
+        <summary>Columnas del archivo</summary>
+        <div class="field"><label for="csv-mode">Importes</label>
+          <select id="csv-mode"><option value="signed"${m0.mode === 'signed' ? ' selected' : ''}>Una columna, con signo</option>
+          <option value="split"${m0.mode === 'split' ? ' selected' : ''}>Cargo y abono en columnas distintas</option></select></div>
+        <div class="field"><label for="csv-col-date">Fecha</label><select id="csv-col-date">${colOptions(m0.date, true)}</select></div>
+        <div class="field"><label for="csv-col-concept">Concepto</label><select id="csv-col-concept">${colOptions(m0.concept, true)}</select></div>
+        <div class="field" id="csv-f-amount"><label for="csv-col-amount">Importe</label><select id="csv-col-amount">${colOptions(m0.amount, true)}</select></div>
+        <div class="field" id="csv-f-positive"><label for="csv-positive">Los importes positivos son</label>
+          <select id="csv-positive"><option value="ingreso"${ui.positive === 'ingreso' ? ' selected' : ''}>Ingresos</option>
+          <option value="gasto"${ui.positive === 'gasto' ? ' selected' : ''}>Gastos</option></select></div>
+        <div class="field" id="csv-f-debit"><label for="csv-col-debit">Cargos (gastos)</label><select id="csv-col-debit">${colOptions(m0.debit, true)}</select></div>
+        <div class="field" id="csv-f-credit"><label for="csv-col-credit">Abonos (ingresos)</label><select id="csv-col-credit">${colOptions(m0.credit, true)}</select></div>
+      </details>
+      <p class="csv-summary" id="csv-summary" role="status" aria-live="polite"></p>
+      <div class="csv-bulk"><button type="button" class="chip" id="csv-new">Solo los nuevos</button>
+        <button type="button" class="chip" id="csv-none">Ninguno</button></div>
+      <div id="csv-list" class="csv-list"></div>
+      <label class="csv-keep" id="csv-keep" hidden><input type="checkbox" id="csv-keep-cb" checked aria-label="Mantener el saldo de la cuenta">
+        <span><strong>Mantener el saldo de la cuenta</strong><span class="csv-help" id="csv-keep-help"></span></span></label>
+      <p class="csv-balance muted" id="csv-balance"></p>
+      <button class="btn" id="csv-go">Importar</button>
+      <button class="btn secondary" id="csv-cancel">Cancelar</button>`, sheet => {
+      const q = sel => /** @type {HTMLElement} */ ($(sel, sheet));
+      const money = M.fmtEUR;
+      const nearText = it => {
+        const mv = getState().movements.find(x => x.id === it.matchId);
+        return mv ? `Parecido: ${fmtDate(mv.date, { day: 'numeric', month: 'short' })}${mv.note ? ` · ${mv.note}` : ''}`.slice(0, 48)
+          : 'Parecido a uno que ya tienes';
+      };
+      const rowHTML = (it, i) => {
+        const label = `${it.note || 'Sin concepto'}, ${fmtDate(it.date)}`;
+        const tag = it.status === 'dup' ? '<span class="csv-tag dup">Ya lo tienes</span>'
+          : it.status === 'near' ? `<span class="csv-tag near">${esc(nearText(it))}</span>` : '';
+        return `<div class="csv-row${it.include ? '' : ' off'}">
+          <label class="csv-check"><input type="checkbox" data-csv-inc="${i}" ${it.include ? 'checked' : ''} aria-label="Importar ${esc(label)}"></label>
+          <div class="csv-main"><span class="csv-note">${esc(it.note || 'Sin concepto')}</span>
+            <span class="csv-sub">${esc(fmtDate(it.date, { day: 'numeric', month: 'short', year: 'numeric' }))}${tag}</span></div>
+          <div class="csv-side"><span class="csv-amt ${it.kind === 'ingreso' ? 'in' : 'out'}">${it.kind === 'ingreso' ? '+' : '−'}${esc(money(it.amountCents))}</span>
+            <select class="csv-cat" data-csv-cat="${i}" aria-label="Categoría de ${esc(label)}">${categoryOptions(it.category, it.kind)}</select></div></div>`;
+      };
+      const paintMapping = () => {
+        const split = ui.mapping.mode === 'split';
+        q('#csv-f-amount').hidden = split; q('#csv-f-positive').hidden = split;
+        q('#csv-f-debit').hidden = !split; q('#csv-f-credit').hidden = !split;
+      };
+      const paintList = () => {
+        const box = q('#csv-list');
+        if (!ui.prepared) { box.innerHTML = '<p class="muted">Elige las columnas de fecha e importe para ver los movimientos.</p>'; return; }
+        if (!ui.items.length) { box.innerHTML = '<p class="muted">No he encontrado movimientos con esas columnas. Revisa cuál es la de fecha y cuál la de importe.</p>'; return; }
+        const shown = ui.items.slice(0, ui.show);
+        const rest = ui.items.length - shown.length;
+        box.innerHTML = shown.map(rowHTML).join('')
+          + (rest > 0 ? `<button type="button" class="btn secondary" id="csv-more">Mostrar ${Math.min(100, rest)} más (${rest} sin ver)</button>` : '');
+      };
+      const paintFoot = () => {
+        const st = getState();
+        const account = st.accounts.find(a => a.id === ui.accountId);
+        const sum = I.summarize(ui.items, account);
+        const sk = ui.prepared?.skipped || { fecha: 0, importe: 0, cero: 0, divisa: 0, doble: 0 };
+        const invalid = sk.fecha + sk.importe + sk.cero + sk.doble;
+        const extra = [sum.dup ? `${sum.dup} ya los tienes` : '', sum.near ? `${sum.near} parecidos a movimientos tuyos` : '',
+          sk.divisa ? `${sk.divisa} en otra divisa (solo entra EUR)` : '',
+          invalid ? `${invalid} ${invalid === 1 ? 'fila omitida' : 'filas omitidas'} (sin fecha o importe válidos)` : ''].filter(Boolean).join(' · ');
+        q('#csv-summary').innerHTML = ui.items.length
+          ? `<strong class="text-strong">${sum.chosen}</strong> para importar: entran ${esc(money(sum.income))} y salen ${esc(money(sum.spent))}.`
+            + (extra ? `<span class="csv-extra">${esc(extra)}</span>` : '')
+          : (extra ? esc(extra) : '');
+        const keepBox = q('#csv-keep');
+        keepBox.hidden = !sum.beforeCutoff;
+        if (sum.beforeCutoff) {
+          q('#csv-keep-help').textContent = `${sum.beforeCutoff} ${sum.beforeCutoff === 1 ? 'movimiento es' : 'movimientos son'} del ${fmtDate(sum.cutoff, { day: 'numeric', month: 'short', year: 'numeric' })} o anteriores: el saldo que fijaste ya los incluía, así que no se suman otra vez.`;
+        }
+        const applyKeep = sum.beforeCutoff > 0 && ui.keepBalance;
+        const now = account ? M.accountBalance(st, account) : 0;
+        const after = now + sum.net - (applyKeep ? sum.beforeCutoffNet : 0);
+        q('#csv-balance').textContent = account && sum.chosen
+          ? `Saldo de ${account.name}: ${money(now)} → ${money(after)}. Compáralo con el de tu banco.` : '';
+        const go = /** @type {HTMLButtonElement} */ (q('#csv-go'));
+        go.disabled = !sum.chosen;
+        go.textContent = sum.chosen ? `Importar ${sum.chosen} ${sum.chosen === 1 ? 'movimiento' : 'movimientos'}` : 'Nada que importar';
+      };
+      const recompute = () => {
+        ui.prepared = I.mappingReady(ui.mapping)
+          ? I.prepareImport(rows, ui.mapping, getState(), ui.accountId, { positive: ui.positive }) : null;
+        ui.items = ui.prepared?.items || [];
+        ui.show = 100;
+        paintList(); paintFoot();
+      };
+      const COLS = { 'csv-col-date': 'date', 'csv-col-concept': 'concept', 'csv-col-amount': 'amount',
+        'csv-col-debit': 'debit', 'csv-col-credit': 'credit' };
+      sheet.addEventListener('change', e => {
+        const t = /** @type {HTMLInputElement & HTMLSelectElement} */ (e.target);
+        if (t.id === 'csv-account') { ui.accountId = t.value; recompute(); return; }
+        if (t.id === 'csv-mode') { ui.mapping.mode = t.value === 'split' ? 'split' : 'signed'; paintMapping(); recompute(); return; }
+        if (t.id === 'csv-positive') { ui.positive = t.value === 'gasto' ? 'gasto' : 'ingreso'; recompute(); return; }
+        if (COLS[t.id]) { ui.mapping[COLS[t.id]] = Number(t.value); recompute(); return; }
+        if (t.id === 'csv-keep-cb') { ui.keepBalance = t.checked; paintFoot(); return; }
+        if (t.dataset.csvInc !== undefined) {
+          const it = ui.items[Number(t.dataset.csvInc)];
+          if (it) { it.include = t.checked; t.closest('.csv-row')?.classList.toggle('off', !t.checked); paintFoot(); }
+          return;
+        }
+        if (t.dataset.csvCat !== undefined) {
+          const i = Number(t.dataset.csvCat), it = ui.items[i];
+          if (!it) return;
+          it.category = t.value; it.edited = true;
+          // Lo que acabas de elegir vale para las filas del mismo comercio que aún no has tocado.
+          const key = I.merchantKey(it.note);
+          if (key) ui.items.forEach((o, j) => {
+            if (j === i || o.edited || o.kind !== it.kind || I.merchantKey(o.note) !== key) return;
+            o.category = t.value;
+            const sel = /** @type {HTMLSelectElement|null} */ ($(`[data-csv-cat="${j}"]`, sheet));
+            if (sel) sel.value = t.value;
+          });
+        }
+      });
+      sheet.addEventListener('click', e => {
+        const btn = /** @type {HTMLElement} */ (e.target).closest('button');
+        if (!btn) return;
+        if (btn.id === 'csv-more') { ui.show += 100; paintList(); return; }
+        if (btn.id === 'csv-new' || btn.id === 'csv-none') {
+          for (const it of ui.items) it.include = btn.id === 'csv-new' && it.status === 'new';
+          paintList(); paintFoot(); return;
+        }
+        if (btn.id === 'csv-cancel') { closeSheet(); return; }
+        if (btn.id !== 'csv-go') return;
+        const n = ui.items.filter(i => i.include).length;
+        if (!n) return;
+        if (getState().movements.length + n > M.LIMITS.MAX_ROWS_PER_COLLECTION) {
+          toast('Con esto superarías el máximo de movimientos que Áine guarda.', null, { kind: 'error' }); return;
+        }
+        const ok = dispatch({ msg: `Importados ${n} ${n === 1 ? 'movimiento' : 'movimientos'}.`,
+          mutate: () => { I.applyImport(getState(), ui.items, ui.accountId, { keepBalance: ui.keepBalance }); } });
+        if (ok !== false) closeSheet();
+      });
+      paintMapping();
+      recompute();
+    });
+  }
   const getLastExportAt = () => lastExportAt;
-  return { openAddMenu, openSearch, shareOrDownload, exportBackup, exportCSV, exportRawText, importFromFile, restoreAutoBackup, getLastExportAt };
+  return { openAddMenu, openSearch, shareOrDownload, exportBackup, exportCSV, exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup, getLastExportAt };
 }

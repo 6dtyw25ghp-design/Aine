@@ -164,17 +164,21 @@ export function createViewHoy(ctx) {
     const state = x.group==='vencido' ? 'Vencido' : x.group==='bote-pendiente' ? 'Por cobrar'
       : x.group==='bote-falta' ? 'Sin bote' : x.group==='previsto' ? 'Sin confirmar'
       : x.date===hm.today ? 'Vence hoy' : 'Pendiente';
-    const primary = x.action==='pay'
+    // v94: «Apuntar» solo donde ya toca (vencido o de hoy). Lo que aún no vence es una fila
+    // tranquila: importe y «›», que abre el menú del pago (apuntar, omitir, editar).
+    const calm = x.action==='pay' && x.group!=='vencido' && x.date>hm.today;
+    const primary = calm ? ''
+      : x.action==='pay'
       ? `<button class="pay-btn" data-action="pay" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Apuntar ${esc(x.name)}">Apuntar</button>`
       : `<button class="pay-btn" data-action="week-bote" data-date="${x.date}" aria-label="Apuntar bote del ${fmtDate(x.date)}">Apuntar bote</button>`;
     const more = x.action==='pay'
-      ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">⋯</button>`
+      ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">${calm?'›':'⋯'}</button>`
       : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">⋯</button>`;
     const [tone, ic] = x.group==='vencido' ? ['red','clock']
       : x.group==='bote-pendiente'||x.group==='bote-falta' ? ['orange','coins']
       : x.group==='previsto' ? ['purple','calendarClock']
       : x.kind==='ingreso' ? ['green','arrowDownLeft'] : ['blue','arrowUpRight'];
-    const inner = `<div class="pay-row home-coming-row" data-key="${esc(x.key)}">
+    const inner = `<div class="pay-row home-coming-row${calm?' calm':''}" data-key="${esc(x.key)}">
       <span class="tile-ico ${tone}" aria-hidden="true">${icon(ic)}</span>
       <span class="grow"><span class="title lg">${esc(x.name)}</span>
       <span class="detail lg">${comingDetail(x, hm, state)}</span></span>

@@ -35,7 +35,6 @@ let storagePersisted = null; // resultado de navigator.storage.persist()
 const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup,
   getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
 
-
 const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
 const gesturesOff = () => !gesturesEnabled(localStorage);
@@ -142,6 +141,7 @@ function applyTheme() {
   const pref = state.settings.theme || 'dark';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
   /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
@@ -211,7 +211,6 @@ const categoryOptions = (sel, kind = 'gasto') => {
 const { amountKeypadHTML, bindAmountKeypad } = createAmountKeypad({
   getState: store.getState, vibrate,
 });
-
 
 // ---------- Cabecera ----------
 const TAB_TITLES = { hoy: 'Hoy', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
@@ -306,16 +305,16 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'openPaySheet', 'openScheduledSheet', 'openAdjustSheet',
   'openCategoryMenu', 'openDeleteCategory', 'openAddMenu', 'openSearch',
   'shareOrDownload', 'exportBackup', 'exportCSV', 'exportRawText', 'importFromFile',
-  'restoreAutoBackup'];
+  'importCsvFromFile', 'restoreAutoBackup'];
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
   createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidayName holidaysForYear holidayYearsLoaded vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayType dayCell overdueOn'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
+  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
-  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
+  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
 // Al arrancar, no al primer toque: cada entrada late() debe resolver a
 // una función de verdad; si un módulo deja de exportarla, error claro.
 for (const name of LATE_NAMES)
@@ -330,7 +329,7 @@ const {
   deleteMovement, openMovementSheet, openRecurringSheet,
   confirmDeletePayment, openPaymentContext, openPaySheet, openScheduledSheet, openAdjustSheet,
   openCategoryMenu, openDeleteCategory, openAddMenu, openSearch,
-  exportBackup, exportCSV, exportRawText, importFromFile, restoreAutoBackup,
+  exportBackup, exportCSV, exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup,
 } = extracted;
 
 // ---------- Render y acciones ----------
@@ -497,7 +496,7 @@ const { actions, handleChange } = createActions(pickCtx((
   'openDeleteCategory openHoraAdjust openMonthJump openContextMenu ' +
   'openPaymentContext openMovementContext deleteMovement ' +
   'confirmDeletePayment openPaySheet exportBackup exportCSV ' +
-  'exportRawText importFromFile restoreAutoBackup openAuthSheet ' +
+  'exportRawText importFromFile importCsvFromFile restoreAutoBackup openAuthSheet ' +
   'openDeleteCloudSheet openDeleteAccountSheet openE2ESheet runSync syncClient setSyncStatus ' +
   'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff').split(' ')));
 document.addEventListener('click', e => {

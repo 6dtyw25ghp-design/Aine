@@ -1,5 +1,111 @@
 # Áine — cambios
 
+## aine-v95 (2026-12-14) — Pulido de arranque y CSS
+
+- `theme-boot.js`: la preferencia local del calendario (`data-cal`) queda fuera del
+  bucle de lectura de datos; antes el `try` del calendario estaba anidado dentro del
+  `for` que busca `aine-data-v1` / `argent-data-v1` (sintaxis válida, estructura confusa).
+- `styles.css`: eliminado el `;` duplicado tras `--spring-soft`, la llave mal indentada
+  del bloque `forced-colors` y la línea en blanco dentro de `prefers-reduced-motion`.
+
+
+## aine-v94 (2026-12-14) — Colores de estado, calendario con puntos y Hoy más tranquilo
+
+- Estados con los colores de sistema (`ios.css`). Los iconos ya usaban el rojo y el verde vivos de
+  iOS, pero los importes, `.pos/.neg` y las píldoras usaban los pasteles de la paleta plata
+  (`--ok:#a8c8ae`, `--danger:#e2a08f`): en la misma fila de «Lo que viene» convivían un icono rojo
+  intenso y un importe salmón. Ahora `--ok`, `--danger` y `--amber` (y sus fondos en tinte) salen de
+  `--sys-green/red/orange` en oscuro. En oscuro el texto rojo es `#ff776f` y no `--sys-red`: con el
+  rojo de sistema bajaba de 4,5:1 sobre `--surface2`. En claro los colores de sistema no llegan a AA
+  como texto (el verde da 2,2:1 sobre blanco), así que lleva versiones más oscuras del mismo tono
+  (`#1e7133`, `#b52a22`, `#8f5400`). `--overdue-dot` y `.overdue-label` siguen el mismo rojo.
+- Gráficos con el acento en vez de los grises plateados `--chart*`: la línea de «Evolución del mes»,
+  el progreso del mes y la barra seleccionada del gráfico anual (`--accent`), y el resto de barras
+  en `--sys-gray`. Las barras de entradas y salidas de Finanzas ya salían de `--ok/--danger` y
+  heredan el cambio.
+- Materiales: un solo desenfoque (`--material-blur`) y una sola sombra (`--bar-shadow`) para la barra
+  compacta y la de pestañas. Antes eran 24 y 22 px, y en claro la barra de pestañas llevaba la
+  sombra negra del oscuro, porque la regla de `ios.css` pisaba a la del claro de `styles.css`.
+- Calendario «Puntos» (por defecto). Casilla sin fondo con el número, el dato corto de siempre y una
+  barrita del color del tipo de día (`--p-*-d`, ≥3:1 sobre `--surface` y `--surface2`). Hoy es el
+  número en círculo azul, sin aro; el previsto, borde discontinuo sin rayas; la leyenda lleva
+  barritas. Ajustes → Apariencia → Calendario: «Puntos» o «Relleno» (las casillas de color de
+  antes). Es una preferencia de este aparato (`aine-prefs-v1`, `calStyle`), no un dato: no entra en
+  `settings`, ni en el esquema, ni en la sincronización. `theme-boot.js` pone `data-cal` en
+  `<html>` antes del primer pintado. El festivo en claro lleva `--p-fest-d:#917a38`: con el valor
+  de `styles.css` quedaba en 3,00:1 sobre `--surface2` (tira semanal de Hoy).
+- Hoy. Las tres cifras clave (Saldo total, Cierre previsto, Próximos 7 días) son una sola tarjeta
+  agrupada con separadores finos; mismo DOM y mismos botones, solo cambia el pintado (a 320 px, la
+  primera arriba y las otras dos debajo). «Evolución del mes» lleva «›» porque es un botón.
+  En «Lo que viene» solo lo vencido y lo de hoy lleva «Apuntar»; lo que aún no vence es una fila
+  tranquila (`.home-coming-row.calm`) con importe y «›», que abre el mismo menú del pago (para
+  los fijos ofrece «Apuntar con otro importe» y «Omitir este mes»). El deslizar no cambia.
+- Sin tocar: modelo, sync, esquema, textos de Ajustes salvo la fila nueva, `styles.css` (conserva
+  los valores antiguos: quitar el `<link>` de `ios.css` sigue devolviendo el diseño anterior).
+- Tests: `tests/v94.test.mjs` (14: contraste AA efectivo de estados y de sus tintes en los dos temas,
+  3:1 de barritas y barras, Ajustes con la preferencia, filas de Hoy renderizadas con fechas
+  relativas al reloj, y 6 `[texto]` sobre fuentes). Se actualizó el valor esperado de las
+  preferencias en `modules.test.mjs` (ahora lleva `calStyle`) y la versión en los tests que la
+  comprueban. 358 en verde (291 de comportamiento); `tsc --noEmit --checkJs` sin errores.
+- Sin verificar: no hay navegador aquí, así que no he visto nada pintado y el E2E (Chromium y
+  WebKit) no se ha ejecutado. Lo que más conviene mirar en el iPhone: la barrita inferior de la
+  casilla del calendario junto al dato corto (la casilla mide 56 px y el contenido llega a unos
+  48 px; con Dynamic Type alto podrían tocarse), la tarjeta de tres cifras a 320 px, y el
+  aspecto de las barras grises del gráfico anual en claro. `tests/e2e/capturas.mjs` genera las
+  capturas de 320 a 430 px en claro y oscuro.
+
+## aine-v93 (2026-12-14) — Importar el CSV del banco
+
+- Ajustes → Datos → «Importar CSV del banco». Se elige el archivo y se abre una
+  hoja de revisión: nada se apunta hasta pulsar «Importar N movimientos», y un
+  solo «Deshacer» lo quita todo (entra por `dispatch`, como cualquier alta).
+- Lectura (`import-csv.js`, módulo puro nuevo): UTF-8 y, si no es válido,
+  Windows-1252 (ñ, acentos y €); separador `;`, `,`, tabulador o `|` por
+  consistencia entre líneas; comillas y saltos de línea dentro de celdas;
+  tope de 5 MB y 20.000 filas. Importes a céntimos enteros sin float
+  (`1.234,56`, `1,234.56`, `(12,50)`, `12,50-`, `−7`…). Fechas `13/12/2026`,
+  `13-12-26`, `2026-12-13`, `20261213`, con hora y «13 dic 2026», con
+  validación real del calendario y detección día/mes.
+- Columnas: se adivinan por la cabecera (fecha de operación antes que «F. Valor»,
+  concepto, importe, cargo/abono, divisa), saltando las líneas previas del
+  banco; sin cabecera, por el contenido. Todo se puede corregir en la hoja.
+  Un CSV con importes solo positivos se propone como extracto de tarjeta
+  (positivos = gastos). El CSV que exporta Áine se vuelve a leer igual.
+- Sin repetir lo ya apuntado: «Ya lo tienes» (misma cuenta, día, tipo e
+  importe) y «Parecido» (mismo importe hasta 3 días de diferencia) salen sin
+  marcar; cada movimiento tuyo casa con una sola fila, así que dos cafés
+  iguales el mismo día siguen siendo dos si solo apuntaste uno.
+- Categoría sugerida con lo ya apuntado (palabras del concepto → categoría que
+  tuvieron); si no sabe, «Otros» / «Otros ingresos». Elegir categoría en una
+  fila se propaga a las del mismo comercio que aún no has tocado.
+- Saldo: lo anterior o igual a la fecha del saldo fijado ya estaba en ese saldo
+  y, con «Mantener el saldo de la cuenta» (marcado por defecto), no se suma
+  otra vez (se descuenta del corte `openingBaselineCents`, la misma mecánica
+  de `adjustAccount`). La hoja enseña «Saldo: A → B» para compararlo con el
+  del banco. Lo posterior al corte sí lo mueve, como cualquier apunte.
+- Sin cambio de esquema: las filas entran como movimientos normales
+  (`origin: 'manual'`, `link: null`). Solo EUR; otras divisas, filas sin fecha
+  o sin importe se omiten y se cuentan en la hoja.
+- Tests: `tests/import-csv.test.mjs` (15: importes, fechas, CSV, bytes,
+  columnas, filas, duplicados, categorías, aplicar, saldo, límite, ida y vuelta
+  con `movementsCSV`, cableado) y un escenario E2E (archivo real → revisión →
+  importar → saldo → deshacer). `tsc --noEmit --checkJs` sin errores.
+- Sin verificar: WebKit (el E2E nuevo no se ha podido ejecutar aquí con
+  WebKit; usa solo APIs estándar de Playwright), el formato exacto del CSV de
+  cada banco (la lectura es genérica y la hoja deja corregir las columnas) y
+  los `.xls`/`.xlsx` (no se leen: hay que exportar CSV).
+
+## aine-v91 / v92 — reconstruido del diff (sin entrada original)
+
+- No había entrada de changelog para estas dos versiones; esto sale de comparar
+  el repositorio con v90. Ajustes que dejó la primera pasada del E2E con WebKit:
+  animaciones solo con `transform` (sin `opacity` residual que diluía el
+  contraste AA medido), `.btn.secondary` sobre `--surface2`, chevrones y
+  detalle del botón «Añadir» sin `opacity`, gráfico anual de 12 columnas con
+  `minmax(0,1fr)` y etiquetas que caben desde 320 px, celdas del calendario con
+  menos hueco y etiqueta «Fes.» en vez de «Fest.».
+- El job de WebKit del CI deja de ser no bloqueante.
+
 ## aine-v90 (2026-12-13) — Pulido: sin barra lateral, textos y cifras más limpios
 
 - Sin barra de desplazamiento visible: `*{scrollbar-width:none}` y

@@ -1,0 +1,450 @@
+// Importador de CSV de movimientos (v91). Sin DOM ni estado propio: lee el
+// texto, adivina las columnas, convierte importes y fechas sin pasar por
+// float, marca lo que ya está apuntado y propone categoría. La hoja que lo
+// usa vive en sheets-misc.js; aquí solo hay funciones puras y testeables.
+//
+// Qué NO hace, a propósito: no toca nada hasta que la persona revisa y
+// confirma, no inventa movimientos que no estén en el archivo y no cambia el
+// esquema (las filas entran como movimientos normales, origin 'manual').
+import { LIMITS, isDateStr, daysInMonth, normalizeText, categoriesFor, signedCents, uid } from './model.js';
+
+export const MAX_CSV_BYTES = 5 * 1024 * 1024;
+export const MAX_CSV_ROWS = 20000;
+// Ventana para «parecido a uno que ya tienes»: el banco apunta a veces la
+// compra uno o dos días después de que tú la apuntaras.
+export const NEAR_DAYS = 3;
+
+/** Los CSV de bancos españoles llegan en UTF-8 o en Windows-1252. UTF-8
+ * estricto primero; si no es válido, Windows-1252 (así «ñ» y «€» no salen
+ * como «�»).
+ * @param {ArrayBuffer|Uint8Array} buffer */
+export function decodeCsvBytes(buffer) {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
+// ---------- Lectura del CSV ----------
+const countOutsideQuotes = (line, ch) => {
+  let n = 0, q = false;
+  for (const c of line) { if (c === '"') q = !q; else if (c === ch && !q) n++; }
+  return n;
+};
+/** Separador por consistencia: el que da el mismo número de columnas en más
+ * líneas. En un CSV con «;» y coma decimal la coma varía de línea a línea y
+ * pierde; «;» gana aunque haya líneas de cabecera con menos columnas.
+ * @param {string} text */
+export function detectDelimiter(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)
+    .filter(l => l.trim()).slice(0, 30);
+  let best = ',', bestScore = 0;
+  for (const ch of [';', '\t', '|', ',']) {
+    const counts = lines.map(l => countOutsideQuotes(l, ch)).filter(n => n > 0);
+    if (!counts.length) continue;
+    const freq = new Map();
+    for (const n of counts) freq.set(n, (freq.get(n) || 0) + 1);
+    const score = Math.max(...freq.values());
+    if (score > bestScore) { best = ch; bestScore = score; }
+  }
+  return best;
+}
+/** @param {string} text @param {string} [delimiter] @returns {string[][]} */
+export function parseCsv(text, delimiter) {
+  const src = String(text ?? '').replace(/^\uFEFF/, '');
+  const sep = delimiter || detectDelimiter(src);
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  const endField = () => { row.push(field); field = ''; };
+  const endRow = () => {
+    endField();
+    if (row.some(c => c.trim() !== '')) rows.push(row.map(c => c.trim()));
+    row = [];
+    if (rows.length > MAX_CSV_ROWS)
+      throw new Error(`El archivo tiene más de ${MAX_CSV_ROWS.toLocaleString('es-ES')} filas: divídelo por años.`);
+  };
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (inQuotes) {
+      if (c === '"') { if (src[i + 1] === '"') { field += '"'; i++; } else inQuotes = false; }
+      else field += c;
+    } else if (c === '"' && field === '') inQuotes = true; // la comilla solo abre al principio del campo
+    else if (c === sep) endField();
+    else if (c === '\n' || c === '\r') { if (c === '\r' && src[i + 1] === '\n') i++; endRow(); }
+    else field += c;
+  }
+  if (field !== '' || row.length) endRow();
+  return rows;
+}
+
+// ---------- Importes y fechas ----------
+/** Importe a céntimos enteros, con signo, sin float. Acepta «1.234,56»,
+ * «1,234.56», «-12,5», «(12,50)», «12,50-», «+3», «12 €».
+ * Devuelve null si no es un importe (o no cabe en los límites).
+ * @param {unknown} raw @returns {number|null} */
+export function parseAmountCents(raw) {
+  let t = String(raw ?? '').replace(/[\s\u00A0\u202F]/g, '').replace(/€|euros?|eur/gi, '')
+    .replace(/[−–—]/g, '-');
+  if (!t) return null;
+  let neg = false;
+  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  if (t.startsWith('-')) { neg = true; t = t.slice(1); }
+  else if (t.startsWith('+')) t = t.slice(1);
+  if (t.endsWith('-')) { neg = true; t = t.slice(0, -1); }
+  if (!/^[0-9.,]+$/.test(t) || !/\d/.test(t)) return null;
+  const lastDot = t.lastIndexOf('.'), lastComma = t.lastIndexOf(',');
+  const sepAt = Math.max(lastDot, lastComma);
+  let whole = t, frac = '';
+  if (sepAt !== -1) {
+    const ch = t[sepAt];
+    const after = t.slice(sepAt + 1);
+    const both = lastDot !== -1 && lastComma !== -1;
+    const sameCount = t.split(ch).length - 1;
+    // Decimal: hay los dos separadores (manda el último) o uno solo, una vez,
+    // y no son exactamente tres dígitos detrás («1.234» son mil doscientos).
+    const decimal = both || (sameCount === 1 && after.length !== 3);
+    if (decimal) {
+      if (after.length > 2) return null; // 3 decimales o más: no es un importe en €
+      whole = t.slice(0, sepAt); frac = after;
+    }
+    whole = whole.replace(/[.,]/g, '');
+  }
+  whole = whole.replace(/^0+(?=\d)/, '') || '0';
+  if (whole.length > 11) return null;
+  const cents = Number(whole) * 100 + Number((frac + '00').slice(0, 2));
+  if (!Number.isSafeInteger(cents) || cents > LIMITS.MAX_CENTS) return null;
+  return neg && cents ? -cents : cents;
+}
+
+const MONTHS = { ene: 1, enero: 1, jan: 1, feb: 2, febrero: 2, mar: 3, marzo: 3, abr: 4, abril: 4, apr: 4,
+  may: 5, mayo: 5, jun: 6, junio: 6, jul: 7, julio: 7, ago: 8, agosto: 8, aug: 8,
+  sep: 9, sept: 9, septiembre: 9, set: 9, oct: 10, octubre: 10, nov: 11, noviembre: 11,
+  dic: 12, diciembre: 12, dec: 12 };
+const pad = n => String(n).padStart(2, '0');
+const validYMD = (y, m, d) => y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m);
+const ymd = (y, m, d) => validYMD(y, m, d) ? `${y}-${pad(m)}-${pad(d)}` : null;
+/** Fecha a AAAA-MM-DD. Formatos: 13/12/2026, 13-12-26, 13.12.2026, 2026-12-13
+ * (con o sin hora), 20261213 y «13 dic 2026». `order` decide 'dmy' o 'mdy'.
+ * @param {unknown} raw @param {'dmy'|'mdy'} [order] @returns {string|null} */
+export function parseDate(raw, order = 'dmy') {
+  let t = String(raw ?? '').trim()
+    .replace(/[T\s]\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i, '').trim();
+  if (!t) return null;
+  let m = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) return ymd(+m[1], +m[2], +m[3]);
+  m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})$/);
+  if (m) {
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    return order === 'mdy' ? ymd(y, +m[1], +m[2]) : ymd(y, +m[2], +m[1]);
+  }
+  m = t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (m) return ymd(+m[1], +m[2], +m[3]);
+  m = normalizeText(t).match(/^(\d{1,2})[ \-/.]+([a-z]{3,10})\.?[ \-/.,]+(\d{4}|\d{2})$/);
+  if (m && MONTHS[m[2]]) {
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    return ymd(y, MONTHS[m[2]], +m[1]);
+  }
+  return null;
+}
+/** Con 13/12 está claro; con 03/04 se asume día/mes salvo que otra fecha del
+ * archivo solo cuadre como mes/día (p. ej. 12/25).
+ * @param {string[]} values @returns {'dmy'|'mdy'} */
+export function detectDateOrder(values) {
+  let dmy = false, mdy = false;
+  for (const v of values) {
+    const m = String(v ?? '').trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})/);
+    if (!m) continue;
+    if (+m[1] > 12 && +m[2] <= 12) dmy = true;
+    if (+m[2] > 12 && +m[1] <= 12) mdy = true;
+  }
+  return mdy && !dmy ? 'mdy' : 'dmy';
+}
+
+// ---------- Columnas ----------
+/** @typedef {{headerRow: number, date: number, concept: number, amount: number,
+ *   debit: number, credit: number, currency: number,
+ *   mode: 'signed'|'split'}} CsvMapping */
+const heading = h => normalizeText(h).replace(/[^a-z0-9]+/g, ' ').trim();
+/** @type {[string, RegExp, (h: string) => number][]} */
+const ROLE = [
+  ['date', /\b(fecha|date|f oper|f contab|f valor)\b|^f /, h =>
+    /oper/.test(h) ? 5 : /^fecha$|^date$/.test(h) ? 5 : /contab/.test(h) ? 3 : /valor/.test(h) ? 1 : 4],
+  ['concept', /concepto|descripc|detalle|movimiento|observac|beneficiario|comercio|description|memo|payee|referencia|\bnota\b/, h =>
+    /concepto|descripc|description/.test(h) ? 5 : /detalle|comercio|payee|^nota$/.test(h) ? 4
+      : /movimiento|beneficiario/.test(h) ? 3 : /observ|memo/.test(h) ? 2 : 1],
+  ['debit', /\b(cargo|cargos|debe|debit|salida|retirada)\b/, () => 3],
+  ['credit', /\b(abono|abonos|haber|credit|entrada|deposito)\b/, () => 3],
+  ['amount', /^(importe|amount|cantidad|monto|valor)\b|\b(importe|amount)$/, () => 3],
+  ['currency', /\b(divisa|moneda|currency)\b/, () => 3],
+];
+const fraction = (rows, col, test) => {
+  let seen = 0, ok = 0;
+  for (const r of rows) { const v = (r[col] ?? '').trim(); if (!v) continue; seen++; if (test(v)) ok++; }
+  return seen ? ok / seen : 0;
+};
+/** Adivina la fila de cabecera y las columnas. Si no hay cabecera
+ * reconocible, lo hace por el contenido (qué columna son fechas, cuál
+ * importes). Siempre devuelve algo que la persona puede corregir.
+ * @param {string[][]} rows @returns {{mapping: CsvMapping, headers: string[], width: number}} */
+export function guessMapping(rows) {
+  const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
+  /** @type {CsvMapping} */
+  const mapping = { headerRow: -1, date: -1, concept: -1, amount: -1, debit: -1, credit: -1, currency: -1, mode: 'signed' };
+  let headers = [];
+  for (let i = 0; i < Math.min(rows.length, 40); i++) {
+    const best = {};
+    rows[i].forEach((cell, col) => {
+      const h = heading(cell);
+      if (!h) return;
+      for (const [role, re, prio] of ROLE) {
+        if (!re.test(h)) continue;
+        const p = prio(h);
+        if (!best[role] || p > best[role].p) best[role] = { col, p };
+        break; // una columna, un papel
+      }
+    });
+    if (best.date && (best.amount || (best.debit && best.credit) || best.debit || best.credit)) {
+      mapping.headerRow = i; headers = rows[i];
+      for (const role of ['date', 'concept', 'amount', 'debit', 'credit', 'currency'])
+        if (best[role]) mapping[role] = best[role].col;
+      break;
+    }
+  }
+  const data = rows.slice(mapping.headerRow + 1);
+  // Sin cabecera, o con cabecera a medias: completa por contenido.
+  if (mapping.date < 0) {
+    let bestCol = -1, bestFrac = 0.6;
+    for (let c = 0; c < width; c++) {
+      const f = fraction(data, c, v => parseDate(v) !== null);
+      if (f > bestFrac) { bestFrac = f; bestCol = c; }
+    }
+    mapping.date = bestCol;
+  }
+  if (mapping.amount < 0 && mapping.debit < 0 && mapping.credit < 0) {
+    let bestCol = -1, bestFrac = 0.6;
+    for (let c = 0; c < width; c++) {
+      if (c === mapping.date) continue;
+      const f = fraction(data, c, v => parseAmountCents(v) !== null && /\d[.,]\d{1,2}$|^\d+$/.test(v.replace(/[\s€]/g, '')));
+      const decimals = fraction(data, c, v => /[.,]\d{1,2}\D*$/.test(v));
+      if (f > bestFrac && decimals >= 0.5) { bestFrac = f; bestCol = c; }
+    }
+    mapping.amount = bestCol; // la primera columna de importes (a la izquierda del saldo)
+  }
+  if (mapping.concept < 0) {
+    let bestCol = -1, bestLen = 0;
+    for (let c = 0; c < width; c++) {
+      if ([mapping.date, mapping.amount, mapping.debit, mapping.credit, mapping.currency].includes(c)) continue;
+      const texts = data.map(r => r[c] ?? '').filter(v => v && parseAmountCents(v) === null && parseDate(v) === null);
+      const avg = texts.length ? texts.reduce((s, v) => s + v.length, 0) / texts.length : 0;
+      if (avg > bestLen) { bestLen = avg; bestCol = c; }
+    }
+    mapping.concept = bestCol;
+  }
+  mapping.mode = mapping.amount < 0 && (mapping.debit >= 0 || mapping.credit >= 0) ? 'split' : 'signed';
+  return { mapping, headers, width };
+}
+/** ¿Todo lo necesario está elegido? @param {CsvMapping} m */
+export const mappingReady = m => m.date >= 0 &&
+  (m.mode === 'split' ? m.debit >= 0 || m.credit >= 0 : m.amount >= 0);
+
+/** Con una sola columna con signo, si ninguna fila trae importe negativo lo
+ * normal es el extracto de una tarjeta (los gastos en positivo): propone
+ * «gastos» en vez de «ingresos» para los importes positivos.
+ * @param {string[][]} rows @param {CsvMapping} mapping @returns {'ingreso'|'gasto'} */
+export function signHint(rows, mapping) {
+  if (mapping.mode !== 'signed' || mapping.amount < 0) return 'ingreso';
+  let any = false;
+  for (const r of rows.slice(mapping.headerRow + 1)) {
+    const v = parseAmountCents(r[mapping.amount]);
+    if (v === null) continue;
+    if (v < 0) return 'ingreso';
+    any = true;
+  }
+  return any ? 'gasto' : 'ingreso';
+}
+
+// ---------- Filas a movimientos ----------
+const cleanNote = s => String(s ?? '').replace(/^'(?=[=+@\t\r-])/, '').replace(/\s+/g, ' ').trim()
+  .slice(0, 160);
+/** @typedef {{line: number, date: string, kind: 'gasto'|'ingreso', amountCents: number,
+ *   note: string, category: string, status: 'new'|'dup'|'near', matchId: string|null,
+ *   include: boolean, edited: boolean}} CsvItem */
+/** Convierte las filas de datos según la correspondencia. `positive` dice qué
+ * son los importes positivos cuando hay una sola columna con signo: lo
+ * normal en una cuenta son los ingresos; en el extracto de una tarjeta suelen
+ * ser los gastos.
+ * @param {string[][]} rows @param {CsvMapping} mapping
+ * @param {{positive?: 'ingreso'|'gasto', dateOrder?: 'dmy'|'mdy'}} [opts] */
+export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = {}) {
+  const data = rows.slice(mapping.headerRow + 1);
+  const order = dateOrder || detectDateOrder(data.map(r => r[mapping.date] ?? ''));
+  /** @type {Omit<CsvItem, 'category'|'status'|'matchId'|'include'|'edited'>[]} */
+  const items = [];
+  const skipped = { fecha: 0, importe: 0, cero: 0, divisa: 0, doble: 0 };
+  data.forEach((r, i) => {
+    const line = mapping.headerRow + 2 + i; // fila del archivo, contando desde 1
+    const date = parseDate(r[mapping.date], order);
+    if (!date) { skipped.fecha++; return; }
+    if (mapping.currency >= 0) {
+      const cur = String(r[mapping.currency] ?? '').trim().toUpperCase();
+      if (cur && cur !== 'EUR' && cur !== '€') { skipped.divisa++; return; }
+    }
+    /** @type {'gasto'|'ingreso'} */ let kind;
+    /** @type {number} */ let cents;
+    if (mapping.mode === 'split') {
+      const d = mapping.debit >= 0 ? parseAmountCents(r[mapping.debit]) : null;
+      const c = mapping.credit >= 0 ? parseAmountCents(r[mapping.credit]) : null;
+      const dAbs = d ? Math.abs(d) : 0, cAbs = c ? Math.abs(c) : 0;
+      if (dAbs && cAbs) { skipped.doble++; return; }
+      if (!dAbs && !cAbs) { if (d === null && c === null) skipped.importe++; else skipped.cero++; return; }
+      kind = dAbs ? 'gasto' : 'ingreso'; cents = dAbs || cAbs;
+    } else {
+      const v = parseAmountCents(r[mapping.amount]);
+      if (v === null) { skipped.importe++; return; }
+      if (v === 0) { skipped.cero++; return; }
+      const isPositive = v > 0;
+      kind = (isPositive === (positive === 'ingreso')) ? 'ingreso' : 'gasto';
+      cents = Math.abs(v);
+    }
+    items.push({ line, date, kind, amountCents: cents, note: cleanNote(r[mapping.concept]) });
+  });
+  const skippedTotal = Object.values(skipped).reduce((a, b) => a + b, 0);
+  return { items, skipped, skippedTotal, dateOrder: order };
+}
+
+// ---------- Duplicados ----------
+const dayNumber = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+/** Marca cada fila como nueva, «ya la tienes» (misma cuenta, día, tipo e
+ * importe) o «parecida» (mismo importe y tipo hasta NEAR_DAYS días de
+ * diferencia). Cada movimiento ya apuntado casa como mucho con una fila: dos
+ * cafés iguales el mismo día siguen siendo dos si solo tenías uno.
+ * @param {{date: string, kind: string, amountCents: number}[]} items
+ * @param {import('./types.js').AineState} st @param {string} accountId */
+export function matchExisting(items, st, accountId) {
+  const pool = new Map(); // tipo|importe -> movimientos de esa cuenta
+  for (const m of st.movements || []) {
+    if (m.accountId !== accountId) continue;
+    const key = `${m.kind}|${m.amountCents}`;
+    if (!pool.has(key)) pool.set(key, []);
+    pool.get(key).push({ id: m.id, date: m.date, day: dayNumber(m.date), used: false });
+  }
+  const result = items.map(() => ({ status: 'new', matchId: null }));
+  items.forEach((it, i) => { // 1.º el mismo día
+    const cand = pool.get(`${it.kind}|${it.amountCents}`)?.find(c => !c.used && c.date === it.date);
+    if (cand) { cand.used = true; result[i] = { status: 'dup', matchId: cand.id }; }
+  });
+  items.forEach((it, i) => { // 2.º los parecidos, el más cercano
+    if (result[i].status !== 'new') return;
+    const day = dayNumber(it.date);
+    let best = null;
+    for (const c of pool.get(`${it.kind}|${it.amountCents}`) || []) {
+      const gap = Math.abs(c.day - day);
+      if (!c.used && gap <= NEAR_DAYS && (!best || gap < best.gap)) best = { c, gap };
+    }
+    if (best) { best.c.used = true; result[i] = { status: 'near', matchId: best.c.id }; }
+  });
+  return result;
+}
+
+// ---------- Categorías ----------
+const STOP = new Set(['compra', 'compras', 'tarjeta', 'tarj', 'pago', 'pagos', 'con', 'sin', 'por', 'para', 'recibo',
+  'comercio', 'pos', 'tpv', 'cargo', 'abono', 'del', 'los', 'las', 'una', 'uno', 'ref', 'num', 'esp', 'spain',
+  'visa', 'mastercard', 'debito', 'credito', 'mov', 'operacion', 'card', 'payment', 'purchase', 'xxxx']);
+const tokens = text => normalizeText(text).replace(/[^a-z0-9 ]+/g, ' ').split(' ')
+  .filter(t => t.length >= 3 && !/\d/.test(t) && !STOP.has(t));
+/** Clave de comercio: sus dos primeras palabras significativas. Sirve para
+ * aplicar a las filas parecidas la categoría que la persona acaba de elegir.
+ * @param {string} note */
+export const merchantKey = note => tokens(note).slice(0, 2).join(' ');
+/** Aprende de lo ya apuntado: palabra -> categorías con las que apareció.
+ * Devuelve (tipo, nota) -> categoría, o la de siempre («Otros») si no sabe.
+ * @param {import('./types.js').AineState} st */
+export function categorizer(st) {
+  const model = { gasto: new Map(), ingreso: new Map() };
+  for (const m of st.movements || []) {
+    if (m.origin === 'cierre-dia' || m.link || !m.note) continue;
+    if (!categoriesFor(st, m.kind).includes(m.category)) continue;
+    const byToken = model[m.kind === 'ingreso' ? 'ingreso' : 'gasto'];
+    for (const t of new Set(tokens(m.note))) {
+      if (!byToken.has(t)) byToken.set(t, new Map());
+      const cats = byToken.get(t);
+      cats.set(m.category, (cats.get(m.category) || 0) + 1);
+    }
+  }
+  const fallback = kind => {
+    const list = categoriesFor(st, kind);
+    return (kind === 'ingreso' ? ['Otros ingresos', 'Otros'] : ['Otros']).find(c => list.includes(c))
+      || list[list.length - 1] || 'Otros';
+  };
+  return (kind, note) => {
+    const byToken = model[kind === 'ingreso' ? 'ingreso' : 'gasto'];
+    const score = new Map();
+    for (const t of new Set(tokens(note))) {
+      const cats = byToken.get(t);
+      if (!cats) continue;
+      const total = [...cats.values()].reduce((a, b) => a + b, 0);
+      for (const [c, n] of cats) score.set(c, (score.get(c) || 0) + n / total);
+    }
+    let best = null, bestScore = 0;
+    for (const [c, s] of score) if (s > bestScore) { best = c; bestScore = s; }
+    return best || fallback(kind);
+  };
+}
+
+/** Todo junto: filas -> elementos listos para revisar.
+ * @param {string[][]} rows @param {CsvMapping} mapping
+ * @param {import('./types.js').AineState} st @param {string} accountId
+ * @param {{positive?: 'ingreso'|'gasto', dateOrder?: 'dmy'|'mdy'}} [opts] */
+export function prepareImport(rows, mapping, st, accountId, opts = {}) {
+  const built = buildItems(rows, mapping, opts);
+  const matches = matchExisting(built.items, st, accountId);
+  const suggest = categorizer(st);
+  /** @type {CsvItem[]} */
+  const items = built.items.map((it, i) => ({
+    ...it, category: suggest(it.kind, it.note),
+    status: /** @type {'new'|'dup'|'near'} */ (matches[i].status), matchId: matches[i].matchId,
+    include: matches[i].status === 'new', edited: false,
+  }));
+  // Lo más reciente primero, como en Finanzas; a igual día, el orden del archivo.
+  items.sort((a, b) => b.date.localeCompare(a.date) || a.line - b.line);
+  return { ...built, items };
+}
+
+/** Resumen de lo elegido para el pie de la hoja.
+ * @param {CsvItem[]} items @param {import('./types.js').AineState['accounts'][number]|undefined} account */
+export function summarize(items, account) {
+  const chosen = items.filter(i => i.include);
+  const income = chosen.filter(i => i.kind === 'ingreso').reduce((s, i) => s + i.amountCents, 0);
+  const spent = chosen.filter(i => i.kind === 'gasto').reduce((s, i) => s + i.amountCents, 0);
+  const cutoff = account && isDateStr(account.openingDate) ? account.openingDate : null;
+  const beforeCutoff = cutoff ? chosen.filter(i => i.date <= cutoff) : [];
+  return {
+    chosen: chosen.length, income, spent, net: income - spent,
+    dup: items.filter(i => i.status === 'dup').length,
+    near: items.filter(i => i.status === 'near').length,
+    cutoff, beforeCutoff: beforeCutoff.length,
+    beforeCutoffNet: beforeCutoff.reduce((s, i) => s + (i.kind === 'ingreso' ? i.amountCents : -i.amountCents), 0),
+  };
+}
+
+/** Aplica lo elegido al estado (dentro de dispatch, que ya hace la foto para
+ * deshacer). Con keepBalance, lo anterior a la fecha del saldo fijado se
+ * descuenta del corte: ese saldo ya lo incluía y no debe moverse.
+ * @param {import('./types.js').AineState} st @param {CsvItem[]} items
+ * @param {string} accountId @param {{keepBalance?: boolean}} [opts] */
+export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
+  const account = st.accounts.find(a => a.id === accountId);
+  if (!account) throw new Error('Cuenta no encontrada.');
+  const chosen = items.filter(i => i.include);
+  if (st.movements.length + chosen.length > LIMITS.MAX_ROWS_PER_COLLECTION)
+    throw new Error('Con esto superarías el máximo de movimientos que Áine guarda.');
+  const added = chosen.map(i => ({ id: uid(), date: i.date, kind: i.kind, amountCents: i.amountCents,
+    accountId, category: i.category, note: i.note, origin: 'manual', link: null }));
+  for (const m of added) st.movements.push(/** @type {any} */ (m));
+  let keptCents = 0;
+  if (keepBalance && isDateStr(account.openingDate)) {
+    keptCents = added.filter(m => m.date <= account.openingDate)
+      .reduce((s, m) => s + signedCents(m), 0);
+    account.openingBaselineCents = (account.openingBaselineCents || 0) + keptCents;
+  }
+  return { added: added.length, keptCents };
+}

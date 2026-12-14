@@ -19,13 +19,14 @@ export function createActions(ctx) {
     openDeleteCategory, openHoraAdjust, openMonthJump, openContextMenu,
     openPaymentContext, openMovementContext, deleteMovement,
     confirmDeletePayment, openPaySheet, exportBackup, exportCSV,
-    exportRawText, importFromFile, restoreAutoBackup, openAuthSheet,
+    exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup, openAuthSheet,
     openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync, syncClient,
     setSyncStatus, bumpSyncGeneration, field, clearHistory, exportErrorLog, clearErrorLog, gesturesOff, setGesturesOff } = ctx;
   const actions = {
   search: openSearch,
   setup: openSetup,
   import: el => { document.getElementById('import-file')?.click(); },
+  'import-csv': el => { document.getElementById('import-csv-file')?.click(); },
   export: exportBackup,
   'backup-remind': el => dispatch({ undo: false, persist: false,
     msg: 'Te lo recuerdo en 7 días.',
@@ -192,6 +193,9 @@ export function createActions(ctx) {
   },
   theme: el => dispatch({ undo: false,
     mutate: () => { getState().settings.theme = el.dataset.v; } }),
+  'cal-style': el => dispatch({ undo: false, persist: false, mutate: () => {
+    prefs.calStyle = el.dataset.v === 'relleno' ? 'relleno' : 'puntos'; savePrefs();
+    document.documentElement.dataset.cal = prefs.calStyle; } }),
   vibration: el => dispatch({ undo: false,
     mutate: () => { getState().settings.vibration = !getState().settings.vibration; },
     after: () => vibrate() }),
@@ -272,6 +276,9 @@ export function createActions(ctx) {
     }
     if (e.target.id === 'import-file' && e.target.files[0]) {
       importFromFile(e.target.files[0]); e.target.value = ''; return;
+    }
+    if (e.target.id === 'import-csv-file' && e.target.files[0]) {
+      importCsvFromFile(e.target.files[0]); e.target.value = ''; return;
     }
     // Ajustes con guardado inmediato al salir del campo, sin botón
     // Guardar. Validar primero; mutar solo dentro de dispatch (5.2),

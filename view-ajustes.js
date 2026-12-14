@@ -46,7 +46,7 @@ const hours = min => (min / 60).toString().replace('.', ',');
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
-  const { getState, header, vacMode, today, dias, corrupt, safeGet,
+  const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
     syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
@@ -96,10 +96,11 @@ export function createViewAjustes(ctx) {
     const datos = group('Datos', `
         ${link('export', 'download', 'blue', 'Exportar copia', exportMsg)}
         ${link('import', 'upload', 'orange', 'Importar copia', 'Antes de importar se guarda una copia automática de lo que hay.')}
+        ${link('import-csv', 'upload', 'green', 'Importar CSV del banco', 'Revisas cada movimiento antes de guardar; lo que ya tienes no se repite.')}
         ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
         ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
         ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}`,
-    foot('El CSV abre en Excel o Numbers con fecha, categoría, cuenta e importe. La copia completa sigue siendo el JSON.')
+    foot('El CSV abre en Excel o Numbers con fecha, categoría, cuenta e importe. La copia completa sigue siendo el JSON. Para importar el CSV de tu banco hacen falta fecha, concepto e importe.')
       + (backups.warning ? foot(esc(backups.warning)) : '')
       + foot('Calculando el espacio que usa Áine…', 'storage-usage'));
     const copias = backupRows.length ? group('Copias automáticas', backupRows.map((r, i) =>
@@ -160,6 +161,9 @@ export function createViewAjustes(ctx) {
     const apariencia = group('Apariencia', `
         ${segRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
           `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join(''), '', 'seg-3')}
+        ${segRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
+          `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}">${l}</button>`).join(''),
+          'Puntos: casillas sin fondo y una barrita del color del tipo de día. Relleno: casillas de color, como antes. Solo en este aparato.')}
         ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
     foot('Oscuro es el modo principal de Áine; el claro queda a un toque.'));
 

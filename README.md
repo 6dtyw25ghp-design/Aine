@@ -23,6 +23,11 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   repiten hex. Ojo: `--switch-on` se redefine también en su bloque claro,
   porque `styles.css` lo fija en el suyo con mayor especificidad que `:root`.
   Si algo falla, quitar su `<link>` de `index.html` devuelve el diseño anterior.
+  Desde v94 también es la fuente efectiva de los estados (`--ok`, `--danger`, `--amber` y sus
+  tintes, a partir de `--sys-*`), de los materiales (`--material-blur`, `--bar-shadow`) y del
+  aspecto del calendario: `data-cal` en `<html>` (`puntos` por defecto, `relleno` devuelve las
+  casillas de color), según la preferencia local `calStyle` de Ajustes → Apariencia.
+  `tests/v94.test.mjs` mide el contraste de los valores efectivos.
   `tests/v87-ios.test.mjs` mide el contraste con los valores efectivos
   (los de `ios.css` pisan a los de `styles.css`) y ata los `theme-color`.
   Ajustes (`view-ajustes.js`, desde v88) usa las clases `.set-*` de `ios.css`:
@@ -59,6 +64,10 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
   envolviendo `withUndo`: mutación -> save -> render -> toast/deshacer.
 - `home-model.js` — modelo puro de Hoy (secciones, estados, orden y
   elevación contextual; compone el modelo, sin DOM ni cálculos nuevos).
+- `import-csv.js` — importador del CSV del banco, funciones puras sin DOM:
+  lectura (UTF-8 o Windows-1252, separador y comillas), importes y fechas
+  sin float, columnas adivinadas, duplicados, categoría sugerida y aplicación
+  al estado. La hoja de revisión vive en `sheets-misc.js`.
 - `view-hoy.js`, `view-calendario.js`, `view-finanzas.js`,
   `view-ajustes.js` — renders por pestaña (constructores HTML; el binding
   sigue en `app.js`), factories con contexto inyectado.
@@ -215,6 +224,14 @@ pueden generar las imágenes por tamaño y enlazarlas en `index.html`.
   se descarga. Áine avisa en Hoy si nunca has exportado una copia o si la
   última tiene más de 30 días. Una copia o un CSV contiene tus cifras:
   guárdalo donde guardarías un extracto del banco.
+- **Importar el CSV del banco** (Ajustes → Datos): eliges el archivo, Áine
+  adivina las columnas de fecha, concepto e importe (o cargo y abono) y te
+  enseña cada movimiento antes de guardar. Lo que ya tienes apuntado sale sin
+  marcar («Ya lo tienes»; «Parecido» si el importe coincide con días de
+  diferencia), cada fila lleva categoría sugerida a partir de lo que ya has
+  apuntado, y un solo «Deshacer» lo quita todo. Si el saldo de la cuenta ya
+  estaba fijado, lo anterior a esa fecha no lo mueve. Solo entra EUR; las
+  filas en otra divisa, sin fecha o sin importe se omiten y se avisa.
 - Antes de importar se guarda una copia automática de lo que había, restaurable
   desde Ajustes. Una copia irreconocible se rechaza sin tocar tus datos.
 - La copia que exporta **Argent en Muse** se puede importar aquí para migrar

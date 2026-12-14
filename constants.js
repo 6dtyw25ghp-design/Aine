@@ -12,7 +12,7 @@ export const TYPE_LABEL = Object.freeze({
 // un móvil de 320px; el nombre completo va en el aria-label.
 export const TYPE_SHORT = Object.freeze({
   trabajado: 'Trab.', libre: 'Lib.', vacaciones: 'Vac.',
-  baja: 'Baja', festivo: 'Fest.', previsto: 'Prev.',
+  baja: 'Baja', festivo: 'Fes.', previsto: 'Prev.',
 });
 export const LEGEND = Object.freeze([
   ['trabajado', 'Trabajado', 'var(--p-trab)'], ['previsto', 'Previsto', 'var(--p-prev)'],
@@ -23,4 +23,4 @@ export const LEGEND = Object.freeze([
 // Versión única de la app (v11 Fase 5.11): la misma que la caché del
 // service worker (sw.js la lleva literal porque se registra como
 // worker clásico; un test compara ambas) y la que se ve en Ajustes.
-export const VERSION = 'aine-v90';
+export const VERSION = 'aine-v95';

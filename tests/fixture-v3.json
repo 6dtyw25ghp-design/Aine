@@ -1,0 +1,206 @@
+{
+  "app": "Áine",
+  "data": {
+    "accounts": [
+      {
+        "id": "efectivo",
+        "name": "Efectivo",
+        "openingCents": 15000,
+        "type": "efectivo"
+      },
+      {
+        "id": "banco",
+        "name": "Banco",
+        "openingCents": 100000,
+        "type": "banco"
+      }
+    ],
+    "bote": [
+      {
+        "amountCents": 2500,
+        "date": "2026-12-05",
+        "id": "b-1205",
+        "movementId": null,
+        "note": "",
+        "status": "cobrado"
+      },
+      {
+        "amountCents": 4500,
+        "date": "2026-12-06",
+        "id": "b-1206",
+        "movementId": "m-bote-dic",
+        "note": "",
+        "status": "cobrado"
+      },
+      {
+        "amountCents": 0,
+        "date": "2026-12-08",
+        "id": "b-1208",
+        "movementId": null,
+        "note": "",
+        "status": "pendiente"
+      }
+    ],
+    "categories": [
+      "Comida",
+      "Transporte",
+      "Salud",
+      "Nómina",
+      "Otros"
+    ],
+    "hora": [
+      {
+        "date": "2026-12-08",
+        "id": "h-1208",
+        "minutes": -60,
+        "note": "Debe una hora"
+      }
+    ],
+    "movements": [
+      {
+        "accountId": "banco",
+        "amountCents": 32735,
+        "category": "Transporte",
+        "date": "2026-11-05",
+        "id": "m-coche-nov",
+        "kind": "gasto",
+        "note": "Coche"
+      },
+      {
+        "accountId": "banco",
+        "amountCents": 145000,
+        "category": "Nómina",
+        "date": "2026-11-30",
+        "id": "m-nomina-nov",
+        "kind": "ingreso",
+        "note": "Nómina"
+      },
+      {
+        "accountId": "banco",
+        "amountCents": 12113,
+        "category": "Transporte",
+        "date": "2026-11-30",
+        "id": "m-taller-nov",
+        "kind": "gasto",
+        "note": "Taller"
+      },
+      {
+        "accountId": "banco",
+        "amountCents": 4230,
+        "category": "Comida",
+        "date": "2026-12-02",
+        "id": "m-comida-dic",
+        "kind": "gasto",
+        "note": "Mercado"
+      },
+      {
+        "accountId": "efectivo",
+        "amountCents": 4500,
+        "category": "Bote",
+        "date": "2026-12-06",
+        "id": "m-bote-dic",
+        "kind": "ingreso",
+        "note": "Bote"
+      }
+    ],
+    "onboarded": true,
+    "recurring": [
+      {
+        "accountId": "banco",
+        "amountCents": 32735,
+        "category": "Transporte",
+        "createdAt": "2026-01-01",
+        "day": 5,
+        "id": "r-coche",
+        "kind": "gasto",
+        "name": "Coche",
+        "paidPeriods": {
+          "2026-11": "m-coche-nov"
+        }
+      },
+      {
+        "accountId": "banco",
+        "amountCents": 13177,
+        "category": "Salud",
+        "createdAt": "2026-01-01",
+        "day": 20,
+        "id": "r-dentista",
+        "kind": "gasto",
+        "name": "Dentista",
+        "paidPeriods": {}
+      }
+    ],
+    "scheduled": [
+      {
+        "accountId": "banco",
+        "amountCents": 12113,
+        "category": "Transporte",
+        "date": "2026-11-30",
+        "id": "p-taller-nov",
+        "kind": "gasto",
+        "name": "Taller",
+        "paidMovementId": "m-taller-nov"
+      },
+      {
+        "accountId": "banco",
+        "amountCents": 12113,
+        "category": "Transporte",
+        "date": "2026-12-31",
+        "id": "p-taller-dic",
+        "kind": "gasto",
+        "name": "Taller",
+        "paidMovementId": null
+      }
+    ],
+    "settings": {
+      "theme": "dark",
+      "vacationDays": 49,
+      "workdayMinutes": 480
+    },
+    "shifts": [
+      {
+        "date": "2026-12-05",
+        "end": "17:00",
+        "id": "s-1205",
+        "note": "",
+        "start": "09:00",
+        "type": "trabajado"
+      },
+      {
+        "date": "2026-12-06",
+        "end": "17:00",
+        "id": "s-1206",
+        "note": "",
+        "start": "09:00",
+        "type": "trabajado"
+      },
+      {
+        "date": "2026-12-07",
+        "end": null,
+        "id": "s-1207",
+        "note": "",
+        "start": null,
+        "type": "libre"
+      },
+      {
+        "date": "2026-12-08",
+        "end": "17:00",
+        "id": "s-1208",
+        "note": "",
+        "start": "09:00",
+        "type": "trabajado"
+      },
+      {
+        "date": "2026-12-12",
+        "end": "17:00",
+        "id": "s-1212",
+        "note": "",
+        "start": "09:00",
+        "type": "previsto"
+      }
+    ],
+    "version": 1
+  },
+  "exportedAt": "2026-12-10T20:00:00.000Z",
+  "version": 1
+}

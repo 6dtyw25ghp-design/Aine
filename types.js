@@ -112,6 +112,7 @@
  * @property {Function|object} [getTab]
  * @property {Function|object} [holidayName]
  * @property {Function|object} [importFromFile]
+ * @property {Function|object} [importCsvFromFile]
  * @property {Function|object} [miniLine]
  * @property {Function|object} [monthNav]
  * @property {Function|object} [onboardingCard]
