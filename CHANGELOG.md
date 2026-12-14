@@ -1,5 +1,7 @@
 # Áine — cambios
 
+## aine-v96 (2026-12-14) - Fix tests v95
+
 ## aine-v95 (2026-12-14) — Pulido de arranque y CSS
 
 - `theme-boot.js`: la preferencia local del calendario (`data-cal`) queda fuera del

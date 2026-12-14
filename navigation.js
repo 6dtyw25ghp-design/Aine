@@ -29,7 +29,7 @@ export function paintSidebar(tab) {
     ${topItems.map(([id,symbol,text])=>`<button type="button" data-action="goto" data-tab="${id}" class="nav-row ${tab===id?'active':''}" ${tab===id?'aria-current="page"':''}>${icon(id==='hoy'&&tab===id?'homefill':symbol)}<span>${text}</span></button>`).join('')}</div>
     <div class="pinned"><h2>Accesos rápidos</h2>
     ${pinned.map(([act,id,symbol,text])=>`<button class="nav-row" type="button" data-action="${act}" data-v="${id}">${icon(symbol)}<span>${text}</span></button>`).join('')}</div></div>
-    <div class="sidebar-bottom"><button data-action="switch-light" class="mode-switch nav-row" role="switch" aria-checked="${dark}">${icon('moon')}<span>Modo oscuro</span><span class="toggle ${dark?'on':''}"></span></button>
+    <div class="sidebar-bottom"><button data-action="switch-light" class="mode-switch nav-row" role="switch" aria-checked="${dark}" aria-label="Modo claro">${icon('moon')}<span>Modo oscuro</span><span class="toggle ${dark?'on':''}"></span></button>
     <button class="side-profile" data-action="profile">${avatar()}<span class="grow"><span class="title">${esc(displayName())}</span><span class="detail">${demo?'Datos de ejemplo':'Perfil personal'}</span></span>${chevron()}</button></div>`;
   const cursor=side.querySelector('.sidebar-selection');
   cursor.style.setProperty('--i',row);
