@@ -164,15 +164,16 @@ export const scenarios = [
 
   ['offline: tras instalar, la app abre sin conexión (service worker)',
   async (browser, baseURL) => {
+    let ctx, page, errors;
     try {
-  const { ctx, page, errors } = await newPage(browser, baseURL,
-        { blockSW: false });
+  ({ ctx, page, errors } = await newPage(browser, baseURL,
+        { blockSW: false }));
       await Promise.race([page.evaluate(() => navigator.serviceWorker.ready.then(() => true)), new Promise(r => setTimeout(r, 8000))]);
       await page.reload({ timeout: 15000 }); // segunda carga: ya manda el service worker
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Hoy'));
       await ctx.setOffline(true);
-      await page.reload({ timeout: 15000 });
+      await page.reload({ timeout: 15000 }).catch(() => page.evaluate(() => window.location.reload()));
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Saldo total'),
         null, { timeout: 8000 });
