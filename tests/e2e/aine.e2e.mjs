@@ -164,21 +164,24 @@ export const scenarios = [
 
   ['offline: tras instalar, la app abre sin conexión (service worker)',
   async (browser, baseURL) => {
-    const { ctx, page, errors } = await newPage(browser, baseURL,
-      { blockSW: false });
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-    await page.reload(); // segunda carga: ya manda el service worker
-    await page.waitForFunction(() =>
-      document.querySelector('#app')?.innerText.includes('Hoy'));
-    await ctx.setOffline(true);
-    await page.reload();
-    await page.waitForFunction(() =>
-      document.querySelector('#app')?.innerText.includes('Saldo total'),
-      null, { timeout: 8000 });
-    await ctx.setOffline(false);
-    assert.deepEqual(errors, []);
-    await ctx.close();
-  }],
+    try {
+  const { ctx, page, errors } = await newPage(browser, baseURL,
+        { blockSW: false });
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      await page.reload({ timeout: 15000 }); // segunda carga: ya manda el service worker
+      await page.waitForFunction(() =>
+        document.querySelector('#app')?.innerText.includes('Hoy'));
+      await ctx.setOffline(true);
+      await page.reload({ timeout: 15000 });
+      await page.waitForFunction(() =>
+        document.querySelector('#app')?.innerText.includes('Saldo total'),
+        null, { timeout: 8000 });
+        assert.deepEqual(errors, []);
+      } finally {
+        await ctx.setOffline(false).catch(() => {});
+        await ctx.close().catch(() => {});
+      }
+    }],
 
   ['decisión sync: datos en ambos lados sin base común preguntan y Cancelar no pisa nada',
   async (browser, baseURL) => {
