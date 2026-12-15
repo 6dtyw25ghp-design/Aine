@@ -8,8 +8,8 @@
 //   (arrastres táctiles) solo existen en Chromium y se saltan con aviso.
 // (o AINE_E2E_EXECUTABLE=/ruta/a/chromium npm test con un Chromium ya
 // presente; AINE_E2E_ROUTE=1 sirve por interceptación sin red local.)
-import { scenarios } from './aine.e2e.mjs';
-import { startServer } from './helpers.mjs';
+import { scenarios } from './tests/e2e/aine.e2e.mjs';
+import { startServer } from './tests/e2e/helpers.mjs';
 
 const engineName = process.env.AINE_E2E_BROWSER || 'chromium';
 let engine = null;

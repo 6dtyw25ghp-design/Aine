@@ -172,12 +172,62 @@ export const scenarios = [
       await page.reload({ timeout: 15000 }); // segunda carga: ya manda el service worker
       await page.waitForFunction(() =>
         document.querySelector('#app')?.innerText.includes('Hoy'));
+            await page.evaluate(async () => {
+        if (!('serviceWorker' in navigator)) return;
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await new Promise((resolve) => {
+            const onChange = () => {
+              if (navigator.serviceWorker.controller) {
+                navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+                resolve();
+              }
+            };
+            navigator.serviceWorker.addEventListener('controllerchange', onChange);
+            setTimeout(resolve, 6000);
+          });
+        }
+      });
+      const keys = await caches.keys();
+      if (!keys.length) throw new Error('No SW cache found before going offline');
       await ctx.setOffline(true);
-      try { await page.reload({ timeout: 15000, waitUntil: "domcontentloaded" }); } catch { await page.evaluate(() => { try { window.location.reload(); } catch {} }).catch(() => {}); }
-      await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
-      await page.waitForFunction(() =>
-        document.querySelector('#app')?.innerText.includes('Saldo total'),
-        null, { timeout: 20000 });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          await page.reload({ timeout: 15000, waitUntil: "domcontentloaded" });
+        } catch {
+          await page.evaluate(() => {
+            try { window.location.reload(); } catch {}
+          }).catch(() => {});
+        }
+        await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
+        const curHref = await page.evaluate(() => window.location.href).catch(() => '');
+        if (!curHref.startsWith('chrome-error://')) break;
+        await page.waitForTimeout(300);
+      }
+      try {
+          await page.waitForFunction(
+            () => document.querySelector('#app')?.innerText.includes('Saldo total'),
+            null,
+            { timeout: 20000 }
+          );
+        } catch (err) {
+          const diag = await page.evaluate(async () => {
+            const hasCaches = typeof caches !== 'undefined';
+            const keys = hasCaches ? await caches.keys() : [];
+            return {
+              href: location.href,
+              origin: location.origin,
+              isSecureContext: window.isSecureContext,
+              hasCaches,
+              hasSW: !!navigator.serviceWorker,
+              controller: !!navigator.serviceWorker?.controller,
+              keys,
+              appText: (document.querySelector('#app')?.innerText || '').slice(0, 200)
+            };
+          }).catch(e => ({ diagError: String(e) }));
+          console.error('OFFLINE_DIAG:', JSON.stringify(diag));
+          throw err;
+        }
         assert.deepEqual(errors, []);
       } finally {
         await ctx?.setOffline(false).catch(() => {});
@@ -697,3 +747,109 @@ export const scenarios = [
     await ctx.close();
   }],
 ]
+[1mdiff --git a/ios.css b/ios.css[m
+[1mindex 27fa383..1aae5f9 100644[m
+[1m--- a/ios.css[m
+[1m+++ b/ios.css[m
+[36m@@ -129,7 +129,7 @@[m [mhtml[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var[m
+   .home-coming-row .detail{grid-column:2/4}[m
+   .home-coming-row .pay-btn{grid-column:2;grid-row:3;justify-self:start}[m
+   .home-coming-row .more-btn{grid-column:3;grid-row:3;justify-self:end}[m
+[31m-  .row .title.lg{white-space:normal}[m
+[32m+[m[32m  .row .title.lg{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}[m
+   /* Celdas del mes: «Fes.» / «Lib.» a 12 px sin desbordar. */[m
+   .cal{gap:2px}[m
+   .day{padding-left:1px;padding-right:1px}[m
+[36m@@ -323,3 +323,5 @@[m [mhtml:not([data-cal="relleno"]) .legend .dot.today-dot{background:var(--ios-fill)[m
+   .home-coming-row.calm .tile-ico{grid-row:1/3}[m
+   .home-coming-row.calm .detail{grid-column:2}[m
+ }[m
+[32m+[m
+[32m+[m[32m.title.lg,.row .title.lg{white-space:normal !important;text-overflow:clip !important;overflow:visible;overflow-wrap:anywhere;min-width:0;max-width:100%;}[m
+[1mdiff --git a/run.mjs b/run.mjs[m
+[1mindex bdb07f3..2f76947 100644[m
+[1m--- a/run.mjs[m
+[1m+++ b/run.mjs[m
+[36m@@ -8,8 +8,8 @@[m
+ //   (arrastres táctiles) solo existen en Chromium y se saltan con aviso.[m
+ // (o AINE_E2E_EXECUTABLE=/ruta/a/chromium npm test con un Chromium ya[m
+ // presente; AINE_E2E_ROUTE=1 sirve por interceptación sin red local.)[m
+[31m-import { scenarios } from './aine.e2e.mjs';[m
+[31m-import { startServer } from './helpers.mjs';[m
+[32m+[m[32mimport { scenarios } from './tests/e2e/aine.e2e.mjs';[m
+[32m+[m[32mimport { startServer } from './tests/e2e/helpers.mjs';[m
+ [m
+ const engineName = process.env.AINE_E2E_BROWSER || 'chromium';[m
+ let engine = null;[m
+[1mdiff --git a/tests/e2e/aine.e2e.mjs b/tests/e2e/aine.e2e.mjs[m
+[1mindex 828a97c..aa3d3ee 100644[m
+[1m--- a/tests/e2e/aine.e2e.mjs[m
+[1m+++ b/tests/e2e/aine.e2e.mjs[m
+[36m@@ -172,12 +172,62 @@[m [mexport const scenarios = [[m
+       await page.reload({ timeout: 15000 }); // segunda carga: ya manda el service worker[m
+       await page.waitForFunction(() =>[m
+         document.querySelector('#app')?.innerText.includes('Hoy'));[m
+[32m+[m[32m            await page.evaluate(async () => {[m
+[32m+[m[32m        if (!('serviceWorker' in navigator)) return;[m
+[32m+[m[32m        await navigator.serviceWorker.ready;[m
+[32m+[m[32m        if (!navigator.serviceWorker.controller) {[m
+[32m+[m[32m          await new Promise((resolve) => {[m
+[32m+[m[32m            const onChange = () => {[m
+[32m+[m[32m              if (navigator.serviceWorker.controller) {[m
+[32m+[m[32m                navigator.serviceWorker.removeEventListener('controllerchange', onChange);[m
+[32m+[m[32m                resolve();[m
+[32m+[m[32m              }[m
+[32m+[m[32m            };[m
+[32m+[m[32m            navigator.serviceWorker.addEventListener('controllerchange', onChange);[m
+[32m+[m[32m            setTimeout(resolve, 6000);[m
+[32m+[m[32m          });[m
+[32m+[m[32m        }[m
+[32m+[m[32m      });[m
+[32m+[m[32m      const keys = await caches.keys();[m
+[32m+[m[32m      if (!keys.length) throw new Error('No SW cache found before going offline');[m
+       await ctx.setOffline(true);[m
+[31m-      try { await page.reload({ timeout: 15000, waitUntil: "domcontentloaded" }); } catch { await page.evaluate(() => { try { window.location.reload(); } catch {} }).catch(() => {}); }[m
+[31m-      await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});[m
+[31m-      await page.waitForFunction(() =>[m
+[31m-        document.querySelector('#app')?.innerText.includes('Saldo total'),[m
+[31m-        null, { timeout: 20000 });[m
+[32m+[m[32m      for (let attempt = 0; attempt < 2; attempt++) {[m
+[32m+[m[32m        try {[m
+[32m+[m[32m          await page.reload({ timeout: 15000, waitUntil: "domcontentloaded" });[m
+[32m+[m[32m        } catch {[m
+[32m+[m[32m          await page.evaluate(() => {[m
+[32m+[m[32m            try { window.location.reload(); } catch {}[m
+[32m+[m[32m          }).catch(() => {});[m
+[32m+[m[32m        }[m
+[32m+[m[32m        await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});[m
+[32m+[m[32m        const curHref = await page.evaluate(() => window.location.href).catch(() => '');[m
+[32m+[m[32m        if (!curHref.startsWith('chrome-error://')) break;[m
+[32m+[m[32m        await page.waitForTimeout(300);[m
+[32m+[m[32m      }[m
+[32m+[m[32m      try {[m
+[32m+[m[32m          await page.waitForFunction([m
+[32m+[m[32m            () => document.querySelector('#app')?.innerText.includes('Saldo total'),[m
+[32m+[m[32m            null,[m
+[32m+[m[32m            { timeout: 20000 }[m
+[32m+[m[32m          );[m
+[32m+[m[32m        } catch (err) {[m
+[32m+[m[32m          const diag = await page.evaluate(async () => {[m
+[32m+[m[32m            const hasCaches = typeof caches !== 'undefined';[m
+[32m+[m[32m            const keys = hasCaches ? await caches.keys() : [];[m
+[32m+[m[32m            return {[m
+[32m+[m[32m              href: location.href,[m
+[32m+[m[32m              origin: location.origin,[m
+[32m+[m[32m              isSecureContext: window.isSecureContext,[m
+[32m+[m[32m              hasCaches,[m
+[32m+[m[32m              hasSW: !!navigator.serviceWorker,[m
+[32m+[m[32m              controller: !!navigator.serviceWorker?.controller,[m
+[32m+[m[32m              keys,[m
+[32m+[m[32m              appText: (document.querySelector('#app')?.innerText || '').slice(0, 200)[m
+[32m+[m[32m            };[m
+[32m+[m[32m          }).catch(e => ({ diagError: String(e) }));[m
+[32m+[m[32m          console.error('OFFLINE_DIAG:', JSON.stringify(diag));[m
+[32m+[m[32m          throw err;[m
+[32m+[m[32m        }[m
+         assert.deepEqual(errors, []);[m
+       } finally {[m
+         await ctx?.setOffline(false).catch(() => {});[m
