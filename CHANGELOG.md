@@ -1,5 +1,65 @@
 # Áine — cambios
 
+## aine-v100 (2026-12-15) — Revisión a fondo: código muerto, un fallo mío y pulido
+
+Revisión de código e interfaz sin navegador: análisis estático (`tsc --noUnusedLocals`, clases CSS sin
+referencia, interpolaciones sin escapar, controles táctiles, duplicados en `ios.css`) y ejecución de los
+scripts de arranque en un contexto aislado. Lo que sigue es lo que salió y lo que se dejó a propósito.
+
+Corregido
+- Fallo mío de v94 en `theme-boot.js`: metí el bloque del aspecto del calendario dentro del bucle que lee
+  los datos. Funcionaba por casualidad (el bucle se ejecuta al menos una vez), pero estaba mal colocado y
+  declaraba una variable global. Ahora va tras el tema, en su propio bloque, y siempre fija un valor
+  (`puntos` o `relleno`), también con el almacén bloqueado o la preferencia dañada. Se prueba ejecutando
+  el script de verdad (`vm`) con datos válidos, dañados y sin almacén.
+- Notas de v94 que no eran ciertas: las reglas `.overdue-label` y `.month-progress i` que añadí no tenían
+  efecto, porque ningún JS usa esas clases (son restos de pantallas antiguas). Retiradas. El resto de lo
+  que v94 dijo de colores y gráficos sí aplica a elementos que existen.
+- Foco de teclado de las tres cifras de Hoy: la tarjeta agrupada recorta lo que sale de ella
+  (`overflow:hidden`) y el foco global dibuja hacia fuera, con lo que el anillo se cortaba. Ahora se dibuja
+  hacia dentro.
+- Bomba de relojería en un test: `tests/v10.test.mjs` exigía que la versión de `sw.js` casara con
+  `aine-v9[0-9]`, así que habría fallado al llegar a tres cifras (v100). Ahora admite cualquier número.
+- El «›» de «Evolución del mes» lleva texto alternativo vacío (`content:" ›" / ""`) para que VoiceOver no lo
+  lea; la declaración anterior queda de respaldo para motores que no entienden esa sintaxis.
+
+Limpieza
+- CSS: retiradas 52 reglas y 11 selectores sueltos que apuntaban a 26 clases que ningún JS ni `index.html`
+  usa (`.spend-block`, `.flow-row`, `.split-bar`, `.wealth-head`, `.backup-grid`, `.grid2-cards`,
+  `.week-foot`, `.bote-big`, `.cal-seg`, `.right`…), con sus variantes en claro/oscuro, `@media` y
+  animaciones de entrada. `styles.css` pasa de 90.815 a 86.549 bytes. Y el token `--fs-bote-big`,
+  que solo usaba una de ellas. Nada de esto podía casar con ningún elemento: el árbol de la app no cambia.
+- Se dejan tres clases heredadas (`.balance-row`, `.unfixed`, `.overdue-label`) porque hay tests que fijan
+  su CSS; están en una lista de excepciones en `tests/v100.test.mjs` y el test avisa si se retiran.
+- Código: retirados los imports, variables y nombres de contexto que `tsc --noUnusedLocals` marcaba sin uso:
+  `fmtDate` en `app.js`; `save` en `actions.js`; `holidayName`, `holidayYearsLoaded`, `dayType`,
+  `overdueOn` y `startOffset` en `view-calendario.js`; `field`, `vacUsedCount` y `dias` en `view-hoy.js`;
+  `spendHorizon` y `movementIds` en `migrations.js`. Las listas de `pickCtx` de `app.js` se ajustan.
+
+Revisado sin cambios
+- Escapado: todo texto de usuario que llega a una plantilla pasa por `esc()`; lo único sin escapar son
+  etiquetas calculadas (`S1`, `S2`…) y las de la barra.
+- Controles táctiles: ninguno por debajo de 44 px salvo iconos que van dentro de un objetivo mayor.
+- Celda de día: el tipo no depende solo del color (dato corto de texto y `aria-label` con el tipo).
+- `ios.css`: sin selectores repetidos que se pisen entre sí. Estados de pago del modelo: `pagado`,
+  `omitido`, `vencido`, `hoy` y `pendiente`, que son los que usan las filas tranquilas de Hoy y Finanzas.
+- Barras grises del gráfico en claro: 3,26:1 sobre la tarjeta (la pista no lleva fondo).
+
+Dejado a propósito
+- En `app.js`, 24 nombres de la desestructuración de `late()` que `tsc` marca sin uso: forman parte de la
+  fontanería de arranque, que tiene sus propios tests; tocarla no aporta nada visible.
+- Variables de la escala (`--space-*`, `--motion-*`…) sin uso directo: no entran en la regla de «sin tokens
+  muertos» y pueden servir desde JS.
+
+Capturas
+- `tests/e2e/capturas.mjs` saca también Hoy y Calendario en «Relleno» (320 y 390 px, claro y oscuro), pulsando
+  el selector real de Ajustes y devolviéndolo a «Puntos». `ci.yml` ya sube la carpeta como artefacto:
+  si el proyecto está en GitHub, ahí hay capturas reales de todo lo de v94 a v100 sin ejecutar nada en local.
+
+Tests: `tests/v100.test.mjs` (10: sin clases CSS muertas, excepciones al día, foco y «›», `theme-boot`
+ejecutado en 4 escenarios y el resto `[texto]`). Versión a aine-v100 en los tests que la comprueban.
+Sigue sin verificarse a ojo: no hay navegador aquí.
+
 ## aine-v99 (2026-12-15) — El «−» de verdad en los importes negativos
 
 - Resuelto a medias el pendiente de v90. `fmtEUR` (importes largos: el «Puedes gastar», saldos,

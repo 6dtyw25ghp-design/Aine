@@ -38,9 +38,7 @@ header.top h1{font-weight:700;letter-spacing:.01em}
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 #tabbar .pill-bg{background:var(--accent-soft)}
 /* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
-.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.fin-pending-btn.active,.quick-amounts button.active,
-.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,
-.work-actions button.primary{background:var(--ios-fill);color:#fff}
+.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:#fff}
 .btn{min-height:50px;border-radius:14px;font-weight:600;box-shadow:none}
 /* Secundario: acento sobre superficie sólida (≥4.5:1). El rgba de --accent-soft
    compuesto en WebKit bajaba a ~1.8:1 en el botón «Añadir» de categorías. */
@@ -218,8 +216,7 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
 .spend-sub,.alert-card p{text-wrap:pretty}
 /* 3) Cifras con ancho fijo también donde van dentro de una frase o de un detalle: así las filas
       con importes y fechas se leen alineadas al recorrer la lista. */
-.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.evolution-marks,
-.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg,.pending-row .title{
+.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.evolution-marks,.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg{
   font-variant-numeric:tabular-nums}
 /* v91 · Contraste AA en lo pintado (WebKit E2E): sin opacity residual de
    animaciones de pestaña (el medidor multiplica la cadena de opacidades).
@@ -268,9 +265,8 @@ details.fold .fold-body{opacity:1}
 /* v94 · Gráficos y avisos con los tokens de arriba. Los gráficos dejan los grises plateados
    (--chart*): la línea y las barras seleccionadas usan el acento; el resto, el gris de sistema.
    Todo son gráficos, no texto: se miden a 3:1 en tests/v94.test.mjs. */
-.overdue-label{color:var(--danger)}
 .evolution polyline{stroke:var(--accent)}
-.month-progress i{background:var(--accent)}
+
 .bar{background:var(--sys-gray)}
 .bar.current{background:color-mix(in srgb,var(--accent) 55%,transparent)}
 .bar.selected{background:var(--accent)}
@@ -352,3 +348,10 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
 .pay-row.pay-calm{flex-wrap:nowrap;align-items:center}
 .pay-row.pay-calm .pay-main{flex:1 1 0;min-width:0}
 .pay-row.pay-calm .more-btn{flex:none;margin-left:0;font-size:1.25rem;font-weight:600}
+/* v100 · Pulido. El foco de teclado de las tres cifras de Hoy se dibuja hacia dentro: la tarjeta
+   agrupada recorta lo que sale de ella (overflow:hidden) y el foco global les pone radio y desplazamiento
+   de fuera. El «›» de «Evolución del mes» es un indicio visual: con texto alternativo vacío, VoiceOver no
+   lo lee (la declaración anterior es el respaldo para motores que no entienden la sintaxis). */
+.home-tile:focus-visible{outline-offset:-3px;border-radius:0}
+.evolution-title::after{content:" ›";content:" ›" / ""}
+

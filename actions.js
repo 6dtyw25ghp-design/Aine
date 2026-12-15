@@ -9,7 +9,7 @@ import { $, fmtDate, monthName, capFirst, announce } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js */
 export function createActions(ctx) {
-  const { getState, save, savePrefs, render, toast, dispatch, nav, prefs,
+  const { getState, savePrefs, render, toast, dispatch, nav, prefs,
     corrupt, today, clampPeriod, shiftPeriod, vacMode, vacUsedCount,
     holidayName, dias, vibrate, pendingItems, openSheet, closeSheet,
     openSheetAfterClose, openSearch, openSetup, openAdjustSheet,

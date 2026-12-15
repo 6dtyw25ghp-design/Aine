@@ -11,10 +11,10 @@ import { TYPE_LABEL, LEGEND } from './constants.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewCalendario(ctx) {
-  const { getState, render, openSheet, closeSheet, field, header, holidayName, holidaysForYear,
-    holidayYearsLoaded, vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth,
-    setCalMonth, getHoraShow, getChartSel, setMonthSlide, shiftPeriod, dayType,
-    dayCell, overdueOn } = ctx;
+  const { getState, render, openSheet, closeSheet, field, header, holidaysForYear,
+    vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth,
+    setCalMonth, getHoraShow, getChartSel, setMonthSlide, shiftPeriod,
+    dayCell } = ctx;
   // ---------- Calendario ----------
   function monthNav(actionPrefix, period, isCurrent) {
     const fin = actionPrefix === 'fin-';
@@ -28,7 +28,6 @@ export function createViewCalendario(ctx) {
   function renderCalendario() {
     const [y, m] = getCalMonth().split('-').map(Number);
     const first = `${getCalMonth()}-01`;
-    const startOffset = (new Date(first + 'T12:00:00').getDay() + 6) % 7;
     // Panel completo de un mes (letras + rejilla juntas): el swipe mueve
     // el panel entero dentro de un viewport recortado, con el mes vecino
     // ya pintado al lado. Antes solo se movía la rejilla y las letras se

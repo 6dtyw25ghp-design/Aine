@@ -1,5 +1,6 @@
 // Capturas de referencia (fuera del zip de la app): 4 pestañas a
-// 320/375/390/430 en oscuro y claro, hojas principales a 390 y zoom 200 %.
+// 320/375/390/430 en oscuro y claro, Hoy y Calendario en «Relleno» a 320 y 390,
+// hojas principales a 390 y zoom 200 %.
 // Uso: node capturas.mjs <carpeta-salida>
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
@@ -31,6 +32,18 @@ for (const theme of ['dark', 'light']) {
       await goTab(page, tab);
       await page.screenshot({ path: `${out}/${tab}-${width}-${theme}.png` });
       n++;
+    }
+    if (width === 320 || width === 390) {
+      // v100: el otro aspecto del calendario («Relleno»), activado desde el selector real de
+      // Ajustes, para compararlo con «Puntos» en las capturas de arriba; luego se devuelve.
+      await goTab(page, 'ajustes');
+      await page.click('[data-action="cal-style"][data-v="relleno"]'); await page.waitForTimeout(300);
+      for (const tab of ['hoy', 'calendario']) {
+        await goTab(page, tab);
+        await page.screenshot({ path: `${out}/${tab}-${width}-${theme}-relleno.png` }); n++;
+      }
+      await goTab(page, 'ajustes');
+      await page.click('[data-action="cal-style"][data-v="puntos"]'); await page.waitForTimeout(300);
     }
     if (width === 390) {
       // Hojas principales: menú +, bote, día de calendario, gasto.

@@ -1,5 +1,5 @@
 import * as M from './model.js';
-import { $, esc, fmtDate, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
+import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
 import { createStore } from './store.js';
 import { createSyncUI } from './sync-ui.js';
 import { createSheets } from './sheets.js';
@@ -310,8 +310,8 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'importCsvFromFile', 'restoreAutoBackup'];
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
-  createViewHoy(pickCtx('getState save render toast openSheet closeSheet field header holidayName vacUsedCount today fmtSignedEUR dias prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
-  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidayName holidaysForYear holidayYearsLoaded vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayType dayCell overdueOn'.split(' '))),
+  createViewHoy(pickCtx('getState save render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
+  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
   createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
@@ -489,7 +489,7 @@ function renderInner() {
 // Tabla de acciones (actions.js, v11 Fase 5.3): creada una sola vez;
 // aquí solo se escucha el clic y se despacha por nombre.
 const { actions, handleChange } = createActions(pickCtx((
-  'getState save savePrefs render toast dispatch nav prefs corrupt today ' +
+  'getState savePrefs render toast dispatch nav prefs corrupt today ' +
   'clampPeriod shiftPeriod vacMode vacUsedCount holidayName dias vibrate ' +
   'pendingItems openSheet closeSheet openSheetAfterClose openSearch ' +
   'openSetup openAdjustSheet openBoteSheet openCloseDay openDaySheet ' +
