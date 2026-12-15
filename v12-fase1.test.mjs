@@ -1,0 +1,167 @@
+// v12 Fase 1 · sincronización y datos. Tests de comportamiento escritos
+// antes del arreglo: parche JSON canónico, decideSync solo con marcas
+// del servidor, nube borrada, borrado de cuenta, cifrado con clave de
+// sesión + AAD, tombstones sin purga, cachés argent-* intocadas y
+// versión de caché atada al contenido.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import * as M from '../model.js';
+import { decideSync, createSyncClient } from '../sync.js';
+import { encryptState, unlockState, createE2ESession,
+  encryptWithSession } from '../crypto.js';
+import { buildSeed } from './seed.mjs';
+
+const plano = existsSync(new URL('../app.js', import.meta.url));
+const read = p => readFileSync(new URL('../' + (plano || ['sw.js','boot.js','schema.sql'].includes(p)
+  ? p : 'js/' + p), import.meta.url), 'utf8');
+const jsonbOrder = v => Array.isArray(v) ? v.map(jsonbOrder)
+  : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v)
+        .sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
+        .map(k => [k, jsonbOrder(v[k])]))
+    : v;
+
+test('1.1 fusión: orden de claves jsonb no crea conflictos en anidados', () => {
+  const now = Date.now();
+  const st = buildSeed(M);
+  const rec = st.recurring[0];
+  rec.paidPeriods = { '2026-12': 'pm-dec', '2026-11': 'pm-nov' };
+  rec.skippedPeriods = ['2026-10'];
+  st.settings.budgets = { gasto: { Comida: 30000, Ocio: 10000 }, ingreso: { Nómina: 1 } };
+  st.settings.localHolidays = { '2027-11-15': 'Fiestas', '2027-11-16': 'Fiestas' };
+  st.movements[0].link = { type: 'recurring', id: rec.id, period: '2026-12' };
+  M.stampStateChanges(M.emptyState(), st, now - 10000);
+  const local = M.normalizeState(JSON.parse(JSON.stringify(st)));
+  const cloud = M.normalizeState(jsonbOrder(JSON.parse(JSON.stringify(st))));
+  assert.deepEqual(M.mergeStates(local, cloud, now).conflicts, []);
+  // Y un cambio real dentro de un anidado sí se detecta.
+  const cloud2 = M.normalizeState(JSON.parse(JSON.stringify(st)));
+  cloud2.settings.budgets.gasto.Comida = 31000;
+  cloud2.settingsUpdatedAt = { ...(cloud2.settingsUpdatedAt || {}),
+    budgets: (local.settingsUpdatedAt?.budgets || now) + 1000 };
+  const r = M.mergeStates(local, cloud2, now);
+  assert.equal(r.state.settings.budgets.gasto.Comida, 31000);
+});
+
+test('1.2 decideSync: solo marcas del servidor + dirty, sin reloj local', () => {
+  const both = { localHasData: true, cloudHasData: true, cloudExists: true };
+  // Nube sin moverse desde la base: dirty sube, sin dirty nada. La marca
+  // local (reloj del móvil, aunque vaya adelantado) no decide.
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 2000, lastSyncedAt: 2000, dirty: true }), 'upload');
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 2000, lastSyncedAt: 2000, dirty: false }), 'none');
+  // Nube movida desde la base: baja; con dirty, conflicto (fusión).
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 3000, lastSyncedAt: 2000, dirty: false }), 'download');
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 3000, lastSyncedAt: 2000, dirty: true }), 'conflict');
+  // Sin base común: decisión, mande quien mande por reloj.
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 3000, lastSyncedAt: 0, dirty: true }), 'needs-decision');
+  // Marca del servidor que retrocede (restauración): decisión, no pisar.
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 1000, lastSyncedAt: 2000, dirty: true }), 'needs-decision');
+  // Parámetros viejos ignorados aunque vengan en la llamada.
+  assert.equal(decideSync({ ...both, cloudUpdatedAt: 2000, lastSyncedAt: 2000,
+    dirty: false, localUpdatedAt: 999999999, now: 1 }), 'none');
+});
+
+test('1.2 reloj híbrido: editar tras ver una marca futura la supera', () => {
+  const prev = buildSeed(M);
+  const future = Date.now() + 86400000;
+  M.stampStateChanges(M.emptyState(), prev, future); // otro aparato, reloj mal
+  const next = JSON.parse(JSON.stringify(prev));
+  next.movements[0].note = 'Editado aquí con la hora bien';
+  M.stampStateChanges(prev, next, Date.now());
+  assert.ok(next.movements[0].updatedAt > future,
+    'la edición causal gana a la marca futura que ya había visto');
+  const r = M.mergeStates(next, prev, Date.now());
+  assert.equal(r.state.movements.find(m => m.id === next.movements[0].id).note,
+    'Editado aquí con la hora bien');
+});
+
+test('1.3 nube borrada con sync previa: decisión, no resubida silenciosa', () => {
+  assert.equal(decideSync({ localHasData: true, cloudHasData: false,
+    cloudExists: false, lastSyncedAt: 2000, dirty: false }), 'cloud-deleted');
+  assert.equal(decideSync({ localHasData: true, cloudHasData: false,
+    cloudExists: true, lastSyncedAt: 2000, dirty: true }), 'cloud-deleted');
+  // Sin sync previa es la primera subida normal.
+  assert.equal(decideSync({ localHasData: true, cloudHasData: false,
+    cloudExists: false, lastSyncedAt: 0 }), 'upload');
+  assert.equal(decideSync({ localHasData: false, cloudHasData: false,
+    cloudExists: false, lastSyncedAt: 2000 }), 'none');
+  const ui = read('sync-ui.js');
+  assert.match(ui, /cloud-deleted/);
+});
+
+test('1.4 borrado de cuenta: RPC security definer y hoja de confirmación', async () => {
+  const calls = [];
+  const storage = { get: () => null, set: () => {}, del: () => {} };
+  const client = createSyncClient({ storage, fetchFn: async (url, opts) => {
+    calls.push([url, opts?.method]);
+    if (url.includes('/auth/v1/token'))
+      return { ok: true, status: 200, text: async () => JSON.stringify({
+        access_token: 'tok', refresh_token: 'ref', expires_in: 3600,
+        user: { id: 'u1', email: 'a@b.es' } }) };
+    return { ok: true, status: 200, text: async () => 'null' };
+  } });
+  await client.signIn('a@b.es', 'password-larga');
+  await client.deleteAccount();
+  assert.ok(calls.some(([u, m]) => u.includes('/rest/v1/rpc/aine_delete_account') && m === 'POST'));
+  const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /create or replace function public\.aine_delete_account\(\)/);
+  assert.match(schema, /security definer/);
+  assert.match(schema, /delete from auth\.users where id = auth\.uid\(\)/);
+  assert.match(schema, /revoke all on function public\.aine_delete_account\(\) from public, anon/);
+  assert.match(schema, /grant execute on function public\.aine_delete_account\(\) to authenticated/);
+  assert.match(read('sync-ui.js'), /openDeleteAccountSheet/);
+});
+
+test('1.5 cifrado: clave de sesión, IV nuevo, AAD e iter acotado', async () => {
+  const st = { movements: [{ id: 'm1', amountCents: 100 }] };
+  const session = await createE2ESession('frase larga de prueba');
+  const a = await encryptWithSession(session, st);
+  const b = await encryptWithSession(session, st);
+  assert.notEqual(a.iv, b.iv, 'IV nuevo por subida');
+  assert.equal(a.salt, b.salt, 'misma sal de sesión: clave derivada una vez');
+  assert.equal(a.aad, 1);
+  assert.deepEqual((await unlockState(a, 'frase larga de prueba')).state, st);
+  // Manipular iter o versión rompe la autenticación (AAD).
+  await assert.rejects(() => unlockState({ ...a, iter: a.iter + 1 }, 'frase larga de prueba'));
+  await assert.rejects(() => unlockState({ ...a, iter: 99999999 }, 'frase larga de prueba'),
+    /iteraciones|no abre/);
+  await assert.rejects(() => unlockState({ ...a, iter: 10 }, 'frase larga de prueba'));
+  // Sobre antiguo sin AAD sigue abriendo (compatibilidad).
+  const legacy = await encryptState(st, 'frase larga de prueba');
+  assert.deepEqual((await unlockState(legacy, 'frase larga de prueba')).state, st);
+  // Ofrecerlo al crear la cuenta.
+  assert.match(read('sync-ui.js'), /auth-e2e|Activar el cifrado.*recomendado|recomendado.*cifrado/i);
+});
+
+test('1.6 tombstones viejos no resucitan filas tras >90 días', () => {
+  const now = Date.now();
+  const old = now - 200 * 864e5;
+  const local = buildSeed(M);
+  const cloud = buildSeed(M);
+  const victim = cloud.movements[0];
+  local.movements = local.movements.filter(m => m.id !== victim.id);
+  local.tombstones = [{ c: 'movements', id: victim.id, at: old }];
+  victim.updatedAt = old - 1000;
+  const r = M.mergeStates(local, cloud, now);
+  assert.ok(!r.state.movements.some(m => m.id === victim.id),
+    'el borrado antiguo sigue ganando');
+  // Y al guardar tampoco se purga.
+  const next = JSON.parse(JSON.stringify(local));
+  M.stampStateChanges(local, next, now);
+  assert.ok((next.tombstones || []).some(t => t.id === victim.id));
+});
+
+test('1.7 sw/boot no borran cachés argent-*', () => {
+  for (const f of ['sw.js', 'boot.js']) {
+    const src = read(f);
+    assert.doesNotMatch(src, /startsWith\('argent-'\)|indexOf\('argent-'\)/,
+      `${f} no debe borrar argent-*`);
+  }
+});
+
+test('1.8 versión de caché atada al contenido', async () => {
+  const { checkCacheVersion } = await import('./check-cache-version.mjs');
+  const r = checkCacheVersion();
+  assert.equal(r.ok, true, r.message);
+});

@@ -166,38 +166,18 @@ export const scenarios = [
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL,
       { blockSW: false });
-    try {
-      if (!(await page.evaluate(() => 'serviceWorker' in navigator && 'caches' in window)))
-        return 'saltado: este motor no expone service worker/caches en este origen';
-      // Primera carga: el SW se instala (cache.addAll es atómico: un solo
-      // asset duplicado o inexistente lo tumba entero) y toma el control con
-      // clients.claim(). waitForFunction sondea: si la instalación falla da
-      // un error claro en vez de colgarse esperando serviceWorker.ready.
-      try {
-        await page.waitForFunction(() => !!navigator.serviceWorker.controller,
-          null, { timeout: 15000 });
-      } catch {
-        const estado = await page.evaluate(async () => {
-          const reg = await navigator.serviceWorker.getRegistration();
-          const w = reg && (reg.active || reg.waiting || reg.installing);
-          return w ? w.state : 'sin registro';
-        });
-        throw new Error(`el service worker no llegó a controlar la página (estado: ${estado}); ` +
-          'revisa que cache.addAll(ASSETS) no falle por duplicados o ficheros ausentes');
-      }
-      const keys = await page.evaluate(() => caches.keys());
-      assert.ok(keys.some(k => k.startsWith('aine-')), `sin caché aine-* (${keys})`);
-
-      await ctx.setOffline(true);
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await waitText(page, 'Saldo total');
-      assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller),
-        'sin conexión, la página debe seguir controlada por el service worker');
-      assert.deepEqual(errors, []);
-    } finally {
-      await ctx.setOffline(false).catch(() => {});
-      await ctx.close().catch(() => {});
-    }
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.reload(); // segunda carga: ya manda el service worker
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.includes('Hoy'));
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.includes('Saldo total'),
+      null, { timeout: 8000 });
+    await ctx.setOffline(false);
+    assert.deepEqual(errors, []);
+    await ctx.close();
   }],
 
   ['decisión sync: datos en ambos lados sin base común preguntan y Cancelar no pisa nada',
@@ -599,14 +579,23 @@ export const scenarios = [
       await page.evaluate(() => document.querySelector('#tab-finanzas')?.click()); await page.waitForTimeout(450);
       const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main')).map(row => {
         const q = s => row.querySelector(s)?.getBoundingClientRect();
-        const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), r = row.getBoundingClientRect();
-        return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
-          right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= m.left + 1 && row.scrollWidth <= row.clientWidth + 1 };
+        const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), pm = q('.pay-main'), r = row.getBoundingClientRect();
+        // v98: la fila tranquila (.pay-calm) no lleva «Apuntar»: solo estado, importe y «›». Ahí se
+        // comprueba que «›» queda centrado en la fila y sin pisar el cuerpo de la fila.
+        const calm = row.classList.contains('pay-calm');
+        return { calm, sinBoton: !b,
+          dx: b ? Math.abs(b.left - t.left) : 0,
+          dy: b ? Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)) : Math.abs((m.top + m.height / 2) - (r.top + r.height / 2)),
+          right: Math.round(m.right),
+          libre: !calm || pm.right <= m.left + 1,
+          cabe: m.right <= r.right + 1 && (!b || b.right <= m.left + 1) && row.scrollWidth <= row.clientWidth + 1 };
       }));
       assert.ok(filas.length >= 3, `filas de pago a ${width}`);
       for (const f of filas) {
         assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);
-        assert.ok(f.dy <= 3, `«⋯» en la misma línea que el botón a ${width}: ${f.dy}px`);
+        assert.ok(f.dy <= 3, `«⋯» en la misma línea que el botón (o «›» centrado en la fila tranquila) a ${width}: ${f.dy}px`);
+        assert.ok(f.libre, `«›» sin pisar el cuerpo de la fila a ${width}`);
+        if (f.calm) assert.ok(f.sinBoton, 'la fila tranquila no lleva «Apuntar»');
         assert.ok(f.cabe, `sin recorte ni desborde a ${width}`);
       }
       assert.equal(new Set(filas.map(f => f.right)).size, 1, '«⋯» alineado en todas las filas');

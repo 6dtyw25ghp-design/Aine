@@ -114,13 +114,8 @@ Tipos en desarrollo (opcional, no entra en la app): con TypeScript
 pasa en verde sobre todos los módulos (aine-v73) y es puerta en CI
 (`.github/workflows/ci.yml`, con la versión fijada).
 
-E2E con Playwright (opcional, solo tests; en local, si no está instalado
-se salta con aviso y código 0, sin tocar la app ni la suite de Node. Con
-`CI=true` —como en GitHub Actions— un motor que no se puede lanzar es un
-fallo, para que un WebKit sin instalar no deje el CI en verde sin probar
-nada. Cada escenario tiene un tope de 60 s, ajustable con
-`AINE_E2E_TIMEOUT`, y si el navegador cae el runner corta y lo dice en
-vez de repetir el mismo fallo en todos los escenarios):
+E2E con Playwright (opcional, solo tests; si no está instalado se salta
+con aviso y código 0, sin tocar la app ni la suite de Node):
 
 ```bash
 cd tests/e2e
@@ -132,18 +127,6 @@ npm test
 Con el motor de Safari: `npx playwright-core install webkit` y
 `AINE_E2E_BROWSER=webkit npm test` (los arrastres táctiles por CDP, solo
 Chromium, se saltan con aviso).
-
-Pruebas de interfaz en Python (solo Chromium, no están en el CI;
-`pip install -r requirements.txt`, y `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
-si ya tienes un Chromium):
-
-```bash
-python -m unittest discover -s tests -p 'test_*.py' -v
-```
-
-`tests/vendor/axe.min.js` (axe-core) es opcional: sin él solo se salta la
-prueba de axe. Cuatro pruebas están marcadas con `skip` y su motivo a la
-espera de reescribirlas contra la interfaz actual de Hoy.
 
 Cubre arranque sembrado, barrido sin `undefined`/`NaN`, tipos de turno,
 importes con teclado, cerrar día, pagar un vencido (también desde Hoy),

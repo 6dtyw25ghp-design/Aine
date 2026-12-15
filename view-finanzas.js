@@ -20,7 +20,11 @@ export function createViewFinanzas(ctx) {
       : p.status === 'vencido' ? '<span class="pill bad">Vencido</span>'
       : p.status === 'hoy' ? '<span class="pill warn">Vence hoy</span>' : '<span class="pill">Pendiente</span>';
     const freq = p.type === 'recurring' ? freqLabel(getState().recurring.find(r => r.id === p.id) || p) : 'Fecha exacta';
-    const inner = `<div class="pay-row">
+    // v98: lo que aún no toca (ni vencido, ni de hoy, ni ya apuntado u omitido) es una fila
+    // tranquila: estado, importe y «›», que abre el menú del pago (apuntar, omitir, editar). El
+    // «Apuntar» y el «otro importe» quedan donde ya toca, igual que en «Lo que viene» de Hoy.
+    const calm = !['pagado', 'omitido', 'vencido', 'hoy'].includes(p.status);
+    const inner = `<div class="pay-row${calm ? ' pay-calm' : ''}">
       <button class="row pay-main" data-action="edit-payment" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}"
         aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${p.status}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
         <span class="title lg">${esc(p.name)}</span>
@@ -30,9 +34,10 @@ export function createViewFinanzas(ctx) {
         ? `<button class="pay-btn secondary" data-action="unpay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
         : p.status === 'omitido'
         ? `<button class="pay-btn secondary" data-action="skip-payment" data-v="unskip" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Volver a contar ${esc(p.name)} este mes">Volver a contar</button>`
+        : calm ? ''
         : `<button class="pay-btn" data-action="pay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)}">Apuntar</button>
            ${p.type === 'recurring' ? `<button class="pay-btn secondary" data-action="pay-other" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)} con otro importe">Apuntar con otro importe</button>` : ''}`}
-      <button class="more-btn" data-action="payment-menu" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Más acciones de ${esc(p.name)}">⋯</button>
+      <button class="more-btn" data-action="payment-menu" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Más acciones de ${esc(p.name)}">${calm ? '›' : '⋯'}</button>
     </div>`;
     // Swipe solo secundario (oculto a tecnología asistiva en swipeRow):
     // la acción principal vive visible una vez y Editar/Borrar también

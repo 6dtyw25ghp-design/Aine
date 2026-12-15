@@ -39,7 +39,7 @@ export function createGestures(ctx) {
   const TABS = [
     { id: 'hoy', label: 'Hoy', ico: 'home' },
     { id: 'calendario', label: 'Calendario', ico: 'calendar' },
-    { id: 'anadir', label: 'Añadir', ico: 'plus' },
+    { id: 'anadir', label: 'Añadir', ico: 'trisquel' },
     { id: 'finanzas', label: 'Finanzas', ico: 'wallet' },
     { id: 'ajustes', label: 'Ajustes', ico: 'sliders' },
   ];

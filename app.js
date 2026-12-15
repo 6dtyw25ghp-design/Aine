@@ -35,6 +35,7 @@ let storagePersisted = null; // resultado de navigator.storage.persist()
 const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup,
   getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
 
+
 const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
 const gesturesOff = () => !gesturesEnabled(localStorage);
@@ -211,6 +212,7 @@ const categoryOptions = (sel, kind = 'gasto') => {
 const { amountKeypadHTML, bindAmountKeypad } = createAmountKeypad({
   getState: store.getState, vibrate,
 });
+
 
 // ---------- Cabecera ----------
 const TAB_TITLES = { hoy: 'Hoy', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };

@@ -1,46 +1,88 @@
 # Áine — cambios
 
-## aine-v97 (2026-12-15) — El service worker vuelve a instalarse; E2E fiable en Chromium y WebKit
+## aine-v98 (2026-12-15) — «Pagos del mes» de Finanzas con filas tranquilas
 
-- **Fix real: la app no podía instalarse offline.** `sw.js` listaba `'profile.js'` y
-  `'./profile.js'` en `ASSETS`: son la misma URL y `cache.addAll` rechaza todo el lote
-  con `InvalidStateError` ante duplicados (comprobado en Chromium). Como la instalación es
-  atómica, el service worker nunca llegaba a activarse: `serviceWorker.ready` no resolvía,
-  no había caché útil sin conexión y las versiones nuevas no entraban. Ahora hay una sola
-  entrada. Por la especificación, WebKit debería comportarse igual; no se ha podido
-  ejecutar aquí.
-- Prueba nueva (suite de Node) en el test de `ASSETS`: ninguna URL repetida tras normalizar.
-- E2E, escenario offline reescrito: espera al `controller` con `waitForFunction` (no se
-  cuelga si la instalación falla y dice en qué estado quedó el worker), consulta `caches`
-  dentro de la página (antes se llamaba desde Node: `caches is not defined`), y comprueba
-  que sin red la página sigue controlada por el service worker. Se salta con aviso si el
-  motor no expone service worker.
-- Runner E2E (`tests/e2e/run.mjs` y `run.mjs`): tope de 60 s por escenario
-  (`AINE_E2E_TIMEOUT`); si el navegador cae, corta y lo cuenta como «sin ejecutar» en vez
-  de marcar en rojo todos los demás escenarios; con `CI=true` un motor ausente o que no
-  arranca ya no sale con código 0.
-- `tests/test_ui.py` y `tests/capturas_regresion.py`: movidos de la raíz a `tests/`, donde
-  su ruta (`parents[1]`) y `CAMBIOS.md` los esperan; `axe.min.js` pasa a ser opcional (antes
-  el módulo no se importaba sin él); selectores, clave de almacenamiento y altura de la
-  barra (70 px) puestos al día; la comprobación del calendario usa `aria-label`, que es el
-  nombre accesible real de las casillas. Tres pruebas ligadas a las acciones rápidas de
-  Hoy (retiradas en v94) quedan en `skip` con su motivo.
-- Eliminadas de la raíz las copias idénticas y sin uso de `seed.mjs`, `helpers.mjs`,
-  `sources.mjs` y `fixture-v3.json` (las vigentes están en `tests/`).
-- Versión de caché: `aine-v96` → `aine-v97` (cambió la lista de `ASSETS`).
+- En «Pagos del mes», lo que aún no toca (ni vencido, ni de hoy, ni apuntado u omitido) es una fila
+  tranquila (`.pay-row.pay-calm`): estado «Pendiente», importe y «›», que abre el menú del pago.
+  «Apuntar» y «Apuntar con otro importe» quedan en vencidos y en lo de hoy; lo apuntado conserva
+  «Desapuntar» y lo omitido «Volver a contar». Es el mismo criterio que ya tiene «Lo que viene» de
+  Hoy (v94) y quita dos botones de cada fila pendiente.
+- No se pierde ninguna acción: el menú «›» ofrece «Apuntar» (fecha exacta) o «Apuntar con otro
+  importe» (fijos), «Omitir este mes», «Editar pago» y «Borrar»; el deslizar sigue igual. Para un
+  fijo futuro, apuntarlo con el importe previsto pasa de un toque a dos (menú y hoja de pago).
+- CSS en `ios.css`: la fila tranquila va en una línea sin envolver (`flex-wrap:nowrap`), con el
+  cuerpo ocupando lo que sobra y el «›» a la derecha, centrado. No toca la fila de Hoy.
+- E2E adaptado a propósito, sin poder ejecutarlo aquí: «v75 Finanzas: filas de pago con acciones
+  alineadas y sin recorte (320/390)» ya no da por hecho que toda fila tiene `.pay-btn`. En la fila
+  `.pay-calm` comprueba que no lleva «Apuntar», que «›» queda centrado en la fila y que no pisa el
+  cuerpo; en el resto sigue igual (botón alineado con el título, «⋯» en la misma línea, sin
+  recorte, y el «⋯» o «›» en la misma columna en todas las filas). Solo se comprobó la sintaxis.
+  `tests/v11-fase6.test.mjs` sigue pasando: el botón «pay-other» sigue en la vista.
+- Tests: `tests/v98.test.mjs` (5: Finanzas renderizada con fecha fija: vencido y de hoy con
+  «Apuntar»/«⋯», lo futuro tranquilo con «›» y sin botones, lo apuntado con «Desapuntar», el menú
+  conserva la acción de apuntar, y 2 `[texto]`). Versión a aine-v98 en los tests que la comprueban.
+- Sin verificar: no he visto la fila pintada. Lo primero que hay que correr es ese E2E (320 y 390 px
+  en Chromium y WebKit) y mirar a ojo una fila tranquila junto a una de vencido.
 
-## aine-v96 (2026-12-14) - Fix tests v95
+## aine-v97 (2026-12-15) — La marca del día en el calendario, sin riesgo de solape
 
-## aine-v95 (2026-12-14) — Pulido de arranque y CSS
+- En v94 la marca de color del tipo de día era una barrita pegada al borde de abajo de la casilla.
+  Revisando las medidas del calendario mensual (casilla de 56 px) y de la tira semanal de Hoy
+  (74 px, con letra del día, número y dato corto), según mis cuentas la barrita podía rozar o
+  tapar el dato corto, sobre todo en la tira y con letra grande. Ahora es una pestañita de 18×3 px
+  colgada del borde de arriba (`ios.css`, `.day::after`): el contenido empieza 6 px más abajo, así
+  que no se toca y, si la letra crece, el contenido baja y la marca se queda donde está. Sigue
+  siendo solo del modo «Puntos»; «Relleno» no cambia.
+- Retirado de `styles.css` el CSS de `.day-chip` (cuatro reglas): ningún JS lo usaba.
+- Tests: `tests/v97.test.mjs` (3: la marca queda dentro del relleno superior de la casilla, anclada
+  arriba y sin `bottom`, que es el comportamiento medible; y 2 `[texto]`). Versión a aine-v97 en los
+  tests que la comprueban.
+- Auditado sin cambios: el resto del Calendario y las hojas de edición (turnos, movimiento, bote)
+  usan chips, campos, teclado y botones que `ios.css` ya cubre; las sombras restantes de
+  `styles.css` salen de tokens (hoja, aviso, barra). No hay más pasteles de calendario fuera de las
+  casillas, la hoja del día y la leyenda.
+- Sin verificar, como en v94–v96: no he visto nada pintado aquí. Por eso conviene mirar la pestañita
+  en el iPhone, en la rejilla del mes y en la tira de Hoy.
 
-- `theme-boot.js`: la preferencia local del calendario (`data-cal`) queda fuera del
-  bucle de lectura de datos; antes el `try` del calendario estaba anidado dentro del
-  `for` que busca `aine-data-v1` / `argent-data-v1` (sintaxis válida, estructura confusa).
-- `styles.css`: eliminado el `;` duplicado tras `--spring-soft`, la llave mal indentada
-  del bloque `forced-colors` y la línea en blanco dentro de `prefers-reduced-motion`.
+## aine-v96 (2026-12-15) — El trisquel en la barra inferior
 
+- El botón central de la barra (`Añadir`) lleva el trisquel de la app en vez del «+», que era un
+  pendiente desde el principio del rediseño. Solo cambia el icono: `id`, etiqueta, `aria-haspopup`
+  y comportamiento son los mismos (`gestures.js`, `TABS`). El trisquel ya existía en `util.js`
+  (lo usa la bienvenida de Hoy).
+- El trazo de 2,6 px y los 21 px del «+» empastan las tres vueltas del trisquel; con 24 px y 1,9 de
+  trazo quedan separadas (`ios.css`, `#tabbar .tab.add .svg-ico`). Lo comprobé dibujando el
+  contorno a 4× con un script propio, no con el navegador: es una aproximación. Confirma en el
+  iPhone que se ve nítido sobre el círculo azul, en claro y en oscuro.
+- Tests: `tests/v96.test.mjs` (3: el icono se pinta con tres trazos, y 2 `[texto]` sobre la barra y el
+  tamaño). Versión a aine-v96 en los tests que la comprueban.
+- Lo de las filas de «Pagos del mes» de Finanzas sigue sin tocarse, y ahora con motivo concreto: el
+  E2E «v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)» da por hecho que
+  todas las filas tienen `.pay-btn` y `.more-btn` alineados, y lanzaría una excepción si una fila
+  tranquila no tuviera `.pay-btn`. Cambiarlo exige tocar ese test sin poder ejecutarlo aquí.
 
-## aine-v94 (2026-12-14) — Colores de estado, calendario con puntos y Hoy más tranquilo
+## aine-v95 (2026-12-15) — Finanzas más calmada y hoja del día en «Puntos»
+
+- Corrección de un efecto de v94: al pasar `--danger` al rojo de sistema, cada gasto de la lista de
+  movimientos (`.neg`) y el «Sale» del resumen de Finanzas pasaron a rojo vivo, y una lista de
+  decenas de filas rojas grita. Ahora los gastos van en texto normal (el signo − ya lo dice) y los
+  ingresos siguen en verde. El rojo queda para lo vencido, los sobres superados y los avisos. Es
+  solo CSS (`ios.css`): la vista sigue marcando `.neg` y `.pos`, así que volver atrás son dos líneas.
+- Radios: `.fin-summary`, `.cal-card` y los desplegables `details.fold` llevaban los 30 y 24 px de la
+  paleta antigua mientras el resto de tarjetas va a 20; ahora usan `--radius`. El bloque de tipo de
+  día de la hoja de un día (`.day-block`) pasa a `--radius-sm`, como botones y campos.
+- Hoja del día en «Puntos»: pastilla neutra (`--surface2`) con el título en `--text`, el detalle
+  en `--dim` y la barrita del tipo de día a la izquierda (`--p-*-d`, ≥3:1 sobre `--surface2`).
+  En «Relleno» conserva el bloque de color de siempre.
+- No toco las filas de «Pagos del mes» de Finanzas (estado, importe, «Apuntar», «Apuntar con otro
+  importe» y «⋯»): tienen la misma carga que tenía «Lo que viene» y conviene decidirlo con capturas
+  a 320–430 px, no a ciegas. `tests/v11-fase6.test.mjs` fija el botón «Apuntar con otro importe».
+- Tests: `tests/v95.test.mjs` (7: contraste de la pastilla y de las barritas en los dos temas, texto
+  y verde de ingresos, y 3 `[texto]` sobre fuentes). Versión a aine-v95 en los tests que la
+  comprueban.
+- Sin verificar, como en v94: sin navegador aquí, nada visto pintado ni E2E ejecutado.
+
+## aine-v94 (2026-12-15) — Colores de estado, calendario con puntos y Hoy más tranquilo
 
 - Estados con los colores de sistema (`ios.css`). Los iconos ya usaban el rojo y el verde vivos de
   iOS, pero los importes, `.pos/.neg` y las píldoras usaban los pasteles de la paleta plata

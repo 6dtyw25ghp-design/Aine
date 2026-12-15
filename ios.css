@@ -276,7 +276,7 @@ details.fold .fold-body{opacity:1}
 .bar.selected{background:var(--accent)}
 /* v94 · Calendario «Puntos» (por defecto). `data-cal="relleno"` en <html> (Ajustes → Apariencia,
    preferencia de este aparato) devuelve las casillas de color de styles.css. Casilla sin fondo:
-   número, dato corto y una barrita del color del tipo de día (--p-*-d: ≥3:1 sobre --surface y
+   número, dato corto y una pestañita del color del tipo de día colgada del borde de arriba (--p-*-d: ≥3:1 sobre --surface y
    --surface2, medido en tests/v94.test.mjs). Hoy es el número en círculo azul, sin aro. El
    previsto sigue con borde discontinuo, sin rayas. Con #app para empatar en especificidad con
    las reglas del claro de más arriba y ganar por orden. */
@@ -284,8 +284,8 @@ html:not([data-cal="relleno"]) #app .day{background:transparent;color:var(--text
 html:not([data-cal="relleno"]) #app .week-strip .day{background:var(--surface2)}
 html:not([data-cal="relleno"]) #app .day .meta{opacity:1}
 html:not([data-cal="relleno"]) #app .day .meta.word{color:var(--dim)}
-html:not([data-cal="relleno"]) #app .day::after{content:"";position:absolute;left:50%;bottom:4px;width:18px;height:4px;
-  margin-left:-9px;border-radius:2px;background:var(--day-bar)}
+html:not([data-cal="relleno"]) #app .day::after{content:"";position:absolute;left:50%;top:0;width:18px;height:3px;
+  margin-left:-9px;border-radius:0 0 3px 3px;background:var(--day-bar)}
 html:not([data-cal="relleno"]) #app .day.trabajado{--day-bar:var(--p-trab-d)}
 html:not([data-cal="relleno"]) #app .day.libre{--day-bar:var(--p-libre-d)}
 html:not([data-cal="relleno"]) #app .day.vacaciones{--day-bar:var(--p-vac-d)}
@@ -323,3 +323,32 @@ html:not([data-cal="relleno"]) .legend .dot.today-dot{background:var(--ios-fill)
   .home-coming-row.calm .tile-ico{grid-row:1/3}
   .home-coming-row.calm .detail{grid-column:2}
 }
+/* v95 · Finanzas y hojas del día. Los gastos de las listas y el «Sale» del resumen vuelven al texto
+   normal: con el rojo de sistema de v94 cada fila de gasto gritaba (el signo − ya lo dice); el rojo
+   queda para lo vencido, el sobre superado y los avisos, y los ingresos siguen en verde. Las tarjetas
+   que aún llevaban radios de la paleta antigua (30 y 24 px) pasan a --radius, como el resto. La hoja
+   de un día, en «Puntos», es una pastilla neutra con la barrita de color a la izquierda. */
+.neg{color:var(--text)}
+.fin-flow.sale .fvalue{color:var(--text)}
+.fin-summary,.cal-card{border-radius:var(--radius)}
+details.fold summary{border-radius:var(--radius)}
+details.fold[open] summary{border-radius:var(--radius) var(--radius) 0 0}
+details.fold .fold-body{border-radius:0 0 var(--radius) var(--radius)}
+.day-block{border-radius:var(--radius-sm)}
+html:not([data-cal="relleno"]) .day-block{background:var(--surface2);color:var(--dim);box-shadow:inset 4px 0 0 var(--day-bar,transparent)}
+html:not([data-cal="relleno"]) .day-block .db-type{color:var(--text)}
+html:not([data-cal="relleno"]) .day-block .db-detail{opacity:1}
+html:not([data-cal="relleno"]) .day-block.trabajado{--day-bar:var(--p-trab-d)}
+html:not([data-cal="relleno"]) .day-block.libre{--day-bar:var(--p-libre-d)}
+html:not([data-cal="relleno"]) .day-block.vacaciones{--day-bar:var(--p-vac-d)}
+html:not([data-cal="relleno"]) .day-block.baja{--day-bar:var(--p-baja-d)}
+html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
+/* v96 · El botón central de la barra lleva el trisquel de la app en vez del «+». El trazo de 2,6 px
+   del «+» empasta las tres vueltas a 21 px: 24 px con 1,9 las deja separadas. */
+#tabbar .tab.add .svg-ico{width:24px;height:24px;stroke-width:1.9}
+/* v98 · «Pagos del mes» de Finanzas. Lo que aún no toca (ni vencido, ni de hoy, ni apuntado u
+   omitido) es una fila tranquila, como en «Lo que viene» de Hoy: estado, importe y «›», que abre el
+   menú del pago. En una sola línea y sin envolver: el cuerpo de la fila ocupa lo que sobra. */
+.pay-row.pay-calm{flex-wrap:nowrap;align-items:center}
+.pay-row.pay-calm .pay-main{flex:1 1 0;min-width:0}
+.pay-row.pay-calm .more-btn{flex:none;margin-left:0;font-size:1.25rem;font-weight:600}
