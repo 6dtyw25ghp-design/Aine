@@ -166,7 +166,15 @@ export const scenarios = [
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL,
       { blockSW: false });
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise(resolve => {
+          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+          setTimeout(resolve, 3000);
+        });
+      }
+    });
     await page.reload(); // segunda carga: ya manda el service worker
     await page.waitForFunction(() =>
       document.querySelector('#app')?.innerText.includes('Hoy'));
@@ -577,19 +585,28 @@ export const scenarios = [
     for (const width of [320, 390]) {
       const { ctx, page, errors } = await newPage(browser, baseURL, { width });
       await page.evaluate(() => document.querySelector('#tab-finanzas')?.click()); await page.waitForTimeout(450);
-      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main')).map(row => {
-        const q = s => row.querySelector(s)?.getBoundingClientRect();
-        const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), pm = q('.pay-main'), r = row.getBoundingClientRect();
-        // v98: la fila tranquila (.pay-calm) no lleva «Apuntar»: solo estado, importe y «›». Ahí se
-        // comprueba que «›» queda centrado en la fila y sin pisar el cuerpo de la fila.
-        const calm = row.classList.contains('pay-calm');
-        return { calm, sinBoton: !b,
-          dx: b ? Math.abs(b.left - t.left) : 0,
-          dy: b ? Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)) : Math.abs((m.top + m.height / 2) - (r.top + r.height / 2)),
-          right: Math.round(m.right),
-          libre: !calm || pm.right <= m.left + 1,
-          cabe: m.right <= r.right + 1 && (!b || b.right <= m.left + 1) && row.scrollWidth <= row.clientWidth + 1 };
-      }));
+      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')]
+        .filter(row => row.querySelector('.pay-main'))
+        .map(row => {
+          const q = s => row.querySelector(s)?.getBoundingClientRect();
+          const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), pm = q('.pay-main'), r = row.getBoundingClientRect();
+          // v98: la fila tranquila (.pay-calm) no lleva «Apuntar»: solo estado, importe y «›». Ahí se
+          // comprueba que «›» queda centrado en la fila y sin pisar el cuerpo de la fila.
+          const calm = row.classList.contains('pay-calm');
+          return {
+            calm,
+            sinBoton: !b,
+            dx: (b && t) ? Math.abs(b.left - t.left) : 0,
+            dy: (b && m)
+              ? Math.abs((b.top + b.height / 2) - (m.top + m.height / 2))
+              : (m ? Math.abs((m.top + m.height / 2) - (r.top + r.height / 2)) : 0),
+            right: m ? Math.round(m.right) : 0,
+            libre: !calm || (!pm || !m || pm.right <= m.left + 1),
+            cabe: (!m || m.right <= r.right + 1)
+              && (!b || !m || b.right <= m.left + 1)
+              && row.scrollWidth <= row.clientWidth + 1
+          };
+        }));
       assert.ok(filas.length >= 3, `filas de pago a ${width}`);
       for (const f of filas) {
         assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);
