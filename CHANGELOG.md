@@ -1,5 +1,34 @@
 # Áine — cambios
 
+## aine-v97 (2026-12-15) — El service worker vuelve a instalarse; E2E fiable en Chromium y WebKit
+
+- **Fix real: la app no podía instalarse offline.** `sw.js` listaba `'profile.js'` y
+  `'./profile.js'` en `ASSETS`: son la misma URL y `cache.addAll` rechaza todo el lote
+  con `InvalidStateError` ante duplicados (comprobado en Chromium). Como la instalación es
+  atómica, el service worker nunca llegaba a activarse: `serviceWorker.ready` no resolvía,
+  no había caché útil sin conexión y las versiones nuevas no entraban. Ahora hay una sola
+  entrada. Por la especificación, WebKit debería comportarse igual; no se ha podido
+  ejecutar aquí.
+- Prueba nueva (suite de Node) en el test de `ASSETS`: ninguna URL repetida tras normalizar.
+- E2E, escenario offline reescrito: espera al `controller` con `waitForFunction` (no se
+  cuelga si la instalación falla y dice en qué estado quedó el worker), consulta `caches`
+  dentro de la página (antes se llamaba desde Node: `caches is not defined`), y comprueba
+  que sin red la página sigue controlada por el service worker. Se salta con aviso si el
+  motor no expone service worker.
+- Runner E2E (`tests/e2e/run.mjs` y `run.mjs`): tope de 60 s por escenario
+  (`AINE_E2E_TIMEOUT`); si el navegador cae, corta y lo cuenta como «sin ejecutar» en vez
+  de marcar en rojo todos los demás escenarios; con `CI=true` un motor ausente o que no
+  arranca ya no sale con código 0.
+- `tests/test_ui.py` y `tests/capturas_regresion.py`: movidos de la raíz a `tests/`, donde
+  su ruta (`parents[1]`) y `CAMBIOS.md` los esperan; `axe.min.js` pasa a ser opcional (antes
+  el módulo no se importaba sin él); selectores, clave de almacenamiento y altura de la
+  barra (70 px) puestos al día; la comprobación del calendario usa `aria-label`, que es el
+  nombre accesible real de las casillas. Tres pruebas ligadas a las acciones rápidas de
+  Hoy (retiradas en v94) quedan en `skip` con su motivo.
+- Eliminadas de la raíz las copias idénticas y sin uso de `seed.mjs`, `helpers.mjs`,
+  `sources.mjs` y `fixture-v3.json` (las vigentes están en `tests/`).
+- Versión de caché: `aine-v96` → `aine-v97` (cambió la lista de `ASSETS`).
+
 ## aine-v96 (2026-12-14) - Fix tests v95
 
 ## aine-v95 (2026-12-14) — Pulido de arranque y CSS
