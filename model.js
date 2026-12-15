@@ -170,9 +170,12 @@ export const daysInMonth = (y, m) =>
 export const fmtEUR = cents => {
   let v = (Number.isFinite(cents) ? cents : 0) / 100;
   if (Math.abs(v) < 0.005) v = 0; // nunca «-0,00 €»
+  // v99: el negativo lleva el signo menos tipográfico (U+2212), como los gastos de filas y flujos
+  // («−12,00 €»); Intl con es-ES emite el guion. Solo es texto para pantalla: el CSV usa csvEUR
+  // y los campos se leen con parseEUR, que acepta los dos signos.
   return new Intl.NumberFormat('es-ES', {
     style: 'currency', currency: 'EUR', minimumFractionDigits: 2, useGrouping: 'always',
-  }).format(v);
+  }).format(v).replace(/^[-\u2212]/, '\u2212');
 };
 // Formateador compacto único para celdas (calendario, barras, rápidos):
 // céntimos enteros, sin pasar por float. Enteros sin decimales
@@ -180,6 +183,8 @@ export const fmtEUR = cents => {
 // resto («58,95 €») y desde 1.000 € en miles con un decimal
 // («1,2 k €»). El separador ante €/k es NBSP y se conserva tal cual:
 // recortarlo con regex sobre fmtEUR era lo que rompía la celda.
+// El negativo lleva guion («-50 €») a propósito: el «−» (U+2212) ensancha la celda, que va ajustada
+// a 320 px; fmtEUR sí lo usa desde v99. Se decide con capturas.
 export const fmtEURCell = cents => {
   const total = Number.isFinite(cents) ? Math.round(cents) : 0;
   const sign = total < 0 ? '-' : '';
@@ -218,7 +223,8 @@ const centsFromNumber = value => {
 };
 export const parseEUR = text => {
   if (typeof text === 'number') return centsFromNumber(text);
-  const t = String(text ?? '').trim().replace(/[€\s]/g, '');
+  // El «−» (U+2212) que pinta fmtEUR se entiende igual que el guion (texto copiado de la app).
+  const t = String(text ?? '').trim().replace(/[€\s]/g, '').replace(/\u2212/g, '-');
   if (!t) return null;
   // Gramática es-ES: miles con punto en grupos de 3, decimales tras coma (1-2).
   // Sin coma, un punto con 1-2 decimales es decimal; con 3 dígitos es miles.

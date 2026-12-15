@@ -1,5 +1,27 @@
 # Áine — cambios
 
+## aine-v99 (2026-12-15) — El «−» de verdad en los importes negativos
+
+- Resuelto a medias el pendiente de v90. `fmtEUR` (importes largos: el «Puedes gastar», saldos,
+  cierre previsto, hojas) escribía los negativos con guion («-300,00 €») mientras que los gastos de
+  filas y flujos, y hasta el «≈ −10,71 €/día» justo debajo del héroe, llevaban el signo menos
+  tipográfico. Ahora `fmtEUR` emite «−» (U+2212) y todo coincide: el héroe negativo pasa a
+  «−300,00 €». VoiceOver lee «menos» en vez de «guion».
+- No cambia `fmtEURCell` (la celda del calendario): el «−» es más ancho que el guion y la celda va
+  ajustada a 320 px, así que ahí se conserva «-50 €» hasta verlo en capturas. Esa parte del pendiente
+  sigue abierta, ahora acotada a un solo sitio.
+- `parseEUR` entiende el «−» además del guion (texto copiado de la app a un campo de importe); la
+  ida y vuelta `parseEUR(fmtEUR(x))` no pierde el signo, y se prueba. El export CSV no usa `fmtEUR`
+  (usa `csvEUR`, con guion y coma decimal), así que las hojas de cálculo siguen leyendo los negativos
+  como números; también se prueba.
+- Comprobado que ninguna pieza dependía del guion: no hay texto de `fmtEUR` que vuelva a un campo ni
+  lógica sobre su primer carácter (los `startsWith('-')` que quedan leen CSV de entrada o el signo
+  del teclado). Un solo test fijaba el guion (`2.1/2.4 UI`, en `v11-fase2`) y se actualizó.
+- Archivos de la app que cambian: `model.js`, `constants.js` y `sw.js` (versión).
+- Tests: `tests/v99.test.mjs` (5: «−» en los negativos y ninguno en positivos ni cero, `parseEUR` con
+  los dos signos y la ida y vuelta, `fmtEURCell` con guion, CSV con guion, y 1 `[texto]`). Versión a
+  aine-v99 en los tests que la comprueban.
+
 ## aine-v98 (2026-12-15) — «Pagos del mes» de Finanzas con filas tranquilas
 
 - En «Pagos del mes», lo que aún no toca (ni vencido, ni de hoy, ni apuntado u omitido) es una fila
