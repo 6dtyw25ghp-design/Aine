@@ -21,7 +21,24 @@ export const NEAR_DAYS = 3;
 export function decodeCsvBytes(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-  catch { return new TextDecoder('windows-1252').decode(bytes); }
+  catch {
+    // No dependemos del alias windows-1252 del motor: algunas compilaciones
+    // de Node/WebKit devuelven U+0080 para 0x80 en vez de «€».
+    const cp1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ';
+    const chunks = [];
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      const part = bytes.subarray(offset, Math.min(offset + 8192, bytes.length));
+      const chars = new Array(part.length);
+      for (let i = 0; i < part.length; i++) {
+        const byte = part[i];
+        chars[i] = byte >= 0x80 && byte <= 0x9F
+          ? cp1252[byte - 0x80]
+          : String.fromCharCode(byte);
+      }
+      chunks.push(chars.join(''));
+    }
+    return chunks.join('');
+  }
 }
 
 // ---------- Lectura del CSV ----------

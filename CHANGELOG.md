@@ -1,5 +1,56 @@
 # Áine — cambios
 
+## aine-v102 (2026-12-16) — Correcciones de importación y diagnóstico
+
+Corregido
+- Decodificación Windows-1252 del CSV: conversión explícita de los bytes 0x80–0x9F para
+  evitar que determinados motores devuelvan controles C1 (por ejemplo U+0080) en vez de «€».
+  La conversión se procesa por bloques para no crear una matriz de caracteres del tamaño completo
+  del archivo.
+- Saneamiento del registro de errores: la expresión regular ahora captura el nombre del campo
+  sensible antes de sustituir su valor (`token=[oculto]`, etc.). Antes `$1` no tenía grupo y podía
+  dejar literalmente «$1=[oculto]».
+
+Pruebas añadidas
+- CSV Windows-1252: euro, comillas tipográficas, guiones y límite entre bloques.
+- Diagnóstico: access_token, refresh_token, token, password y contraseña conservan la etiqueta
+  y no conservan el valor.
+
+Versión de aplicación y caché actualizada a `aine-v102`. No cambia el esquema de datos ni el
+modelo financiero.
+
+## aine-v101 (2026-12-15) — Primera revisión con capturas reales
+
+Capturas de v100 en producción (oscuro, móvil de 390 px y escritorio): Hoy, Calendario, Finanzas,
+Ajustes, onboarding y hoja «¿Qué apuntas?». Primera vez que se ve pintado lo de v94 a v100.
+
+Confirmado en pantalla
+- Tarjeta agrupada de las tres cifras de Hoy, con sus separadores finos y «estimación» en su sitio.
+- Trisquel en el botón central de la barra: se lee, con las tres vueltas separadas, sobre el círculo azul.
+- Calendario «Puntos»: las pestañitas de color se ven y se distinguen (trabajado, festivo), hoy en círculo
+  azul; la leyenda lleva las barritas y el «Previsto» discontinuo; «Fes.» y «45 €» no se tocan con la marca.
+- Finanzas: «Entra» en verde y «Sale» en texto normal con el punto rojo; las acciones Gasto, Ingreso y
+  Mover con sus colores; el selector «Calendario: Puntos / Relleno» en Ajustes → Apariencia.
+- Hoja «¿Qué apuntas?» con los iconos de color de sistema.
+
+Cambiado
+- «El bote por semanas»: la semana de hoy salía apagada (55 % de acento, el término medio que usa el
+  gráfico anual para «el mes de hoy sin seleccionar») al lado de barras grises. Como aquí no hay selección,
+  ahora va con el acento entero (`ios.css`, `.bars.weeks .bar.current`). El gráfico anual no cambia.
+
+Visto y dejado
+- Las tres cifras de Hoy tienen el texto unos 6 px más a la izquierda que el resto de tarjetas (relleno de
+  10 px frente a 16–20). Igualarlo apretaría 10 px la primera y la última, y «1.095,00 €» ya va justo en
+  390 px: se queda como está hasta ver cifras largas (miles) en pantalla.
+- En las capturas, el título de las hojas lleva un anillo de foco blanco. Es el foco de teclado de la
+  accesibilidad (la hoja enfoca su título al abrirse); en el iPhone con el dedo no se dibuja.
+
+Sin ver todavía: tema claro (todas las capturas son oscuras), pagos pendientes de Finanzas (los datos de
+ejemplo no tienen ninguno, así que no se ve la fila tranquila ni la de vencido), la tira semanal de Hoy
+(sale plegada), la hoja del día y los importes negativos con «−».
+
+Tests: `tests/v101.test.mjs` (2 `[texto]`). Versión a aine-v101 en los tests que la comprueban.
+
 ## aine-v100 (2026-12-15) — Revisión a fondo: código muerto, un fallo mío y pulido
 
 Revisión de código e interfaz sin navegador: análisis estático (`tsc --noUnusedLocals`, clases CSS sin

@@ -7,7 +7,7 @@ const MAX_ROWS = 50;
 
 const clean = value => String(value ?? '')
   .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[correo]')
-  .replace(/(?:access_token|refresh_token|token|password|contraseña)\s*[=:]\s*\S+/gi, '$1=[oculto]')
+  .replace(/(access_token|refresh_token|token|password|contraseña)\s*[=:]\s*\S+/gi, '$1=[oculto]')
   .replace(/\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*€/g, '[importe]')
   .replace(/\s+/g, ' ').trim().slice(0, 240);
 
