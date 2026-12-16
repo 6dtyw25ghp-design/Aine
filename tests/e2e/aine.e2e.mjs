@@ -250,7 +250,7 @@ export const scenarios = [
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000,
       user: { id: 'e2e-user', email: 'e2e@example.com' } };
-    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
+    const { ctx, page, errors, supabaseCalls, supabaseRequests, failedRequests } = await newPage(browser, baseURL,
       { seed, session, cloud });
     // La sesión sembrada no dispara el flujo de autenticación; iniciar la sync
     // manualmente reproduce la acción real disponible en Ajustes.
@@ -267,7 +267,7 @@ export const scenarios = [
         meta: localStorage.getItem('aine-sync-meta-v1'),
         body: (document.body?.innerText || '').slice(-1800),
       })).catch(e => ({ diagError: String(e) }));
-      throw new Error(`No apareció la decisión de sync.\nSupabase: ${JSON.stringify(supabaseCalls)}\nErrores: ${JSON.stringify(errors)}\nDiagnóstico: ${JSON.stringify(diag)}\nOriginal: ${err.message}`);
+      throw new Error(`No apareció la decisión de sync.\nSupabase interceptado: ${JSON.stringify(supabaseCalls)}\nPeticiones Supabase del navegador: ${JSON.stringify(supabaseRequests)}\nPeticiones fallidas: ${JSON.stringify(failedRequests)}\nErrores: ${JSON.stringify(errors)}\nDiagnóstico: ${JSON.stringify(diag)}\nOriginal: ${err.message}`);
     }
     assert.match(await sheetText(page), /Usar la nube/);
     assert.match(await sheetText(page), /Usar este aparato/);
