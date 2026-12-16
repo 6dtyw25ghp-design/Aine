@@ -108,7 +108,7 @@ test('1.4 borrado de cuenta: RPC security definer y hoja de confirmación', asyn
   assert.match(schema, /create or replace function public\.aine_delete_account\(\)/);
   assert.match(schema, /security definer/);
   assert.match(schema, /delete from auth\.users where id = auth\.uid\(\)/);
-  assert.match(schema, /user_id uuid primary key references auth\\.users \\(id\\) on delete cascade/i,
+  assert.match(schema, /user_id uuid primary key references auth\.users \(id\) on delete cascade/i,
     'el borrado de la cuenta debe eliminar también su fila de datos en la nube');
   assert.match(schema, /revoke all on function public\.aine_delete_account\(\) from public, anon/);
   assert.match(schema, /grant execute on function public\.aine_delete_account\(\) to authenticated/);
