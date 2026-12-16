@@ -107,8 +107,8 @@ test('v94 · Ajustes ofrece Puntos y Relleno; Puntos es el valor por defecto y R
 });
 
 test('[texto] v94 · la preferencia es local y se aplica antes del primer pintado y al cambiarla', () => {
-  assert.match(read('theme-boot.js'), /localStorage\\.getItem\\('aine-prefs-v1'\\)/);
-  assert.match(read('theme-boot.js'), /document\\.documentElement\\.dataset\\.cal = cal/);
+  assert.ok(read('theme-boot.js').includes("localStorage.getItem('aine-prefs-v1')"));
+  assert.ok(read('theme-boot.js').includes('document.documentElement.dataset.cal = cal'));
   assert.match(read('app.js'), /document\.documentElement\.dataset\.cal = prefs\.calStyle === 'relleno'/);
   assert.match(read('actions.js'), /'cal-style': el => dispatch\(\{ undo: false, persist: false/);
   assert.match(read('store.js'), /calStyle: prefs\.calStyle === 'relleno' \? 'relleno' : 'puntos'/);
