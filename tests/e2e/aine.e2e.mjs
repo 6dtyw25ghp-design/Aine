@@ -252,10 +252,10 @@ export const scenarios = [
       user: { id: 'e2e-user', email: 'e2e@example.com' } };
     const { ctx, page, errors, supabaseCalls, supabaseRequests, failedRequests } = await newPage(browser, baseURL,
       { seed, session, cloud });
-    // La sesión sembrada no dispara el flujo de autenticación; iniciar la sync
-    // manualmente reproduce la acción real disponible en Ajustes.
-    await page.click('#tab-ajustes');
-    await page.locator('[data-action="sync-now"]').click();
+    // app.js ejecuta runSync('start') al arrancar si ya hay sesión.
+    // La decisión puede abrirse antes de que Ajustes sea interactivo:
+    // esperar el flujo real de inicio en vez de intentar navegar detrás
+    // de la hoja modal (que correctamente vuelve inerte el fondo).
     try {
       await waitText(page, '¿Qué datos mandan?', '#sheet-root');
     } catch (err) {
