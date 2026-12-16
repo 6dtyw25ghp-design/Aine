@@ -38,11 +38,7 @@ jobs:
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema-test.sql
       - name: Install test-only read RPC
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc.sql
-      - name: Verify read RPC identity, isolation, pagination and reset fence
-        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc-test.sql
-      - name: Install test-only read RPC
-        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc.sql
-      - name: Verify authenticated read RPC and pagination
+      - name: Verify authenticated read RPC, isolation and pagination
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc-test.sql
       - name: Verify concurrent transactions on independent sessions
         run: sh tests/postgres/concurrency.sh
