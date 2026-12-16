@@ -1143,7 +1143,12 @@ export const isBoteMovement = m =>
   !!(m && (m.boteId || m.boteEntryId || m.link?.type === 'bote'));
 const csvCell = v => {
   let t = String(v ?? '');
-  if (/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; // anti-fórmulas; -170,00 numérico no
+  // Las hojas de cálculo pueden ignorar espacios iniciales antes de
+  // interpretar una fórmula. Examinar el primer carácter significativo
+  // y anteponer apóstrofo sin quitar el texto original.
+  const significant = t.replace(/^[\u0000-\u0020]+/, '');
+  if (/^[=+@]/.test(significant) || /^-(?!\d)/.test(significant))
+    t = "'" + t; // anti-fórmulas; -170,00 numérico no
   return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 };
 const csvEUR = cents => (cents / 100).toFixed(2).replace('.', ',');
