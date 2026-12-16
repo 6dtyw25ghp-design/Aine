@@ -717,12 +717,14 @@ export const scenarios = [
     await page.locator('#auth-email').fill('persona@example.com');
     assert.equal(await page.locator('#auth-email').inputValue(), 'persona@example.com');
     await page.locator('#auth-go').click();
-    await page.waitForFunction(() => /Pon tu contraseña/.test(document.querySelector('#auth-error')?.textContent || ''));
-    assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/);
+    // La validación es síncrona y local: comprobar el resultado directamente
+    // evita una espera de polling que puede agotar el timeout sin aportar señal.
+    assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/,
+      'el acceso sin contraseña debe rechazarse antes de llamar a Supabase');
     await page.locator('#auth-email').fill('');
     await page.locator('#auth-go').click();
-    await page.waitForFunction(() => /Pon un correo válido/.test(document.querySelector('#auth-error')?.textContent || ''));
-    assert.match(await page.locator('#auth-error').innerText(), /Pon un correo válido/);
+    assert.match(await page.locator('#auth-error').innerText(), /Pon un correo válido/,
+      'el correo vacío debe rechazarse antes de llamar a Supabase');
     await page.locator('#auth-toggle').click();
     await page.waitForSelector('#auth-e2e');
     assert.equal(await page.locator('#auth-e2e').isChecked(), true, 'el cifrado se ofrece activado por defecto');
