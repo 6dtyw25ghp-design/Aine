@@ -29,7 +29,6 @@ aine_sync_commit(
   p_commit_id uuid,
   p_expected_account_epoch bigint,
   p_expected_snapshot_version bigint,
-  p_expected_snapshot_exists boolean,
   p_snapshot jsonb,
   p_batches jsonb default '[]'::jsonb
 ) returns jsonb
@@ -221,6 +220,17 @@ Ninguna fase sustituye a la siguiente. Tests Node verdes no demuestran aislamien
 ## 9. Estado
 
 - Se detectó y corrigió en diseño el uso de timestamps como CAS: ahora se requiere `snapshot_version`.
-- No se ha modificado `schema.sql`, `sync.js`, `crypto.js`, tests ni Supabase.
-- No se han ejecutado pruebas PostgreSQL; el repositorio todavía no contiene un harness de base de datos confirmado.
-- El próximo trabajo técnico será crear el harness de pruebas PostgreSQL aislado y convertir C1–C7/I1–I6 en pruebas reproducibles antes de escribir la migración.
+- No se ha modificado `schema.sql`, `sync.js`, `crypto.js` ni Supabase.
+- Existe un harness aislado PostgreSQL 16 en `tests/postgres/`, ejecutado en GitHub Actions.
+- El harness verifica arranque, contexto de identidad y bloqueo de fila entre dos sesiones. Aún no ejecuta las RPC del ledger ni demuestra C1–C7/I1–I6.
+- Siguiente fase: convertir los casos C1–C7/I1–I6 en pruebas de integración contra SQL real, después de incorporar la migración ejecutable del ledger.
+
+
+## 10. Estado actualizado del harness (2026-12-16)
+
+El harness `tests/postgres/` se ejecuta en el job independiente `postgres-harness`. En el commit inicial del harness, GitHub Actions confirmó:
+- PostgreSQL 16 arranca y queda saludable.
+- Los roles de prueba y `auth.uid()` se inicializan correctamente.
+- Dos procesos `psql` independientes actualizan una misma fila sin perder incrementos.
+
+Esta prueba solo acredita el mecanismo de bloqueo de filas de PostgreSQL. No acredita todavía el protocolo CAS de Áine, RLS de Supabase ni las RPC de producción.
