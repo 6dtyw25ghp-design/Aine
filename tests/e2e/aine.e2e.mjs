@@ -721,10 +721,12 @@ export const scenarios = [
     // evita una espera de polling que puede agotar el timeout sin aportar señal.
     assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/,
       'el acceso sin contraseña debe rechazarse antes de llamar a Supabase');
-    await page.locator('#auth-email').fill('');
+    // Un formato incorrecto no vacío evita depender del tratamiento del
+    // campo email vacío que hace cada motor al sintetizar un clic.
+    await page.locator('#auth-email').fill('correo-no-valido');
     await page.locator('#auth-go').click();
     assert.match(await page.locator('#auth-error').innerText(), /Pon un correo válido/,
-      'el correo vacío debe rechazarse antes de llamar a Supabase');
+      'el correo con formato incorrecto debe rechazarse antes de llamar a Supabase');
     await page.locator('#auth-toggle').click();
     await page.waitForSelector('#auth-e2e');
     assert.equal(await page.locator('#auth-e2e').isChecked(), true, 'el cifrado se ofrece activado por defecto');
