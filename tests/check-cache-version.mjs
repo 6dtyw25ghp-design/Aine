@@ -46,7 +46,7 @@ export function checkCacheVersion() {
     message: reg.version === version ? 'ok'
       : `Contenido igual pero VERSION ${version} ≠ registrada ${reg.version}` };
   if (reg.version === version) return { ok: false, version, hash,
-    message: `El contenido cambió sin subir la versión (${version}): sube VERSION/CACHE y ejecuta --write` };
+    message: `El contenido cambió sin subir la versión (${version}; hash ${hash}): sube VERSION/CACHE y ejecuta --write` };
   return { ok: false, version, hash,
     message: `Versión subida a ${version} sin registrar (hash ${hash}): ejecuta node tests/check-cache-version.mjs --write` };
 }
