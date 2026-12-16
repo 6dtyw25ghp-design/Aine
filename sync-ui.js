@@ -70,7 +70,7 @@ export function createSyncUI(ctx) {
       // evita que una copia/cifrado iniciado con A termine escribiendo en B.
       const assertCurrentSync = () => {
         if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) {
-          const e = new Error('La sesión cambió durante la sincronización.');
+          const e = /** @type {Error & {code?: string}} */ (new Error('La sesión cambió durante la sincronización.'));
           e.code = 'AINE_SYNC_CANCELLED';
           throw e;
         }
