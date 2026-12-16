@@ -200,12 +200,12 @@ test('aplicar: respeta el máximo de movimientos', () => {
 test('CSV: neutraliza fórmulas precedidas por espacios o tabuladores', () => {
   const src = state([
     { date: '2026-12-10', kind: 'gasto', amountCents: 100, note: ' =HYPERLINK("https://evil.example","abrir")', category: 'Otros' },
-    { date: '2026-12-11', kind: 'gasto', amountCents: 100, note: '\\t+1+1', category: 'Otros' },
+    { date: '2026-12-11', kind: 'gasto', amountCents: 100, note: '\t+1+1', category: 'Otros' },
     { date: '2026-12-12', kind: 'gasto', amountCents: 100, note: 'Compra normal', category: 'Otros' },
   ]);
   const csv = M.movementsCSV(src);
   assert.match(csv, /' =HYPERLINK/);
-  assert.match(csv, /'\\t\+1\+1/);
+  assert.match(csv, /'\t\+1\+1/);
   assert.match(csv, /Compra normal/);
 });
 
