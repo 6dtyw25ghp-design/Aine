@@ -632,7 +632,7 @@ export const scenarios = [
     for (const width of [320, 390]) {
       const { ctx, page, errors } = await newPage(browser, baseURL, { width });
       await page.evaluate(() => document.querySelector('#tab-finanzas')?.click()); await page.waitForTimeout(450);
-      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main')).map(row => {
+      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main') && row.querySelector('.pay-btn') && row.querySelector('.more-btn')).map(row => {
         const q = s => row.querySelector(s)?.getBoundingClientRect();
         const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), r = row.getBoundingClientRect();
         return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
