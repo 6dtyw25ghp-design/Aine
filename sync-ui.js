@@ -12,7 +12,7 @@ import { createSyncClient, decideSync, hasData, stateHash, passwordProblem,
   syncRetryDelay, syncErrorInfo } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode } from './crypto.js';
-import { $, esc, announce } from './util.js';
+import { $, esc, announce, icon } from './util.js';
 
 // Igual que en sheets-misc: tras descargar, un estado con problemas graves
 // no sobrescribe lo local. Solo se tolera un pago fijo apuntado fuera de
@@ -270,13 +270,26 @@ export function createSyncUI(ctx) {
           syncChoiceOpen = true;
           const sheetTitle = mergeLimitExceeded ? 'La fusión supera el límite seguro' : '¿Qué datos mandan?';
           const sheetMessage = mergeLimitExceeded
-            ? 'La unión de ambos aparatos supera el máximo de 200.000 registros en una colección. No se combinarán automáticamente. Elige qué copia conservar; antes de sustituir nada, Áine guardará una copia automática de lo que se pise, restaurable desde Ajustes.'
-            : 'Este aparato y tu cuenta tienen datos y Áine aún no sabe si son los mismos. Elige cuáles se quedan: antes de sustituir nada se guarda una copia automática con sello de lo que se pise, restaurable desde Ajustes.';
-          openSheet(`<h2>${sheetTitle}</h2>
-            <p class="muted">${sheetMessage}</p>
-            <button class="btn" id="sync-choose-cloud">Usar la nube</button>
-            <button class="btn secondary mt-10" id="sync-choose-device">Usar este aparato</button>
-            <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>`, sheet => {
+            ? 'La unión de ambos aparatos supera el máximo de 200.000 registros en una colección. No se combinarán automáticamente. Elige qué copia conservar.'
+            : 'Este aparato y tu cuenta tienen datos distintos y todavía no hay una base común para saber cuál es la versión más reciente.';
+          openSheet(`<div class="sync-choice" aria-labelledby="sync-choice-title">
+            <h2 id="sync-choice-title">${sheetTitle}</h2>
+            <p class="muted sync-choice-message">${sheetMessage}</p>
+            <div class="sync-choice-options" role="group" aria-label="Elige qué copia conservar">
+              <button class="sync-choice-option is-primary" id="sync-choose-cloud" aria-describedby="sync-cloud-detail">
+                <span class="sync-choice-icon" aria-hidden="true">${icon('cloud')}</span>
+                <span class="sync-choice-copy"><strong>Usar la nube</strong><small id="sync-cloud-detail">Reemplaza los datos de este aparato por los de tu cuenta.</small></span>
+                <span class="sync-choice-arrow" aria-hidden="true">›</span>
+              </button>
+              <button class="sync-choice-option" id="sync-choose-device" aria-describedby="sync-device-detail">
+                <span class="sync-choice-icon" aria-hidden="true">${icon('smartphone')}</span>
+                <span class="sync-choice-copy"><strong>Usar este aparato</strong><small id="sync-device-detail">Sube estos datos y reemplaza la copia de tu cuenta.</small></span>
+                <span class="sync-choice-arrow" aria-hidden="true">›</span>
+              </button>
+            </div>
+            <p class="sync-choice-safety">${icon('shield-check')} <span>Antes de sustituir datos, Áine guarda una copia automática de lo que se reemplace. Podrás restaurarla desde Ajustes.</span></p>
+            <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>
+          </div>`, sheet => {
             const choose = async apply => {
               if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return;
               try {

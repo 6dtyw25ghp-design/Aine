@@ -689,6 +689,27 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .field input,.field select,.field textarea,.text-input,.search-input{min-width:0;max-width:100%}
 .sheet input[type="date"],.sheet input[type="time"]{min-width:0;max-width:100%}
 
+/* Decisión de sincronización: dos opciones comparables y consecuencias claras. */
+.sync-choice{display:grid;gap:14px}
+.sync-choice h2{margin:0;font-size:var(--fs-2xl);letter-spacing:-.015em;line-height:1.15}
+.sync-choice-message{margin:0;line-height:1.5}
+.sync-choice-options{display:grid;gap:10px;margin-top:2px}
+.sync-choice-option{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:13px 14px;
+  border:1px solid var(--hairline);border-radius:var(--radius-16);background:var(--surface2);text-align:left}
+.sync-choice-option.is-primary{border-color:var(--accent);background:var(--accent-soft)}
+.sync-choice-option:active{transform:scale(.985)}
+.sync-choice-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:var(--radius-12);
+  background:var(--surface3);color:var(--text)}
+.sync-choice-icon .svg-ico{width:21px;height:21px}
+.sync-choice-copy{display:grid;gap:3px;min-width:0;flex:1}
+.sync-choice-copy strong{font-size:var(--fs-base);font-weight:700}
+.sync-choice-copy small{color:var(--dim);font-size:var(--fs-sm);line-height:1.35}
+.sync-choice-arrow{font-size:26px;line-height:1;color:var(--dim)}
+.sync-choice-safety{display:flex;align-items:flex-start;gap:9px;margin:0;color:var(--dim);font-size:var(--fs-sm);line-height:1.4}
+.sync-choice-safety .svg-ico{width:18px;height:18px;flex:none;color:var(--ok)}
+.sync-choice #sync-choose-cancel{width:100%}
+@media(min-width:600px){.sync-choice{gap:16px}.sync-choice-options{grid-template-columns:repeat(2,minmax(0,1fr))}.sync-choice-option{min-height:112px;align-items:flex-start}.sync-choice-icon{margin-top:2px}}
+
 /* ---------- Auditoría interfaz/animaciones/accesibilidad ----------
    Solo transform/opacity en animaciones; el resto son ajustes de caja,
    contraste y objetivos táctiles que no mueven el diseño de Argent. */
