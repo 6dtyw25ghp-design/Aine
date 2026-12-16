@@ -60,6 +60,7 @@ export function createSyncUI(ctx) {
     if (syncRunning) { syncQueued = true; return; }
     const gen = syncGeneration;
     const startStamp = Number(syncMeta().localUpdatedAt) || 0;
+    let mergeLimitExceeded = false;
     syncRunning = true;
     syncStatus = 'syncing';
     const typingInSettings = getTab() === 'ajustes' && document.activeElement?.closest?.('#app input,#app select,#app textarea');
@@ -193,8 +194,10 @@ export function createSyncUI(ctx) {
       // Siempre copia automática previa de ambos lados.
       if (decision === 'conflict' && cloud?.data) {
         const merged = M.mergeStates(getState(), M.normalizeState(cloud.data));
+        const mergeTooLarge = merged.oversized?.length > 0;
+        if (mergeTooLarge) mergeLimitExceeded = true;
         const grave = graveProblems(merged.state);
-        if (!merged.conflicts.length && !grave.length) {
+        if (!mergeTooLarge && !merged.conflicts.length && !grave.length) {
           if ((Number(syncMeta().localUpdatedAt) || 0) !== startStamp && syncMeta().dirty) {
             syncQueued = true; return;
           }
@@ -256,21 +259,21 @@ export function createSyncUI(ctx) {
         return;
       }
       if (decision === 'needs-decision') { syncAlertKind = 'conflict';
-        // Sin base común y datos en ambos lados: no se sube ni se baja
-        // nada hasta que la persona elija. Cancelar no toca ni la nube
-        // ni este aparato, y la hoja no se reabre sola en automático
-        // (con «Sincronizar ahora» vuelve a salir).
+        // Sin base común, o con una fusión que excede el límite seguro,
+        // la persona elige qué copia conservar; ambas se respaldan antes
+        // de sustituir nada.
         const choiceKey = `${userId}:${cloud?.updatedAtRaw || cloud?.updatedAt || 0}:${Number(meta.localUpdatedAt) || 0}`;
         syncStatus = 'pending';
         // Cerrada deslizando o con atrás: no queda bloqueada para siempre.
         if (syncChoiceOpen && !$('.sheet')) syncChoiceOpen = false;
         if (!syncChoiceOpen && !(reason === 'auto' && syncChoiceDismissedFor === choiceKey)) {
           syncChoiceOpen = true;
-          openSheet(`<h2>¿Qué datos mandan?</h2>
-            <p class="muted">Este aparato y tu cuenta tienen datos y Áine aún no sabe
-            si son los mismos. Elige cuáles se quedan: antes de sustituir nada se
-            guarda una copia automática con sello de lo que se pise, restaurable
-            desde Ajustes.</p>
+          const sheetTitle = mergeLimitExceeded ? 'La fusión supera el límite seguro' : '¿Qué datos mandan?';
+          const sheetMessage = mergeLimitExceeded
+            ? 'La unión de ambos aparatos supera el máximo de 200.000 registros en una colección. No se combinarán automáticamente. Elige qué copia conservar; antes de sustituir nada, Áine guardará una copia automática de lo que se pise, restaurable desde Ajustes.'
+            : 'Este aparato y tu cuenta tienen datos y Áine aún no sabe si son los mismos. Elige cuáles se quedan: antes de sustituir nada se guarda una copia automática con sello de lo que se pise, restaurable desde Ajustes.';
+          openSheet(`<h2>${sheetTitle}</h2>
+            <p class="muted">${sheetMessage}</p>
             <button class="btn" id="sync-choose-cloud">Usar la nube</button>
             <button class="btn secondary mt-10" id="sync-choose-device">Usar este aparato</button>
             <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>`, sheet => {

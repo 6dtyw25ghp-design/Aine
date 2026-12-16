@@ -205,6 +205,27 @@ test('1.10 sync cancela operaciones asíncronas al cambiar de cuenta', () => {
 });
 
 
+test('1.12 fusión que supera 200.000 tombstones se marca y no se normaliza en silencio', () => {
+  const limit = M.LIMITS.MAX_ROWS_PER_COLLECTION;
+  const local = M.emptyState(), cloud = M.emptyState();
+  const localCount = Math.floor(limit / 2) + 1;
+  const cloudCount = limit - localCount + 1;
+  local.tombstones = Array.from({ length: localCount },
+    (_, i) => ({ c: 'movements', id: `local-deleted-${i}`, at: i + 1 }));
+  cloud.tombstones = Array.from({ length: cloudCount },
+    (_, i) => ({ c: 'movements', id: `cloud-deleted-${i}`, at: i + 1 }));
+  const merged = M.mergeStates(local, cloud);
+  assert.equal(merged.state.tombstones.length, limit + 1);
+  assert.deepEqual(merged.oversized, ['tombstones'],
+    'la fusión debe señalar que la unión supera el límite aunque cada lado sea válido');
+  assert.equal(local.tombstones.length, localCount);
+  assert.equal(cloud.tombstones.length, cloudCount);
+  const ui = read('sync-ui.js');
+  assert.match(ui, /La fusión supera el límite seguro/);
+  assert.match(ui, /mergeTooLarge/,
+    'la sincronización debe pedir elegir una copia y no aplicar la fusión oversized');
+});
+
 test('1.11 carga local con más de 200.000 tombstones conserva el estado intacto', () => {
   const raw = M.emptyState();
   raw.movements = [{ id: 'm1', date: '2026-12-01', kind: 'gasto',

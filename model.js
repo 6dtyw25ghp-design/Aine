@@ -1963,7 +1963,11 @@ export function mergeStates(local, cloud, now = Date.now()) {
   // normalización de siempre, conservando marcas y tombstones.
   const normalized = normalizeState(out);
   normalized.onboarded = out.onboarded;
-  return { state: normalized, conflicts, changed };
+  // La unión de dos aparatos puede superar el límite aunque cada lado
+  // sea válido por separado. Exponerlo para que sync-ui no aplique ni
+  // suba una fusión que luego no se pueda cargar/importar con seguridad.
+  const oversized = normalized.normalizeReport?.oversized || [];
+  return { state: normalized, conflicts, changed, oversized };
 }
 
 // Sella lo que cambió entre lo último guardado y el estado nuevo:
