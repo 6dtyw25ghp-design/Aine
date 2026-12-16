@@ -221,10 +221,8 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         // El refresh puede terminar después de cerrar sesión o de entrar
         // con otra cuenta. Nunca resucitar ni reemplazar esa sesión nueva.
         const current = readJSON(SESSION_KEY);
-        if (session !== sessionBefore) {
-          if (session?.access_token && session?.user?.id) return session;
+        if (session !== sessionBefore)
           throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
-        }
         if (current?.access_token && current?.user?.id &&
             current.refresh_token && current.refresh_token !== usedRefresh) {
           session = current;
