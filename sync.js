@@ -204,9 +204,10 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       // Otra pestaña pudo refrescar ya: adoptar su sesión en vez de
       // gastar el refresh token viejo (rotación) y borrar la buena.
       const stored = readJSON(SESSION_KEY);
-      if (stored?.access_token && stored?.user?.id &&
-          stored.user.id === session?.user?.id && stored.refresh_token &&
+      if (stored?.access_token && stored?.user?.id && stored.refresh_token &&
           stored.refresh_token !== session?.refresh_token) {
+        if (stored.user.id !== session?.user?.id)
+          throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
         session = stored;
         if (session.expires_at - now() >= 60000) return session;
       }
@@ -224,8 +225,10 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         const current = readJSON(SESSION_KEY);
         if (session !== sessionBefore)
           throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
-        if (current?.access_token && current?.user?.id === sessionBefore.user?.id &&
+        if (current?.access_token && current?.user?.id &&
             current.refresh_token && current.refresh_token !== usedRefresh) {
+          if (current.user.id !== sessionBefore.user?.id)
+            throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
           session = current;
           return session;
         }
