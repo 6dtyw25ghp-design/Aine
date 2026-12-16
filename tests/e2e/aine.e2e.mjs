@@ -325,6 +325,37 @@ export const scenarios = [
     } finally { await ctx.close(); }
   }],
 
+  ['decisión sync: elegir este aparato sube el estado local tras guardar la nube',
+  async (browser, baseURL) => {
+    const seed = seedState();
+    seed.movements.push({ id: 'device-local-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 500,
+      note: 'Solo en este aparato', link: null });
+    const cloud = seedState();
+    cloud.movements.push({ id: 'cloud-local-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 999,
+      note: 'Solo en la nube', link: null });
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
+      { seed, session, cloud });
+    try {
+      await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+      await page.click('#sync-choose-device');
+      await page.waitForFunction(() =>
+        JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}').dirty === false);
+      const state = await storedState(page);
+      assert.ok(state.movements.some(m => m.id === 'device-local-choice'),
+        'la elección de este aparato conserva los datos locales');
+      assert.ok(!state.movements.some(m => m.id === 'cloud-local-choice'),
+        'la elección de este aparato no incorpora el estado remoto');
+      assert.ok(supabaseCalls.some(c => c.startsWith('PATCH /rest/v1/aine_data')),
+        'la elección de este aparato sube el estado local a la nube');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+
   ['v10 punto 1: marcar Ahorro fuera de «puedes gastar» actualiza Hoy', async (browser, baseURL) => {
     const seed = seedState();
     seed.accounts.push({ id: 'ahorro', name: 'Ahorro', type: 'otra', openingCents: 420000,
