@@ -21,12 +21,13 @@ Una fila por usuario.
 | Columna | Tipo | Regla |
 |---|---|---|
 | `user_id` | uuid | PK; FK a `auth.users(id) ON DELETE CASCADE` |
-| `ledger_version` | bigint | NOT NULL, default 0, CHECK >= 0 |
+| `ledger_version` | bigint | NOT NULL, default 0, CHECK >= 0; máximo seq de batches |
+| `snapshot_version` | bigint | NOT NULL, default 0, CHECK >= 0; CAS lógico de snapshot |
 | `account_epoch` | bigint | NOT NULL, default 1, CHECK >= 1 |
 | `created_at` | timestamptz | NOT NULL, default now() |
 | `updated_at` | timestamptz | NOT NULL, default now() |
 
-No borrar ni recrear el head durante `aine_sync_reset`. La secuencia `ledger_version` es global por usuario y estrictamente creciente. `account_epoch` se incrementa al resetear. Toda lectura y escritura debe bloquear primero esta fila; si no existe, la RPC debe provisionarla de forma segura antes de operar. Para cuentas legacy, el provisioning se realiza en una fase explícita y verificable, no como efecto lateral de una lectura.
+No borrar ni recrear el head durante `aine_sync_reset`. La secuencia `ledger_version` es global por usuario y estrictamente creciente. `snapshot_version` aumenta una vez por cada commit que publica snapshot y nunca se usa para contar batches. `updated_at` es metadato, no CAS. `account_epoch` se incrementa al resetear. Toda lectura y escritura debe bloquear primero esta fila; si no existe, la RPC debe provisionarla de forma segura antes de operar. Para cuentas legacy, el provisioning se realiza en una fase explícita y verificable, no como efecto lateral de una lectura.
 
 ## 2. `public.aine_tombstone_batches`
 
@@ -60,7 +61,7 @@ Registro de commits confirmados.
 | `user_id` | uuid | NOT NULL; FK al head ON DELETE CASCADE |
 | `commit_id` | uuid | NOT NULL; UUID estable por operación |
 | `account_epoch` | bigint | NOT NULL |
-| `request_fingerprint` | jsonb | NOT NULL; representación canónica de argumentos relevantes |
+| `request_fingerprint` | bytea o jsonb | NOT NULL; decisión pendiente tras validar pgcrypto en Supabase |
 | `result` | jsonb | NOT NULL; respuesta confirmada que debe devolverse en reintentos |
 | `committed_at` | timestamptz | NOT NULL, default now() |
 
@@ -75,7 +76,11 @@ La huella debe calcularse en servidor sobre una representación JSONB canónica 
 
 Los recibos no tienen TTL. Se eliminan únicamente en reset (tras incrementar epoch) o al borrar la cuenta. La retención indefinida es necesaria para reintentos que puedan llegar tarde.
 
-## 4. Integridad referencial y eliminación de cuenta
+## 4. `public.aine_sync_reset_receipts`
+
+Tabla adicional obligatoria para reset idempotente: PK `(user_id, reset_id)`, columnas `from_epoch`, `to_epoch`, `reset_at`, FK a head con ON DELETE CASCADE. No borrar estos recibos durante resets posteriores; solo desaparecen al eliminar la cuenta. Su tamaño es acotado por número de resets y es necesario para reconocer respuestas perdidas.
+
+## 5. Integridad referencial y eliminación de cuenta
 
 - `aine_sync_heads.user_id -> auth.users.id ON DELETE CASCADE`.
 - `aine_tombstone_batches.user_id -> aine_sync_heads.user_id ON DELETE CASCADE`.
@@ -85,7 +90,7 @@ Los recibos no tienen TTL. Se eliminan únicamente en reset (tras incrementar ep
 
 No añadir FK desde `aine_data` al head mientras el sistema admita clientes legacy y estados previos sin head. Una vez completada la migración y el corte, podría evaluarse, pero no es requisito funcional.
 
-## 5. RLS y privilegios
+## 6. RLS y privilegios
 
 En las tres tablas nuevas:
 - activar RLS;
@@ -97,14 +102,14 @@ Las RPC que escriben deben ser `SECURITY DEFINER`, con `SET search_path = ''`, r
 
 No conceder al cliente permisos de escritura en las tablas internas para hacer funcionar una RPC `SECURITY INVOKER`: eso anularía el límite de seguridad. Las RPC de lectura también pueden ser definers para mantener el mismo modelo de privilegios, siempre con validación de identidad y consultas filtradas por `auth.uid()`.
 
-## 6. Orden de bloqueo obligatorio
+## 7. Orden de bloqueo obligatorio
 
 Todas las RPC mutadoras usan este orden:
 1. Validar sesión.
 2. Obtener/provisionar head de forma segura (solo en migración/provisioning controlado).
 3. `SELECT ... FOR UPDATE` sobre el head.
 4. Comprobar primero recibo idempotente.
-5. Comprobar `account_epoch`, existencia esperada de snapshot y `updated_at`.
+5. Comprobar `account_epoch`, existencia esperada de snapshot y `snapshot_version`.
 6. Validar tamaños y lotes; detectar batch IDs ya existentes y comparar payload exacto.
 7. Insertar solo lotes nuevos, asignando secuencias consecutivas desde `ledger_version + 1`.
 8. Actualizar snapshot y `ledger_version`.
@@ -113,16 +118,16 @@ Todas las RPC mutadoras usan este orden:
 
 No permitir rutas alternativas de escritura que no adquieran el mismo bloqueo. Para lecturas paginadas, la primera RPC adquiere `FOR SHARE` sobre head, devuelve snapshot, epoch y `through_seq` en la misma operación; las páginas posteriores incluyen epoch y `through_seq`. Si el epoch cambia, se descarta la lectura completa. Las escrituras append-only no pueden añadir secuencias <= `through_seq`.
 
-## 7. RPC incluidas en la siguiente fase de diseño
+## 8. RPC incluidas en la siguiente fase de diseño
 
 - `aine_sync_read(p_after_seq, p_through_seq, p_expected_epoch)`: snapshot inicial + cursor fijo; páginas posteriores solo batches hasta la cota fijada.
 - `aine_sync_commit(...)`: operación atómica e idempotente snapshot + batches + recibo.
-- `aine_sync_reset()`: bloquea head, incrementa epoch, borra snapshot/batches/recibos previos, conserva head y ledger_version.
+- `aine_sync_reset(p_reset_id)`: bloquea head, reconoce reintentos mediante recibo histórico, incrementa epoch, borra snapshot/batches/recibos de commit previos, conserva head y contadores monotónicos.
 - `aine_sync_migrate_legacy(...)`: solo si se decide que la migración legacy en claro se hace en servidor. La migración E2E debe venir del cliente ya desbloqueado y enviar lotes cifrados.
 
 La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginación todavía requieren un diseño de RPC separado. No generar funciones hasta cerrar ese contrato.
 
-## 8. Preguntas de implementación que bloquean SQL ejecutable
+## 9. Preguntas de implementación que bloquean SQL ejecutable
 
 1. **Representación de recibos:** medir el coste de guardar fingerprint JSONB completa frente a habilitar explícitamente `pgcrypto.digest(..., 'sha256')`. La huella debe calcularse en servidor.
 2. **Provisioning de heads:** decidir si se hace con una migración por lotes de usuarios o una RPC controlada por usuario; debe cubrir cuentas que no hayan iniciado sesión recientemente.
@@ -130,7 +135,7 @@ La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginaci
 4. **Tamaño máximo del commit:** fijar límite total de petición, además del límite individual de cada lote y de `aine_data`.
 5. **Reset y recibos:** definir la respuesta de reset y el tratamiento del commit ID del reset; el incremento de epoch debe ser idempotente ante timeout.
 
-## 9. Pruebas SQL previas a producción
+## 10. Pruebas SQL previas a producción
 
 - Dos commits simultáneos para el mismo usuario reciben secuencias distintas y no pierden lotes.
 - Dos commits de usuarios distintos no se bloquean entre sí.
@@ -146,3 +151,8 @@ La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginaci
 - Los límites de tamaño se verifican en bytes y la transacción revierte completamente al excederlos.
 
 **Estado:** esquema lógico revisado y documentado. No se ha modificado `schema.sql`, no existe migración SQL ejecutable, no se ha tocado Supabase y no se ha cambiado el cliente.
+
+
+## 11. Prevalencia de la revisión de concurrencia
+
+La versión de snapshot para CAS es `snapshot_version`; cualquier referencia anterior a `updated_at` como precondición queda obsoleta. La especificación normativa es `tombstone-ledger-concurrency-review.md`. `aine_sync_reset_receipts` es tabla obligatoria, no opcional. No hay SQL ejecutable ni cambios activos derivados de esta revisión.

@@ -44,6 +44,7 @@ La respuesta de primera página:
   "ok": true,
   "account_epoch": 4,
   "ledger_version": 83,
+  "snapshot_version": 12,
   "through_seq": 83,
   "snapshot": {
     "exists": true,
@@ -85,8 +86,7 @@ El head `FOR SHARE` permanece bloqueado hasta terminar la RPC. Toda escritura y 
 public.aine_sync_commit(
   p_commit_id uuid,
   p_expected_account_epoch bigint,
-  p_expected_snapshot_exists boolean,
-  p_expected_updated_at timestamptz,
+  p_expected_snapshot_version bigint,
   p_snapshot jsonb,
   p_batches jsonb default '[]'::jsonb
 ) returns jsonb
@@ -113,11 +113,11 @@ La primera versión solo publica/reemplaza una snapshot existente o inexistente 
 3. Buscar recibo por `(user_id, commit_id)` **antes** de comprobar epoch y versión.
 4. Si existe, recalcular huella del contenido entrante en servidor. Si huella coincide, devolver el resultado almacenado con `replayed=true`; si no, error `AINE_COMMIT_ID_REUSED`.
 5. Si no existe recibo y epoch no coincide, error `AINE_EPOCH_CHANGED`.
-6. Comprobar snapshot: si se esperaba inexistente, la fila debe seguir inexistente; si se esperaba existente, debe existir y `updated_at` debe ser exactamente igual. En caso contrario `AINE_SNAPSHOT_CONFLICT`.
+6. Comparar `p_expected_snapshot_version` con `head.snapshot_version`. Si difiere, devolver `AINE_SNAPSHOT_CONFLICT`. Comprobar además que la existencia de `aine_data` concuerda con la versión (0 = ausente; >0 = presente); si no, `AINE_SYNC_INVARIANT_BROKEN`.
 7. Validar cada batch ID ya almacenado. Si existe con payload idéntico y mismo epoch, puede tratarse como ya insertado; si existe con payload/epoch distinto, error `AINE_BATCH_ID_REUSED`. Como el commit ID identifica la operación completa, el camino normal de reintento se resuelve en el paso 4.
 8. Insertar lotes nuevos asignando `seq = ledger_version + 1...` en orden determinista por el orden de entrada. No aceptar `seq` del cliente.
 9. Insertar o actualizar `aine_data`. El trigger existente asigna `updated_at`; capturar el timestamp devuelto por la fila.
-10. Actualizar head `ledger_version` al último seq asignado (no incrementa si no se añadieron lotes). Actualizar `updated_at`.
+10. Incrementar `head.snapshot_version` exactamente una vez y actualizar `ledger_version` al último seq asignado (no incrementa si no se añadieron lotes).
 11. Insertar recibo con huella calculada en servidor y resultado completo.
 12. Devolver resultado.
 
@@ -125,7 +125,7 @@ La primera versión solo publica/reemplaza una snapshot existente o inexistente 
 
 La huella incluye versión del contrato, epoch esperado, precondición de snapshot, snapshot JSONB completo, lista ordenada de batch IDs y payloads JSONB completos. Se calcula en servidor sobre una representación canónica; no aceptar un hash del cliente como autoridad.
 
-Recomendación para implementación: instalar explícitamente `pgcrypto` en el esquema de extensiones elegido por el proyecto y usar SHA-256 sobre UTF-8 de la representación canónica JSONB. Confirmar el esquema real de la extensión en Supabase antes de fijar la llamada (por ejemplo `extensions.digest` solo si pgcrypto está realmente instalado ahí). La migración debe comprobar disponibilidad y fallar antes de crear RPC si no existe; no usar hash FNV ni hashes de 32 bits del cliente para idempotencia de seguridad.
+La huella debe calcularse sobre la versión esperada de snapshot (no sobre timestamps CAS). Recomendación para implementación: instalar explícitamente `pgcrypto` en el esquema de extensiones elegido por el proyecto y usar SHA-256 sobre UTF-8 de la representación canónica JSONB. Confirmar el esquema real de la extensión en Supabase antes de fijar la llamada (por ejemplo `extensions.digest` solo si pgcrypto está realmente instalado ahí). La migración debe comprobar disponibilidad y fallar antes de crear RPC si no existe; no usar hash FNV ni hashes de 32 bits del cliente para idempotencia de seguridad.
 
 La respuesta persistida:
 
@@ -135,6 +135,7 @@ La respuesta persistida:
   "commit_id": "uuid",
   "account_epoch": 4,
   "ledger_version": 85,
+  "snapshot_version": 12,
   "snapshot_updated_at": "2026-12-16T18:30:00Z",
   "inserted_batch_ids": ["uuid"],
   "replayed": false
@@ -226,3 +227,8 @@ Para reset, si el mismo reset ID solo representa la operación sin parámetros a
 7. Definir respuesta PostgREST exacta para errores de dominio y asegurar que el cliente los distingue sin mensajes ambiguos.
 
 **No se ha cambiado `schema.sql`, `sync.js`, `crypto.js` ni Supabase.** Este documento fija el contrato de entrada/salida para que la siguiente revisión pueda diseñar el SQL sin improvisar firmas.
+
+
+## 7. Corrección normativa de concurrencia (2026-12-16)
+
+La firma anterior basada en `p_expected_snapshot_exists` + `p_expected_updated_at` queda sustituida por `p_expected_snapshot_version bigint`. `updated_at` es solo metadato y no autoridad CAS. El head incluye `snapshot_version bigint NOT NULL DEFAULT 0 CHECK (snapshot_version >= 0)`, que aumenta una vez por commit confirmado que publica snapshot. `ledger_version` solo cuenta batches. Véase `tombstone-ledger-concurrency-review.md`, que prevalece ante cualquier contradicción de versiones anteriores.
