@@ -18,6 +18,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Pull PostgreSQL image (retry transient registry auth failures)
+        run: |
+          docker logout || true
+          for attempt in 1 2 3; do
+            if docker compose -f tests/postgres/docker-compose.yml pull; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 8
+          done
       - name: Start isolated PostgreSQL 16 harness
         run: docker compose -f tests/postgres/docker-compose.yml up -d --wait
       - name: Verify database and auth test bootstrap
