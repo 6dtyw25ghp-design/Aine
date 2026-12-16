@@ -13,6 +13,19 @@ jobs:
           node-version: 22
       - run: node --test tests/*.test.mjs
       - run: npx --yes --package=typescript@5.6.3 tsc --noEmit --checkJs -p jsconfig.json
+  postgres-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated PostgreSQL 16 harness
+        run: docker compose -f tests/postgres/docker-compose.yml up -d --wait
+      - name: Verify database and auth test bootstrap
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/smoke.sql
+      - name: Stop and remove disposable database
+        if: always()
+        run: docker compose -f tests/postgres/docker-compose.yml down -v
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10

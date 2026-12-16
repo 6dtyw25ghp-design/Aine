@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: aine_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aine_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - ./bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro
+      - ./smoke.sql:/tests/smoke.sql:ro
