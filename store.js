@@ -173,16 +173,26 @@ export function createStore(ctx) {
     try { return await idbReq(db.transaction('auto', 'readonly').objectStore('auto').get(key)); }
     finally { db.close?.(); }
   };
-  const idbPut = async (key, value) => {
+  // Una petición puede emitir onsuccess antes de que la transacción
+  // termine. Solo consideramos persistida la escritura tras oncomplete.
+  const idbWrite = async (key, value, method) => {
     const db = await idbOpen();
-    try { await idbReq(db.transaction('auto', 'readwrite').objectStore('auto').put(value, key)); }
-    finally { db.close?.(); }
+    try {
+      await new Promise((resolve, reject) => {
+        let tx;
+        try {
+          tx = db.transaction('auto', 'readwrite');
+          const req = tx.objectStore('auto')[method](...(method === 'put' ? [value, key] : [key]));
+          req.onerror = () => reject(req.error || new Error('IndexedDB falló'));
+          tx.oncomplete = () => resolve(req.result);
+          tx.onerror = () => reject(tx.error || new Error('Transacción IndexedDB falló'));
+          tx.onabort = () => reject(tx.error || new Error('Transacción IndexedDB abortada'));
+        } catch (e) { reject(e); }
+      });
+    } finally { db.close?.(); }
   };
-  const idbDelete = async key => {
-    const db = await idbOpen();
-    try { await idbReq(db.transaction('auto', 'readwrite').objectStore('auto').delete(key)); }
-    finally { db.close?.(); }
-  };
+  const idbPut = (key, value) => idbWrite(key, value, 'put');
+  const idbDelete = key => idbWrite(key, null, 'delete');
   const writeIdbSlots = async rows => {
     await idbPut('slots', rows);
     const back = await idbGet('slots');
