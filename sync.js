@@ -205,7 +205,8 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       // gastar el refresh token viejo (rotación) y borrar la buena.
       const stored = readJSON(SESSION_KEY);
       if (stored?.access_token && stored?.user?.id &&
-          stored.refresh_token && stored.refresh_token !== session?.refresh_token) {
+          stored.user.id === session?.user?.id && stored.refresh_token &&
+          stored.refresh_token !== session?.refresh_token) {
         session = stored;
         if (session.expires_at - now() >= 60000) return session;
       }
@@ -223,7 +224,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         const current = readJSON(SESSION_KEY);
         if (session !== sessionBefore)
           throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
-        if (current?.access_token && current?.user?.id &&
+        if (current?.access_token && current?.user?.id === sessionBefore.user?.id &&
             current.refresh_token && current.refresh_token !== usedRefresh) {
           session = current;
           return session;
@@ -239,7 +240,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         if (e.status === 400 || e.status === 401) {
           const cur = readJSON(SESSION_KEY);
           if (!cur || cur.refresh_token === usedRefresh) saveSession(null);
-          else if (cur.access_token && cur.user?.id) { session = cur; return session; }
+          else if (cur.access_token && cur.user?.id === session?.user?.id) { session = cur; return session; }
         }
         throw e;
       }
