@@ -213,3 +213,15 @@ test('1.2 cuota 5M y 10.000 movimientos: importar cabe con copia previa en Index
   assert.ok(usage.localChars < 5_000_000);
   assert.ok(usage.idbChars > text.length);
 });
+
+
+test('1.1 tombstones dañados no hacen desaparecer las colecciones válidas', () => {
+  const raw = baseState([mov('movimiento-conservado')]);
+  raw.tombstones = { c: 'movements', id: 'borrado', at: 123 };
+  const { state, report } = M.normalizeStateWithReport(raw);
+  assert.equal(state.movements.length, 1);
+  assert.equal(state.movements[0].id, 'movimiento-conservado');
+  assert.equal(state.tombstones, undefined);
+  assert.equal(report.dropped.tombstones, 1);
+  assert.equal(M.droppedTotal(report), 1);
+});
