@@ -328,3 +328,38 @@ test('refresh tardío no reemplaza una cuenta iniciada mientras esperaba', async
   assert.equal(c.session.access_token, 'new-account');
   assert.equal(JSON.parse(storage.get('aine-supabase-session-v1')).user.id, 'u-new');
 });
+
+
+test('una petición antigua no se reintenta con el token de otra cuenta', async () => {
+  const storage = memStorage();
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  let protectedCalls = 0;
+  const fetchFn = async (url, opts) => {
+    if (url.includes('grant_type=password')) {
+      const body = JSON.parse(opts.body);
+      return body.email === 'old@b.es'
+        ? jsonRes({ access_token: 'old-token', refresh_token: 'old-refresh', expires_in: 3600,
+            user: { id: 'u-old', email: body.email } })
+        : jsonRes({ access_token: 'new-token', refresh_token: 'new-refresh', expires_in: 3600,
+            user: { id: 'u-new', email: body.email } });
+    }
+    if (url.includes('/rest/v1/aine_data')) {
+      protectedCalls++;
+      assert.equal(opts.headers.Authorization, 'Bearer old-token');
+      await waiting;
+      return jsonRes({ message: 'JWT expired' }, 401);
+    }
+    throw new Error('petición inesperada: ' + url);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 5000 });
+  await c.signIn('old@b.es', 'secreta');
+  const pending = c.fetchCloud();
+  await new Promise(resolve => setImmediate(resolve));
+  await c.signIn('new@b.es', 'secreta');
+  release();
+  await assert.rejects(() => pending, /sesión cambió/i);
+  assert.equal(protectedCalls, 1, 'no debe repetir la petición con el token nuevo');
+  assert.equal(c.session.user.id, 'u-new');
+  assert.equal(c.session.access_token, 'new-token');
+});
