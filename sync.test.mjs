@@ -269,3 +269,62 @@ test('pushCloud convierte conflicto de inserción en carrera recuperable', async
   await assert.rejects(() => c.pushCloud({ movements: [{ id: 'local' }] }),
     e => e.code === 'AINE_SYNC_RACE');
 });
+
+test('refresh tardío no resucita una sesión cerrada', async () => {
+  const storage = memStorage();
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const fetchFn = async (url, opts) => {
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'old', refresh_token: 'r-old', expires_in: 1,
+        user: { id: 'u-old', email: 'old@b.es' } });
+    if (url.includes('grant_type=refresh_token')) {
+      await waiting;
+      return jsonRes({ access_token: 'refreshed', refresh_token: 'r-new', expires_in: 3600,
+        user: { id: 'u-old', email: 'old@b.es' } });
+    }
+    if (url.endsWith('/auth/v1/logout')) return jsonRes({});
+    return jsonRes([]);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 100000 });
+  await c.signIn('old@b.es', 'secreta');
+  const pending = c.fetchCloud();
+  await new Promise(resolve => setImmediate(resolve));
+  await c.signOut();
+  release();
+  await assert.rejects(() => pending, /sesión cambió/i);
+  assert.equal(c.session, null);
+  assert.equal(storage.get('aine-supabase-session-v1'), null);
+});
+
+test('refresh tardío no reemplaza una cuenta iniciada mientras esperaba', async () => {
+  const storage = memStorage();
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const fetchFn = async (url, opts) => {
+    if (url.includes('grant_type=password')) {
+      const body = JSON.parse(opts.body);
+      return body.email === 'old@b.es'
+        ? jsonRes({ access_token: 'old', refresh_token: 'r-old', expires_in: 1,
+            user: { id: 'u-old', email: body.email } })
+        : jsonRes({ access_token: 'new-account', refresh_token: 'r-account', expires_in: 3600,
+            user: { id: 'u-new', email: body.email } });
+    }
+    if (url.includes('grant_type=refresh_token')) {
+      await waiting;
+      return jsonRes({ access_token: 'refreshed-old', refresh_token: 'r-refreshed', expires_in: 3600,
+        user: { id: 'u-old', email: 'old@b.es' } });
+    }
+    return jsonRes([]);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 100000 });
+  await c.signIn('old@b.es', 'secreta');
+  const pending = c.fetchCloud();
+  await new Promise(resolve => setImmediate(resolve));
+  await c.signIn('new@b.es', 'secreta');
+  release();
+  await assert.rejects(() => pending, /sesión cambió/i);
+  assert.equal(c.session.user.id, 'u-new');
+  assert.equal(c.session.access_token, 'new-account');
+  assert.equal(JSON.parse(storage.get('aine-supabase-session-v1')).user.id, 'u-new');
+});
