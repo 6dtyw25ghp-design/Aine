@@ -355,3 +355,7 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
 .home-tile:focus-visible{outline-offset:-3px;border-radius:0}
 .evolution-title::after{content:" ›";content:" ›" / ""}
 
+/* v101 · Visto en las capturas reales de v100: en «El bote por semanas» solo se destaca la semana de
+   hoy, y al 55 % de acento (el término medio que usa el gráfico anual para «el mes de hoy sin
+   seleccionar») quedaba apagada, junto a las barras grises. Aquí no hay selección: va entera. */
+.bars.weeks .bar.current{background:var(--accent)}
