@@ -3,6 +3,7 @@
 - CI completo validado: pruebas de Node, TypeScript, E2E Chromium y E2E WebKit en verde.
 - Corregida en README la ruta de borrado de cuenta: ahora refleja la acción «Borrar mi cuenta» disponible en Ajustes y aclara que los datos locales permanecen en el dispositivo. Recomienda exportar antes porque el borrado remoto es irreversible.
 - Sin cambios en el modelo de datos ni en el esquema de Supabase.
+- Corregida la documentación de sincronización: los tombstones no se purgan a los 90 días, porque se conservan para impedir que dispositivos que vuelven tras meses sin conexión resuciten registros borrados.
 
 # Áine — cambios
 
