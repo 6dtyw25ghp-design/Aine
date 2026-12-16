@@ -9,7 +9,7 @@ const ASSETS = [
   // Estilos
   'styles.css', 'ios.css',
   // Módulos
-  'app.js', 'demo.js', 'profile.js', 'model.js', 'migrations.js', 'sync.js', 'util.js', 'keypad.js', 'toast.js',
+  'app.js', 'demo.js', 'profile.js', 'model.js', 'design.js', 'interactions.js', 'navigation.js', 'overview.js', 'search.js', 'symbols.js', 'migrations.js', 'sync.js', 'util.js', 'keypad.js', 'toast.js',
   'sheets.js', 'gestures.js', 'store.js', 'sync-ui.js', 'dispatch.js',
   'view-hoy.js', 'home-model.js', 'import-csv.js', 'view-calendario.js', 'view-finanzas.js', 'view-ajustes.js',
   'sheets-dia.js', 'sheets-dinero.js', 'sheets-misc.js', 'constants.js', 'crypto.js',
