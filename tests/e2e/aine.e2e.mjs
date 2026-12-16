@@ -710,8 +710,8 @@ export const scenarios = [
   }],
   ['v76 cuenta: valida correo, contraseña y recuperación antes de enviar', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
-    await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
-    await page.waitForTimeout(350);
+    await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
     await page.locator('[data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
     await page.locator('#auth-email').fill('persona@example.com');
@@ -742,6 +742,9 @@ export const scenarios = [
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
     // Este escenario comprueba la presentación de Ajustes, no la sincronización remota.
     const { ctx, page } = await newPage(browser, baseURL, { session });
+    // La sesión se carga al arrancar, pero el bloque de cuenta solo se
+    // renderiza al entrar en Ajustes (la pestaña inicial puede ser Hoy).
+    await page.locator('#tab-ajustes').click();
     await page.getByText('Sesión iniciada', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
     for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
       if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
