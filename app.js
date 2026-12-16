@@ -584,7 +584,7 @@ addEventListener('storage', e => {
   try {
     const { state: next, report } = M.normalizeStateWithReport(JSON.parse(e.newValue));
     if (!next) return;
-    if (M.droppedTotal(report) > 0) {
+    if (M.droppedTotal(report) > 0 || report.oversized?.length > 0) {
       // Otra pestaña guardó algo que aquí no se lee entero: no se aplica
       // en silencio; el original queda respaldado y se avisa en Hoy.
       corrupt.raw = e.newValue; corrupt.report = report;

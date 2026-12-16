@@ -216,6 +216,15 @@ test('1.11 carga local con más de 200.000 tombstones conserva el estado intacto
     'el normalizador debe devolver el estado original, no caer a uno vacío');
   assert.equal(loaded.state.tombstones.length, M.LIMITS.MAX_ROWS_PER_COLLECTION + 1);
   assert.equal(M.droppedTotal(loaded.report), 0);
+  assert.deepEqual(loaded.report.oversized, ['tombstones'],
+    'la carga debe señalar que la colección se conserva sin normalizar');
+  const storeSource = read('store.js');
+  assert.match(storeSource, /loaded\.report\.oversized\?\.length/,
+    'el almacén debe bloquear guardados y respaldar el original');
+  assert.match(storeSource, /'tombstones'\]/,
+    'un tombstones que no sea lista también requiere revisión');
+  assert.match(read('app.js'), /report\.oversized\?\.length/,
+    'los cambios recibidos desde otra pestaña tampoco se aplican en silencio');
   assert.throws(() => M.importBackup(JSON.stringify(raw)), /demasiado grande/,
     'la importación explícita sigue rechazando copias que superan el límite');
 });

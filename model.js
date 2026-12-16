@@ -1773,7 +1773,7 @@ export function migrateState(raw) {
 // lo válido, y devuelve además el informe de lo descartado/reparado
 // (v11 Fase 1): ninguna ruta de carga pierde filas en silencio.
 const emptyReport = () => ({ dropped: { accounts: 0, movements: 0, bote: 0,
-  shifts: 0, recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [] });
+  shifts: 0, recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [], oversized: [] });
 export function droppedTotal(report) {
   return report ? Object.values(report.dropped || {}).reduce((a, b) => a + (b || 0), 0) : 0;
 }
@@ -1797,9 +1797,13 @@ export function normalizeStateWithReport(raw) {
                    'turnos', 'days', 'dias', 'recurring', 'recurring_payments',
                    'recurringPayments', 'pagos_fijos', 'scheduled', 'scheduled_payments',
                    'scheduledPayments', 'pagos_programados', 'hora', 'hora_movements',
-                   'horaMovements', 'bolsa', 'horas', 'tombstones'])
-    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION)
-      return done(raw, emptyReport());
+                   'horaMovements', 'bolsa', 'horas', 'tombstones']) {
+    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION) {
+      const report = emptyReport();
+      report.oversized.push(k);
+      return done(raw, report);
+    }
+  }
   try {
     const st = migrateState(raw);
     st.onboarded = raw.onboarded === true;

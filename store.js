@@ -36,7 +36,7 @@ export function createStore(ctx) {
         // settings/categories que no son objeto): también es decisión de
         // Adri, no saneamiento silencioso que pise el texto al arrancar.
         const damaged = warnCorrupt && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
-          ['accounts','movements','bote','shifts','recurring','scheduled','hora']
+          ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones']
             .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
           ('settings' in parsed && parsed.settings != null &&
             (typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) ||
@@ -57,7 +57,7 @@ export function createStore(ctx) {
   corrupt.report = loaded.report;
   // Filas descartadas al normalizar: mismo trato que datos dañados
   // (original respaldado, aviso en Hoy y save() bloqueado hasta decidir).
-  if (!corrupt.raw && loadedRawText && M.droppedTotal(loaded.report) > 0)
+  if (!corrupt.raw && loadedRawText && (M.droppedTotal(loaded.report) > 0 || loaded.report.oversized?.length > 0))
     corrupt.raw = loadedRawText;
   corrupt.decisionPending = !!corrupt.raw;
   if (corrupt.raw) {
