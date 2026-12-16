@@ -210,3 +210,28 @@ test('refresco concurrente comparte promesa y no borra sesión ajena', async () 
   assert.equal(refreshCalls, 1);
   assert.equal(c.session.access_token, 'tok2');
 });
+
+test('borrar cuenta llama al RPC autenticado y no cierra sesión si falla', async () => {
+  const calls = [];
+  const storage = memStorage();
+  const fetchFn = async (url, opts) => {
+    calls.push([url, opts]);
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600,
+        user: { id: 'u-delete', email: 'a@b.es' } });
+    if (url.endsWith('/rpc/aine_delete_account')) {
+      assert.equal(opts.method, 'POST');
+      assert.equal(opts.headers.Authorization, 'Bearer tok');
+      assert.deepEqual(JSON.parse(opts.body), {});
+      return jsonRes({ message: 'SQL function missing', code: 'PGRST202' }, 404);
+    }
+    throw new Error('petición inesperada: ' + url);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 5000 });
+  await c.signIn('a@b.es', 'secreta');
+  await assert.rejects(() => c.deleteAccount(), e =>
+    e.status === 404 && e.code === 'PGRST202');
+  assert.equal(c.session.user.id, 'u-delete');
+  assert.equal(JSON.parse(storage.get('aine-supabase-session-v1')).user.id, 'u-delete');
+  assert.equal(calls.filter(([url]) => url.endsWith('/rpc/aine_delete_account')).length, 1);
+});
