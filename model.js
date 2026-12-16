@@ -1773,7 +1773,7 @@ export function migrateState(raw) {
 // lo válido, y devuelve además el informe de lo descartado/reparado
 // (v11 Fase 1): ninguna ruta de carga pierde filas en silencio.
 const emptyReport = () => ({ dropped: { accounts: 0, movements: 0, bote: 0,
-  shifts: 0, recurring: 0, scheduled: 0, hora: 0 }, repaired: [] });
+  shifts: 0, recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [] });
 export function droppedTotal(report) {
   return report ? Object.values(report.dropped || {}).reduce((a, b) => a + (b || 0), 0) : 0;
 }

@@ -203,3 +203,19 @@ test('1.10 sync cancela operaciones asíncronas al cambiar de cuenta', () => {
     'la respuesta de subida no actualiza metadatos de otra cuenta');
   assert.match(ui, /AINE_SYNC_CANCELLED/);
 });
+
+
+test('1.11 importación con más de 200.000 tombstones conserva los borrados más recientes', () => {
+  const raw = M.emptyState();
+  raw.movements = [{ id: 'm1', date: '2026-12-01', kind: 'gasto',
+    amountCents: 100, accountId: raw.accounts[0].id, category: 'Otros', note: '' }];
+  raw.tombstones = Array.from({ length: M.LIMITS.MAX_ROWS_PER_COLLECTION + 1 },
+    (_, i) => ({ c: 'movements', id: `deleted-${i}`, at: i + 1 }));
+  const imported = M.importBackup(JSON.stringify(raw));
+  assert.equal(imported.tombstones.length, M.LIMITS.MAX_ROWS_PER_COLLECTION);
+  assert.ok(imported.tombstones.some(t => t.id === 'deleted-200000'),
+    'el borrado más reciente debe conservarse');
+  assert.ok(!imported.tombstones.some(t => t.id === 'deleted-0'),
+    'solo se descarta el tombstone más antiguo');
+  assert.equal(imported.normalizeReport.dropped.tombstones, 1);
+});
