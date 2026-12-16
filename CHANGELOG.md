@@ -1308,3 +1308,8 @@ y del zip de la app). Todo lo medido en Chromium/Node queda
   modo avión, entrar en un segundo aparato con onboarding vacío (debe
   preguntar, no subir), chips de repetir (punto 2) y bolsa de horas
   (punto 3) a mano.
+
+## aine-v103 · protección del borrado de cuenta
+
+- La confirmación de «Borrar mi cuenta» recuerda exportar una copia antes del borrado remoto irreversible; los datos locales permanecen en el dispositivo.
+- Añadida una aserción para evitar que desaparezca ese aviso de seguridad.
