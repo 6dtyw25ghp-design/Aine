@@ -11,6 +11,8 @@ docker compose -f tests/postgres/docker-compose.yml up -d --wait
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/smoke.sql
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema.sql
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema-test.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc-test.sql
 sh tests/postgres/concurrency.sh
 docker compose -f tests/postgres/docker-compose.yml down -v
 ```
@@ -19,16 +21,16 @@ The database is disposable, listens on host port 55432 and uses test-only creden
 
 ## Supabase compatibility boundary
 
-`bootstrap.sql` creates the minimum test fixtures: `anon` and `authenticated` roles, `auth.users`, `auth.uid()` backed by the JWT subject setting, and local `pgcrypto` in an `extensions` schema. This is not a full Supabase emulator: it does not reproduce PostgREST, GoTrue, Supabase role memberships, extension management or production RLS defaults.
+`bootstrap.sql` creates test-only `anon` and `authenticated` roles, `auth.users`, `auth.uid()`, a minimal RLS-protected `aine_data` table and local `pgcrypto` in an `extensions` schema. This is not a full Supabase emulator: it does not reproduce PostgREST, GoTrue, Supabase role memberships, extension management or production RLS defaults.
 
-## Ledger schema fixture
+## Ledger schema and read RPC fixtures
 
-`ledger-schema.sql` is test-only SQL. It creates the four ledger tables, constraints, indexes and RLS settings. It grants no direct table access to client roles and defines no client policies; RPCs will be implemented and tested separately. The fixture checks that `extensions.digest(bytea, text)` exists rather than silently accepting a different extension layout.
+`ledger-schema.sql` creates the four ledger tables, constraints, indexes and RLS settings. It grants no direct table access to client roles and defines no client policies. `ledger-schema-test.sql` checks SHA-256 availability, RLS, grants, batch size and Auth-user cascades.
 
-`ledger-schema-test.sql` verifies SHA-256 availability, RLS/no client policies, absence of direct client privileges, denial of authenticated direct reads, batch payload limits, and Auth-user FK cascades through heads, batches and both receipt tables.
+`ledger-read-rpc.sql` implements only the read RPC in the isolated harness. `ledger-read-rpc-test.sql` checks authenticated execution, user isolation, first-page snapshot consistency, fixed-cursor pagination, stale-epoch rejection, the unprovisioned/auth errors, and the post-reset state where `snapshot_version` remains monotonic while `snapshot_exists` is false.
+
+These files are test fixtures, not production migrations. Commit, reset and capabilities RPCs remain unimplemented.
 
 ## Concurrency boundary
 
-The two-session test uses independent `psql` processes to verify PostgreSQL row-lock behavior and snapshot-version CAS serialization. It does **not** validate the future Aine ledger RPC, its lock order, idempotency, epoch checks, or Supabase RLS/SECURITY DEFINER behavior.
-
-The next phase must add RPC tests and then run them against Supabase CLI/local to verify PostgREST, real auth claims, SECURITY DEFINER ownership, grants and RLS semantics. Production migrations remain separate from this harness.
+The two-session test uses independent `psql` processes to verify PostgreSQL row-lock behavior and snapshot-version CAS serialization. The RPC fixture is not a full Supabase emulator and does not prove PostgREST, production SECURITY DEFINER ownership, or actual project RLS configuration. Production migrations remain separate from this harness.

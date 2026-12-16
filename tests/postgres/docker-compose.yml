@@ -17,3 +17,5 @@ services:
       - ./smoke.sql:/tests/smoke.sql:ro
       - ./ledger-schema.sql:/tests/ledger-schema.sql:ro
       - ./ledger-schema-test.sql:/tests/ledger-schema-test.sql:ro
+      - ./ledger-read-rpc.sql:/tests/ledger-read-rpc.sql:ro
+      - ./ledger-read-rpc-test.sql:/tests/ledger-read-rpc-test.sql:ro
