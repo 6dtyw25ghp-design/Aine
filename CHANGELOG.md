@@ -1,3 +1,8 @@
+## aine-v106 · aislamiento de sesiones durante sincronización
+
+- Las peticiones autenticadas quedan vinculadas a la cuenta que las inició; no se reintentan ni adoptan credenciales de otra cuenta durante un refresh.
+- Añadidas pruebas de cambio de cuenta durante una respuesta 401 y durante una renovación entre pestañas.
+
 ## aine-v105 · protección frente a renovaciones de sesión tardías
 
 - Una renovación de token que termina después de cerrar sesión o iniciar sesión con otra cuenta ya no puede restaurar ni sustituir la sesión actual.
