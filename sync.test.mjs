@@ -363,3 +363,32 @@ test('una petición antigua no se reintenta con el token de otra cuenta', async 
   assert.equal(c.session.user.id, 'u-new');
   assert.equal(c.session.access_token, 'new-token');
 });
+
+
+test('refresh no adopta ni sobrescribe una sesión de otra cuenta guardada en otra pestaña', async () => {
+  const storage = memStorage();
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const fetchFn = async (url) => {
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'old-token', refresh_token: 'old-refresh', expires_in: 1,
+        user: { id: 'u-old', email: 'old@b.es' } });
+    if (url.includes('grant_type=refresh_token')) {
+      await waiting;
+      return jsonRes({ access_token: 'refreshed-old', refresh_token: 'refreshed-old-r', expires_in: 3600,
+        user: { id: 'u-old', email: 'old@b.es' } });
+    }
+    return jsonRes([]);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 100000 });
+  await c.signIn('old@b.es', 'secreta');
+  const pending = c.fetchCloud();
+  await new Promise(resolve => setImmediate(resolve));
+  const other = { access_token: 'new-token', refresh_token: 'new-refresh',
+    expires_at: 9999999, user: { id: 'u-new', email: 'new@b.es' } };
+  storage.set('aine-supabase-session-v1', JSON.stringify(other));
+  release();
+  await assert.rejects(() => pending, /sesión cambió/i);
+  assert.equal(c.session.user.id, 'u-old');
+  assert.equal(JSON.parse(storage.get('aine-supabase-session-v1')).user.id, 'u-new');
+});
