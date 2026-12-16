@@ -82,6 +82,10 @@ export async function newPage(browser, baseURL, { seed = seedState(),
       };
       if (req.method() === 'OPTIONS')
         return route.fulfill({ status: 204, headers: cors });
+      if (req.method() === 'PATCH' && req.url().includes('/rest/v1/aine_data'))
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify([{ updated_at: new Date().toISOString() }]) });
       if (req.method() === 'GET' && req.url().includes('/rest/v1/aine_data'))
         return route.fulfill({ status: 200, headers: cors,
           contentType: 'application/json',
