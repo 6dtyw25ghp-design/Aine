@@ -1,6 +1,5 @@
 \set ON_ERROR_STOP on
 
--- Verify execute grants before exercising the function through authenticated.
 do $$
 begin
   if not has_function_privilege(
@@ -66,14 +65,39 @@ begin
   end if;
   if exists (
     select 1
-      from jsonb_array_elements(v_page->'batches') as item
-     where item->'payload'->>'item' like 'B%'
+      from jsonb_array_elements(v_page->'batches') as items(item)
+     where items.item->'payload'->>'item' like 'B%'
   ) then
     raise exception 'user A received user B batch data';
   end if;
+end
+$$;
+reset role;
 
+-- Simulate another same-epoch commit between HTTP pages. Its snapshot and
+-- batch are beyond the first page's frozen through_seq and must not leak in.
+update public.aine_data
+   set data = '{"owner":"A-new"}'
+ where user_id = '00000000-0000-4000-8000-000000000011';
+insert into public.aine_tombstone_batches
+  (user_id, batch_id, account_epoch, seq, payload)
+values
+  ('00000000-0000-4000-8000-000000000011',
+   '10000000-0000-4000-8000-000000000015', 1, 4, '{"item":"A4"}');
+update public.aine_sync_heads
+   set ledger_version = 4, snapshot_version = 2
+ where user_id = '00000000-0000-4000-8000-000000000011';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000011', false);
+do $$
+declare
+  v_page jsonb;
+begin
   v_page := public.aine_sync_read(1, 2, 3, 2);
   if v_page ? 'snapshot'
+     or v_page ? 'snapshot_version'
+     or v_page ? 'snapshot_exists'
      or jsonb_array_length(v_page->'batches') <> 1
      or v_page #>> '{batches,0,payload,item}' <> 'A3'
      or v_page->>'next_after_seq' <> '3'
@@ -84,9 +108,7 @@ end
 $$;
 reset role;
 
--- Simulate the state left by a reset: snapshot absent, but snapshot_version
--- remains monotonic. The first page must report absence without treating it
--- as an invariant violation.
+-- Simulate reset: the snapshot is absent, but snapshot_version stays monotonic.
 delete from public.aine_data
 where user_id = '00000000-0000-4000-8000-000000000011';
 delete from public.aine_tombstone_batches
@@ -97,7 +119,6 @@ update public.aine_sync_heads
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000011', false);
-
 do $$
 declare
   v_page jsonb;
@@ -106,7 +127,7 @@ begin
   if v_page->>'snapshot_exists' <> 'false'
      or v_page #>> '{snapshot,exists}' <> 'false'
      or v_page #>> '{snapshot,data}' <> 'null'
-     or v_page->>'snapshot_version' <> '1' then
+     or v_page->>'snapshot_version' <> '2' then
     raise exception 'post-reset absent snapshot response is incorrect: %', v_page;
   end if;
 
@@ -122,7 +143,6 @@ end
 $$;
 reset role;
 
--- Missing auth subject and unprovisioned account have stable errors.
 select set_config('request.jwt.claim.sub', '', false);
 do $$
 begin

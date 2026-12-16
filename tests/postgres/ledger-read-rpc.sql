@@ -71,17 +71,17 @@ begin
     v_through_seq := p_through_seq;
   end if;
 
-  select d.data, d.updated_at
-    into v_snapshot_data, v_snapshot_updated_at
-    from public.aine_data as d
-   where d.user_id = v_user_id;
-  v_snapshot_exists_actual := found;
-
-  if v_snapshot_exists is distinct from v_snapshot_exists_actual then
-    raise exception using errcode = 'P0001', message = 'AINE_SYNC_INVARIANT_BROKEN';
-  end if;
-
   if v_first_page then
+    select d.data, d.updated_at
+      into v_snapshot_data, v_snapshot_updated_at
+      from public.aine_data as d
+     where d.user_id = v_user_id;
+    v_snapshot_exists_actual := found;
+
+    if v_snapshot_exists is distinct from v_snapshot_exists_actual then
+      raise exception using errcode = 'P0001', message = 'AINE_SYNC_INVARIANT_BROKEN';
+    end if;
+
     v_snapshot := jsonb_build_object(
       'exists', v_snapshot_exists,
       'updated_at', v_snapshot_updated_at,
@@ -137,12 +137,13 @@ begin
     );
   end if;
 
+  -- Later pages intentionally omit snapshot metadata. A commit may happen
+  -- between HTTP requests without changing epoch; the fixed through_seq keeps
+  -- the original snapshot/batch view coherent, while current head versions
+  -- would misleadingly describe a newer snapshot.
   return jsonb_build_object(
     'ok', true,
     'account_epoch', v_account_epoch,
-    'ledger_version', v_ledger_version,
-    'snapshot_version', v_snapshot_version,
-    'snapshot_exists', v_snapshot_exists,
     'through_seq', v_through_seq,
     'batches', v_batches,
     'next_after_seq', v_next_after_seq,
