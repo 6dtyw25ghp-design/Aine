@@ -252,6 +252,10 @@ export const scenarios = [
       user: { id: 'e2e-user', email: 'e2e@example.com' } };
     const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
       { seed, session, cloud });
+    // La sesión sembrada no dispara el flujo de autenticación; iniciar la sync
+    // manualmente reproduce la acción real disponible en Ajustes.
+    await page.click('#tab-ajustes');
+    await page.click('#sync-now');
     await waitText(page, '¿Qué datos mandan?', '#sheet-root');
     assert.match(await sheetText(page), /Usar la nube/);
     assert.match(await sheetText(page), /Usar este aparato/);
