@@ -31,6 +31,8 @@ The database is disposable, listens on host port 55432 and uses test-only creden
 
 These files are test fixtures, not production migrations. Commit, reset and capabilities RPCs remain unimplemented.
 
+`ledger-read-rpc.sql` adds the first test-only RPC, `aine_sync_read`, with `SECURITY DEFINER`, identity from `auth.uid()`, head row share-locking, snapshot existence invariant, and fixed-through-sequence pagination. `ledger-read-rpc-test.sql` checks authenticated access, snapshot presence/absence, pagination, and isolation by JWT subject. This is still only the local PostgreSQL harness, not a Supabase/PostgREST deployment.
+
 ## Concurrency boundary
 
 The two-session test uses independent `psql` processes to verify PostgreSQL row-lock behavior and snapshot-version CAS serialization. The RPC fixture is not a full Supabase emulator and does not prove PostgREST, production SECURITY DEFINER ownership, or actual project RLS configuration. Production migrations remain separate from this harness.
