@@ -1,3 +1,8 @@
+## aine-v103 · confirmación de transacciones IndexedDB
+
+- Las escrituras de copias automáticas solo se consideran guardadas cuando termina correctamente la transacción IndexedDB, no solo cuando responde la petición.
+- Añadida una prueba de regresión para verificar el fallback cuando la transacción se aborta.
+
 ## aine-v103 (2026-12-16) — Validación E2E y documentación de cuenta
 
 - CI completo validado: pruebas de Node, TypeScript, E2E Chromium y E2E WebKit en verde.
