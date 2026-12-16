@@ -66,7 +66,9 @@ export async function newPage(browser, baseURL, { seed = seedState(),
   }
   const supabaseCalls = [];
   if (cloud) {
-    await ctx.route('https://*.supabase.co/**', async route => {
+    // Regex explícita: evita ambigüedades del glob con el subdominio
+    // del proyecto y permite interceptar también el preflight OPTIONS.
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\//, async route => {
       const req = route.request();
       supabaseCalls.push(`${req.method()} ${new URL(req.url()).pathname}`);
       // La llamada autenticada a PostgREST provoca preflight CORS en el
@@ -100,11 +102,20 @@ export async function newPage(browser, baseURL, { seed = seedState(),
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   const errors = [];
+  const supabaseRequests = [];
+  const failedRequests = [];
   page.on('pageerror', e => errors.push(e.message));
+  page.on('request', req => {
+    if (req.url().includes('.supabase.co/'))
+      supabaseRequests.push(`${req.method()} ${req.url()}`);
+  });
+  page.on('requestfailed', req => {
+    failedRequests.push(`${req.method()} ${req.url()} :: ${req.failure()?.errorText || 'unknown'}`);
+  });
   await page.goto(baseURL);
   await page.waitForFunction(() =>
     document.querySelector('#app')?.innerText.trim().length > 0);
-  return { ctx, page, errors, supabaseCalls };
+  return { ctx, page, errors, supabaseCalls, supabaseRequests, failedRequests };
 }
 
 export const appText = page => page.locator('#app').innerText();
