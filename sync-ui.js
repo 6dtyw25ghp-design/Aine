@@ -97,6 +97,7 @@ export function createSyncUI(ctx) {
           return;
         }
         const unlocked = await unlockState(cloudRaw.data, e2ePassphrase);
+        assertCurrentSync();
         e2ePassphrase = unlocked.passphrase;
         e2eSession = unlocked.session || null; // clave derivada una vez
         cloud = { ...cloudRaw, data: unlocked.state };
@@ -145,9 +146,11 @@ export function createSyncUI(ctx) {
         assertCurrentSync();
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
+        assertCurrentSync();
         pendingEncryptUpload = false;
         const at = pushed.updatedAt;
         const stillDirty = stateHash(getState()) !== pushedHash;
+        assertCurrentSync();
         syncClient.setMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
           lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash });
         if (stillDirty) scheduleSync(800);
