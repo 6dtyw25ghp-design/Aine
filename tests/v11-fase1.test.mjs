@@ -23,7 +23,7 @@ function fakeLocalStorage(limit = Infinity) {
 }
 
 // IndexedDB mínima con la superficie que usa store.js.
-function fakeIndexedDB() {
+function fakeIndexedDB({ abortWrites = false } = {}) {
   const data = new Map();
   const req = value => {
     const r = { result: value, error: null, onsuccess: null, onerror: null };
@@ -39,9 +39,12 @@ function fakeIndexedDB() {
   const db = {
     objectStoreNames: { contains: n => n === 'auto' },
     createObjectStore: () => store,
-    transaction: () => {
+    transaction: (_name, mode) => {
       const tx = { objectStore: () => store, oncomplete: null, onerror: null, onabort: null };
-      queueMicrotask(() => tx.oncomplete?.());
+      queueMicrotask(() => {
+        if (mode === 'readwrite' && abortWrites) tx.onabort?.();
+        else tx.oncomplete?.();
+      });
       return tx;
     },
     close() {},
@@ -147,6 +150,18 @@ test('1.2 migración combina copias locales e IndexedDB por fecha y deduplica', 
   assert.equal(rows[0].at, '2026-12-06T00:00:00.000Z');
   assert.equal(localStorage.getItem('aine-auto-backup'), null,
     'el origen solo se borra tras confirmar la lista combinada');
+});
+
+test('1.2 transacción IndexedDB abortada no se considera copia guardada', async () => {
+  globalThis.localStorage = fakeLocalStorage();
+  globalThis.indexedDB = fakeIndexedDB({ abortWrites: true });
+  const { createStore } = await import('../store.js?fase1-idb-abort');
+  const store = createStore({ onLocalChange() {}, notify() {},
+    getTab: () => 'hoy', getCalView: () => 'mes' });
+  await store.saveAutoBackup('copia-tras-aborto');
+  assert.equal(store.autoBackupInfo().backend, 'localStorage');
+  assert.match(store.autoBackupInfo().warning, /IndexedDB falló/);
+  assert.equal((await store.getAutoBackups())[0].text, 'copia-tras-aborto');
 });
 
 test('1.2 sin IndexedDB: comportamiento anterior con aviso', async () => {
