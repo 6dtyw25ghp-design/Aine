@@ -66,6 +66,15 @@ export function createSyncUI(ctx) {
     if (getTab() === 'ajustes' && !$('.sheet') && !typingInSettings) render();
     try {
       const userId = syncClient.session.user.id;
+      // Una operación asíncrona no puede sobrevivir a un cambio de cuenta:
+      // evita que una copia/cifrado iniciado con A termine escribiendo en B.
+      const assertCurrentSync = () => {
+        if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) {
+          const e = new Error('La sesión cambió durante la sincronización.');
+          e.code = 'AINE_SYNC_CANCELLED';
+          throw e;
+        }
+      };
       let meta = syncMeta();
       if (meta.userId && meta.userId !== userId) {
         // Otra cuenta en este aparato: lo local no se da por suyo y no hay
@@ -114,6 +123,7 @@ export function createSyncUI(ctx) {
       // usa los mismos caminos, siempre con copia automática con sello
       // de lo que se va a pisar antes de tocar nada.
       const applyUpload = async (backupCloud, doneMsg) => {
+        assertCurrentSync();
         if (backupCloud && cloud?.data) {
           const cloudNorm = M.normalizeStateWithReport(cloud.data);
           // Si al normalizar la nube se descartara algo, la copia previa
@@ -122,6 +132,7 @@ export function createSyncUI(ctx) {
             ? JSON.stringify(cloud.data) : M.exportBackup(cloudNorm.state)); }
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
+        assertCurrentSync();
         const pushedHash = stateHash(getState());
         let payload = getState();
         if (e2eEnabled()) {
@@ -131,6 +142,7 @@ export function createSyncUI(ctx) {
           payload = await encryptWithSession(e2eSession, getState());
           e2eEnvelope = payload;
         }
+        assertCurrentSync();
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
         pendingEncryptUpload = false;
@@ -152,6 +164,7 @@ export function createSyncUI(ctx) {
           try { await saveAutoBackup(M.exportBackup(getState())); }
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
+        assertCurrentSync();
         const before = JSON.stringify(getState());
         setState(ensureStateShape(next));
         suppressSyncMark = true;
@@ -186,6 +199,7 @@ export function createSyncUI(ctx) {
             await saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data)));
             await saveAutoBackup(M.exportBackup(getState()));
           } catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
+          assertCurrentSync();
           setState(ensureStateShape(merged.state));
           suppressSyncMark = true;
           const okMerge = save({ stamp: false });
@@ -328,6 +342,7 @@ export function createSyncUI(ctx) {
       if (reason === 'manual' && decision === 'none') toast('Ya estaba todo sincronizado.', null, { kind: 'ok' });
       if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.', null, { kind: 'ok' });
     } catch (e) {
+      if (e?.code === 'AINE_SYNC_CANCELLED') return;
       if (e?.code === 'AINE_SYNC_RACE') {
         // Otro aparato subió entre lectura y escritura: nada se pisó;
         // se redecide enseguida con lo nuevo de la nube.
