@@ -708,6 +708,31 @@ export const scenarios = [
     assert.ok(!detalles.some(d => /Hoy · Vence hoy/.test(d)), `sin repetir: ${detalles}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
+  ['v76 cuenta: valida correo, contraseña y recuperación antes de enviar', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
+    await page.waitForTimeout(350);
+    await page.locator('[data-action="sync-login"]').click();
+    await page.waitForSelector('#auth-go');
+    await page.locator('#auth-go').click();
+    assert.match(await page.locator('#auth-error').innerText(), /Pon un correo válido/);
+    await page.locator('#auth-email').fill('persona@example.com');
+    await page.locator('#auth-go').click();
+    assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/);
+    await page.locator('#auth-toggle').click();
+    await page.waitForSelector('#auth-e2e');
+    assert.equal(await page.locator('#auth-e2e').isChecked(), true, 'el cifrado se ofrece activado por defecto');
+    await page.locator('#auth-email').fill('persona@example.com');
+    await page.locator('#auth-pass').fill('1234567');
+    await page.locator('#auth-go').click();
+    assert.match(await page.locator('#auth-error').innerText(), /al menos 8 caracteres/);
+    await page.locator('#auth-toggle').click();
+    await page.waitForSelector('#auth-recover');
+    await page.locator('#auth-recover').click();
+    assert.match(await page.locator('#auth-error').innerText(), /Pon tu correo/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
   ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
@@ -721,7 +746,8 @@ export const scenarios = [
     const fold = page.locator('details.adv-fold');
     assert.equal(await fold.count(), 1);
     assert.equal(await fold.evaluate(d => d.open), false);
-    assert.equal(await page.locator('[data-action="sync-delete-account"]').isVisible(), false);
+    assert.equal(await page.locator('[data-action="sync-delete-account"]').evaluate(el => el.closest('details') === document.querySelector('details.adv-fold')), true,
+      'la acción de borrar cuenta pertenece al bloque avanzado plegado');
     assert.match(await page.locator('.enc-line').innerText(), /cifrado de extremo a extremo/i);
     const accountCopy = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).innerText();
     assert.match(accountCopy, /se sincronizan automáticamente cuando hay conexión/i);
