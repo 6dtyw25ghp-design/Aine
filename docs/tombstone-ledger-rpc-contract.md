@@ -4,132 +4,79 @@ Estado: contrato técnico propuesto; todavía no es SQL ejecutable ni está inst
 
 Este contrato concreta el diseño de `tombstone-ledger-design.md`. No activar el protocolo hasta implementar y probar todas las operaciones como una unidad.
 
-## Modelo de datos propuesto
+## Modelo propuesto
 
-### `aine_sync_heads`
+`aine_sync_heads`: una fila por usuario con `user_id`, `ledger_version bigint` y `updated_at`. La fila se bloquea con `SELECT ... FOR UPDATE` para serializar escrituras de una misma cuenta.
 
-Una fila por usuario:
-- `user_id uuid primary key references auth.users(id) on delete cascade`
-- `ledger_version bigint not null default 0`
-- `updated_at timestamptz not null default now()`
+`aine_tombstone_batches`: tabla append-only con `user_id`, `batch_id uuid` opaco, `seq bigint` asignado por servidor y `payload jsonb`; PK `(user_id,batch_id)`, unique `(user_id,seq)`, CHECK de tamaño inicial 256 KiB. Un batch ID y su payload se persisten localmente antes del primer intento. Reintentos reutilizan exactamente ambos. No se actualizan ni borran lotes desde el cliente.
 
-La fila funciona como mutex transaccional por usuario. Toda escritura nueva bloquea esta fila con `SELECT ... FOR UPDATE`. La versión solo avanza dentro de la misma transacción que inserta lotes.
+Con E2E, payload es el sobre cifrado por `encryptWithSession`; IDs de filas, colección y fechas de borrado no aparecen en claro. El ID de lote y secuencia son metadatos técnicos opacos.
 
-### `aine_tombstone_batches`
+## RPC de lectura: `aine_sync_read`
 
-Registro append-only:
-- `user_id uuid not null references auth.users(id) on delete cascade`
-- `batch_id uuid not null` — UUID opaco generado y persistido por el cliente antes del primer intento.
-- `seq bigint not null` — secuencia asignada por servidor bajo el bloqueo de la fila head.
-- `payload jsonb not null` — lote plano o sobre E2E; nunca modificar una fila ya insertada.
-- PK `(user_id,batch_id)`; unique `(user_id,seq)`.
-- CHECK de tamaño del payload, inicialmente 256 KiB (ajustar con mediciones y margen de expansión JSONB).
+Entrada: `p_after_seq bigint default 0`, `p_through_seq bigint default null`, `p_page_size integer default 100`.
 
-En modo E2E, `payload` contiene el sobre producido por `encryptWithSession`; ni IDs de filas, ni colección, ni timestamp de borrado aparecen fuera del ciphertext. El UUID del lote y la secuencia son metadatos técnicos aleatorios/monótonos, no identificadores del registro borrado.
+Primera página: validar `auth.uid()`; leer head y `aine_data` en el mismo snapshot; fijar `through_seq = head.ledger_version`; devolver estado, `updated_at`, `through_seq` y hasta 100 lotes ordenados con `seq <= through_seq`.
 
-No se permite UPDATE ni DELETE directo a clientes. La eliminación de la cuenta borra en cascada sus lotes y head.
+Páginas siguientes: el cliente reenvía el mismo `through_seq`; devolver solo `p_after_seq < seq <= through_seq`. No recalcular el límite entre páginas. Escrituras posteriores tendrán secuencia mayor y aparecerán en la lectura siguiente. Solo declarar lectura completa cuando la RPC confirme que no quedan lotes hasta ese límite. Errores nunca se interpretan como registro vacío.
 
-## RPC 1: `aine_sync_read`
-
-Objetivo: obtener una instantánea coherente y fijar un límite superior para paginar el registro.
+## RPC de escritura: `aine_sync_commit`
 
 Entrada:
-- `p_after_seq bigint default 0`
-- `p_through_seq bigint default null`
-- `p_page_size integer default 100`
-
-Primera página (`p_through_seq IS NULL`):
-1. Verificar `auth.uid()`.
-2. Leer el head y la fila `aine_data` dentro de la misma transacción/snapshot.
-3. Fijar `through_seq = head.ledger_version`.
-4. Devolver `data`, `updated_at`, `through_seq` y los lotes con `seq <= through_seq`, ordenados ascendentemente, hasta `p_page_size`.
-
-Páginas siguientes:
-- El cliente reenvía exactamente el `through_seq` recibido en la primera página.
-- Devolver solo `p_after_seq < seq <= through_seq`, orden ascendente y límite acotado.
-- No recalcular `through_seq` entre páginas. Las escrituras posteriores tienen secuencia superior y pertenecen a la siguiente lectura.
-- El cliente solo declara completa la lectura cuando la RPC indica que no quedan filas hasta `through_seq`.
-
-La respuesta no puede interpretar una página vacía por error, permiso o timeout como un registro vacío completo. Los errores se devuelven como error RPC.
-
-## RPC 2: `aine_sync_commit`
-
-Objetivo: añadir lotes y actualizar la instantánea principal en una transacción indivisible.
-
-Entrada:
-- `p_expected_updated_at timestamptz` (nullable si la fila principal no existía).
+- `p_expected_updated_at timestamptz` (nullable si no hay fila).
 - `p_expected_ledger_version bigint`.
-- `p_data jsonb` (estado principal, sin el registro externo de borrados en el formato nuevo).
-- `p_batches jsonb` (array acotado de objetos `{batch_id,payload}`).
+- `p_data jsonb` (estado principal sin tombstones externos).
+- `p_batches jsonb` (array acotado de `{batch_id,payload}`).
 
-Secuencia obligatoria dentro de una única transacción:
-1. Rechazar si `auth.uid()` es null.
-2. Validar estructura, número de lotes, tamaño de cada payload y tamaño total de `p_data`; no confiar en límites solo del cliente.
-3. Crear el head si falta y bloquearlo con `FOR UPDATE`.
-4. Comparar `ledger_version` con `p_expected_ledger_version`. Si difiere, abortar con código de conflicto recuperable.
-5. Comprobar la fila `aine_data`: si el expected timestamp es null, solo se permite insertar si no existe; si no es null, solo actualizar si coincide exactamente. Si no coincide, abortar.
-6. Insertar cada lote por `(user_id,batch_id)`. Los UUID de lote se generan y persisten localmente antes de enviar; un reintento conserva el mismo UUID y payload. Si el mismo UUID ya existe con otro payload, abortar como error de integridad; no sobrescribirlo.
-7. Asignar secuencias consecutivas a los lotes realmente nuevos y avanzar `ledger_version` en la cantidad insertada. Reintentar un lote ya insertado no duplica el efecto ni incrementa la versión.
-8. Insertar/actualizar `aine_data` con la instantánea principal y actualizar el head.
-9. Devolver `updated_at`, `ledger_version` y los `batch_id` confirmados.
+En una sola transacción:
+1. Validar sesión, estructura y límites en servidor.
+2. Crear head si falta y bloquearlo `FOR UPDATE`.
+3. Comparar ledger version; si difiere, abortar con conflicto recuperable.
+4. Comprobar `aine_data`: insertar solo si expected timestamp es null y no existe; actualizar solo si coincide exactamente.
+5. Insertar lotes por batch ID. Si ya existe el mismo ID con el mismo payload, tratarlo idempotentemente; si el payload difiere, abortar por integridad.
+6. Asignar secuencias solo a lotes nuevos y avanzar versión en la cantidad insertada.
+7. Actualizar `aine_data` y devolver updated_at, ledger_version y batch IDs confirmados.
 
-Cualquier error revierte lotes, instantánea y versión juntos. La función no debe capturar una excepción de integridad para continuar parcialmente.
+Cualquier error revierte lotes, instantánea y versión juntos. No capturar errores para continuar parcialmente. Los lotes confirmados tras un timeout se reconocen al releer por batch ID; no se generan IDs nuevos para el mismo lote.
 
-## Seguridad de funciones y tablas
+## Seguridad
 
-- Activar RLS en ambas tablas.
-- SELECT solo para `authenticated` y `auth.uid() = user_id`.
-- No conceder INSERT/UPDATE/DELETE directos sobre lotes ni head a `anon` o `authenticated`; las escrituras pasan por la RPC.
-- Las RPC deben validar `auth.uid()` y no aceptar un `user_id` suministrado por el cliente.
-- Preferir `SECURITY INVOKER` con permisos mínimos. Si una operación requiere `SECURITY DEFINER`, fijar `search_path = ''`, cualificar todos los objetos, validar `auth.uid()` dentro de la función y revocar EXECUTE a `PUBLIC` y `anon`.
-- Conceder EXECUTE solo a `authenticated`.
-- Evitar que PostgREST exponga una ruta alternativa de escritura que eluda el control de versión.
-- El borrado de cuenta debe eliminar en cascada head y lotes.
+Activar RLS en ambas tablas. SELECT solo para authenticated con `auth.uid() = user_id`. Sin INSERT/UPDATE/DELETE directos de clientes sobre batches/head; escrituras solo vía RPC. No aceptar user_id como argumento. Preferir SECURITY INVOKER. Si SECURITY DEFINER fuera imprescindible: `search_path = ''`, objetos cualificados, validar auth.uid() dentro, revocar EXECUTE a PUBLIC/anon y conceder solo a authenticated. Borrado de cuenta elimina head y lotes por cascada.
 
 ## Reglas del cliente
 
-1. Descargar estado y lotes completos hasta el `through_seq` fijado.
-2. Si E2E está activado, desbloquear antes de descifrar cualquier lote; jamás degradar a texto claro.
-3. Reducir lotes y tombstones antiguos por `(c,id)`, reteniendo el `at` más alto.
-4. Mantener los tombstones locales pendientes y sus `batch_id` estables en almacenamiento local hasta confirmación.
-5. Construir el estado fusionado y separar los tombstones del estado principal solo después de guardar una copia local recuperable.
-6. Enviar lotes y estado mediante una sola RPC con ambas versiones esperadas.
-7. Ante conflicto de versión, releer todo, fusionar de nuevo y reintentar un número limitado de veces; nunca hacer PATCH directo como fallback.
-8. Ante timeout ambiguo, releer el ledger y comprobar los `batch_id`; no generar nuevos IDs para el mismo lote.
-9. Si la RPC o la tabla no existen, mantener el protocolo antiguo sin modificar el estado local ni retirar tombstones de la fila principal. Mostrar que hace falta actualizar el esquema; no degradar silenciosamente.
-10. No activar el protocolo nuevo mientras haya clientes antiguos capaces de sobrescribir la fila principal sin leer el ledger, salvo que el mecanismo de compatibilidad haya sido validado en pruebas de integración.
+- Leer estado y todas las páginas hasta el through_seq fijado.
+- Desbloquear E2E antes de descifrar; nunca degradar a claro.
+- Reducir tombstones por (colección,id), conservando el timestamp mayor.
+- Mantener lotes pendientes y batch IDs estables en almacenamiento local hasta confirmación.
+- Guardar copia local recuperable antes de separar tombstones del estado principal.
+- Enviar lotes y estado mediante una sola RPC con ambas versiones esperadas.
+- En conflicto, releer, fusionar y reintentar un número limitado de veces; nunca PATCH directo como fallback.
+- Si RPC/tabla no existe, mantener formato antiguo y no retirar tombstones locales; avisar de que falta actualizar esquema.
+- No activar mientras clientes antiguos puedan sobrescribir la instantánea sin leer el ledger, salvo compatibilidad demostrada.
 
 ## Migración y compatibilidad
 
-- La migración inicial lee los tombstones legacy y los copia en lotes idempotentes. Primero confirma todos los lotes en servidor; después puede guardar una instantánea principal sin tombstones.
-- Si se corta después de insertar lotes pero antes de actualizar la instantánea, repetir la migración usa los mismos batch IDs y no duplica el resultado.
-- Un cliente nuevo siempre combina tombstones legacy de `aine_data.data` con los del ledger.
-- Los clientes antiguos no conocen el ledger. Antes de permitir que coexistan con clientes nuevos, probar el caso en que el antiguo vuelve con una fila borrada y sobrescribe `aine_data`. El ledger debe seguir suprimiendo la fila al volver a entrar el cliente nuevo.
-- No eliminar los tombstones legacy ni activar escritura nueva hasta que exista una estrategia de versión mínima/actualización forzada o compatibilidad demostrada.
-- Exportar/restaurar debe reconstituir el formato de estado esperado por la aplicación, incluyendo el historial de borrados necesario.
+Copiar tombstones legacy a lotes idempotentes; solo después de confirmar todos los lotes puede guardarse una instantánea sin ellos. Repetir migración tras fallo debe ser seguro. Clientes nuevos combinan siempre tombstones legacy y ledger. Clientes antiguos no conocen ledger: probar explícitamente el caso de que vuelvan con datos antiguos y sobrescriban la fila. Mantener retención indefinida en la primera versión; compactar solo con protocolo de confirmación por dispositivo y bloqueo de dispositivos obsoletos. Exportar/restaurar debe reconstruir el estado con historial de borrados.
 
-## Límites iniciales y protección contra abuso
+## Límites iniciales
 
-- Máximo 100 lotes por RPC.
-- Máximo 256 KiB por lote y máximo 2 MiB de payload de lotes por RPC.
-- Máximo de 100 filas por página.
-- Rechazar secuencias negativas, tamaños excesivos, UUID inválidos, payloads no objeto y lotes duplicados con contenido distinto.
-- Medir memoria y latencia en móviles con un ledger grande; añadir paginación incremental local antes de pretender que el ledger sea ilimitado en RAM.
+Máximo 100 lotes por RPC, 256 KiB por lote, 2 MiB de lotes por RPC, 100 filas por página y 5 MiB en la fila principal. Validar límites en cliente y servidor. Medir RAM/latencia con ledger grande; paginar también la persistencia local antes de afirmar escalabilidad ilimitada.
 
-## Pruebas que bloquean la activación
+## Pruebas que bloquean activación
 
-- Dos commits simultáneos para el mismo usuario con expected version igual: solo uno confirma; el otro recibe conflicto y puede releer/reintentar.
-- Un commit concurrente nunca se pierde ni sobrescribe un tombstone más reciente.
-- Fallo forzado tras insertar lotes y antes de actualizar `aine_data`: rollback total.
-- Timeout después de commit y reintento con los mismos batch IDs: efecto único.
-- Reutilización de batch ID con payload distinto: error de integridad.
-- Paginación mientras entran escrituras: la lectura fijada termina exactamente en `through_seq`; lo posterior aparece en la siguiente lectura.
-- Usuario A no puede leer ni escribir datos de B, ni siquiera llamando directamente a las RPC con parámetros manipulados.
-- RLS y grants comprobados en Supabase real con dos cuentas de prueba.
-- E2E: REST/RPC no revela IDs ni fechas dentro del payload; clave incorrecta y sesión bloqueada no causan fallback en claro.
-- Migración interrumpida/repetida, restauración de copia y coexistencia controlada con cliente legacy.
-- Límites de 5 MiB en `aine_data`, 256 KiB por lote y topes de lote/página validados tanto en cliente como servidor.
+1. Dos commits simultáneos con la misma versión: solo uno confirma; el otro reintenta tras releer.
+2. Ediciones/borrados concurrentes no pierden el tombstone más reciente.
+3. Fallo entre inserción de lotes y actualización de estado: rollback total.
+4. Timeout tras commit y reintento con los mismos IDs: efecto único.
+5. Mismo batch ID con payload distinto: error.
+6. Paginación mientras entran escrituras: lectura termina exactamente en through_seq.
+7. Cuenta A no lee ni escribe cuenta B, incluso manipulando RPC.
+8. RLS/grants probados en Supabase aislado con dos cuentas.
+9. E2E no revela IDs/fechas; frase errónea o sesión bloqueada no produce fallback claro.
+10. Migración interrumpida/repetida, restauración y convivencia legacy probadas.
+11. Límites validados por servidor y cliente.
 
-## Condición de despliegue
+## Despliegue
 
-El contrato requiere cambios coordinados en `schema.sql`, cliente, pruebas y documentación. No se debe pedir al usuario ejecutar SQL ni modificar el proyecto Supabase hasta que el SQL esté completo, revisado, probado en una instancia aislada y exista un plan de vuelta atrás. No desplegar ni publicar sin autorización explícita.
+Contrato propuesto, no SQL ejecutable. No pedir ejecutar SQL ni tocar Supabase hasta tener SQL revisado, pruebas en instancia aislada y rollback. No desplegar ni publicar sin autorización explícita.

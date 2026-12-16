@@ -1,0 +1,361 @@
+/* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
+   Acento systemBlue; el relleno lleva texto blanco (--ios-fill), el texto/icono usa --accent. */
+:root{
+  --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
+  --ios-fill:#0a6cf0;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
+  --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#bf5af2;--sys-gray:#8e8e93;
+  --hairline:rgba(84,84,88,.42);--border:transparent;
+  --dim:#a7a7ae;--muted:#a7a7ae;
+  --radius:20px;--card-shadow:none;--shadow-card:none;
+  /* v94 · Estados con los colores de sistema (antes pasteles de la paleta plata, que convivían con
+     iconos de rojo y verde vivos). El texto rojo en oscuro es más claro que --sys-red: con el rojo
+     de sistema --danger bajaba de 4,5:1 sobre --surface2. Los fondos son tintes del mismo color. */
+  --ok:var(--sys-green);--danger:#ff776f;--amber:var(--sys-orange);
+  --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
+  --overdue-dot:var(--sys-red);
+  /* Materiales: un solo desenfoque y una sola sombra para la barra compacta y la de pestañas. */
+  --material-blur:blur(24px) saturate(1.8);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
+}
+html[data-theme="light"]{
+  --bg:#f2f2f7;--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
+  --ios-fill:#005ec2;--bar-bg:rgba(249,249,251,.78);--switch-on:var(--sys-green);
+  --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
+  --hairline:rgba(60,60,67,.2);--dim:#5c5c62;--muted:#5c5c62;
+  /* En claro los colores de sistema no llegan a AA como texto: versiones más oscuras del mismo tono. */
+  --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;
+  /* La barrita del festivo (--p-fest-d) pasa de 3,00 a 3,44:1 sobre --surface2 (tira semanal de Hoy). */
+  --p-fest-d:#917a38;
+  --ok-bg:rgba(52,199,89,.12);--danger-bg:rgba(255,59,48,.12);--amber-bg:rgba(255,149,0,.12);
+  --bar-shadow:0 8px 30px rgba(20,20,40,.16);
+}
+/* Tarjetas planas, agrupadas sobre el fondo (como Ajustes de iOS). */
+.card{border:0;box-shadow:none}
+header.top h1{font-weight:700;letter-spacing:.01em}
+/* Materiales: barra compacta y de pestañas translúcidas. */
+#compact-bar{background:var(--bar-bg);border-bottom-color:var(--hairline)}
+#compact-bar,#tabbar{-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
+#tabbar{border:0;box-shadow:var(--bar-shadow),inset 0 0 0 .5px var(--hairline)}
+html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
+#tabbar .pill-bg{background:var(--accent-soft)}
+/* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
+.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:#fff}
+.btn{min-height:50px;border-radius:14px;font-weight:600;box-shadow:none}
+/* Secundario: acento sobre superficie sólida (≥4.5:1). El rgba de --accent-soft
+   compuesto en WebKit bajaba a ~1.8:1 en el botón «Añadir» de categorías. */
+.btn.secondary{background:var(--surface2);color:var(--accent);font-weight:600}
+.pay-btn:not(.secondary){background:var(--accent-soft);color:var(--accent);font-weight:600}
+/* Icono en cuadrado redondeado con color de sistema (Lo que viene). */
+.tile-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+.tile-ico .svg-ico{width:18px;height:18px;stroke-width:2}
+.tile-ico.red{background:var(--sys-red)}.tile-ico.orange{background:var(--sys-orange)}.tile-ico.green{background:var(--sys-green)}
+.tile-ico.blue{background:var(--sys-blue)}.tile-ico.purple{background:var(--sys-purple)}
+.home-coming-row{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:12px}
+.home-coming-row .tile-ico{grid-column:1;grid-row:1/3;align-self:center}
+.home-coming-row .title,.home-coming-row .detail{grid-column:2}
+.home-coming-row .amount{grid-column:3/5}
+.home-coming-row .pay-btn{grid-column:3}
+.home-coming-row .more-btn{grid-column:4}
+/* Finanzas: movimientos y acciones rápidas con el mismo lenguaje que Hoy. */
+.move-ico{width:32px;height:32px;border-radius:9px;color:#fff}
+.move-ico.ingreso{background:var(--sys-green)}.move-ico.gasto{background:var(--sys-red)}.move-ico.bote{background:var(--sys-orange)}
+.quick-actions button{border-radius:16px}
+.quick-actions [data-action="quick-gasto"] .svg-ico{color:var(--sys-red)}
+.quick-actions [data-action="quick-ingreso"] .svg-ico{color:var(--sys-green)}
+.quick-actions [data-action="transfer"] .svg-ico{color:var(--accent)}
+/* Calendario: navegación de mes y acceso «›» como en iOS. */
+.month-nav .nav-btn{background:transparent;color:var(--accent)}
+.month-nav .title{color:var(--text)}
+/* Chevrones sin opacity: --dim ya cumple AA; opacity:.5 bajaba a ~2.8:1. */
+.row .chev,.account-row .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1}
+/* Ajustes: interruptores en verde de sistema y botones tintados (el relleno queda para la acción principal). */
+.settings-card .btn:not(.secondary):not(.danger){background:var(--accent-soft);color:var(--accent)}
+/* Hojas: menú Añadir con iconos de color de sistema, acción principal en azul, grabber visible. */
+.sheet{border-top:0;box-shadow:none}
+.sheet .grab{background:var(--dim);opacity:.45}
+.menu-item .ico{width:32px;height:32px;border-radius:9px}
+.menu-item .ico .svg-ico{width:18px;height:18px;stroke-width:2}
+.menu-item[data-menu] .ico{color:#fff}
+.menu-item[data-menu="bote"] .ico{background:var(--sys-orange)}.menu-item[data-menu="shift"] .ico{background:var(--sys-purple)}
+.menu-item[data-menu="gasto"] .ico{background:var(--sys-red)}.menu-item[data-menu="ingreso"] .ico{background:var(--sys-green)}
+.menu-item[data-menu="transfer"] .ico{background:var(--sys-blue)}.menu-item[data-menu="hora"] .ico{background:var(--sys-gray)}
+.add-hero{background:var(--ios-fill);color:#fff;border-radius:16px}
+.add-hero .ico{background:rgba(255,255,255,.2);color:#fff}
+/* Detalle sobre azul de sistema: opacity alta para ≥4.5:1 (0.85 quedaba en 3.86). */
+.add-hero .menu-detail{color:rgba(255,255,255,.97);opacity:1}
+/* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
+.list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,
+.home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{
+  border-top:0;background-image:linear-gradient(var(--hairline),var(--hairline));background-repeat:no-repeat;
+  background-position:right top;background-size:calc(100% - 12px) 1px}
+.list-card .row+.row:has(>.tile-ico,>.move-ico),.fold-body .row+.row:has(>.tile-ico),
+.list-card .swipe+.swipe .content .row:has(>.move-ico){background-size:calc(100% - 56px) 1px}
+.home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{background-size:calc(100% - 48px) 1px}
+/* Cuentas: un solo grupo con separadores, no píldoras sueltas. */
+.account-row{background-color:transparent;border-radius:12px;margin-bottom:0;padding:12px 4px}
+.account-row+.account-row{background-size:calc(100% - 4px) 1px}
+/* Hojas de formulario: campos, segmentado, teclado y cierre al estilo iOS. */
+.field input,.field select,.field textarea,.text-input{border-radius:14px;min-height:50px}
+.seg-thumb{background:#636366;box-shadow:none}
+html[data-theme="light"] .seg-thumb{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.segmented{border:0}
+.segmented button.active{font-weight:600}
+.keypad button{border-radius:14px}
+.sheet-close{background:var(--surface2);color:var(--dim)}
+/* Ajustes: filas con interruptor en grupo, separadas por una línea fina. */
+.settings-card .row.plain+.row.plain{background-image:linear-gradient(var(--hairline),var(--hairline));
+  background-repeat:no-repeat;background-position:right top;background-size:100% 1px}
+
+/* v84: previsto en claro (se confundía con «hoy/seleccionado») */
+html[data-theme="light"] #app .day.previsto{background:repeating-linear-gradient(45deg,var(--surface2) 0 7px,var(--surface3) 7px 14px);color:var(--text);border:1.5px dashed var(--dim);box-shadow:none}
+html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var(--text)}
+#tabbar .tab>span:last-child{overflow:visible;letter-spacing:-.01em}
+
+/* Gráfico anual de 12 meses: caben etiquetas completas sin scroll desde 320. */
+.bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));overflow-x:hidden}
+.bars:not(.weeks) .bar-col{min-width:0}
+.bars:not(.weeks) .bar-col .lab{font-size:.625rem;letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+
+/* v84: pantallas de 320 px */
+@media (max-width:340px){
+  .home-tiles{grid-template-columns:1fr 1fr}
+  .home-tiles .home-tile:first-child{grid-column:1/-1}
+  .home-month-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .home-coming-row .grow{flex-basis:130px}
+  .home-coming-row{grid-template-columns:auto minmax(0,1fr) auto}
+  .home-coming-row .tile-ico{grid-row:1/4}
+  .home-coming-row .amount{grid-column:3}
+  .home-coming-row .detail{grid-column:2/4}
+  .home-coming-row .pay-btn{grid-column:2;grid-row:3;justify-self:start}
+  .home-coming-row .more-btn{grid-column:3;grid-row:3;justify-self:end}
+  .row .title.lg{white-space:normal}
+  /* Celdas del mes: «Fes.» / «Lib.» a 12 px sin desbordar. */
+  .cal{gap:2px}
+  .day{padding-left:1px;padding-right:1px}
+  .day .meta.word{letter-spacing:-.05em}
+}
+
+/* v85: selector con una sola opción (Efectivo) */
+.segmented.seg-1{grid-template-columns:1fr}
+
+/* v86 */
+.fin-chart-bar.in,.fin-chart-legend span:first-child::before{background-color:var(--ok)}
+.fin-chart-bar.out,.fin-chart-legend span:last-child::before{background-color:var(--danger)}
+.fin-chart-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.fin-chart-bars[hidden]{display:none}
+.evolution-marks{gap:8px;flex-wrap:wrap}
+@media (min-width:341px) and (max-width:400px){
+  #app .home-tile{padding-left:10px;padding-right:10px}
+  #app .home-tile strong{font-size:clamp(var(--fs-body),4.1vw,var(--fs-xl))}
+}
+
+/* v88 · Ajustes como Ajustes de iOS: título fuera de la tarjeta, filas con icono,
+   campo con etiqueta a la izquierda y valor a la derecha, texto de apoyo como pie. */
+.set-group{margin:0 0 24px}
+.set-group>h2{margin:0 16px 8px;font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.set-card.settings-card{padding:0;margin:0;overflow:hidden}
+.set-card>*+*{border-top:1px solid var(--hairline)}
+.set-foot{margin:8px 16px 0;font-size:var(--fs-sm);line-height:1.4;color:var(--dim)}
+.set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;margin:0;box-sizing:border-box;
+  text-align:left;background:transparent;color:var(--text);border-radius:0;font:inherit;font-size:var(--fs-base)}
+button.set-row{cursor:pointer}
+button.set-row:active{transform:none;background:var(--surface2)}
+.set-row .grow{flex:1;min-width:0}
+.set-title{display:block;font-size:var(--fs-base);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.set-detail{display:block;margin-top:2px;font-size:var(--fs-body);line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
+.set-detail strong{color:var(--text);font-weight:600}
+.set-link .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1}
+.set-action{color:var(--accent);font-weight:600}
+.set-action.danger{color:var(--danger)}
+.set-empty{color:var(--dim);font-size:var(--fs-body)}
+.set-item{padding:0}
+.set-label{flex:1 1 auto;min-width:0;font-size:var(--fs-base);font-weight:500;line-height:1.3}
+.set-input{flex:0 1 5.5rem;min-width:0;min-height:44px;padding:0;margin:0;text-align:right;background:transparent;border:0;border-radius:0;
+  color:var(--text);font:inherit;font-size:var(--fs-base);-webkit-appearance:none;appearance:none}
+.set-input.wide{flex:1 1 9rem}
+.set-input[type="date"]{flex:none;width:auto;-webkit-appearance:auto;appearance:auto}
+.set-input::placeholder{color:var(--dim);opacity:1}
+.set-input:focus-visible{outline:2px solid var(--silver);outline-offset:2px;border-radius:var(--radius-xs)}
+.set-suffix{flex:none;color:var(--dim);font-size:var(--fs-body)}
+.set-hint{margin:0;padding:0 16px 12px;font-size:var(--fs-sm);line-height:1.4;color:var(--dim)}
+.set-seg{padding:12px 16px 4px}
+.set-seg .set-label{display:block;margin:0 0 8px}
+.set-seg .segmented{margin:0}
+.set-seg .set-hint{padding:8px 0 8px}
+.set-row .switch{margin-left:auto}
+.set-fold{padding:6px 16px}
+.set-fold.flush{padding:0}
+.set-fold.flush summary{padding:6px 16px}
+.set-fold.flush .desc{margin:0;padding:0 16px 12px}
+.set-fold.flush .set-row{border-top:1px solid var(--hairline)}
+.set-card .adv-fold{margin:0;padding-top:0;border-top:0}
+.set-card .holiday-form{margin-top:0}
+.set-card .holiday-form>*+*{border-top:1px solid var(--hairline)}
+.set-card>.auto-backup-row{padding:10px 16px;border-top:1px solid var(--hairline)}
+.set-card>.auto-backup-row:first-child{border-top:0}
+.tile-ico.gray{background:var(--sys-gray)}
+@media (max-width:340px){
+  .set-row,.set-seg{padding-left:12px;padding-right:12px}
+  .set-hint,.set-foot,.set-group>h2{padding-left:12px;padding-right:12px;margin-left:0;margin-right:0}
+  .set-input{flex-basis:4.5rem}
+  .set-input:placeholder-shown{flex-basis:6rem}
+  .set-input.wide:placeholder-shown{flex-basis:9rem}
+}
+/* Dynamic Type: la barra de pestañas tiene alto fijo y cinco columnas, y las etiquetas de
+   iOS no escalan con el tamaño de texto; a 17 px de raíz es el mismo 13 px de siempre. */
+#tabbar .tab{font-size:13px}
+/* v90 · Pulido.
+   1) Sin barra de desplazamiento visible: ni el indicador lateral de la página ni el de las
+      hojas y listas. El desplazamiento no cambia, solo se oculta el indicador. */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+/* 2) Saltos de línea: títulos equilibrados y textos de apoyo sin palabra huérfana en la última
+      línea. Solo cambia dónde se parte la línea, nunca el ancho; si el navegador no lo
+      entiende (iOS < 17.5 / < 26), lo ignora. */
+h1,h2,.card h2,.sheet-head h2,.cb-title,.hero-state{text-wrap:balance}
+p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line,.backup-text small,
+.spend-sub,.alert-card p{text-wrap:pretty}
+/* 3) Cifras con ancho fijo también donde van dentro de una frase o de un detalle: así las filas
+      con importes y fechas se leen alineadas al recorrer la lista. */
+.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.evolution-marks,.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg{
+  font-variant-numeric:tabular-nums}
+/* v91 · Contraste AA en lo pintado (WebKit E2E): sin opacity residual de
+   animaciones de pestaña (el medidor multiplica la cadena de opacidades).
+   styles.css ya anima solo con transform; aquí se fuerza el texto legible. */
+.page,.page.enter,.page.tab-in-right,.page.tab-in-left{opacity:1}
+.page .card{opacity:1}
+details.fold .fold-body{opacity:1}
+.muted,.muted.small,p.muted,p.muted.small{color:var(--dim);opacity:1}
+.chip>button,.chip button.min44,.chip button{color:var(--text);opacity:1}
+.fold-body .muted,.fold-body .muted.small{color:var(--dim);opacity:1}
+.fold-body .chip>button,.fold-body .btn.secondary{opacity:1}
+.row .title,.row .title.lg,.row .detail,.row .detail.lg,.row .amount,.row .chev{opacity:1}
+.btn.secondary,.btn.secondary.cat-add-btn{opacity:1;color:var(--accent);background:var(--surface2)}
+/* v93 · Importar CSV del banco. Hoja de revisión: una fila por movimiento (casilla,
+   concepto, fecha, importe y categoría). Solo tokens del tema y sin opacity, para no
+   volver a diluir el contraste AA en WebKit: lo desmarcado se atenúa con --dim. */
+.csv-map{margin:0 0 14px;border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:0 14px}
+.csv-map summary{display:flex;align-items:center;min-height:44px;font-weight:600;color:var(--accent);cursor:pointer}
+.csv-map[open] summary{margin-bottom:8px}
+.csv-summary{margin:0 0 8px;font-variant-numeric:tabular-nums}
+.csv-extra{display:block;margin-top:2px;color:var(--dim);font-size:var(--fs-sm)}
+.csv-bulk{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.csv-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px;row-gap:4px;
+  align-items:center;padding:8px 0;border-bottom:1px solid var(--hairline)}
+.csv-check{grid-row:1 / span 2;display:flex;align-items:center;justify-content:center;width:44px;height:44px}
+.csv-check input{width:22px;height:22px;accent-color:var(--accent)}
+.csv-main{grid-column:2;display:flex;flex-direction:column;gap:2px;min-width:0}
+.csv-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-body);font-weight:600}
+.csv-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--dim);font-size:var(--fs-sm)}
+.csv-tag{padding:1px 8px;border-radius:var(--radius-pill);font-size:var(--fs-xs);font-weight:600}
+.csv-tag.dup{background:var(--surface2);color:var(--dim)}
+.csv-tag.near{background:var(--amber-bg);color:var(--amber)}
+.csv-side{display:contents}
+.csv-amt{grid-column:3;grid-row:1;justify-self:end;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.csv-amt.in{color:var(--ok)}
+.csv-cat{grid-column:2 / 4;grid-row:2;justify-self:start;max-width:100%;min-height:36px;
+  padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);
+  font:inherit;font-size:var(--fs-sm)}
+.csv-row.off .csv-note,.csv-row.off .csv-amt{color:var(--dim)}
+.csv-keep{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding:12px;
+  border-radius:var(--radius-sm);background:var(--surface2)}
+.csv-keep[hidden]{display:none}
+.csv-keep input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.csv-help{display:block;margin-top:2px;color:var(--dim);font-size:var(--fs-sm)}
+.csv-balance{margin:12px 0 0;font-variant-numeric:tabular-nums}
+/* v94 · Gráficos y avisos con los tokens de arriba. Los gráficos dejan los grises plateados
+   (--chart*): la línea y las barras seleccionadas usan el acento; el resto, el gris de sistema.
+   Todo son gráficos, no texto: se miden a 3:1 en tests/v94.test.mjs. */
+.evolution polyline{stroke:var(--accent)}
+
+.bar{background:var(--sys-gray)}
+.bar.current{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.bar.selected{background:var(--accent)}
+/* v94 · Calendario «Puntos» (por defecto). `data-cal="relleno"` en <html> (Ajustes → Apariencia,
+   preferencia de este aparato) devuelve las casillas de color de styles.css. Casilla sin fondo:
+   número, dato corto y una pestañita del color del tipo de día colgada del borde de arriba (--p-*-d: ≥3:1 sobre --surface y
+   --surface2, medido en tests/v94.test.mjs). Hoy es el número en círculo azul, sin aro. El
+   previsto sigue con borde discontinuo, sin rayas. Con #app para empatar en especificidad con
+   las reglas del claro de más arriba y ganar por orden. */
+html:not([data-cal="relleno"]) #app .day{background:transparent;color:var(--text);--day-bar:transparent}
+html:not([data-cal="relleno"]) #app .week-strip .day{background:var(--surface2)}
+html:not([data-cal="relleno"]) #app .day .meta{opacity:1}
+html:not([data-cal="relleno"]) #app .day .meta.word{color:var(--dim)}
+html:not([data-cal="relleno"]) #app .day::after{content:"";position:absolute;left:50%;top:0;width:18px;height:3px;
+  margin-left:-9px;border-radius:0 0 3px 3px;background:var(--day-bar)}
+html:not([data-cal="relleno"]) #app .day.trabajado{--day-bar:var(--p-trab-d)}
+html:not([data-cal="relleno"]) #app .day.libre{--day-bar:var(--p-libre-d)}
+html:not([data-cal="relleno"]) #app .day.vacaciones{--day-bar:var(--p-vac-d)}
+html:not([data-cal="relleno"]) #app .day.baja{--day-bar:var(--p-baja-d)}
+html:not([data-cal="relleno"]) #app .day.festivo{--day-bar:var(--p-fest-d)}
+html:not([data-cal="relleno"]) #app .day.previsto{background:transparent;color:var(--text);border:1.5px dashed var(--dim);box-shadow:none}
+html:not([data-cal="relleno"]) #app .week-strip .day.previsto{background:var(--surface2)}
+html:not([data-cal="relleno"]) #app .day.today,html:not([data-cal="relleno"]) #app .day.previsto.today{box-shadow:none}
+html:not([data-cal="relleno"]) #app .day.today .num{background:var(--ios-fill);color:var(--white);box-shadow:none}
+html:not([data-cal="relleno"]) .legend .dot.dot-trab,html:not([data-cal="relleno"]) .legend .dot.dot-libre,
+html:not([data-cal="relleno"]) .legend .dot.dot-vac,html:not([data-cal="relleno"]) .legend .dot.dot-baja,
+html:not([data-cal="relleno"]) .legend .dot.dot-festivo{width:16px;height:5px;border-radius:3px;box-shadow:none}
+html:not([data-cal="relleno"]) .legend .dot.dot-trab{background:var(--p-trab-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-libre{background:var(--p-libre-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-vac{background:var(--p-vac-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-baja{background:var(--p-baja-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-festivo{background:var(--p-fest-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;border:1.5px dashed var(--dim);box-shadow:none}
+html:not([data-cal="relleno"]) .legend .dot.today-dot{background:var(--ios-fill);box-shadow:none}
+/* v94 · Hoy. Las tres cifras clave son una sola tarjeta agrupada con separadores finos (mismo
+   DOM y mismos botones que antes: solo cambia el pintado). «Evolución del mes» es un botón y
+   ahora lo parece (›). En «Lo que viene» solo lo vencido y lo de hoy lleva «Apuntar»; lo que
+   aún no vence es una fila tranquila: importe y «›», que abre el menú del pago. */
+.home-tiles{gap:0;background:var(--surface);border-radius:var(--radius);overflow:hidden}
+.home-tile{background:transparent;border:0;border-radius:0;box-shadow:none}
+.home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline)}
+.home-tile:active{background:var(--surface2)}
+.evolution-title::after{content:" ›";color:var(--dim);font-weight:600}
+.home-coming-row.calm .amount{grid-column:3;grid-row:1/3;align-self:center}
+.home-coming-row.calm .more-btn{grid-column:4;grid-row:1/3;align-self:center;font-size:1.25rem;font-weight:600}
+@media (max-width:340px){
+  .home-tiles .home-tile:first-child{box-shadow:inset 0 -1px 0 var(--hairline)}
+  .home-tiles .home-tile:nth-child(2){box-shadow:none}
+  .home-coming-row.calm{grid-template-columns:auto minmax(0,1fr) auto auto}
+  .home-coming-row.calm .tile-ico{grid-row:1/3}
+  .home-coming-row.calm .detail{grid-column:2}
+}
+/* v95 · Finanzas y hojas del día. Los gastos de las listas y el «Sale» del resumen vuelven al texto
+   normal: con el rojo de sistema de v94 cada fila de gasto gritaba (el signo − ya lo dice); el rojo
+   queda para lo vencido, el sobre superado y los avisos, y los ingresos siguen en verde. Las tarjetas
+   que aún llevaban radios de la paleta antigua (30 y 24 px) pasan a --radius, como el resto. La hoja
+   de un día, en «Puntos», es una pastilla neutra con la barrita de color a la izquierda. */
+.neg{color:var(--text)}
+.fin-flow.sale .fvalue{color:var(--text)}
+.fin-summary,.cal-card{border-radius:var(--radius)}
+details.fold summary{border-radius:var(--radius)}
+details.fold[open] summary{border-radius:var(--radius) var(--radius) 0 0}
+details.fold .fold-body{border-radius:0 0 var(--radius) var(--radius)}
+.day-block{border-radius:var(--radius-sm)}
+html:not([data-cal="relleno"]) .day-block{background:var(--surface2);color:var(--dim);box-shadow:inset 4px 0 0 var(--day-bar,transparent)}
+html:not([data-cal="relleno"]) .day-block .db-type{color:var(--text)}
+html:not([data-cal="relleno"]) .day-block .db-detail{opacity:1}
+html:not([data-cal="relleno"]) .day-block.trabajado{--day-bar:var(--p-trab-d)}
+html:not([data-cal="relleno"]) .day-block.libre{--day-bar:var(--p-libre-d)}
+html:not([data-cal="relleno"]) .day-block.vacaciones{--day-bar:var(--p-vac-d)}
+html:not([data-cal="relleno"]) .day-block.baja{--day-bar:var(--p-baja-d)}
+html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
+/* v96 · El botón central de la barra lleva el trisquel de la app en vez del «+». El trazo de 2,6 px
+   del «+» empasta las tres vueltas a 21 px: 24 px con 1,9 las deja separadas. */
+#tabbar .tab.add .svg-ico{width:24px;height:24px;stroke-width:1.9}
+/* v98 · «Pagos del mes» de Finanzas. Lo que aún no toca (ni vencido, ni de hoy, ni apuntado u
+   omitido) es una fila tranquila, como en «Lo que viene» de Hoy: estado, importe y «›», que abre el
+   menú del pago. En una sola línea y sin envolver: el cuerpo de la fila ocupa lo que sobra. */
+.pay-row.pay-calm{flex-wrap:nowrap;align-items:center}
+.pay-row.pay-calm .pay-main{flex:1 1 0;min-width:0}
+.pay-row.pay-calm .more-btn{flex:none;margin-left:0;font-size:1.25rem;font-weight:600}
+/* v100 · Pulido. El foco de teclado de las tres cifras de Hoy se dibuja hacia dentro: la tarjeta
+   agrupada recorta lo que sale de ella (overflow:hidden) y el foco global les pone radio y desplazamiento
+   de fuera. El «›» de «Evolución del mes» es un indicio visual: con texto alternativo vacío, VoiceOver no
+   lo lee (la declaración anterior es el respaldo para motores que no entienden la sintaxis). */
+.home-tile:focus-visible{outline-offset:-3px;border-radius:0}
+.evolution-title::after{content:" ›";content:" ›" / ""}
+
+/* v101 · Visto en las capturas reales de v100: en «El bote por semanas» solo se destaca la semana de
+   hoy, y al 55 % de acento (el término medio que usa el gráfico anual para «el mes de hoy sin
+   seleccionar») quedaba apagada, junto a las barras grises. Aquí no hay selección: va entera. */
+.bars.weeks .bar.current{background:var(--accent)}
