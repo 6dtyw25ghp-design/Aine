@@ -1,3 +1,7 @@
+> **Documento histórico — no normativo.** Este contrato contiene firmas y reglas de una iteración anterior (por ejemplo, CAS basado en timestamps/ledger_version y ausencia de recibos completos). No implementar SQL ni cliente a partir de este texto. La especificación vigente es, por este orden, `tombstone-ledger-concurrency-review.md`, `tombstone-ledger-rpc-signatures.md`, `tombstone-ledger-sql-schema-review.md` y `tombstone-ledger-implementation-decisions.md`. Se conserva el cuerpo para trazabilidad de decisiones; ante cualquier contradicción, prevalecen los documentos vigentes.
+
+---
+
 # Contrato de sincronización atómica del registro de borrados
 
 Estado: contrato técnico propuesto; todavía no es SQL ejecutable ni está instalado en Supabase.
