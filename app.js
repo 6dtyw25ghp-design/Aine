@@ -582,9 +582,20 @@ addEventListener('storage', e => {
   if (![STORE_KEY, LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
   if (e.newValue === JSON.stringify(state)) return;
   try {
-    const { state: next, report } = M.normalizeStateWithReport(JSON.parse(e.newValue));
+    const parsed = JSON.parse(e.newValue);
+    const malformed = !parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+      ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones']
+        .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
+      ('settings' in parsed && parsed.settings != null &&
+        (typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) ||
+      ('categories' in parsed && parsed.categories != null &&
+        (typeof parsed.categories !== 'object' || Array.isArray(parsed.categories)));
+    const future = parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+      (Number(parsed.version) > M.SCHEMA_VERSION ||
+       Number(parsed.schemaVersion) > M.SCHEMA_VERSION);
+    const { state: next, report } = M.normalizeStateWithReport(parsed);
     if (!next) return;
-    if (M.droppedTotal(report) > 0 || report.oversized?.length > 0) {
+    if (malformed || future || M.droppedTotal(report) > 0 || report.oversized?.length > 0) {
       // Otra pestaña guardó algo que aquí no se lee entero: no se aplica
       // en silencio; el original queda respaldado y se avisa en Hoy.
       corrupt.raw = e.newValue; corrupt.report = report;
