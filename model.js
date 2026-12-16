@@ -1797,7 +1797,7 @@ export function normalizeStateWithReport(raw) {
                    'turnos', 'days', 'dias', 'recurring', 'recurring_payments',
                    'recurringPayments', 'pagos_fijos', 'scheduled', 'scheduled_payments',
                    'scheduledPayments', 'pagos_programados', 'hora', 'hora_movements',
-                   'horaMovements', 'bolsa', 'horas'])
+                   'horaMovements', 'bolsa', 'horas', 'tombstones'])
     if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION)
       return done(raw, emptyReport());
   try {

@@ -77,7 +77,7 @@ export function buildState(src) {
   // para que ninguna ruta pierda datos en silencio. No se persiste:
   // viaja como propiedad no enumerable del estado devuelto.
   const report = { dropped: { accounts: 0, movements: 0, bote: 0, shifts: 0,
-    recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [] };
+    recurring: 0, scheduled: 0, hora: 0 }, repaired: [] };
   const countDropped = (key, rows, keep) => {
     report.dropped[key] += rows.filter(r => !keep(r)).length;
   };
@@ -870,25 +870,17 @@ export function buildState(src) {
   if (Array.isArray(src.tombstones)) {
     const seenTomb = new Map();
     for (const t of src.tombstones) {
-      if (!t || typeof t !== 'object') { report.dropped.tombstones++; continue; }
+      if (!t || typeof t !== 'object') continue;
       const c = str(t.c, LIMITS.MAX_NAME_CHARS);
       const id = (typeof t.id === 'string' && t.id) || typeof t.id === 'number' ? String(t.id) : '';
       const at = numericValue(t.at);
       if (!['accounts','movements','bote','shifts','recurring','scheduled','hora'].includes(c) ||
-          !id || at === null || at <= 0) { report.dropped.tombstones++; continue; }
+          !id || at === null || at <= 0) continue;
       const key = c + ':' + id;
       const prev = seenTomb.get(key);
       if (!prev || at > prev.at) seenTomb.set(key, { c, id, at: Math.round(at) });
-      else report.dropped.tombstones++;
     }
-    // Si una copia supera el límite, conservar los borrados más recientes:
-    // truncar por orden de entrada podía descartar tombstones nuevos y
-    // resucitar registros borrados en la siguiente sincronización.
-    const newest = [...seenTomb.values()].sort((a, b) => b.at - a.at);
-    if (newest.length > LIMITS.MAX_ROWS_PER_COLLECTION)
-      report.dropped.tombstones += newest.length - LIMITS.MAX_ROWS_PER_COLLECTION;
-    const kept = newest.slice(0, LIMITS.MAX_ROWS_PER_COLLECTION).sort((a, b) => a.at - b.at);
-    if (kept.length) st.tombstones = kept;
+    if (seenTomb.size) st.tombstones = [...seenTomb.values()].slice(0, LIMITS.MAX_ROWS_PER_COLLECTION);
   }
   st.onboarded = src.onboarded !== false;
   st.version = SCHEMA_VERSION; // migrado a la versión actual
