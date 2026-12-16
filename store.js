@@ -199,7 +199,17 @@ export function createStore(ctx) {
         const legacy = localAutoRows();
         if (legacy.length) {
           const seen = new Set(rows.map(r => r.text));
-          rows = [...rows, ...legacy.filter(r => !seen.has(r.text))].slice(0, 3);
+          const combined = [...rows, ...legacy.filter(r => !seen.has(r.text))];
+          // Fechas ISO válidas permiten ordenar ambas fuentes por antigüedad.
+          // Las copias sin fecha quedan detrás y conservan su orden relativo:
+          // no se inventa una fecha ni se les atribuye prioridad temporal.
+          rows = combined.map((row, index) => ({ row, index, time: Date.parse(row.at || '') }))
+            .sort((a, b) => {
+              const av = Number.isFinite(a.time), bv = Number.isFinite(b.time);
+              if (av && bv) return b.time - a.time || a.index - b.index;
+              if (av !== bv) return av ? -1 : 1;
+              return a.index - b.index;
+            }).slice(0, 3).map(x => x.row);
           await writeIdbSlots(rows); // confirmar antes de borrar el origen
           for (const k of [...AUTO_BACKUP_KEYS, 'aine-auto-backup-meta', 'argent-auto-backup'])
             try { localStorage.removeItem(k); } catch { /* ya migrada */ }
