@@ -255,7 +255,7 @@ export const scenarios = [
     // La sesión sembrada no dispara el flujo de autenticación; iniciar la sync
     // manualmente reproduce la acción real disponible en Ajustes.
     await page.click('#tab-ajustes');
-    await page.click('#sync-now');
+    await page.locator('[data-action="sync-now"]').click();
     await waitText(page, '¿Qué datos mandan?', '#sheet-root');
     assert.match(await sheetText(page), /Usar la nube/);
     assert.match(await sheetText(page), /Usar este aparato/);
