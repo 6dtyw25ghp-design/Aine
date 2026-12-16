@@ -276,8 +276,12 @@ export const scenarios = [
       })).catch(e => ({ diagError: String(e) }));
       throw new Error(`No apareció la decisión de sync.\nSupabase interceptado: ${JSON.stringify(supabaseCalls)}\nPeticiones Supabase del navegador: ${JSON.stringify(supabaseRequests)}\nPeticiones fallidas: ${JSON.stringify(failedRequests)}\nErrores: ${JSON.stringify(errors)}\nDiagnóstico: ${JSON.stringify(diag)}\nOriginal: ${err.message}`);
     }
-    assert.match(await sheetText(page), /Usar la nube/);
-    assert.match(await sheetText(page), /Usar este aparato/);
+    const choiceText = await sheetText(page);
+    assert.match(choiceText, /Usar la nube/);
+    assert.match(choiceText, /Reemplaza los datos de este aparato por los de tu cuenta/);
+    assert.match(choiceText, /Usar este aparato/);
+    assert.match(choiceText, /Sube estos datos y reemplaza la copia de tu cuenta/);
+    assert.match(choiceText, /copia automática de lo que se reemplace/);
     await page.click('#sync-choose-cancel');
     await page.waitForTimeout(500);
     const st = await storedState(page);
