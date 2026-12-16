@@ -1,3 +1,9 @@
+## aine-v103 (2026-12-16) — Validación E2E y documentación de cuenta
+
+- CI completo validado: pruebas de Node, TypeScript, E2E Chromium y E2E WebKit en verde.
+- Corregida en README la ruta de borrado de cuenta: ahora refleja la acción «Borrar mi cuenta» disponible en Ajustes y aclara que los datos locales permanecen en el dispositivo. Recomienda exportar antes porque el borrado remoto es irreversible.
+- Sin cambios en el modelo de datos ni en el esquema de Supabase.
+
 # Áine — cambios
 
 ## aine-v102 (2026-12-16) — Correcciones de importación y diagnóstico
