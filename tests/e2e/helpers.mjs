@@ -69,11 +69,24 @@ export async function newPage(browser, baseURL, { seed = seedState(),
     await ctx.route('https://*.supabase.co/**', async route => {
       const req = route.request();
       supabaseCalls.push(`${req.method()} ${new URL(req.url()).pathname}`);
+      // La llamada autenticada a PostgREST provoca preflight CORS en el
+      // navegador. El mock debe responderlo igual que Supabase o fetch falla
+      // antes de que runSync pueda mostrar la decisión de conflicto.
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer',
+        'Access-Control-Expose-Headers': 'content-range, x-total-count',
+      };
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
       if (req.method() === 'GET' && req.url().includes('/rest/v1/aine_data'))
-        return route.fulfill({ status: 200, contentType: 'application/json',
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
           body: JSON.stringify([{ data: cloud,
             updated_at: new Date().toISOString() }]) });
-      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      return route.fulfill({ status: 200, headers: cors,
+        contentType: 'application/json', body: '[]' });
     });
   }
   await ctx.addInitScript(({ st, sess }) => {
