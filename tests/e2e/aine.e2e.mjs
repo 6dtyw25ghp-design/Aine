@@ -188,7 +188,7 @@ export const scenarios = [
           });
         }
       });
-      const keys = await caches.keys();
+      const keys = await page.evaluate(() => caches.keys());
       if (!keys.length) throw new Error('No SW cache found before going offline');
       await ctx.setOffline(true);
       for (let attempt = 0; attempt < 2; attempt++) {
