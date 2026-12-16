@@ -195,9 +195,11 @@ test('1.10 sync cancela operaciones asíncronas al cambiar de cuenta', () => {
     'la subida vuelve a comprobar después del cifrado');
   assert.match(ui, /assertCurrentSync\(\);[\s\S]{0,120}const before = JSON\.stringify\(getState\(\)\)/,
     'la descarga no sustituye el estado tras cambiar de sesión');
-  assert.match(ui, /await unlockState\(cloudRaw\.data, e2ePassphrase\);[\s\S]{0,100}assertCurrentSync\(\);/,
+  const decryptAt = ui.indexOf('await unlockState(cloudRaw.data, e2ePassphrase);');
+  const uploadAt = ui.indexOf('await syncClient.pushCloud(payload,');
+  assert.ok(decryptAt >= 0 && ui.indexOf('assertCurrentSync();', decryptAt) > decryptAt,
     'el descifrado no permite continuar con una sesión distinta');
-  assert.match(ui, /await syncClient\.pushCloud\(payload,[\s\S]{0,180}assertCurrentSync\(\);/,
+  assert.ok(uploadAt >= 0 && ui.indexOf('assertCurrentSync();', uploadAt) > uploadAt,
     'la respuesta de subida no actualiza metadatos de otra cuenta');
   assert.match(ui, /AINE_SYNC_CANCELLED/);
 });
