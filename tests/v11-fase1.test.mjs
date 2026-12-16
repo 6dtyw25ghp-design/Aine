@@ -122,6 +122,33 @@ test('1.2 copias automáticas en IndexedDB: rotan 3 y migran las de localStorage
   assert.equal(store.autoBackupInfo().backend, 'indexedDB');
 });
 
+test('1.2 migración combina copias locales e IndexedDB por fecha y deduplica', async () => {
+  globalThis.localStorage = fakeLocalStorage();
+  globalThis.indexedDB = fakeIndexedDB();
+  indexedDB.data.set('slots', [
+    { at: '2026-12-01T00:00:00.000Z', text: 'idb-antigua' },
+    { at: '2026-12-04T00:00:00.000Z', text: 'duplicada' },
+    { at: '', text: 'idb-sin-fecha' },
+  ]);
+  localStorage.setItem('aine-auto-backup', 'local-mas-nueva');
+  localStorage.setItem('aine-auto-backup-prev', 'duplicada');
+  localStorage.setItem('aine-auto-backup-prev2', 'local-sin-fecha');
+  localStorage.setItem('aine-auto-backup-meta', JSON.stringify([
+    { at: '2026-12-06T00:00:00.000Z' },
+    { at: '2026-12-04T00:00:00.000Z' },
+    { at: '' },
+  ]));
+  const { createStore } = await import('../store.js?fase1-merge-fechas');
+  const store = createStore({ onLocalChange() {}, notify() {},
+    getTab: () => 'hoy', getCalView: () => 'mes' });
+  const rows = await store.getAutoBackups();
+  assert.deepEqual(rows.map(r => r.text),
+    ['local-mas-nueva', 'duplicada', 'idb-antigua']);
+  assert.equal(rows[0].at, '2026-12-06T00:00:00.000Z');
+  assert.equal(localStorage.getItem('aine-auto-backup'), null,
+    'el origen solo se borra tras confirmar la lista combinada');
+});
+
 test('1.2 sin IndexedDB: comportamiento anterior con aviso', async () => {
   globalThis.localStorage = fakeLocalStorage();
   delete globalThis.indexedDB;
