@@ -1,3 +1,9 @@
+## aine-v104 · aislamiento de sincronizaciones entre cuentas
+
+- Las subidas, descargas y fusiones comprueban que la sesión y la generación siguen siendo las mismas después de operaciones asíncronas (copias automáticas y cifrado), antes de modificar datos o escribir en Supabase.
+- Una sincronización invalidada por cambio de cuenta se cancela sin reintentar ni mostrar un error engañoso.
+- Añadida una prueba de regresión para proteger las comprobaciones de sesión.
+
 ## aine-v103 · confirmación de transacciones IndexedDB
 
 - Las escrituras de copias automáticas solo se consideran guardadas cuando termina correctamente la transacción IndexedDB, no solo cuando responde la petición.
