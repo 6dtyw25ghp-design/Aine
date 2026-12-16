@@ -216,9 +216,10 @@ pueden generar las imágenes por tamaño y enlazarlas en `index.html`.
   seguridad) y **borrar tus datos de la nube** desde Ajustes → Cuenta y
   sincronización. Borrar la nube no borra la cuenta de acceso: el correo
   y la contraseña siguen existiendo y, si vuelves a entrar, lo local se
-  sube de nuevo. Para eliminar también la cuenta, pide a quien
-  administra el proyecto que la borre desde el panel de Supabase
-  (Authentication → Users); al hacerlo se borra también tu fila de datos.
+  sube de nuevo. Para eliminar también la cuenta, usa **«Borrar mi cuenta»**
+  en Ajustes → Cuenta y sincronización. La app elimina tu cuenta de acceso
+  y su fila en Supabase; los datos locales de este dispositivo se conservan.
+  Exporta una copia antes: el borrado de la cuenta no se puede deshacer.
 - En **Ajustes → Copia de seguridad** puedes exportar un JSON: en iPhone se
   comparte como archivo (Guardar en Archivos, WhatsApp, correo…) y en el resto
   se descarga. Áine avisa en Hoy si nunca has exportado una copia o si la
