@@ -22,12 +22,13 @@ Una fila por usuario.
 |---|---|---|
 | `user_id` | uuid | PK; FK a `auth.users(id) ON DELETE CASCADE` |
 | `ledger_version` | bigint | NOT NULL, default 0, CHECK >= 0; máximo seq de batches |
-| `snapshot_version` | bigint | NOT NULL, default 0, CHECK >= 0; CAS lógico de snapshot |
+| `snapshot_version` | bigint | NOT NULL, default 0, CHECK >= 0; contador CAS monotónico de commits de snapshot |
+| `snapshot_exists` | boolean | NOT NULL, default false; indica si hay fila actual en `aine_data` |
 | `account_epoch` | bigint | NOT NULL, default 1, CHECK >= 1 |
 | `created_at` | timestamptz | NOT NULL, default now() |
 | `updated_at` | timestamptz | NOT NULL, default now() |
 
-No borrar ni recrear el head durante `aine_sync_reset`. La secuencia `ledger_version` es global por usuario y estrictamente creciente. `snapshot_version` aumenta una vez por cada commit que publica snapshot y nunca se usa para contar batches. `updated_at` es metadato, no CAS. `account_epoch` se incrementa al resetear. Toda lectura y escritura debe bloquear primero esta fila; si no existe, la RPC debe provisionarla de forma segura antes de operar. Para cuentas legacy, el provisioning se realiza en una fase explícita y verificable, no como efecto lateral de una lectura.
+No borrar ni recrear el head durante `aine_sync_reset`. La secuencia `ledger_version` es global por usuario y estrictamente creciente. `snapshot_version` aumenta una vez por cada commit que publica snapshot y nunca se usa para contar batches. `snapshot_exists` refleja la presencia actual de la fila `aine_data`; se pone a false en reset y a true al confirmar un commit. No inferir presencia a partir del contador, que se conserva monotónico entre resets. `updated_at` es metadato, no CAS. `account_epoch` se incrementa al resetear. Toda lectura y escritura debe bloquear primero esta fila; si no existe, la RPC debe provisionarla de forma segura antes de operar. Para cuentas legacy, el provisioning se realiza en una fase explícita y verificable, no como efecto lateral de una lectura.
 
 ## 2. `public.aine_tombstone_batches`
 
@@ -61,7 +62,7 @@ Registro de commits confirmados.
 | `user_id` | uuid | NOT NULL; FK al head ON DELETE CASCADE |
 | `commit_id` | uuid | NOT NULL; UUID estable por operación |
 | `account_epoch` | bigint | NOT NULL |
-| `request_fingerprint` | bytea o jsonb | NOT NULL; decisión pendiente tras validar pgcrypto en Supabase |
+| `request_fingerprint` | bytea | NOT NULL; SHA-256 calculado en servidor, exactamente 32 bytes |
 | `result` | jsonb | NOT NULL; respuesta confirmada que debe devolverse en reintentos |
 | `committed_at` | timestamptz | NOT NULL, default now() |
 
@@ -72,7 +73,7 @@ Para un reintento, la RPC bloquea el head y busca el recibo ANTES de comprobar l
 - huella distinta: error de integridad;
 - epoch anterior: el recibo habrá sido eliminado por reset; se rechaza por epoch obsoleto.
 
-La huella debe calcularse en servidor sobre una representación JSONB canónica que incluya el estado enviado, precondición de existencia/timestamp, epoch, IDs y payloads completos de lotes, y demás parámetros semánticos. No confiar en hashes proporcionados por el cliente. No introducir una dependencia de `pgcrypto` sin declarar y probar la extensión disponible; almacenar la representación JSONB exacta evita esa dependencia, aunque aumenta el espacio de recibos. Medir y limitar el tamaño máximo de la petición completa.
+La huella se calcula en servidor con SHA-256 de una representación JSONB canónica que incluya versión del contrato, epoch, snapshot_version esperada, snapshot y lotes completos en orden estable. La presencia actual de snapshot se comprueba mediante `snapshot_exists`, no deduciéndola del contador. No confiar en hashes del cliente. La migración debe comprobar la ubicación real de `pgcrypto` antes de crear RPC.
 
 Los recibos no tienen TTL. Se eliminan únicamente en reset (tras incrementar epoch) o al borrar la cuenta. La retención indefinida es necesaria para reintentos que puedan llegar tarde.
 
@@ -92,7 +93,7 @@ No añadir FK desde `aine_data` al head mientras el sistema admita clientes lega
 
 ## 6. RLS y privilegios
 
-En las tres tablas nuevas:
+En las cuatro tablas nuevas:
 - activar RLS;
 - no conceder `INSERT`, `UPDATE`, `DELETE` ni `SELECT` directo a `anon` o `authenticated`;
 - no crear políticas que habiliten acceso directo a los clientes;
@@ -109,7 +110,7 @@ Todas las RPC mutadoras usan este orden:
 2. Obtener/provisionar head de forma segura (solo en migración/provisioning controlado).
 3. `SELECT ... FOR UPDATE` sobre el head.
 4. Comprobar primero recibo idempotente.
-5. Comprobar `account_epoch`, existencia esperada de snapshot y `snapshot_version`.
+5. Comprobar `account_epoch`, `snapshot_exists` frente a la fila real de `aine_data` y `snapshot_version` esperado.
 6. Validar tamaños y lotes; detectar batch IDs ya existentes y comparar payload exacto.
 7. Insertar solo lotes nuevos, asignando secuencias consecutivas desde `ledger_version + 1`.
 8. Actualizar snapshot y `ledger_version`.
@@ -125,11 +126,11 @@ No permitir rutas alternativas de escritura que no adquieran el mismo bloqueo. P
 - `aine_sync_reset(p_reset_id)`: bloquea head, reconoce reintentos mediante recibo histórico, incrementa epoch, borra snapshot/batches/recibos de commit previos, conserva head y contadores monotónicos.
 - `aine_sync_migrate_legacy(...)`: solo si se decide que la migración legacy en claro se hace en servidor. La migración E2E debe venir del cliente ya desbloqueado y enviar lotes cifrados.
 
-La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginación todavía requieren un diseño de RPC separado. No generar funciones hasta cerrar ese contrato.
+La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginación se concretan en `tombstone-ledger-rpc-signatures.md`.
 
 ## 9. Preguntas de implementación que bloquean SQL ejecutable
 
-1. **Representación de recibos:** medir el coste de guardar fingerprint JSONB completa frente a habilitar explícitamente `pgcrypto.digest(..., 'sha256')`. La huella debe calcularse en servidor.
+1. **Representación de recibos:** resuelto; SHA-256 de servidor en `bytea` (32 bytes), con disponibilidad de `pgcrypto` comprobada en el fixture PostgreSQL.
 2. **Provisioning de heads:** decidir si se hace con una migración por lotes de usuarios o una RPC controlada por usuario; debe cubrir cuentas que no hayan iniciado sesión recientemente.
 3. **Snapshot de lectura:** concretar un retorno estable para primera página y páginas siguientes, evitando que el cliente mezcle epochs.
 4. **Tamaño máximo del commit:** fijar límite total de petición, además del límite individual de cada lote y de `aine_data`.
@@ -150,7 +151,7 @@ La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginaci
 - Eliminar Auth elimina todas las filas asociadas.
 - Los límites de tamaño se verifican en bytes y la transacción revierte completamente al excederlos.
 
-**Estado:** esquema lógico revisado y documentado. No se ha modificado `schema.sql`, no existe migración SQL ejecutable, no se ha tocado Supabase y no se ha cambiado el cliente.
+**Estado:** esquema lógico y fixture SQL de pruebas implementados. No se ha modificado `schema.sql`, no existe migración de producción, no se ha tocado Supabase y no se ha cambiado el cliente.
 
 
 ## 11. Prevalencia de la revisión de concurrencia

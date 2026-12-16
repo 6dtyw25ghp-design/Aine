@@ -13,12 +13,13 @@ El diseño anterior usaba `aine_data.updated_at` como CAS. No es una base sufici
 
 El trigger actual asigna `now()`, que en PostgreSQL representa el inicio de la transacción, no el instante en que se ejecuta el trigger. Dos transacciones pueden empezar en orden A/B, bloquearse en el head y completar en orden B/A respecto a su timestamp de inicio; el segundo commit puede dejar una marca temporal que no refleja el orden serializado. Incluso `clock_timestamp()` es una marca de tiempo, no un contador de versión lógico.
 
-**Decisión:** añadir `snapshot_version bigint NOT NULL DEFAULT 0 CHECK (snapshot_version >= 0)` a `aine_sync_heads`.
+**Decisión:** `aine_sync_heads` incorpora `snapshot_version bigint NOT NULL DEFAULT 0 CHECK (snapshot_version >= 0)` y `snapshot_exists boolean NOT NULL DEFAULT false`.
 
-- `snapshot_version` aumenta exactamente en uno por cada commit que inserta o reemplaza `aine_data`.
+- `snapshot_version` aumenta exactamente en uno por cada commit que inserta o reemplaza `aine_data`; nunca se reinicia en reset.
+- `snapshot_exists` indica si hay una fila actual en `aine_data`. Commit lo pone a true; reset lo pone a false.
 - `ledger_version` solo representa el máximo `seq` asignado a batches y no se usa como versión de snapshot.
 - `updated_at` se conserva como metadato de presentación/auditoría, nunca como autoridad de concurrencia.
-- La primera carga de snapshot pasa de versión 0 a 1.
+- La primera carga inicial pasa de versión 0 a 1. Después de un reset, la siguiente carga incrementa el contador histórico desde su último valor.
 - Un commit con snapshot sin nuevos batches incrementa snapshot_version igualmente.
 - Una operación que solo añadiese batches sin cambiar snapshot no está permitida en la primera versión; el contrato actual exige snapshot + ledger en una única operación.
 
@@ -36,9 +37,9 @@ aine_sync_commit(
 
 El cliente debe enviar la versión que recibió en la última lectura completa. En el servidor, después de bloquear el head:
 - si la versión esperada difiere de `head.snapshot_version`, devolver `AINE_SNAPSHOT_CONFLICT`;
-- si versión esperada es 0, snapshot debe estar ausente;
-- si versión esperada es mayor que 0, snapshot debe existir;
-- una inconsistencia entre contador y existencia de fila es `AINE_SYNC_INVARIANT_BROKEN`, no un conflicto normal.
+- `head.snapshot_exists` debe coincidir con la existencia real de la fila `aine_data`; si no, `AINE_SYNC_INVARIANT_BROKEN`;
+- la comparación de `snapshot_version` es independiente de `snapshot_exists`: tras reset puede haber `snapshot_version > 0` y `snapshot_exists = false`;
+- no deducir presencia de snapshot a partir de la versión.
 
 Al confirmar, incrementar snapshot_version y devolver el valor nuevo. El recibo idempotente almacena ese resultado. Un replay devuelve la misma versión original, aunque después haya habido commits posteriores; el cliente debe leer de nuevo antes de usarla como base de otra escritura.
 
@@ -50,12 +51,13 @@ La definición lógica vigente queda:
 |---|---|---|
 | `user_id` | uuid | PK y FK Auth ON DELETE CASCADE |
 | `ledger_version` | bigint | NOT NULL, default 0, CHECK >= 0 |
-| `snapshot_version` | bigint | NOT NULL, default 0, CHECK >= 0 |
+| `snapshot_version` | bigint | NOT NULL, default 0, CHECK >= 0; contador monotónico |
+| `snapshot_exists` | boolean | NOT NULL, default false; presencia actual de `aine_data` |
 | `account_epoch` | bigint | NOT NULL, default 1, CHECK >= 1 |
 | `created_at` | timestamptz | NOT NULL, default now() |
 | `updated_at` | timestamptz | NOT NULL, default now() |
 
-Reset incrementa `account_epoch`, mantiene ambos contadores monotónicos (no se reinician) y elimina snapshot, batches y recibos de commit. La versión de snapshot se mantiene como contador histórico; la nueva generación se distingue por epoch. Una primera snapshot tras reset incrementa snapshot_version de nuevo.
+Reset incrementa `account_epoch`, mantiene `ledger_version` y `snapshot_version` monotónicos, elimina snapshot, batches y recibos de commit, y establece `snapshot_exists = false`. La versión de snapshot se mantiene como contador histórico; la nueva generación se distingue por epoch. Un commit posterior establece `snapshot_exists = true` y vuelve a incrementar `snapshot_version`. Una primera snapshot tras reset incrementa snapshot_version de nuevo.
 
 La lectura devuelve ambos contadores. El cliente compara snapshot_version y account_epoch; nunca usa updated_at para CAS.
 

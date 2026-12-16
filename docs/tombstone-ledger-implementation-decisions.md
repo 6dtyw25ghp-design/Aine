@@ -47,13 +47,13 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 
 ## 4. Contrato vigente de concurrencia
 
-- CAS de snapshot exclusivamente con `snapshot_version bigint`; `updated_at` es metadato.
+- CAS de snapshot exclusivamente con `snapshot_version bigint`; `snapshot_exists` refleja la presencia actual de la fila y se valida contra `aine_data`; `updated_at` es metadato.
 - `ledger_version` cuenta secuencias de batches y no sustituye a snapshot_version.
 - `account_epoch` cerca operaciones antiguas después de reset.
 - Cada commit lleva `commit_id` estable y recibo de resultado; un replay idéntico devuelve el resultado original.
 - Cada reset lleva `reset_id` estable y recibo histórico que sobrevive a resets posteriores.
 - Todas las mutaciones bloquean primero el head con `FOR UPDATE`; lectura usa `FOR SHARE`.
-- El reset conserva el head y ambos contadores; incrementa epoch y elimina snapshot, batches y recibos de commit del epoch anterior.
+- El reset conserva el head y ambos contadores; incrementa epoch, establece `snapshot_exists=false` y elimina snapshot, batches y recibos de commit del epoch anterior.
 - No hay TTL de tombstones ni de recibos de reset.
 
 ## 5. Seguridad y corte legacy
@@ -84,4 +84,4 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - [ ] Completar pruebas de concurrencia, idempotencia, reset, aislamiento y rollback.
 - [ ] Revisar compatibilidad de cifrado E2E y AAD contextual antes de mover tombstones.
 
-**Estado actual:** CI de la rama `diagnostico-sync-e2e` pasa en Node/TypeScript, Chromium, WebKit y harness PostgreSQL genérico. El harness todavía no ejecuta estas tablas ni RPC. No existe migración ejecutable del ledger, no se ha modificado Supabase y `main` permanece intacta.
+**Estado actual:** el harness PostgreSQL aplica y prueba el fixture de tablas/RLS/grants/límites/cascadas. Las RPC aún no están implementadas. No existe migración de producción, no se ha modificado Supabase y `main` permanece intacta.

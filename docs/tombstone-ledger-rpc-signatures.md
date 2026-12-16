@@ -45,6 +45,7 @@ La respuesta de primera página:
   "account_epoch": 4,
   "ledger_version": 83,
   "snapshot_version": 12,
+  "snapshot_exists": true,
   "through_seq": 83,
   "snapshot": {
     "exists": true,
@@ -59,7 +60,7 @@ La respuesta de primera página:
 }
 ```
 
-Cuando no existe snapshot, `exists=false`, `updated_at=null` y `data=null`. No confundir snapshot inexistente con una fila que contiene JSON null: la columna actual `data NOT NULL`, por lo que JSON null es un valor posible pero debe tratarse como dato existente y validarse según el formato de la app.
+Cuando no existe snapshot, `exists=false`, `updated_at=null` y `data=null`. La RPC comprueba que `head.snapshot_exists` coincide con la existencia real de `aine_data`; cualquier discrepancia es `AINE_SYNC_INVARIANT_BROKEN`. No confundir snapshot inexistente con una fila que contiene JSON null: la columna actual `data NOT NULL`, por lo que JSON null es un valor posible y cuenta como snapshot existente.
 
 ### Páginas siguientes
 
@@ -98,7 +99,7 @@ La primera versión solo publica/reemplaza una snapshot existente o inexistente 
 
 - `p_commit_id` requerido.
 - `p_expected_account_epoch` requerido.
-- `p_expected_snapshot_version` requerido y no negativo. La versión 0 representa snapshot ausente; una versión mayor que 0 requiere snapshot existente. Si el contador y la fila discrepan, devolver `AINE_SYNC_INVARIANT_BROKEN`.
+- `p_expected_snapshot_version` requerido y no negativo. Se compara solo con `head.snapshot_version`; no codifica presencia. `head.snapshot_exists` debe coincidir con la existencia real de `aine_data`, o devolver `AINE_SYNC_INVARIANT_BROKEN`.
 - `p_snapshot` requerido y no JSON null; validar formato de sobre/estado permitido y límite de `aine_data` (5 MiB).
 - `p_batches` debe ser array JSON, sin más del máximo de lotes por commit que se fije en implementación; cada elemento contiene exactamente `batch_id` UUID y `payload` JSON.
 - Cada payload debe respetar 256 KiB serializados; el tamaño total de petición también debe tener un límite explícito.
@@ -111,11 +112,11 @@ La primera versión solo publica/reemplaza una snapshot existente o inexistente 
 3. Buscar recibo por `(user_id, commit_id)` **antes** de comprobar epoch y versión.
 4. Si existe, recalcular huella del contenido entrante en servidor. Si huella coincide, devolver el resultado almacenado con `replayed=true`; si no, error `AINE_COMMIT_ID_REUSED`.
 5. Si no existe recibo y epoch no coincide, error `AINE_EPOCH_CHANGED`.
-6. Comparar `p_expected_snapshot_version` con `head.snapshot_version`. Si difiere, devolver `AINE_SNAPSHOT_CONFLICT`. Comprobar además que la existencia de `aine_data` concuerda con la versión (0 = ausente; >0 = presente); si no, `AINE_SYNC_INVARIANT_BROKEN`.
+6. Comparar `p_expected_snapshot_version` con `head.snapshot_version`. Si difiere, devolver `AINE_SNAPSHOT_CONFLICT`. Comprobar que `head.snapshot_exists` concuerda con la existencia real de `aine_data`; si no, `AINE_SYNC_INVARIANT_BROKEN`.
 7. Validar cada batch ID ya almacenado. Si existe con payload idéntico y mismo epoch, puede tratarse como ya insertado; si existe con payload/epoch distinto, error `AINE_BATCH_ID_REUSED`. Como el commit ID identifica la operación completa, el camino normal de reintento se resuelve en el paso 4.
 8. Insertar lotes nuevos asignando `seq = ledger_version + 1...` en orden determinista por el orden de entrada. No aceptar `seq` del cliente.
 9. Insertar o actualizar `aine_data`. El trigger existente asigna `updated_at`; capturar el timestamp devuelto por la fila.
-10. Incrementar `head.snapshot_version` exactamente una vez y actualizar `ledger_version` al último seq asignado (no incrementa si no se añadieron lotes).
+10. Incrementar `head.snapshot_version` exactamente una vez, establecer `head.snapshot_exists = true` y actualizar `ledger_version` al último seq asignado (no incrementa si no se añadieron lotes).
 11. Insertar recibo con huella calculada en servidor y resultado completo.
 12. Devolver resultado.
 
@@ -160,7 +161,7 @@ Transacción:
 3. Buscar reset receipt por usuario y reset ID. Si existe, devolver el resultado original con `replayed=true`; no incrementar epoch otra vez.
 4. Capturar epoch anterior; comprobar que no está en el máximo bigint.
 5. Incrementar `account_epoch`.
-6. Eliminar fila `aine_data`, batches y commit receipts del usuario. Mantener head, ledger_version monotónico y reset receipts históricos.
+6. Eliminar fila `aine_data`, batches y commit receipts del usuario; establecer `head.snapshot_exists = false`. Mantener head, ledger_version y snapshot_version monotónicos, y reset receipts históricos.
 7. Insertar reset receipt con from/to epoch.
 8. Devolver nuevo epoch.
 
@@ -229,4 +230,4 @@ Para reset, si el mismo reset ID solo representa la operación sin parámetros a
 
 ## 7. Corrección normativa de concurrencia (2026-12-16)
 
-La firma anterior basada en `p_expected_snapshot_exists` + `p_expected_updated_at` queda sustituida por `p_expected_snapshot_version bigint`. `updated_at` es solo metadato y no autoridad CAS. El head incluye `snapshot_version bigint NOT NULL DEFAULT 0 CHECK (snapshot_version >= 0)`, que aumenta una vez por commit confirmado que publica snapshot. `ledger_version` solo cuenta batches. Véase `tombstone-ledger-concurrency-review.md`, que prevalece ante cualquier contradicción de versiones anteriores.
+La firma anterior basada en `p_expected_snapshot_exists` + `p_expected_updated_at` queda sustituida por `p_expected_snapshot_version bigint`. `updated_at` es solo metadato y no autoridad CAS. El head incluye `snapshot_version bigint NOT NULL DEFAULT 0 CHECK (snapshot_version >= 0)` y `snapshot_exists boolean NOT NULL DEFAULT false`. El contador aumenta una vez por commit confirmado y no se reinicia en reset; el booleano refleja la presencia actual de la fila `aine_data`. `ledger_version` solo cuenta batches. Véase `tombstone-ledger-concurrency-review.md`, que prevalece ante cualquier contradicción de versiones anteriores.

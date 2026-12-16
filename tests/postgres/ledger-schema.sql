@@ -17,6 +17,7 @@ create table public.aine_sync_heads (
   user_id uuid primary key references auth.users(id) on delete cascade,
   ledger_version bigint not null default 0 check (ledger_version >= 0),
   snapshot_version bigint not null default 0 check (snapshot_version >= 0),
+  snapshot_exists boolean not null default false,
   account_epoch bigint not null default 1 check (account_epoch >= 1),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
