@@ -113,6 +113,8 @@ test('1.4 borrado de cuenta: RPC security definer y hoja de confirmación', asyn
   assert.match(schema, /revoke all on function public\.aine_delete_account\(\) from public, anon/);
   assert.match(schema, /grant execute on function public\.aine_delete_account\(\) to authenticated/);
   assert.match(read('sync-ui.js'), /openDeleteAccountSheet/);
+  assert.match(read('sync-ui.js'), /Exporta una copia antes si quieres/,
+    'la confirmación debe recordar exportar antes del borrado irreversible');
 });
 
 test('1.5 cifrado: clave de sesión, IV nuevo, AAD e iter acotado', async () => {
