@@ -282,7 +282,8 @@ edición local y la última sincronización conocida):
 - **Conflicto con base común** (ambos lados editaron desde la última
   sync): se fusiona por registro (`mergeStates` en `model.js`): cada
   fila lleva `updatedAt` opcional, los borrados dejan tombstones
-  `{c, id, at}` con purga a los 90 días, gana la edición más reciente
+  `{c, id, at}` que se conservan sin purga automática para evitar que un
+  aparato que lleva meses sin sincronizar resucite datos borrados; gana la edición más reciente
   y los ajustes se fusionan por clave. Si se fusiona sin conflictos se
   avisa con un resumen («Se unieron N cambios de tu otro aparato»); si
   la misma fila se editó en ambos sin marca que desempate, se pregunta
