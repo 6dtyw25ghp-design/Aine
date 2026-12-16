@@ -15,3 +15,5 @@ services:
     volumes:
       - ./bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro
       - ./smoke.sql:/tests/smoke.sql:ro
+      - ./ledger-schema.sql:/tests/ledger-schema.sql:ro
+      - ./ledger-schema-test.sql:/tests/ledger-schema-test.sql:ro

@@ -8,30 +8,27 @@ Requires Docker Engine and Docker Compose v2:
 
 ```sh
 docker compose -f tests/postgres/docker-compose.yml up -d --wait
-docker compose -f tests/postgres/docker-compose.yml exec -T db \
-  psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/smoke.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/smoke.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema-test.sql
 sh tests/postgres/concurrency.sh
 docker compose -f tests/postgres/docker-compose.yml down -v
 ```
 
-The database is disposable. It listens on host port 55432 and uses test-only credentials. Never point this compose file at production data.
+The database is disposable, listens on host port 55432 and uses test-only credentials. Never point it at production data.
 
 ## Supabase compatibility boundary
 
-`bootstrap.sql` creates only the minimum test fixtures:
-- `anon` and `authenticated` roles;
-- `auth.users`;
-- `auth.uid()`, backed by PostgreSQL's `request.jwt.claim.sub` setting.
+`bootstrap.sql` creates the minimum test fixtures: `anon` and `authenticated` roles, `auth.users`, `auth.uid()` backed by the JWT subject setting, and local `pgcrypto` in an `extensions` schema. This is not a full Supabase emulator: it does not reproduce PostgREST, GoTrue, Supabase role memberships, extension management or production RLS defaults.
 
-This is not a full Supabase emulator. It does not reproduce PostgREST, GoTrue, Supabase's role memberships, extensions, or production RLS defaults. Tests that depend on those behaviors must run against Supabase CLI/local in a later phase.
+## Ledger schema fixture
 
-## What the current tests prove
+`ledger-schema.sql` is test-only SQL. It creates the four ledger tables, constraints, indexes and RLS settings. It grants no direct table access to client roles and defines no client policies; RPCs will be implemented and tested separately. The fixture checks that `extensions.digest(bytea, text)` exists rather than silently accepting a different extension layout.
 
-- Bootstrap smoke test: database roles, auth schema and subject resolution.
-- Two-session row-lock test: two independent psql processes update the same row concurrently; both increments must survive.
+`ledger-schema-test.sql` verifies SHA-256 availability, RLS/no client policies, absence of direct client privileges, denial of authenticated direct reads, batch payload limits, and Auth-user FK cascades through heads, batches and both receipt tables.
 
-The concurrency test validates PostgreSQL's underlying row-lock behavior only. It does **not** validate the future Aine ledger RPC, its lock order, idempotency, epoch checks, or RLS policies.
+## Concurrency boundary
 
-## Ledger test entry point
+The two-session test uses independent `psql` processes to verify PostgreSQL row-lock behavior and snapshot-version CAS serialization. It does **not** validate the future Aine ledger RPC, its lock order, idempotency, epoch checks, or Supabase RLS/SECURITY DEFINER behavior.
 
-Add the ledger migration fixture and two-session RPC tests here only after the RPC/schema contract is frozen. Tests must use separate database connections for lock races; a single transaction with sequential statements cannot prove concurrency. Keep production migrations in the project's chosen migration directory, not in this harness.
+The next phase must add RPC tests and then run them against Supabase CLI/local to verify PostgREST, real auth claims, SECURITY DEFINER ownership, grants and RLS semantics. Production migrations remain separate from this harness.
