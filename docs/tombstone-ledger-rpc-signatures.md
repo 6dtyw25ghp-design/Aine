@@ -98,9 +98,7 @@ La primera versión solo publica/reemplaza una snapshot existente o inexistente 
 
 - `p_commit_id` requerido.
 - `p_expected_account_epoch` requerido.
-- `p_expected_snapshot_exists` requerido.
-- Si `p_expected_snapshot_exists=true`, `p_expected_updated_at` debe ser no NULL.
-- Si `p_expected_snapshot_exists=false`, `p_expected_updated_at` debe ser NULL.
+- `p_expected_snapshot_version` requerido y no negativo. La versión 0 representa snapshot ausente; una versión mayor que 0 requiere snapshot existente. Si el contador y la fila discrepan, devolver `AINE_SYNC_INVARIANT_BROKEN`.
 - `p_snapshot` requerido y no JSON null; validar formato de sobre/estado permitido y límite de `aine_data` (5 MiB).
 - `p_batches` debe ser array JSON, sin más del máximo de lotes por commit que se fije en implementación; cada elemento contiene exactamente `batch_id` UUID y `payload` JSON.
 - Cada payload debe respetar 256 KiB serializados; el tamaño total de petición también debe tener un límite explícito.
