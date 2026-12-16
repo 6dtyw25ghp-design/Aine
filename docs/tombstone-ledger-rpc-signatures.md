@@ -71,6 +71,7 @@ Se envían `p_expected_account_epoch`, `p_through_seq` devuelto por la primera p
 - Si `p_through_seq > head.ledger_version`, error `AINE_INVALID_CURSOR`.
 - Devolver únicamente lotes del epoch y rango fijados.
 - No devolver snapshot otra vez.
+- Tampoco devolver `snapshot_version` ni `snapshot_exists` en páginas posteriores: puede confirmarse otro commit del mismo epoch entre dos peticiones HTTP. La primera página conserva los metadatos CAS de la snapshot que se está leyendo; `through_seq` mantiene fijo el conjunto de lotes. La página posterior devuelve epoch, cursor y lotes, no una versión de snapshot más reciente que no corresponda al snapshot inicial.
 - `has_more` se calcula con existencia de otro lote <= through_seq; cuando false, lectura completa.
 
 Los lotes son append-only y nunca se insertan con secuencias ya asignadas. Una escritura posterior a la primera página tendrá secuencia mayor que `through_seq` y no se mezcla en esa lectura.
