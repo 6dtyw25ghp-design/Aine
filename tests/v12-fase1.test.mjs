@@ -183,3 +183,17 @@ test('1.9 código de recuperación sobrevive a subidas cifradas sucesivas', asyn
   assert.deepEqual((await unlockState(second, passphrase)).state, { ...state, revision: 2 });
   assert.deepEqual((await unlockState(first, code)).state, state);
 });
+
+
+test('1.10 sync cancela operaciones asíncronas al cambiar de cuenta', () => {
+  const ui = read('sync-ui.js');
+  assert.match(ui, /const assertCurrentSync = \(\) =>/);
+  assert.match(ui, /gen !== syncGeneration \|\| syncClient\.session\?\.user\?\.id !== userId/);
+  assert.match(ui, /assertCurrentSync\(\);[\s\S]{0,500}const pushedHash/,
+    'la subida comprueba la sesión tras las copias previas');
+  assert.match(ui, /await encryptWithSession\(e2eSession, getState\(\)\);[\s\S]{0,160}assertCurrentSync\(\);/,
+    'la subida vuelve a comprobar después del cifrado');
+  assert.match(ui, /assertCurrentSync\(\);[\s\S]{0,120}const before = JSON\.stringify\(getState\(\)\)/,
+    'la descarga no sustituye el estado tras cambiar de sesión');
+  assert.match(ui, /AINE_SYNC_CANCELLED/);
+});
