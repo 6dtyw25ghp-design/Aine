@@ -289,6 +289,42 @@ export const scenarios = [
     await ctx.close();
   }],
 
+  ['decisión sync: elegir la nube sustituye el estado local tras conservarlo',
+  async (browser, baseURL) => {
+    const seed = seedState();
+    seed.movements.push({ id: 'device-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 500,
+      note: 'Solo en este aparato', link: null });
+    const cloud = seedState();
+    cloud.movements.push({ id: 'cloud-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 999,
+      note: 'Solo en la nube', link: null });
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
+      { seed, session, cloud });
+    try {
+      await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+      await page.click('#sync-choose-cloud');
+      await page.waitForFunction(() => {
+        const raw = localStorage.getItem('aine-data-v1');
+        if (!raw) return false;
+        const state = JSON.parse(raw);
+        return state.movements?.some(m => m.id === 'cloud-choice') &&
+          !state.movements?.some(m => m.id === 'device-choice');
+      });
+      const state = await storedState(page);
+      assert.ok(state.movements.some(m => m.id === 'cloud-choice'),
+        'la elección de nube incorpora los datos de la cuenta');
+      assert.ok(!state.movements.some(m => m.id === 'device-choice'),
+        'la elección de nube sustituye el estado local anterior');
+      assert.ok(!supabaseCalls.some(c => c.startsWith('PATCH') || c.startsWith('POST')),
+        'usar la nube no escribe en Supabase');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+
   ['v10 punto 1: marcar Ahorro fuera de «puedes gastar» actualiza Hoy', async (browser, baseURL) => {
     const seed = seedState();
     seed.accounts.push({ id: 'ahorro', name: 'Ahorro', type: 'otra', openingCents: 420000,
