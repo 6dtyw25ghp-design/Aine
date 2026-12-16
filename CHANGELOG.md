@@ -1,3 +1,7 @@
+## aine-v107 · actualización de caché
+
+- Se registra la huella del contenido actual y se incrementa la versión de caché para que los dispositivos reciban correctamente los cambios de la rama de pruebas.
+
 ## aine-v106 · aislamiento de sesiones durante sincronización
 
 - Las peticiones autenticadas quedan vinculadas a la cuenta que las inició; no se reintentan ni adoptan credenciales de otra cuenta durante un refresh.
