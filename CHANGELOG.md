@@ -1,3 +1,9 @@
+## aine-v105 · protección frente a renovaciones de sesión tardías
+
+- Una renovación de token que termina después de cerrar sesión o iniciar sesión con otra cuenta ya no puede restaurar ni sustituir la sesión actual.
+- Las peticiones que cruzan un cambio de sesión se cancelan antes de continuar con la cuenta nueva.
+- Añadidas dos pruebas de regresión: cierre de sesión y cambio de cuenta durante una renovación.
+
 ## aine-v104 · aislamiento de sincronizaciones entre cuentas
 
 - Las subidas, descargas y fusiones comprueban que la sesión y la generación siguen siendo las mismas después de operaciones asíncronas (copias automáticas y cifrado), antes de modificar datos o escribir en Supabase.
