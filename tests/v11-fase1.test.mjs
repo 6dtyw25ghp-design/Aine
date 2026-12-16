@@ -30,20 +30,29 @@ function fakeIndexedDB({ abortWrites = false } = {}) {
     queueMicrotask(() => r.onsuccess?.());
     return r;
   };
-  const store = {
-    get: k => req(data.has(k) ? data.get(k) : undefined),
-    put: (v, k) => { data.set(k, v); return req(k); },
-    delete: k => { data.delete(k); return req(undefined); },
-    getAllKeys: () => req([...data.keys()]),
-  };
   const db = {
     objectStoreNames: { contains: n => n === 'auto' },
-    createObjectStore: () => store,
+    createObjectStore: () => ({}),
     transaction: (_name, mode) => {
+      const writes = new Map(), deletes = new Set();
+      const read = k => deletes.has(k) ? undefined : writes.has(k) ? writes.get(k) : data.get(k);
+      const store = {
+        get: k => req(read(k)),
+        put: (v, k) => { writes.set(k, v); deletes.delete(k); return req(k); },
+        delete: k => { writes.delete(k); deletes.add(k); return req(undefined); },
+        getAllKeys: () => req([...new Set([...data.keys(), ...writes.keys()])]
+          .filter(k => !deletes.has(k))),
+      };
       const tx = { objectStore: () => store, oncomplete: null, onerror: null, onabort: null };
       queueMicrotask(() => {
         if (mode === 'readwrite' && abortWrites) tx.onabort?.();
-        else tx.oncomplete?.();
+        else {
+          if (mode === 'readwrite') {
+            for (const k of deletes) data.delete(k);
+            for (const [k, v] of writes) data.set(k, v);
+          }
+          tx.oncomplete?.();
+        }
       });
       return tx;
     },
@@ -159,6 +168,8 @@ test('1.2 transacción IndexedDB abortada no se considera copia guardada', async
   const store = createStore({ onLocalChange() {}, notify() {},
     getTab: () => 'hoy', getCalView: () => 'mes' });
   await store.saveAutoBackup('copia-tras-aborto');
+  assert.equal(indexedDB.data.size, 0,
+    'una transacción abortada no debe dejar escrituras parciales en IndexedDB');
   assert.equal(store.autoBackupInfo().backend, 'localStorage');
   assert.match(store.autoBackupInfo().warning, /IndexedDB falló/);
   assert.equal((await store.getAutoBackups())[0].text, 'copia-tras-aborto');
