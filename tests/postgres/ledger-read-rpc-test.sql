@@ -81,7 +81,7 @@ select set_config('request.jwt.claim.sub','',false);
 -- Reset fence: the monotonic snapshot counter survives while the current snapshot is absent.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000013',false);
-do $
+do $$
 declare v jsonb;
 begin
   v := public.aine_sync_read(4,0,null,100);
@@ -89,14 +89,14 @@ begin
     raise exception 'post-reset monotonic snapshot metadata mismatch: %', v;
   end if;
 end
-$;
+$$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 
 -- A valid Auth user without a head must receive the stable provisioning error.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000014',false);
-do $
+do $$
 begin
   begin
     perform public.aine_sync_read(null,0,null,100);
@@ -105,7 +105,7 @@ begin
     if sqlerrm <> 'AINE_SYNC_NOT_PROVISIONED' then raise; end if;
   end;
 end
-$;
+$$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 
