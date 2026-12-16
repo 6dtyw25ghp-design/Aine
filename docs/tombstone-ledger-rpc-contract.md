@@ -134,3 +134,78 @@ Para las RPC que escriben, usar SECURITY DEFINER con `SET search_path = ''`, ref
 La comparación de `updated_at` debe distinguir explícitamente entre «no existía fila» y «existía fila». Mantener un indicador de existencia esperado junto con el timestamp nullable evita depender de una convención ambigua. El bloqueo del head serializa las escrituras nuevas, pero la RPC debe seguir comprobando esa precondición para detectar estados legacy o inconsistencias.
 
 **Estado tras esta revisión:** el contrato previo no debe convertirse directamente en SQL. Estos requisitos de bloqueo, recibos idempotentes, permisos y corte legacy forman parte de la especificación y de las pruebas bloqueantes. No se ha modificado el esquema activo ni se ha conectado ninguna RPC.
+
+
+## Migración de datos existentes y operaciones de cuenta
+
+### No existe una migración SQL universal de tombstones
+
+La fila legacy puede contener:
+- estado JSON en claro, si E2E está desactivado;
+- un sobre AES-GCM completo, si E2E está activado.
+
+En el segundo caso PostgreSQL no puede leer ni extraer `tombstones`. La migración debe tener dos caminos:
+
+**Estado legacy en claro**
+- Una RPC de preparación puede validar y convertir tombstones a lotes, pero debe hacerlo dentro de una transacción y conservar la fila original hasta que la conversión esté confirmada.
+- La extracción debe validar cada elemento (`c`, `id`, `at`), aplicar límites y deduplicar por colección e ID conservando la marca más reciente.
+- La instantánea nueva sin tombstones solo se publica en la misma transacción en que se confirman todos los lotes y el recibo de migración.
+- Si se exceden límites, no truncar ni dividir silenciosamente: dejar el estado legacy intacto y devolver un error recuperable.
+
+**Estado legacy cifrado**
+- El cliente debe descargar el sobre completo y desbloquearlo con la frase o el código de recuperación.
+- Debe guardar una copia local recuperable antes de modificar nada.
+- Debe separar tombstones, crear lotes acotados, cifrar cada lote en el dispositivo y persistir los lotes cifrados y sus IDs antes de llamar a la RPC.
+- La RPC recibe la instantánea cifrada nueva sin tombstones y los lotes cifrados en la misma operación atómica. No debe existir un instante en el que el cliente considere migrado el estado si la RPC no devuelve recibo confirmado.
+- El sobre de cada lote debe conservar los parámetros necesarios para descifrarlo (versión, sal, IV, iteraciones y metadatos de recuperación que correspondan). Nunca reutilizar IV con la misma clave.
+- La API criptográfica actual usa AAD estática `aine-e2e-v1:<iter>`. Antes de producción, añadir AAD contextual autenticada para el propósito y el identificador de lote (y, si procede, el usuario), de forma versionada y compatible con sobres legacy. Así se impide intercambiar sobres entre lotes sin que el descifrado lo detecte. No cambiar el formato actual de forma incompatible.
+
+La migración debe ser reanudable. El cliente conserva un ID de migración/commit estable y exactamente los mismos bytes de petición cifrada hasta recibir un recibo. Una frase incorrecta, ausencia de frase/código, fallo de cifrado, cuota local agotada o RPC no disponible deja intacta la copia local y el estado legacy de la nube.
+
+### Modelo de datos y límites de la migración
+
+El payload lógico de cada lote contiene únicamente una lista acotada de tombstones validados; no contiene filas vivas ni datos personales ajenos al borrado. Con E2E, todo ese payload se cifra antes de salir del dispositivo. El límite de 256 KiB se aplica al tamaño serializado real del sobre enviado, no solo al JSON en claro. Repartir los lotes antes de persistirlos; nunca cortar un sobre ya cifrado.
+
+El cliente no debe borrar tombstones del estado local hasta recibir el recibo del commit que confirma tanto la instantánea como todos los lotes. La copia de seguridad previa conserva el formato original y los tombstones. La restauración debe volver a pasar por la lectura completa del ledger y la fusión normal; no se permite restaurar una copia antigua como reemplazo ciego de la nube.
+
+### Operación «Borrar mis datos de la nube»
+
+La implementación actual ejecuta `DELETE /rest/v1/aine_data` directamente. Con el ledger, ese endpoint ya no es suficiente: dejaría head, batches y recibos huérfanos, y podría crear estados parciales.
+
+Sustituirlo por una RPC dedicada, por ejemplo `aine_sync_reset`, que:
+- valide `auth.uid()` y no acepte un usuario objetivo;
+- bloquee el head del usuario;
+- elimine de forma transaccional la instantánea, batches, recibos y metadatos de dispositivo;
+- devuelva una confirmación inequívoca;
+- no borre la cuenta Auth ni los datos locales del dispositivo;
+- fuerce al cliente a cerrar/invalidar su base de sync y no resubir automáticamente el estado anterior.
+
+La eliminación de la cuenta Auth debe seguir siendo una acción separada. Las FK `ON DELETE CASCADE` deben incluir todas las tablas nuevas, para que `aine_delete_account()` no deje datos residuales.
+
+### Protocolo de despliegue y corte
+
+No se puede hacer un despliegue seguro en un único paso que cambie servidor y cliente sin ventana de compatibilidad. Orden requerido:
+
+1. Publicar una versión de cliente puente que pueda reconocer la capacidad del servidor, pero que siga usando el protocolo legacy hasta que la migración esté disponible. La versión puente debe ser capaz de actualizarse antes del corte.
+2. Instalar el esquema y las RPC sin retirar todavía los permisos legacy. En esta fase las RPC permanecen desactivadas para clientes de producción.
+3. Preparar/provisionar heads para las cuentas existentes y comprobar que la migración no modifica filas legacy.
+4. Publicar el cliente nuevo con lectura, migración, escritura, reset y borrado de cuenta por RPC; no debe contener fallback de escritura REST.
+5. Confirmar que los clientes activos han actualizado y definir una ventana explícita para el corte. Los clientes antiguos que vuelvan después del corte no podrán sincronizar ni sobrescribir datos; deberán actualizar antes de continuar.
+6. Retirar INSERT/UPDATE/DELETE directos de `authenticated` sobre `aine_data` y retirar las políticas correspondientes. Mantener SELECT directo solo durante la ventana de recuperación si se necesita; después, valorar retirarlo también.
+7. Activar el protocolo, migrar cuentas de forma gradual y observar errores de migración, tamaño y conflicto. No eliminar datos legacy hasta tener recibos de migración verificables.
+8. Mantener un procedimiento de rollback que desactive el cliente nuevo sin reabrir escrituras legacy capaces de sobrescribir datos. Si ya hay lotes confirmados, el rollback debe reconstruir una instantánea legacy completa desde el cliente desbloqueado; no basta con reactivar permisos.
+
+El corte implica que una versión antigua no podrá seguir sincronizando. Esto es deliberado: permitirle escribir es incompatible con la garantía de no resucitar registros borrados. La interfaz debe explicar que hace falta actualizar, conservar los datos locales y no descartar cambios.
+
+### Nuevas pruebas bloqueantes
+
+12. Migración de una fila legacy en claro: lote e instantánea cambian atómicamente.
+13. Migración E2E: el servidor solo recibe sobres cifrados y el cliente recupera exactamente los tombstones.
+14. Frase/código incorrecto o cifrado fallido: ni la fila legacy ni los datos locales cambian.
+15. Timeout en migración: reintento con el mismo commit ID devuelve el recibo original.
+16. Lote sobre límite por tamaño cifrado: no se publica ninguna parte de la migración.
+17. Intercambiar dos sobres entre IDs de lote: falla autenticación AAD.
+18. Reset de nube elimina snapshot, ledger, head y recibos en una transacción, pero no la cuenta ni los datos locales.
+19. Borrado de cuenta elimina todas las tablas nuevas por cascada.
+20. Cliente antiguo tras el corte no puede insertar, actualizar ni borrar `aine_data`; el cliente nuevo conserva y muestra sus datos locales.
+21. Rollback con ledger ya poblado reconstruye el estado legacy sin perder tombstones ni aceptar escrituras concurrentes.
