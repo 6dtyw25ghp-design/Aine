@@ -256,7 +256,19 @@ export const scenarios = [
     // manualmente reproduce la acción real disponible en Ajustes.
     await page.click('#tab-ajustes');
     await page.locator('[data-action="sync-now"]').click();
-    await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+    try {
+      await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+    } catch (err) {
+      const diag = await page.evaluate(() => ({
+        app: (document.querySelector('#app')?.innerText || '').slice(0, 1200),
+        sheet: (document.querySelector('#sheet-root')?.innerText || '').slice(0, 1200),
+        local: localStorage.getItem('aine-data-v1'),
+        session: localStorage.getItem('aine-supabase-session-v1'),
+        meta: localStorage.getItem('aine-sync-meta-v1'),
+        body: (document.body?.innerText || '').slice(-1800),
+      })).catch(e => ({ diagError: String(e) }));
+      throw new Error(`No apareció la decisión de sync.\nSupabase: ${JSON.stringify(supabaseCalls)}\nErrores: ${JSON.stringify(errors)}\nDiagnóstico: ${JSON.stringify(diag)}\nOriginal: ${err.message}`);
+    }
     assert.match(await sheetText(page), /Usar la nube/);
     assert.match(await sheetText(page), /Usar este aparato/);
     await page.click('#sync-choose-cancel');
