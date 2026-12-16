@@ -62,14 +62,14 @@ insert into auth.users (id, email) values
 insert into public.aine_sync_heads (user_id)
 values ('00000000-0000-4000-8000-000000000001');
 
-do $
+do $$
 begin
   if (select snapshot_exists from public.aine_sync_heads
       where user_id = '00000000-0000-4000-8000-000000000001') is distinct from false then
     raise exception 'new head must start without a snapshot';
   end if;
 end
-$;
+$$;
 
 insert into public.aine_tombstone_batches
   (user_id, batch_id, account_epoch, seq, payload)
