@@ -1816,9 +1816,10 @@ export function normalizeStateWithReport(raw) {
       const salvaged = { ...raw };
       const report = emptyReport();
       const canon = { cuentas: 'accounts', movimientos: 'movements', turnos: 'shifts',
-        pagos_fijos: 'recurring', pagos_programados: 'scheduled', horas: 'hora' };
+        pagos_fijos: 'recurring', pagos_programados: 'scheduled', horas: 'hora',
+        tombstones: 'tombstones' };
       for (const k of Object.keys(salvaged))
-        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora',
+        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora', 'tombstones',
              'cuentas', 'movimientos', 'turnos', 'pagos_fijos', 'pagos_programados', 'horas']
             .includes(k) && !Array.isArray(salvaged[k])) {
           report.dropped[canon[k] || k] += 1;
