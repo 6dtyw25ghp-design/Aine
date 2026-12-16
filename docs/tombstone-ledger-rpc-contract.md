@@ -209,3 +209,18 @@ El corte implica que una versión antigua no podrá seguir sincronizando. Esto e
 19. Borrado de cuenta elimina todas las tablas nuevas por cascada.
 20. Cliente antiguo tras el corte no puede insertar, actualizar ni borrar `aine_data`; el cliente nuevo conserva y muestra sus datos locales.
 21. Rollback con ledger ya poblado reconstruye el estado legacy sin perder tombstones ni aceptar escrituras concurrentes.
+
+
+### Aclaración de reset: conservar el head y cercar operaciones antiguas
+
+La RPC de reset **no debe borrar la fila de `aine_sync_heads`**. El head es el punto de serialización; eliminarlo permite carreras de creación y puede dejar una petición antigua sin una versión contra la que compararse.
+
+Añadir al head un `account_epoch bigint` monotónico. Cada commit incluye `p_expected_account_epoch`; cada recibo queda asociado a ese epoch. El reset, bajo `FOR UPDATE` sobre el head:
+1. incrementa `account_epoch`;
+2. elimina la instantánea, batches y recibos del epoch anterior;
+3. conserva el head y el contador de secuencia monotónico;
+4. devuelve el nuevo epoch y la confirmación del reset.
+
+Cualquier petición en vuelo o reintento de un epoch anterior se rechaza aunque conserve un commit ID válido. El cliente invalida sus IDs/recibos pendientes del epoch anterior, conserva copia local y no resube automáticamente. La nueva sincronización empieza con el epoch devuelto. Las lecturas incluyen el epoch para que el cliente detecte un reset ocurrido entre páginas y descarte la lectura incompleta.
+
+El borrado de cuenta Auth sí elimina el head y todo lo demás por cascada, porque la identidad deja de existir. El reset de datos y el borrado de cuenta son operaciones distintas.
