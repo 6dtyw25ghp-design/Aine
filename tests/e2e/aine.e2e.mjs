@@ -237,6 +237,12 @@ export const scenarios = [
 
   ['decisión sync: datos en ambos lados sin base común preguntan y Cancelar no pisa nada',
   async (browser, baseURL) => {
+    const seed = seedState();
+    // La prueba exige datos independientes en ambos lados: el seed base
+    // representa un aparato nuevo y hasData() lo considera vacío.
+    seed.movements.push({ id: 'device-1', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 500,
+      note: 'Solo en este aparato', link: null });
     const cloud = seedState();
     cloud.movements.push({ id: 'cloud-1', date: today, kind: 'gasto',
       category: 'Ocio', accountId: 'banco', amountCents: 999,
@@ -245,7 +251,7 @@ export const scenarios = [
       expires_at: Date.now() + 3600_000,
       user: { id: 'e2e-user', email: 'e2e@example.com' } };
     const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
-      { session, cloud });
+      { seed, session, cloud });
     await waitText(page, '¿Qué datos mandan?', '#sheet-root');
     assert.match(await sheetText(page), /Usar la nube/);
     assert.match(await sheetText(page), /Usar este aparato/);
