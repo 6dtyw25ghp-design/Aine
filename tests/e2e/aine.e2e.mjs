@@ -711,7 +711,6 @@ export const scenarios = [
   ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
-    const cloud = seedState(); // mismo contenido: sin decisión de sincronización
     // Este escenario comprueba la presentación de Ajustes, no la sincronización remota.
     const { ctx, page } = await newPage(browser, baseURL, { session });
     await page.waitForTimeout(800);
