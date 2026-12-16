@@ -258,6 +258,13 @@ export const scenarios = [
     // de la hoja modal (que correctamente vuelve inerte el fondo).
     try {
       await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+      // Evidencia explícita: la petición salió del navegador, pasó CSP y
+      // alcanzó el mock de PostgREST; no basta con que aparezca la hoja.
+      assert.ok(supabaseRequests.some(url => url.includes('/rest/v1/aine_data')),
+        `el navegador no emitió GET a Supabase: ${JSON.stringify(supabaseRequests)}`);
+      assert.ok(supabaseCalls.some(call => call.startsWith('GET /rest/v1/aine_data')),
+        `el GET no llegó al mock: ${JSON.stringify(supabaseCalls)}`);
+      assert.deepEqual(failedRequests, [], `peticiones fallidas: ${JSON.stringify(failedRequests)}`);
     } catch (err) {
       const diag = await page.evaluate(() => ({
         app: (document.querySelector('#app')?.innerText || '').slice(0, 1200),
