@@ -210,6 +210,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         if (session.expires_at - now() >= 60000) return session;
       }
       if (!session?.refresh_token) throw new Error('Sesión caducada: vuelve a entrar.');
+      const sessionBefore = session;
       const usedRefresh = session.refresh_token;
       try {
         const data = await request('/auth/v1/token?grant_type=refresh_token', {
@@ -217,7 +218,23 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         });
         const s = sessionFrom(data);
         if (!s?.user?.id) throw new Error('Sesión caducada: vuelve a entrar.');
-        s.user.email ||= session.user.email;
+        // El refresh puede terminar después de cerrar sesión o de entrar
+        // con otra cuenta. Nunca resucitar ni reemplazar esa sesión nueva.
+        const current = readJSON(SESSION_KEY);
+        if (session !== sessionBefore) {
+          if (session?.access_token && session?.user?.id) return session;
+          throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
+        }
+        if (current?.access_token && current?.user?.id &&
+            current.refresh_token && current.refresh_token !== usedRefresh) {
+          session = current;
+          return session;
+        }
+        if (!session || session.user?.id !== sessionBefore.user?.id ||
+            session.refresh_token !== usedRefresh) {
+          throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
+        }
+        s.user.email ||= sessionBefore.user.email;
         saveSession(s);
         return s;
       } catch (e) {
