@@ -235,3 +235,37 @@ test('borrar cuenta llama al RPC autenticado y no cierra sesión si falla', asyn
   assert.equal(JSON.parse(storage.get('aine-supabase-session-v1')).user.id, 'u-delete');
   assert.equal(calls.filter(([url]) => url.endsWith('/rpc/aine_delete_account')).length, 1);
 });
+
+test('pushCloud no sobrescribe si la fila cambia entre lectura y PATCH', async () => {
+  const storage = memStorage();
+  const calls = [];
+  const fetchFn = async (url, opts) => {
+    calls.push([url, opts]);
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600,
+        user: { id: 'u-race', email: 'a@b.es' } });
+    // El servidor no devuelve filas porque updated_at ya no coincide.
+    return jsonRes([]);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 5000 });
+  await c.signIn('a@b.es', 'secreta');
+  await assert.rejects(() => c.pushCloud({ movements: [{ id: 'local' }] },
+    6000, '2026-12-16T10:00:00.000Z'), e => e.code === 'AINE_SYNC_RACE');
+  const [url, opts] = calls.at(-1);
+  assert.equal(opts.method, 'PATCH');
+  assert.match(url, /updated_at=eq\.2026-12-16T10%3A00%3A00\.000Z/);
+});
+
+test('pushCloud convierte conflicto de inserción en carrera recuperable', async () => {
+  const storage = memStorage();
+  const fetchFn = async (url, opts) => {
+    if (url.includes('grant_type=password'))
+      return jsonRes({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600,
+        user: { id: 'u-insert-race', email: 'a@b.es' } });
+    return jsonRes({ code: '23505', message: 'duplicate key' }, 409);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 5000 });
+  await c.signIn('a@b.es', 'secreta');
+  await assert.rejects(() => c.pushCloud({ movements: [{ id: 'local' }] }),
+    e => e.code === 'AINE_SYNC_RACE');
+});
