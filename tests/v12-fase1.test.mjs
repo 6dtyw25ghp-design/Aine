@@ -9,7 +9,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import * as M from '../model.js';
 import { decideSync, createSyncClient } from '../sync.js';
 import { encryptState, unlockState, createE2ESession,
-  encryptWithSession } from '../crypto.js';
+  encryptWithSession, generateRecoveryCode } from '../crypto.js';
 import { buildSeed } from './seed.mjs';
 
 const plano = existsSync(new URL('../app.js', import.meta.url));
@@ -164,4 +164,18 @@ test('1.8 versión de caché atada al contenido', async () => {
   const { checkCacheVersion } = await import('./check-cache-version.mjs');
   const r = checkCacheVersion();
   assert.equal(r.ok, true, r.message);
+});
+
+
+test('1.9 código de recuperación sobrevive a subidas cifradas sucesivas', async () => {
+  const state = { movements: [{ id: 'm1', amountCents: 1250 }] };
+  const passphrase = 'frase de cifrado de prueba';
+  const code = generateRecoveryCode();
+  assert.match(code, /^[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){5}$/);
+  const session = await createE2ESession(passphrase);
+  const first = await encryptWithSession(session, state, code);
+  const second = await encryptWithSession(session, { ...state, revision: 2 });
+  assert.deepEqual((await unlockState(second, code)).state, { ...state, revision: 2 });
+  assert.deepEqual((await unlockState(second, passphrase)).state, { ...state, revision: 2 });
+  assert.deepEqual((await unlockState(first, code)).state, state);
 });
