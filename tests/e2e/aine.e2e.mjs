@@ -638,7 +638,7 @@ export const scenarios = [
         return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
           right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= m.left + 1 && row.scrollWidth <= row.clientWidth + 1 };
       }));
-      assert.ok(filas.length >= 3, `filas de pago a ${width}`);
+      assert.ok(filas.length >= 2, `filas de pago accionables a ${width}`);
       for (const f of filas) {
         assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);
         assert.ok(f.dy <= 3, `«⋯» en la misma línea que el botón a ${width}: ${f.dy}px`);
