@@ -80,3 +80,57 @@ Máximo 100 lotes por RPC, 256 KiB por lote, 2 MiB de lotes por RPC, 100 filas p
 ## Despliegue
 
 Contrato propuesto, no SQL ejecutable. No pedir ejecutar SQL ni tocar Supabase hasta tener SQL revisado, pruebas en instancia aislada y rollback. No desplegar ni publicar sin autorización explícita.
+
+
+## Revisión de implementación: bloqueos que deben resolverse antes del SQL
+
+La inspección del esquema y del cliente actuales añade estos requisitos obligatorios al contrato:
+
+### Lectura coherente bajo READ COMMITTED
+
+No asumir que una función PL/pgSQL obtiene automáticamente un único snapshot MVCC para todas sus consultas. PostgREST ejecuta la RPC dentro de una transacción, pero el aislamiento habitual es READ COMMITTED.
+
+- Toda escritura nueva debe bloquear primero la fila de `aine_sync_heads` del usuario con `FOR UPDATE`, y mantener ese bloqueo hasta terminar la transacción que modifica `aine_data` y los lotes.
+- `aine_sync_read` debe bloquear la misma fila con `FOR SHARE` antes de leer `aine_data` y los lotes. Mantiene el bloqueo hasta que termina la RPC. Así una escritura del protocolo nuevo no puede intercalarse entre la lectura del head y la de la instantánea.
+- La migración debe crear/provisionar el head de cada cuenta antes de habilitar estas RPC. La ausencia de fila no puede dejar una lectura sin bloqueo ni permitir que dos primeras escrituras creen versiones iniciales distintas.
+- Todos los caminos de escritura deben respetar ese orden de bloqueo. Esta garantía no cubre clientes antiguos que sigan escribiendo directamente en `aine_data`; véase el apartado de corte legacy.
+
+La paginación conserva el `through_seq` de la primera página. Cada página posterior puede leer lotes añadidos después, pero solo devuelve secuencias dentro del intervalo fijado. El bloqueo compartido solo se mantiene durante cada llamada; la cota fija y la secuencia monotónica son las que permiten completar la lectura sin incluir escrituras posteriores.
+
+### Idempotencia de la operación completa
+
+Los `batch_id` estables resuelven duplicados de lotes, pero no identifican de forma inequívoca una operación completa que también actualiza `aine_data`. Un timeout puede ocurrir después del commit; repetir con la versión esperada antigua produciría un conflicto aunque la operación original sí se hubiera confirmado. Esto también afecta a escrituras sin lotes.
+
+Por tanto, añadir un `p_commit_id uuid` estable por operación y un registro durable de recibos de commit, con clave única por usuario y commit ID. En la misma transacción que modifica head, lotes e instantánea se guarda el recibo y la respuesta confirmada. Al recibir un reintento:
+1. Bloquear el head del usuario.
+2. Buscar primero el recibo por `(user_id, commit_id)`.
+3. Si existe y la huella de la petición coincide, devolver la respuesta ya confirmada sin volver a aplicar la escritura ni exigir las versiones esperadas antiguas.
+4. Si existe pero la petición no coincide, rechazarlo como error de integridad.
+5. Solo si no existe recibo, validar las versiones esperadas y ejecutar la operación nueva.
+
+La huella debe calcularse o verificarse en servidor sobre los argumentos relevantes; no confiar en un hash declarado por el cliente. La inserción del recibo debe ser atómica con los cambios que confirma. Los recibos no pueden borrarse mientras aún pueda llegar un reintento válido. El cliente persiste el `commit_id` y la petición exacta hasta recibir confirmación.
+
+### Corte de escrituras legacy
+
+El esquema actual concede a `authenticated` SELECT, INSERT, UPDATE y DELETE directos sobre `aine_data`, protegidos por RLS. Un cliente antiguo puede seguir haciendo POST/PATCH/DELETE sin bloquear el head ni añadir lotes. Eso rompe cualquier garantía de consistencia del ledger.
+
+No existe una convivencia segura si los clientes antiguos conservan escritura directa. Antes de activar el protocolo:
+- desplegar y verificar un cliente compatible, con lectura y escritura exclusivamente por RPC;
+- retirar los permisos directos de INSERT/UPDATE/DELETE de `authenticated` sobre `aine_data` (y eliminar o endurecer las políticas correspondientes);
+- mantener lectura legacy solo si es necesaria para recuperación, nunca como fallback de escritura;
+- ante RPC ausente, versión incompatible o error, fallar de forma cerrada: conservar datos y tombstones locales, mostrar el error y no hacer PATCH/POST directo;
+- probar expresamente que una versión antigua no puede sobrescribir la instantánea. Su fallo de escritura es preferible a aceptar una escritura que pueda resucitar registros borrados.
+
+La migración y el corte deben coordinarse con el despliegue. No habilitar el ledger en producción mientras existan clientes que dependan de escritura REST directa.
+
+### Permisos de las RPC
+
+El contrato anterior recomienda SECURITY INVOKER, pero también prohíbe escrituras directas de clientes sobre las tablas internas. Un invoker con rol `authenticated` no podrá escribir en esas tablas sin conceder precisamente los permisos que se quieren evitar.
+
+Para las RPC que escriben, usar SECURITY DEFINER con `SET search_path = ''`, referencias totalmente cualificadas, validación explícita de `auth.uid()`, sin aceptar `user_id` del cliente, y revocar EXECUTE a PUBLIC/anon concediéndolo solo a `authenticated`. Las tablas internas mantienen RLS y no conceden permisos de escritura al cliente. Revisar también el propietario de las funciones y las políticas para evitar bypasses no intencionados. Una RPC de solo lectura puede ser SECURITY INVOKER si los SELECT y RLS están configurados para ello.
+
+### Precondición de concurrencia de la instantánea
+
+La comparación de `updated_at` debe distinguir explícitamente entre «no existía fila» y «existía fila». Mantener un indicador de existencia esperado junto con el timestamp nullable evita depender de una convención ambigua. El bloqueo del head serializa las escrituras nuevas, pero la RPC debe seguir comprobando esa precondición para detectar estados legacy o inconsistencias.
+
+**Estado tras esta revisión:** el contrato previo no debe convertirse directamente en SQL. Estos requisitos de bloqueo, recibos idempotentes, permisos y corte legacy forman parte de la especificación y de las pruebas bloqueantes. No se ha modificado el esquema activo ni se ha conectado ninguna RPC.
