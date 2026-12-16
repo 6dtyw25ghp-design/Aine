@@ -490,7 +490,8 @@ export function createSyncUI(ctx) {
     openSheet(`<h2>Borrar tu cuenta</h2>
       <p class="muted">Se borra tu cuenta de acceso y la copia de tus datos en
       Supabase, para siempre. Tus datos de este dispositivo se quedan como
-      están, pero ya no se sincronizarán. Esto no se puede deshacer.</p>
+      están, pero ya no se sincronizarán. Exporta una copia antes si quieres
+      conservar tus datos. Esto no se puede deshacer.</p>
       <button class="btn danger" id="da-yes">Sí, borrar mi cuenta</button>
       <button class="btn secondary mt-10" id="da-no">Cancelar</button>`, sheet => {
       $('#da-no', sheet).onclick = () => closeSheet();
