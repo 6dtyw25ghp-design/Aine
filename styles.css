@@ -1267,7 +1267,7 @@ button:disabled{opacity:.45;pointer-events:none}
    ayudas de Ajustes con jerarquía y gráfico anual sin recorte */
 .home-coming-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px;row-gap:2px;align-items:center}
 .home-coming-row .grow{display:contents}
-.home-coming-row .title{grid-column:1;grid-row:1;min-width:0;font-size:var(--fs-base);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-coming-row .title{grid-column:1;grid-row:1;min-width:0;max-width:100%;font-size:var(--fs-base);font-weight:600;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .home-coming-row .detail{grid-column:1;grid-row:2;min-width:0;color:var(--dim);font-size:var(--fs-body);line-height:1.35}
 .home-coming-row .amount{grid-column:2/4;grid-row:1;justify-self:end;font-size:var(--fs-base)}
 .home-coming-row .pay-btn{grid-column:2;grid-row:2}
