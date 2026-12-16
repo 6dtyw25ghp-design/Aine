@@ -845,5 +845,29 @@ export const scenarios = [
     assert.equal(M.accountBalance(undone, undone.accounts.find(a => a.id === 'banco')), bal0);
     assert.deepEqual(errors, []);
     await ctx.close();
+  }],,
+
+  ['v76 Ajustes con cuenta: explica cuándo está realmente guardada la copia en la nube', async (browser, baseURL) => {
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const cloud = seedState();
+    const { ctx, page, errors } = await newPage(browser, baseURL, { session, cloud });
+    await page.waitForTimeout(700);
+    for (let i = 0; i < 3; i++) {
+      const c = page.locator('[data-sheet-close]').first();
+      if (!(await c.count())) break;
+      await c.click().catch(() => {});
+      await page.waitForTimeout(250);
+    }
+    await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
+    await page.waitForTimeout(400);
+    const account = page.locator('.set-group').filter({ has: page.locator('.enc-line') });
+    const copy = await account.innerText();
+    assert.match(copy, /se sincronizan automáticamente cuando hay conexión/i);
+    assert.match(copy, /pendientes|sin conexión/i);
+    assert.match(copy, /Sincronizado/i);
+    assert.match(copy, /datos locales se conservan aunque cierres sesión/i);
+    assert.deepEqual(errors, []);
+    await ctx.close();
   }],
 ]

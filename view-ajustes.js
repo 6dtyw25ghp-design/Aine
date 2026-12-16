@@ -78,7 +78,7 @@ export function createViewAjustes(ctx) {
           ${action('sync-delete-cloud', 'Borrar mis datos de la nube', 'danger')}
           ${action('sync-delete-account', 'Borrar mi cuenta', 'danger')}
         </details></div>`,
-      foot('Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí. Las demás cuentas no pueden verlos.'))
+      foot('Los cambios se sincronizan automáticamente cuando hay conexión. Si el estado indica «pendientes» o «sin conexión», espera a que aparezca «Sincronizado» antes de dar por terminada la copia en la nube. Tus datos locales se conservan aunque cierres sesión. Las demás cuentas no pueden verlos.'))
       : group('Cuenta y sincronización', `
         ${row('user', 'gray', 'Sin cuenta', 'Tus datos no salen de este aparato')}
         ${action('sync-login', 'Entrar')}
