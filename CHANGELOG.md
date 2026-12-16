@@ -1313,3 +1313,9 @@ y del zip de la app). Todo lo medido en Chromium/Node queda
 
 - La confirmación de «Borrar mi cuenta» recuerda exportar una copia antes del borrado remoto irreversible; los datos locales permanecen en el dispositivo.
 - Añadida una aserción para evitar que desaparezca ese aviso de seguridad.
+
+
+## aine-v103 · orden seguro de copias automáticas
+
+- Al migrar copias de localStorage a IndexedDB, combina ambas fuentes por fecha válida, elimina duplicados y conserva al final las copias sin fecha sin inventarles antigüedad.
+- Añadida una prueba de regresión para una migración interrumpida con copias mezcladas.
