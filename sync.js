@@ -246,18 +246,39 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
     })().finally(() => { refreshInFlight = null; });
     return refreshInFlight;
   }
-  async function token() {
-    if (!session) throw new Error('Sin sesión.');
-    if (session.expires_at - now() < 60_000) await refresh();
-    return session.access_token;
+  async function token(expectedSession = session) {
+    if (!expectedSession || session !== expectedSession)
+      throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+    if (expectedSession.expires_at - now() < 60_000) {
+      const refreshed = await refresh();
+      if (session !== refreshed)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      return refreshed;
+    }
+    return expectedSession;
   }
-  // Petición autenticada con un reintento tras refrescar si da 401.
+  // Cada petición queda ligada a la sesión que la inició: nunca reintentar
+  // una operación antigua con el token de una cuenta que acaba de entrar.
   async function authed(path, opts = {}) {
-    try { return await request(path, { ...opts, token: await token() }); }
-    catch (e) {
-      if (e.status !== 401 || !session?.refresh_token) throw e;
-      await refresh();
-      return request(path, { ...opts, token: session.access_token });
+    const startedWith = session;
+    if (!startedWith?.user?.id) throw new Error('Sin sesión.');
+    let active = await token(startedWith);
+    try {
+      const result = await request(path, { ...opts, token: active.access_token });
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      return result;
+    } catch (e) {
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      if (e.status !== 401 || !active.refresh_token) throw e;
+      active = await refresh();
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      const result = await request(path, { ...opts, token: active.access_token });
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      return result;
     }
   }
 
