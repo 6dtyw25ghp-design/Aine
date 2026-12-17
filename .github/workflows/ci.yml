@@ -54,6 +54,8 @@ jobs:
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-legacy-compatibility.sql
       - name: Verify legacy writes advance snapshot version and fail closed
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-legacy-compatibility-test.sql
+      - name: Verify legacy/ledger lock ordering in both directions
+        run: sh tests/postgres/legacy-compatibility-concurrency.sh
       - name: Verify PostgREST JWT, RPC and table isolation
         run: sh tests/postgres/postgrest-smoke.sh
       - name: Stop and remove disposable database
