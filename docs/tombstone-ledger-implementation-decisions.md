@@ -51,7 +51,7 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - `ledger_version` cuenta secuencias de batches y no sustituye a snapshot_version. Todos los contadores expuestos como números JSON se limitan a Number.MAX_SAFE_INTEGER para que el cliente JavaScript no pierda precisión.
 - `account_epoch` cerca operaciones antiguas después de reset.
 - Cada commit lleva `commit_id` estable y recibo de resultado; un replay idéntico devuelve el resultado original.
-- Cada reset lleva `reset_id` estable y recibo histórico que sobrevive a resets posteriores; conserva también el `ledger_version` exacto del reset original para reproducir la respuesta en reintentos tardíos.
+- Cada reset lleva `reset_id` estable, `p_expected_account_epoch` y recibo histórico que sobrevive a resets posteriores; el servidor comprueba el epoch esperado antes de borrar y rechaza operaciones antiguas con `AINE_EPOCH_CHANGED`. Primero consulta el recibo para que un reintento de un reset ya confirmado siga siendo idempotente. Conserva también el `ledger_version` exacto del reset original para reproducir la respuesta en reintentos tardíos.
 - Todas las mutaciones bloquean primero el head con `FOR UPDATE`; lectura usa `FOR SHARE`.
 - El reset conserva el head y ambos contadores; incrementa epoch, establece `snapshot_exists=false` y elimina snapshot, batches y recibos de commit del epoch anterior.
 - No hay TTL de tombstones ni de recibos de reset.
@@ -62,7 +62,7 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - Las RPC derivan identidad de `auth.uid()`; nunca reciben `user_id`.
 - `SECURITY DEFINER` con `search_path = ''`, objetos cualificados y propietario verificado; EXECUTE revocado a PUBLIC/anon y concedido solo a authenticated.
 - El ledger no se activa mientras un cliente legacy pueda escribir directamente en `aine_data`. El corte de permisos es una fase coordinada posterior, después de desplegar cliente puente/nuevo y probar recuperación.
-- No cambiar `schema.sql`, `sync.js`, `crypto.js` ni el proyecto Supabase durante la fase de fixture SQL aislado.
+- Mantener el flujo activo de sincronización sin cambios de protocolo durante la fase de fixture SQL aislado: el adaptador de bajo nivel en `sync.js` puede evolucionar para reflejar y probar el contrato, pero no se conecta a `sync-ui.js` ni se despliega SQL en Supabase.
 
 ## 6. Secuencia de implementación y estado
 
