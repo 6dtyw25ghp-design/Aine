@@ -29,7 +29,7 @@ The database is disposable, listens on host port 55432 and uses test-only creden
 
 `ledger-schema.sql` creates the four ledger tables, constraints, indexes and RLS settings. It grants no direct table access to client roles and defines no client policies. `ledger-schema-test.sql` checks SHA-256 availability, RLS, grants, batch size and Auth-user cascades.
 
-`ledger-read-rpc.sql` implements the read RPC; `ledger-write-rpc.sql` implements commit, reset and capabilities, all only in the isolated harness. The read tests check authenticated execution, user isolation, first-page snapshot consistency, fixed-cursor pagination, stale-epoch rejection, and the post-reset snapshot fence. The write tests check atomic snapshot+batches, server sequence allocation, snapshot CAS, SHA-256 receipts and replay, batch-ID reuse, limits, reset idempotency across later epochs, monotonic counters, unprovisioned/auth errors, and account isolation.
+`ledger-read-rpc.sql` implements the read RPC; `ledger-write-rpc.sql` implements commit, reset and capabilities, all only in the isolated harness. The read tests check authenticated execution, user isolation, first-page snapshot consistency, fixed-cursor pagination, stale-epoch rejection, and the post-reset snapshot fence. The write tests check atomic snapshot+batches, server sequence allocation, snapshot CAS, SHA-256 receipts and replay, batch-ID reuse, size/count limits, rollback after a forced snapshot failure, reset idempotency across later epochs, monotonic counters, capabilities, unprovisioned/auth errors, account isolation, and test-only Auth signup provisioning with rollback.
 
 These files are test fixtures, not production migrations. Commit, reset and capabilities RPCs remain unimplemented.
 
