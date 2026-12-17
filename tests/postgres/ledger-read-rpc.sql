@@ -46,7 +46,8 @@ begin
     raise exception using errcode = 'P0001', message = 'AINE_EPOCH_CHANGED';
   end if;
 
-  if p_through_seq is not null and p_through_seq > v_head.ledger_version then
+  if p_after_seq > v_head.ledger_version
+     or (p_through_seq is not null and p_through_seq > v_head.ledger_version) then
     raise exception using errcode = 'P0001', message = 'AINE_INVALID_CURSOR';
   end if;
 
