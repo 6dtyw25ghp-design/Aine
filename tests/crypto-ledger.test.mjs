@@ -90,6 +90,7 @@ test('normalización rechaza tombstones malformados y campos desconocidos', () =
     { c: 'movements', id: 'x', at: 0 },
     { c: 'movements', id: 'x', at: 1.5 },
     { c: '', id: 'x', at: 1 },
+    { c: 'unknown-collection', id: 'x', at: 1 },
     { c: 'movements', id: '', at: 1 },
     { c: 'movements', id: 'x', at: 1, extra: true },
     ['movements', 'x', 1],
@@ -103,6 +104,7 @@ test('contexto ledger exige cuenta, epoch y UUID de lote válidos', async () => 
   const session = await createE2ESession('third long passphrase');
   for (const invalid of [
     { ...context, userId: '' },
+    { ...context, userId: 'not-a-uuid' },
     { ...context, accountEpoch: 0 },
     { ...context, accountEpoch: Number.MAX_SAFE_INTEGER + 1 },
     { ...context, batchId: 'not-a-uuid' },
