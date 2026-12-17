@@ -27,7 +27,11 @@ function assertJsonValue(value, seen = new WeakSet()) {
     throw new Error('La operación ledger solo admite objetos y arrays JSON.');
   if (seen.has(value)) throw new Error('La operación ledger contiene referencias circulares.');
   seen.add(value);
-  if (Reflect.ownKeys(value).length !== Object.keys(value).length)
+  const keys = Object.keys(value);
+  const ownKeys = Reflect.ownKeys(value);
+  if (Array.isArray(value)
+    ? keys.length !== value.length || ownKeys.length !== keys.length + 1 || !ownKeys.includes('length')
+    : ownKeys.length !== keys.length)
     throw new Error('La operación ledger contiene propiedades no JSON.');
   for (const key of Object.keys(value)) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
