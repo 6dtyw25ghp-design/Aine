@@ -86,7 +86,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
       const store = tx.objectStore(STORE);
       let result;
       try { result = await action(store); }
-      catch (error) { try { tx.abort(); } catch {} throw error; }
+      catch (error) { try { tx.abort(); } catch {} await done.catch(() => {}); throw error; }
       await done;
       return result;
     } finally { db.close?.(); }
