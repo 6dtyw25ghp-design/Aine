@@ -38,7 +38,7 @@ Registro append-only de fragmentos.
 |---|---|---|
 | `user_id` | uuid | NOT NULL; FK al head ON DELETE CASCADE |
 | `batch_id` | uuid | NOT NULL; identificador opaco estable generado por cliente |
-| `account_epoch` | bigint | NOT NULL, CHECK >= 1 |
+| `account_epoch` | bigint | NOT NULL, CHECK entre 1 y 9007199254740991 |
 | `seq` | bigint | NOT NULL, CHECK entre 1 y 9007199254740991 |
 | `payload` | jsonb | NOT NULL |
 | `created_at` | timestamptz | NOT NULL, default now() |
@@ -61,7 +61,7 @@ Registro de commits confirmados.
 |---|---|---|
 | `user_id` | uuid | NOT NULL; FK al head ON DELETE CASCADE |
 | `commit_id` | uuid | NOT NULL; UUID estable por operación |
-| `account_epoch` | bigint | NOT NULL |
+| `account_epoch` | bigint | NOT NULL, CHECK entre 1 y 9007199254740991 |
 | `request_fingerprint` | bytea | NOT NULL; SHA-256 calculado en servidor, exactamente 32 bytes |
 | `result` | jsonb | NOT NULL; respuesta confirmada que debe devolverse en reintentos |
 | `committed_at` | timestamptz | NOT NULL, default now() |
@@ -79,7 +79,7 @@ Los recibos no tienen TTL. Se eliminan únicamente en reset (tras incrementar ep
 
 ## 4. `public.aine_sync_reset_receipts`
 
-Tabla adicional obligatoria para reset idempotente: PK `(user_id, reset_id)`, columnas `from_epoch`, `to_epoch`, `ledger_version` (valor de la secuencia en el reset original), `reset_at`, FK a head con ON DELETE CASCADE. No borrar estos recibos durante resets posteriores; solo desaparecen al eliminar la cuenta. Guardar `ledger_version` permite devolver la respuesta original aunque después se confirmen nuevos batches. Su tamaño es acotado por número de resets y es necesario para reconocer respuestas perdidas.
+Tabla adicional obligatoria para reset idempotente: PK `(user_id, reset_id)`, columnas `from_epoch`, `to_epoch`, `ledger_version` (valor de la secuencia en el reset original, CHECK entre 0 y 9007199254740991), `reset_at`, FK a head con ON DELETE CASCADE. No borrar estos recibos durante resets posteriores; solo desaparecen al eliminar la cuenta. Guardar `ledger_version` permite devolver la respuesta original aunque después se confirmen nuevos batches. Su tamaño es acotado por número de resets y es necesario para reconocer respuestas perdidas.
 
 ## 5. Integridad referencial y eliminación de cuenta
 
