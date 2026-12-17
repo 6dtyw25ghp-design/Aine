@@ -124,7 +124,7 @@ values ('00000000-0000-4000-8000-000000000064', 'backfill-rollback@example.inval
 delete from public.aine_sync_heads
 where user_id = '00000000-0000-4000-8000-000000000064';
 
-do $
+do $$
 begin
   begin
     insert into public.aine_sync_heads (user_id, snapshot_exists)
