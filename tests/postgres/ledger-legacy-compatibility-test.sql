@@ -100,22 +100,22 @@ select 'legacy compatibility trigger accounting passed' as result;
 -- deleted by a legacy client therefore does NOT mean an empty account;
 -- the future reconciliation coordinator must merge, not assume emptiness.
 insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-000000000093', 'legacy-after-batches@example.invalid'),
-  ('00000000-0000-4000-8000-000000000094', 'missing-trigger@example.invalid');
+  ('00000000-0000-4000-8000-000000000095', 'legacy-after-batches@example.invalid'),
+  ('00000000-0000-4000-8000-000000000096', 'missing-trigger@example.invalid');
 insert into public.aine_sync_heads (user_id) values
-  ('00000000-0000-4000-8000-000000000093'),
-  ('00000000-0000-4000-8000-000000000094');
+  ('00000000-0000-4000-8000-000000000095'),
+  ('00000000-0000-4000-8000-000000000096');
 
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000093',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000095',false);
 do $$
 declare
   v_result jsonb;
 begin
   v_result := public.aine_sync_commit(
-    '63000000-0000-4000-8000-000000000093',
+    '63000000-0000-4000-8000-000000000095',
     1, 0, '{"source":"ledger-with-batch"}',
-    '[{"batch_id":"64000000-0000-4000-8000-000000000093","payload":[]}]'::jsonb
+    '[{"batch_id":"64000000-0000-4000-8000-000000000095","payload":[]}]'::jsonb
   );
   if v_result->>'snapshot_version' <> '1' or v_result->>'ledger_version' <> '1' then
     raise exception 'commit with batch accounting mismatch: %', v_result;
@@ -142,7 +142,7 @@ begin
 
   -- Reset with no snapshot: epoch advances, snapshot_version does not.
   v_result := public.aine_sync_reset(
-    '65000000-0000-4000-8000-000000000093', 1
+    '65000000-0000-4000-8000-000000000095', 1
   );
   v_result := public.aine_sync_read(null, 0, null, 10);
   if v_result->>'account_epoch' <> '2'
@@ -166,7 +166,7 @@ begin
 
   begin
     perform public.aine_sync_commit(
-      '66000000-0000-4000-8000-000000000093',
+      '66000000-0000-4000-8000-000000000095',
       1, 3, '{"source":"stale-epoch"}', '[]'::jsonb
     );
     raise exception 'TEST_EXPECTED_EPOCH_CHANGED';
@@ -179,7 +179,7 @@ begin
 
   begin
     perform public.aine_sync_commit(
-      '67000000-0000-4000-8000-000000000093',
+      '67000000-0000-4000-8000-000000000095',
       2, 3, '{"source":"stale-version"}', '[]'::jsonb
     );
     raise exception 'TEST_EXPECTED_SNAPSHOT_CONFLICT';
@@ -204,22 +204,22 @@ select 'legacy after batches and after reset characterization passed' as result;
 -- change, no batches, no receipts), instead of reporting a false
 -- snapshot_version. Retrying the same commit_id after restoring the
 -- trigger must succeed as a brand-new commit, proving the rollback.
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000094',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000096',false);
 insert into public.aine_data (user_id, data)
 values (auth.uid(), '{"source":"before-missing-trigger"}');
 reset role;
 drop trigger aine_legacy_write_advance_head on public.aine_data;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000094',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000096',false);
 do $$
 declare
   v_result jsonb;
 begin
   begin
     perform public.aine_sync_commit(
-      '68000000-0000-4000-8000-000000000094',
+      '68000000-0000-4000-8000-000000000096',
       1, 1, '{"source":"must-not-publish"}',
-      '[{"batch_id":"69000000-0000-4000-8000-000000000094","payload":[]}]'::jsonb
+      '[{"batch_id":"69000000-0000-4000-8000-000000000096","payload":[]}]'::jsonb
     );
     raise exception 'TEST_EXPECTED_INVARIANT_BROKEN';
   exception when sqlstate 'P0001' then
@@ -231,7 +231,7 @@ begin
 
   begin
     perform public.aine_sync_reset(
-      '6a000000-0000-4000-8000-000000000094', 1
+      '6a000000-0000-4000-8000-000000000096', 1
     );
     raise exception 'TEST_EXPECTED_INVARIANT_BROKEN';
   exception when sqlstate 'P0001' then
@@ -257,15 +257,15 @@ after insert or update or delete on public.aine_data
 for each row execute function public.aine_legacy_write_advance_head();
 
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000094',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000096',false);
 do $$
 declare
   v_result jsonb;
 begin
   v_result := public.aine_sync_commit(
-    '68000000-0000-4000-8000-000000000094',
+    '68000000-0000-4000-8000-000000000096',
     1, 1, '{"source":"after-trigger-restored"}',
-    '[{"batch_id":"69000000-0000-4000-8000-000000000094","payload":[]}]'::jsonb
+    '[{"batch_id":"69000000-0000-4000-8000-000000000096","payload":[]}]'::jsonb
   );
   if v_result->>'replayed' <> 'false'
      or v_result->>'snapshot_version' <> '2'
@@ -274,7 +274,7 @@ begin
   end if;
 
   v_result := public.aine_sync_reset(
-    '6a000000-0000-4000-8000-000000000094', 1
+    '6a000000-0000-4000-8000-000000000096', 1
   );
   v_result := public.aine_sync_read(null, 0, null, 10);
   if v_result->>'account_epoch' <> '2'
