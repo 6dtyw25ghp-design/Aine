@@ -224,6 +224,22 @@ begin
     raise exception 'old reset replay mutated current head: %', v_read;
   end if;
 
+  -- Reset deletes old commit receipts: replaying the old commit ID must
+  -- fail on epoch, not return a stale success receipt.
+  begin
+    perform public.aine_sync_commit(
+      '41000000-0000-4000-8000-000000000001',
+      1, 0, '{"state":"v1"}'::jsonb,
+      '[
+        {"batch_id":"42000000-0000-4000-8000-000000000001","payload":[{"c":"movements","id":"gone-1","at":1}]},
+        {"batch_id":"42000000-0000-4000-8000-000000000002","payload":{"v":1,"salt":"opaque","ct":"ciphertext"}}
+      ]'::jsonb
+    );
+    raise exception 'old commit receipt unexpectedly survived reset';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_EPOCH_CHANGED' then raise; end if;
+  end;
+
   begin
     perform public.aine_sync_commit(
       '41000000-0000-4000-8000-000000000009',
