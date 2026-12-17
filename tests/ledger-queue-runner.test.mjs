@@ -21,7 +21,7 @@ function harness(operations = [COMMIT]) {
   const calls = [], acked = [];
   const queue = {
     async list(userId) { return [...rows.values()].filter(x => x.userId === userId)
-      .sort((a,b) => a.createdAt-b.createdAt).map(structuredClone); },
+      .sort((a,b) => a.createdAt-b.createdAt).map(x => structuredClone(x)); },
     async get(id, userId) { const x=rows.get(id); return x?.userId===userId ? structuredClone(x) : null; },
     async acknowledge(id, userId) {
       const x=rows.get(id);
