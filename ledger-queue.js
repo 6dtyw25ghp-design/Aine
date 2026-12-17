@@ -129,6 +129,7 @@ function validateOperation(operation) {
       throw new Error('Commit ledger contiene campos no permitidos.');
     if (!Number.isSafeInteger(operation.expectedSnapshotVersion) ||
         operation.expectedSnapshotVersion < 0 ||
+        operation.expectedSnapshotVersion >= Number.MAX_SAFE_INTEGER ||
         !Object.hasOwn(operation, 'snapshot') ||
         !operation.snapshot || typeof operation.snapshot !== 'object' || Array.isArray(operation.snapshot) ||
         !Array.isArray(operation.batches) || operation.batches.length > 100)
@@ -166,6 +167,10 @@ function validateOperation(operation) {
   } else if (Object.keys(operation).some(k =>
     !['kind', 'id', 'userId', 'accountEpoch', 'createdAt'].includes(k))) {
     throw new Error('Reset ledger contiene campos no permitidos.');
+  } else if (operation.accountEpoch >= Number.MAX_SAFE_INTEGER) {
+    // El reset incrementa account_epoch, limitado en el head a
+    // MAX_SAFE_INTEGER: persistirlo dejaría una operación imposible.
+    throw new Error('Epoch de cuenta inválido.');
   }
   const canonical = JSON.parse(serialize(operation));
   canonical.id = canonical.id.toLowerCase();

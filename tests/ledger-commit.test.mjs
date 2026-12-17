@@ -87,6 +87,20 @@ test('rechaza UUID inválido y no deja operación parcial en cola', async () => 
   assert.equal(h.records.length, 0);
 });
 
+test('no persiste un commit cuya versión de snapshot no puede incrementarse', async () => {
+  const h = queueHarness();
+  // El head limita snapshot_version a MAX_SAFE_INTEGER y la RPC lo
+  // incrementa exactamente una vez: esperar ese valor deja una
+  // operación durable que el servidor rechazará en cada reintento.
+  await assert.rejects(enqueueLedgerCommit({
+    queue: h.queue, session: null, e2eMode: 'off', userId: USER, activeUserId: USER,
+    accountEpoch: 1, expectedSnapshotVersion: Number.MAX_SAFE_INTEGER,
+    snapshot: { movements: [] }, remoteTombstones: [], mergedTombstones: [],
+    createId: ids(), createdAt: 1,
+  }), /Versión de snapshot inválida/);
+  assert.equal(h.records.length, 0);
+});
+
 test('E2E desactivado explícito persiste batches en claro normalizados', async () => {
   const h = queueHarness();
   const result = await enqueueLedgerCommit({

@@ -580,4 +580,36 @@ export const ledgerQueueScenarios = [
         'solo queda pending el commit con batch nuevo');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: contadores sin incremento posible no se persisten',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT }) => {
+        const dbName = 'aine-ledger-queue-counter-max-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        const outcome = async fn => {
+          try { await fn(); return 'ok'; }
+          catch (error) { return String(error?.message || error); }
+        };
+        // snapshot_version y account_epoch están limitados en el head
+        // a MAX_SAFE_INTEGER y commit/reset los incrementan: persistir
+        // el máximo dejaría operaciones imposibles en la cola.
+        const commit = await outcome(() => queue.enqueue({
+          kind: 'commit', id: OLD, userId: USER, accountEpoch: 3, createdAt: 1,
+          expectedSnapshotVersion: Number.MAX_SAFE_INTEGER,
+          snapshot: { v: 1, ct: OLD }, batches: [],
+        }));
+        const reset = await outcome(() => queue.enqueue({
+          kind: 'reset', id: NEXT, userId: USER,
+          accountEpoch: Number.MAX_SAFE_INTEGER, createdAt: 2,
+        }));
+        return { commit, reset, count: await queue.count(USER) };
+      }, { USER, OLD, NEXT });
+      assert.match(result.commit, /Commit ledger incompleto/);
+      assert.match(result.reset, /Epoch de cuenta inválido/);
+      assert.equal(result.count, 0, 'no quedan operaciones imposibles');
+    } finally { await ctx.close(); }
+  }],
 ];

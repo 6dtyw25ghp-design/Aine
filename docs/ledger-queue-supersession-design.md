@@ -204,3 +204,9 @@ comprobación y el drenado, y ese sufijo nació con CAS/snapshot
 anteriores al merge. Enviarlo junto al reemplazo podría
 sobrescribir con estado viejo; queda `pending` para su propia
 pasada de reconciliación.
+
+Los contadores que la RPC incrementa tampoco pueden nacer en su
+máximo: un commit con `expectedSnapshotVersion = MAX_SAFE_INTEGER` o
+un reset con `accountEpoch = MAX_SAFE_INTEGER` se rechaza antes de
+persistir, porque el head limita ambos a ese valor y el incremento
+siempre violaría el CHECK.

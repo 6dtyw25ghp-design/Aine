@@ -51,7 +51,11 @@ export async function enqueueLedgerCommit(options) {
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión no coincide con la cuenta.');
   if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
     throw new TypeError('Epoch de cuenta inválido.');
-  if (!Number.isSafeInteger(expectedSnapshotVersion) || expectedSnapshotVersion < 0)
+  // La RPC incrementa snapshot_version y el head lo limita a
+  // MAX_SAFE_INTEGER: esperar ese valor sería persistir un commit
+  // imposible de aplicar, rechazado en cada reintento.
+  if (!Number.isSafeInteger(expectedSnapshotVersion) || expectedSnapshotVersion < 0 ||
+      expectedSnapshotVersion >= Number.MAX_SAFE_INTEGER)
     throw new TypeError('Versión de snapshot inválida.');
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))
     throw new TypeError('El snapshot debe ser un sobre cifrado JSON.');
