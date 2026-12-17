@@ -121,9 +121,9 @@ export async function prepareLedgerBatches(tombstones, options = {}) {
     const batchId = await createBatchId();
     if (typeof batchId !== 'string' ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId) ||
-        usedIds.has(batchId))
+        usedIds.has(batchId.toLowerCase()))
       throw new TypeError('createBatchId debe producir UUID únicos.');
-    usedIds.add(batchId);
+    usedIds.add(batchId.toLowerCase());
     const payload = await encryptBatch(group, batchId);
     let bytes;
     try { bytes = assertLedgerBatchPayload(payload, { maxBatchBytes }); }

@@ -81,7 +81,7 @@ function validateOperation(operation) {
           Object.keys(batch).length !== 2 ||
           typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
           !Object.hasOwn(batch, 'payload') || !batch.payload || typeof batch.payload !== 'object' ||
-          batchIds.has(batch.batch_id))
+          batchIds.has(batch.batch_id.toLowerCase()))
         throw new Error('Lote ledger incompleto o duplicado.');
       const payloadBytes = jsonBytes(batch.payload);
       if (payloadBytes > MAX_BATCH_ITEM_BYTES)
@@ -89,7 +89,7 @@ function validateOperation(operation) {
       batchBytes += payloadBytes;
       if (batchBytes > MAX_BATCH_BYTES)
         throw new Error('Los lotes ledger superan el límite RPC de 2 MiB.');
-      batchIds.add(batch.batch_id);
+      batchIds.add(batch.batch_id.toLowerCase());
     }
   } else if (Object.keys(operation).some(k =>
     !['kind', 'id', 'userId', 'accountEpoch', 'createdAt'].includes(k))) {
@@ -302,13 +302,13 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               for (const parsed of parsedRows) {
                 if (parsed.operation.kind !== 'commit') continue;
                 for (const batch of parsed.operation.batches)
-                  usedBatchIds.add(batch.batch_id);
+                  usedBatchIds.add(batch.batch_id.toLowerCase());
               }
             } catch (error) {
               reject(error);
               return;
             }
-            if (childRecord.batches.some(batch => usedBatchIds.has(batch.batch_id))) {
+            if (childRecord.batches.some(batch => usedBatchIds.has(batch.batch_id.toLowerCase()))) {
               reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el reemplazo debe usar IDs de lote nuevos.'));
               return;
             }

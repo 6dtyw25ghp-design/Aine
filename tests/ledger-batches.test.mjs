@@ -140,6 +140,18 @@ test('preparación rechaza IDs de batch repetidos', async () => {
     encryptBatch: async items => ({ ct: 'x'.repeat(items.length * 200) }),
     limits: { maxBatchBytes: 220, maxTotalBytes: 1000, maxBatches: 10 },
   }), /UUID únicos/);
+  // PostgreSQL compara UUID sin distinguir capitalización: el mismo ID
+  // en mayúsculas no es un batch nuevo.
+  const ids = ['83000000-0000-4000-8000-00000000000b',
+    '83000000-0000-4000-8000-00000000000a',
+    '83000000-0000-4000-8000-00000000000A'];
+  await assert.rejects(prepareLedgerBatches([
+    row('movements', 'a', 1), row('movements', 'b', 2),
+  ], {
+    createBatchId: () => ids.shift(),
+    encryptBatch: async items => ({ ct: 'x'.repeat(items.length * 200) }),
+    limits: { maxBatchBytes: 220, maxTotalBytes: 1000, maxBatches: 10 },
+  }), /UUID únicos/);
 });
 
 

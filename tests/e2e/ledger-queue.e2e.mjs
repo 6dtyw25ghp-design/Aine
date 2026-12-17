@@ -305,4 +305,46 @@ export const ledgerQueueScenarios = [
       }, 'una fila corrupta ajena no bloquea ni se expone a otra cuenta');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: batch_id UUID duplicado por capitalización se rechaza',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER }) => {
+        const dbName = 'aine-ledger-queue-batch-case-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        const lower = '74000000-0000-4000-8000-00000000000a';
+        const upper = lower.toUpperCase();
+        const op = (id, createdAt, batches) => ({
+          kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
+          expectedSnapshotVersion: 8, snapshot: { v: 1, ct: id }, batches,
+        });
+        const outcome = async fn => {
+          try { await fn(); return 'ok'; }
+          catch (error) { return String(error?.message || error); }
+        };
+        const duplicate = await outcome(() => queue.enqueue(op(OLD, 10, [
+          { batch_id: lower, payload: { v: 1, ct: 'a' } },
+          { batch_id: upper, payload: { v: 1, ct: 'b' } },
+        ])));
+        await queue.enqueue(op(OLD, 10, [
+          { batch_id: lower, payload: { v: 1, ct: 'a' } },
+        ]));
+        const reuse = await outcome(() => queue.enqueueReplacement(op(NEXT, 20, [
+          { batch_id: upper, payload: { v: 1, ct: 'reuse' } },
+        ]), OLD));
+        return { duplicate, reuse,
+          pending: (await queue.list(USER)).map(item => item.id),
+          other: await queue.get(OTHER, USER) };
+      }, { USER, OLD, NEXT, OTHER });
+      assert.match(result.duplicate, /duplicado/,
+        'dos batches con el mismo UUID y distinta capitalización no se persisten');
+      assert.match(result.reuse, /AINE_QUEUE_BATCH_ID_REUSED/,
+        'un reemplazo no recicla un batch_id cambiando solo la capitalización');
+      assert.deepEqual(result.pending, [OLD],
+        'el padre sigue pending y no se crea un hijo ambiguo');
+      assert.equal(result.other, null);
+    } finally { await ctx.close(); }
+  }],
 ];

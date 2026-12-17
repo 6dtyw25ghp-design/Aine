@@ -140,3 +140,9 @@ podría permitir un rollback o una escritura legacy sobre operaciones aún
 no confirmadas. Las filas legacy v2 sin estado/enlaces siguen siendo
 `pending`. Una fila corrupta de otra cuenta no se interpreta ni se expone
 al consultar la cuenta activa.
+
+La identidad de un `batch_id` UUID es insensible a la capitalización,
+igual que en PostgreSQL: preparación, validación durable y control de
+reutilización al sustituir comparan el UUID normalizado. Cambiar solo
+mayúsculas/minúsculas no crea un lote nuevo ni permite reciclar uno ya
+persistido.
