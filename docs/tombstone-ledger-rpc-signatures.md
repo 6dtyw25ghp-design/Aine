@@ -160,7 +160,7 @@ Transacción:
 1. Validar sesión y reset ID.
 2. Bloquear head `FOR UPDATE`.
 3. Buscar reset receipt por usuario y reset ID. Si existe, devolver el resultado original con `replayed=true`; no incrementar epoch otra vez.
-4. Capturar epoch anterior; comprobar que no está en el máximo bigint.
+4. Capturar epoch anterior; comprobar que no está en Number.MAX_SAFE_INTEGER (9007199254740991), porque los contadores viajan como números JSON y el cliente JavaScript debe conservar precisión exacta.
 5. Incrementar `account_epoch`.
 6. Eliminar fila `aine_data`, batches y commit receipts del usuario; establecer `head.snapshot_exists = false`. Mantener head, ledger_version y snapshot_version monotónicos, y reset receipts históricos.
 7. Insertar reset receipt con from/to epoch.
