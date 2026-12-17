@@ -228,7 +228,7 @@ begin
   end if;
   v_read := public.aine_sync_read(2, 0, null, 10);
   if v_read->>'account_epoch' <> '2' or v_read->>'snapshot_exists' <> 'false'
-     or v_read->>'snapshot_version' <> '2' or v_read->>'ledger_version' <> '3'
+     or v_read->>'snapshot_version' <> '3' or v_read->>'ledger_version' <> '3'
      or jsonb_array_length(v_read->'batches') <> 0 then
     raise exception 'reset did not preserve counters and clear snapshot/batches: %', v_read;
   end if;
@@ -246,7 +246,7 @@ begin
     2, 2, '{"state":"epoch-2"}'::jsonb,
     '[{"batch_id":"42000000-0000-4000-8000-000000000006","payload":[]}]'::jsonb
   );
-  if v->>'snapshot_version' <> '3' or v->>'ledger_version' <> '4' then
+  if v->>'snapshot_version' <> '6' or v->>'ledger_version' <> '4' then
     raise exception 'post-reset commit did not preserve monotonic counters: %', v;
   end if;
 
@@ -264,7 +264,7 @@ begin
   end if;
   v_read := public.aine_sync_read(3, 0, null, 10);
   if v_read->>'account_epoch' <> '3' or v_read->>'ledger_version' <> '4'
-     or v_read->>'snapshot_version' <> '3' or v_read->>'snapshot_exists' <> 'false' then
+     or v_read->>'snapshot_version' <> '5' or v_read->>'snapshot_exists' <> 'false' then
     raise exception 'old reset replay mutated current head: %', v_read;
   end if;
 
@@ -318,7 +318,7 @@ begin
 
   v_read := public.aine_sync_read(3, 0, null, 10);
   if v_read#>>'{snapshot,data,state}' <> 'epoch-3'
-     or v_read->>'snapshot_version' <> '4' or v_read->>'ledger_version' <> '4' then
+     or v_read->>'snapshot_version' <> '6' or v_read->>'ledger_version' <> '4' then
     raise exception 'final snapshot after reset mismatch: %', v_read;
   end if;
 
@@ -327,7 +327,7 @@ begin
   begin
     perform public.aine_sync_commit(
       '41000000-0000-4000-8000-00000000000d',
-      3, 4, '{"state":"rollback-test"}'::jsonb,
+      3, 6, '{"state":"rollback-test"}'::jsonb,
       '[{"batch_id":"42000000-0000-4000-8000-000000000007","payload":[]}]'::jsonb
     );
     raise exception 'forced snapshot failure unexpectedly committed';
@@ -336,7 +336,7 @@ begin
   end;
   v_read := public.aine_sync_read(3, 0, null, 10);
   if v_read#>>'{snapshot,data,state}' <> 'epoch-3'
-     or v_read->>'snapshot_version' <> '4' or v_read->>'ledger_version' <> '4'
+     or v_read->>'snapshot_version' <> '6' or v_read->>'ledger_version' <> '4'
      or jsonb_array_length(v_read->'batches') <> 0 then
     raise exception 'failed commit was not fully rolled back: %', v_read;
   end if;
@@ -360,13 +360,13 @@ begin
     3, 4, '{"state":"rollback-test"}'::jsonb,
     '[{"batch_id":"42000000-0000-4000-8000-000000000007","payload":[]}]'::jsonb
   );
-  if v->>'replayed' <> 'false' or v->>'snapshot_version' <> '5'
+  if v->>'replayed' <> 'false' or v->>'snapshot_version' <> '7'
      or v->>'ledger_version' <> '5' then
     raise exception 'retry after rolled-back commit did not execute: %', v;
   end if;
   v_read := public.aine_sync_read(3, 0, null, 10);
   if v_read#>>'{snapshot,data,state}' <> 'rollback-test'
-     or v_read->>'snapshot_version' <> '5' or v_read->>'ledger_version' <> '5'
+     or v_read->>'snapshot_version' <> '7' or v_read->>'ledger_version' <> '5'
      or jsonb_array_length(v_read->'batches') <> 1 then
     raise exception 'retry after rollback did not publish a complete snapshot: %', v_read;
   end if;
