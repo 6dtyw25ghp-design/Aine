@@ -763,6 +763,81 @@ export const scenarios = [
     assert.deepEqual(errors, []);
     await ctx.close();
   }],
+  ['auth: inicio de sesión autentica y sincroniza con la sesión recién guardada', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [], dataRequests = [];
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer',
+      'Access-Control-Expose-Headers': 'content-range, x-total-count',
+    };
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\//, async route => {
+      const req = route.request(), url = new URL(req.url());
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      authRequests.push({ method: req.method(), path: url.pathname,
+        query: url.search, body: req.method() === 'GET' ? null : req.postDataJSON() });
+      if (req.method() === 'POST' && url.pathname === '/auth/v1/token' &&
+          url.searchParams.get('grant_type') === 'password')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ access_token: 'login-access',
+            refresh_token: 'login-refresh', expires_in: 3600, token_type: 'bearer',
+            user: { id: 'login-user', email: 'persona@example.com' } }) });
+      return route.fulfill({ status: 404, headers: cors,
+        contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected auth request' }) });
+    });
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/rest\/v1\//, async route => {
+      const req = route.request(), url = new URL(req.url());
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      dataRequests.push({ method: req.method(), path: url.pathname,
+        authorization: req.headers().authorization || '',
+        body: req.method() === 'GET' ? null : req.postDataJSON() });
+      if (req.method() === 'GET' && url.pathname === '/rest/v1/aine_data')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json', body: '[]' });
+      if (req.method() === 'POST' && url.pathname === '/rest/v1/aine_data')
+        return route.fulfill({ status: 201, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify([{ updated_at: new Date().toISOString() }]) });
+      return route.fulfill({ status: 404, headers: cors,
+        contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected data request' }) });
+    });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="sync-login"]').click();
+      await page.locator('#auth-go').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#auth-e2e').isChecked(), true,
+        'el cifrado se ofrece activado por defecto');
+      await page.locator('#auth-e2e').uncheck();
+      await page.locator('#auth-email').fill('persona@example.com');
+      await page.locator('#auth-pass').fill('contraseña-correcta-123');
+      await page.locator('#auth-go').click();
+      await page.waitForFunction(() => {
+        const session = JSON.parse(localStorage.getItem('aine-supabase-session-v1') || 'null');
+        const meta = JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}');
+        return session?.access_token === 'login-access' &&
+          session?.user?.id === 'login-user' && meta.userId === 'login-user' &&
+          Number(meta.lastSyncedAt) > 0;
+      }, { timeout: 8000 });
+      assert.deepEqual(authRequests.map(x => [x.method, x.path, x.query]), [
+        ['POST', '/auth/v1/token', '?grant_type=password'],
+      ], 'solo se solicita el token de acceso una vez');
+      assert.equal(authRequests[0].body.email, 'persona@example.com');
+      assert.equal(authRequests[0].body.password, 'contraseña-correcta-123');
+      assert.ok(dataRequests.some(x => x.method === 'GET' &&
+        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer login-access'),
+        'la lectura de la nube usa el token recién obtenido');
+      assert.ok(dataRequests.some(x => x.method === 'POST' &&
+        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer login-access' &&
+        x.body.user_id === 'login-user'),
+        'la primera subida queda asociada al usuario autenticado');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
   ['auth: registro con confirmación conserva la oferta de cifrado E2E', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     const authRequests = [];
