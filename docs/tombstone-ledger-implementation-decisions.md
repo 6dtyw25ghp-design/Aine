@@ -73,6 +73,17 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 5. **Parcial:** smoke local de PostgREST completado para JWT, role switching, `auth.uid()`, capabilities/read/commit por HTTP y denegación de acceso directo. Pendiente verificar propietario efectivo/roles de Supabase gestionado, GoTrue, extensiones y configuración real de RLS.
 6. **Pendiente:** migración de producción, provisioning/backfill, actualización/bloqueo de clientes legacy y corte de escrituras REST. Requiere revisión y autorización explícita; no ejecutar durante esta fase.
 
+## 8. Verificación adicional del backfill y del bloqueo legacy (2026-12-17)
+
+Se añadieron dos pruebas aisladas al harness PostgreSQL:
+
+- `tests/postgres/ledger-backfill-test.sql`: modela cuentas creadas antes del trigger de provisioning, corrige heads desactualizados mediante backfill, distingue cuentas con y sin snapshot, comprueba que el JSONB opaco existente no se transforma, verifica que las versiones empiezan en cero, comprueba provisioning de altas nuevas y valida rollback de una operación fallida.
+- `tests/postgres/backfill-concurrency.sh`: usa sesiones PostgreSQL independientes. La sesión de backfill adquiere los bloqueos de tabla previstos; una escritura REST legacy concurrente queda esperando y solo continúa después del COMMIT del backfill. Se verifica el estado final de la fila y del head.
+
+El segundo test no demuestra que la escritura legacy sea segura después del backfill: demuestra precisamente que una escritura que llegue durante la sección crítica espera a que termine el backfill. Una escritura legacy posterior al COMMIT sigue pudiendo modificar `aine_data` sin incrementar `snapshot_version`. Por ello, el gate de corte legacy sigue siendo obligatorio.
+
+**CI verificada en el commit `7a33c1321ab1214ca4e72a5c65ff397ee6b2d6f0`:** las ejecuciones por push y pull request terminaron con los cuatro trabajos en verde: Node/TypeScript, PostgreSQL harness, Chromium y WebKit. Esto valida los fixtures locales y los contratos del cliente; no equivale a validar el proyecto Supabase gestionado.
+
 ## 7. Condiciones de salida antes de SQL de producción
 
 - [x] Smoke PostgREST local: JWT, role switching, `auth.uid()`, RPC y denegación de acceso directo (fixture PostgreSQL).
