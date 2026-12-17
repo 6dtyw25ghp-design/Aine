@@ -172,3 +172,21 @@ test('acepta lectura tras reset: seq monotónico y base del epoch nuevo', async 
     userId: USER,
   }), /AINE_LEDGER_READ_INVALID/);
 });
+
+test('rechaza página vacía que salta el cursor hasta through_seq', async () => {
+  // Primera página vacía declarando completa una lectura de 3 lotes:
+  // sin lotes devueltos el cursor no puede pasar de la base.
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({
+      batches: [], next_after_seq: 3, has_more: false,
+    })]),
+    userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
+  // Página siguiente vacía que salta el lote 3.
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage(), nextPage({
+      batches: [], next_after_seq: 3, has_more: false,
+    })]),
+    userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
+});

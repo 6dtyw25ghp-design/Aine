@@ -35,7 +35,11 @@ function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, baseS
       throw new Error('AINE_LEDGER_READ_INVALID: lote o secuencia inválidos.');
     previous = batch.seq;
   }
-  if (page.batches.length && page.next_after_seq !== previous)
+  // El cursor solo puede avanzar hasta el último lote devuelto (o
+  // quedarse en la base si la página viene vacía): una página vacía
+  // que salta a through_seq declararía completa una lectura a la
+  // que le faltan lotes y perdería tombstones en silencio.
+  if (page.next_after_seq !== previous)
     throw new Error('AINE_LEDGER_READ_INVALID: el cursor no coincide con el último lote.');
   if (page.has_more && (page.next_after_seq <= afterSeq || page.batches.length === 0))
     throw new Error('AINE_LEDGER_READ_INVALID: la paginación no avanza.');
