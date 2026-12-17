@@ -678,3 +678,57 @@ select set_config('request.jwt.claim.sub','',false);
 delete from auth.users where id = '00000000-0000-4000-8000-000000000061';
 
 select 'ledger reset pagination epoch fence OK' as result;
+
+
+-- Deliberate compatibility hazard: a legacy direct snapshot write bypasses
+-- the head version. A later ledger commit with the old version can overwrite it.
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000062', 'legacy-write-hazard@example.invalid');
+insert into public.aine_sync_heads
+  (user_id, ledger_version, snapshot_version, snapshot_exists, account_epoch)
+values ('00000000-0000-4000-8000-000000000062', 0, 1, true, 1);
+insert into public.aine_data (user_id, data)
+values ('00000000-0000-4000-8000-000000000062', '{"state":"initial"}');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000062',false);
+do $legacy$
+declare
+  v jsonb;
+  v_head_version bigint;
+begin
+  update public.aine_data
+  set data = '{"state":"legacy-direct-write"}'::jsonb
+  where user_id = auth.uid();
+
+  select h.snapshot_version into v_head_version
+  from public.aine_sync_heads h where h.user_id = auth.uid();
+  if v_head_version <> 1 then
+    raise exception 'legacy direct write unexpectedly changed snapshot_version: %', v_head_version;
+  end if;
+
+  v := public.aine_sync_commit(
+    '78000000-0000-4000-8000-000000000001',
+    1, 1, '{"state":"new-protocol-overwrite"}'::jsonb, '[]'::jsonb
+  );
+  if v->>'snapshot_version' <> '2' then
+    raise exception 'new protocol did not expose the legacy-write hazard: %', v;
+  end if;
+end
+$legacy$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+
+do $legacy_check$
+begin
+  if (select data->>'state' from public.aine_data
+      where user_id='00000000-0000-4000-8000-000000000062') <> 'new-protocol-overwrite'
+     or (select snapshot_version from public.aine_sync_heads
+      where user_id='00000000-0000-4000-8000-000000000062') <> 2 then
+    raise exception 'legacy coexistence hazard was not reproduced';
+  end if;
+end
+$legacy_check$;
+delete from auth.users where id = '00000000-0000-4000-8000-000000000062';
+
+select 'legacy direct-write coexistence hazard reproduced (activation blocked)' as result;
