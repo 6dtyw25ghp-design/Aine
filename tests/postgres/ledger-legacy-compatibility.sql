@@ -5,12 +5,12 @@ create or replace function public.aine_legacy_touch_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $body$
 begin
   new.updated_at := clock_timestamp();
   return new;
 end;
-$;
+$body$;
 
 drop trigger if exists aine_data_touch_updated_at on public.aine_data;
 create trigger aine_data_touch_updated_at
