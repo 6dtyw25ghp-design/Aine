@@ -13,6 +13,8 @@ docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema-test.sql
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc.sql
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc-test.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc.sql
+docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc-test.sql
 sh tests/postgres/concurrency.sh
 docker compose -f tests/postgres/docker-compose.yml down -v
 ```
@@ -27,7 +29,7 @@ The database is disposable, listens on host port 55432 and uses test-only creden
 
 `ledger-schema.sql` creates the four ledger tables, constraints, indexes and RLS settings. It grants no direct table access to client roles and defines no client policies. `ledger-schema-test.sql` checks SHA-256 availability, RLS, grants, batch size and Auth-user cascades.
 
-`ledger-read-rpc.sql` implements only the read RPC in the isolated harness. `ledger-read-rpc-test.sql` checks authenticated execution, user isolation, first-page snapshot consistency, fixed-cursor pagination, stale-epoch rejection, the unprovisioned/auth errors, and the post-reset state where `snapshot_version` remains monotonic while `snapshot_exists` is false.
+`ledger-read-rpc.sql` implements the read RPC; `ledger-write-rpc.sql` implements commit and reset, all only in the isolated harness. The read tests check authenticated execution, user isolation, first-page snapshot consistency, fixed-cursor pagination, stale-epoch rejection, and the post-reset snapshot fence. The write tests check atomic snapshot+batches, server sequence allocation, snapshot CAS, SHA-256 receipts and replay, batch-ID reuse, limits, reset idempotency across later epochs, monotonic counters, unprovisioned/auth errors, and account isolation.
 
 These files are test fixtures, not production migrations. Commit, reset and capabilities RPCs remain unimplemented.
 
