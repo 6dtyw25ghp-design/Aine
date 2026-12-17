@@ -44,6 +44,13 @@ begin
     raise exception 'continuation page response mismatch: %', v;
   end if;
 
+  begin
+    perform public.aine_sync_read(null,1,2,1);
+    raise exception 'continuation page without expected epoch was accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_INVALID_CURSOR' then raise; end if;
+  end;
+
   v := public.aine_sync_read(3,0,null,10);
   if v->>'snapshot_exists' <> 'true' then
     raise exception 'snapshot existence not returned';
