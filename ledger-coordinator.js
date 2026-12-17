@@ -120,8 +120,12 @@ export async function reconcileLedgerCommit(options) {
   // cadena hasta el descendiente vivo y se drena ese, nunca el padre.
   if (inspected.state === 'confirmed')
     return { status: 'completed', operationId, replayed: true, recovered: true };
-  if (inspected.state === 'superseded') {
-    let cursor = inspected;
+  // Seguir la cadena hasta el descendiente vivo y drenar ese, nunca
+  // el padre. Se usa al recuperar tras cierre y cuando otra pestaña
+  // ganó la supersesión entre nuestro merge y el enqueue atómico:
+  // el perdedor no crea un segundo hijo ni muere con parent-invalid.
+  const followSuperseded = async start => {
+    let cursor = start;
     const seen = new Set([operationId]);
     while (cursor.state === 'superseded') {
       const nextId = cursor.supersededBy;
@@ -135,14 +139,35 @@ export async function reconcileLedgerCommit(options) {
     if (cursor.state === 'confirmed')
       return { status: 'rebased-completed', operationId,
         replacementId: cursor.operation.id, replayed: true, recovered: true };
-    const completed = await drainLedgerQueue({ queue, syncClient, userId });
+    if (cursor.state !== 'pending')
+      throw new Error(`AINE_QUEUE_STATE_UNKNOWN: estado ${cursor.state}.`);
+    let completed;
+    try {
+      completed = await drainLedgerQueue({ queue, syncClient, userId });
+    } catch (error) {
+      if (errorToken(error) === 'AINE_SNAPSHOT_CONFLICT')
+        return { status: 'rebased-conflict', operationId,
+          replacementId: cursor.operation.id, recovered: true };
+      if (errorToken(error) === 'AINE_EPOCH_CHANGED')
+        return { status: 'needs-decision', reason: 'epoch-changed',
+          operationId, replacementId: cursor.operation.id, recovered: true };
+      error.replacementId = cursor.operation.id;
+      throw error;
+    }
     const done = completed.find(item => item.id === cursor.operation.id);
-    if (!done)
-      throw new Error('AINE_QUEUE_ACK_FAILED: el reemplazo no se confirmó al drenar.');
+    if (!done) {
+      const after = await queue.inspect(cursor.operation.id, userId);
+      if (after?.state !== 'confirmed')
+        throw new Error('AINE_QUEUE_ACK_FAILED: el reemplazo no se confirmó al drenar.');
+      return { status: 'rebased-completed', operationId,
+        replacementId: cursor.operation.id, replayed: true, recovered: true };
+    }
+    assertCommitReceipt(done.receipt, cursor.operation);
     return { status: 'rebased-completed', operationId,
       replacementId: cursor.operation.id, receipt: done.receipt,
       replayed: done.replayed, recovered: true };
-  }
+  };
+  if (inspected.state === 'superseded') return followSuperseded(inspected);
   if (inspected.state !== 'pending')
     throw new Error(`AINE_QUEUE_STATE_UNKNOWN: estado ${inspected.state}.`);
 
@@ -273,15 +298,27 @@ export async function reconcileLedgerCommit(options) {
   // 4) Rebase durable antes de red: IDs nuevos, CAS remoto exacto y
   // supersesión atómica. Si el envío falla, el hijo queda pending y
   // la siguiente pasada lo drena (o lo vuelve a rebasar si conflicta).
-  const enqueued = await enqueueLedgerCommit({
-    queue, session, userId, activeUserId: syncClient.session.user.id,
-    accountEpoch: remote.accountEpoch,
-    expectedSnapshotVersion: remote.snapshotVersion,
-    snapshot,
-    remoteTombstones,
-    mergedTombstones: mergedState.tombstones || [],
-    createId, createdAt, supersedesId: operation.id, limits,
-  });
+  let enqueued;
+  try {
+    enqueued = await enqueueLedgerCommit({
+      queue, session, userId, activeUserId: syncClient.session.user.id,
+      accountEpoch: remote.accountEpoch,
+      expectedSnapshotVersion: remote.snapshotVersion,
+      snapshot,
+      remoteTombstones,
+      mergedTombstones: mergedState.tombstones || [],
+      createId, createdAt, supersedesId: operation.id, limits,
+    });
+  } catch (error) {
+    // Carrera entre pestañas: si el padre ya quedó superseded por el
+    // hijo de otro coordinador, seguir esa cadena (sin mergedState
+    // propio: lo publicado es el merge ganador, no el nuestro).
+    const after = await queue.inspect(operation.id, userId).catch(() => null);
+    if (after?.state === 'superseded') return followSuperseded(after);
+    if (after?.state === 'confirmed')
+      return { status: 'completed', operationId, replayed: true, recovered: true };
+    throw error;
+  }
   const replacementId = enqueued.id;
   let completed;
   try {

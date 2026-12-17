@@ -80,7 +80,7 @@ test('reintento tras timeout reutiliza exactamente el mismo commit y lo conserva
   h.syncClient.ledger.commit=async args=>{
     sent.push(structuredClone(args));
     if(sent.length===1) throw new Error('timeout after server commit');
-    return {ok:true,commit_id:args.commitId,account_epoch:3,replayed:true};
+    return {ok:true,commit_id:args.commitId,account_epoch:3,snapshot_version:9,ledger_version:9,replayed:true};
   };
   await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/timeout after server commit/);
   assert.equal(h.rows.size,1);
@@ -139,7 +139,7 @@ test('cambio de cuenta durante la petición impide confirmar la operación', asy
   const h=harness();
   h.syncClient.ledger.commit=async args=>{
     h.syncClient.session={user:{id:OTHER}};
-    return {ok:true,commit_id:args.commitId,account_epoch:3,replayed:false};
+    return {ok:true,commit_id:args.commitId,account_epoch:3,snapshot_version:9,ledger_version:9,replayed:false};
   };
   await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/AINE_QUEUE_SESSION_CHANGED/);
   assert.equal(h.rows.size,1);
@@ -170,7 +170,7 @@ test('dos runners concurrentes aceptan el mismo recibo sin error de acknowledge'
   h.syncClient.ledger.commit = async args => {
     calls++;
     await gate;
-    return { ok: true, commit_id: args.commitId, account_epoch: 3, replayed: calls > 1 };
+    return { ok: true, commit_id: args.commitId, account_epoch: 3, snapshot_version: 9, ledger_version: 9, replayed: calls > 1 };
   };
   const first = drainLedgerQueue({ queue: h.queue, syncClient: h.syncClient, userId: USER });
   const second = drainLedgerQueue({ queue: h.queue, syncClient: h.syncClient, userId: USER });
@@ -182,4 +182,70 @@ test('dos runners concurrentes aceptan el mismo recibo sin error de acknowledge'
   assert.equal(h.rows.size, 1, 'el registro no se elimina');
   assert.equal(h.rows.get(COMMIT.id)?.state, 'confirmed');
   assert.equal(h.acked.length, 1, 'solo una transición pendiente -> confirmed');
+});
+
+
+test('recibo commit con versiones imposibles no confirma la operación', async () => {
+  for (const receipt of [
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:999, ledger_version:9, replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:-1, replayed:false },
+  ]) {
+    const h=harness();
+    h.syncClient.ledger.commit=async()=>receipt;
+    await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),
+      /AINE_QUEUE_BAD_RECEIPT/);
+    assert.equal(h.rows.get(COMMIT.id)?.state, 'pending');
+    assert.equal(h.acked.length, 0);
+  }
+});
+
+test('recibo reset con versiones imposibles no confirma la operación', async () => {
+  for (const receipt of [
+    { ok:true, reset_id:RESET.id, previous_account_epoch:3, account_epoch:4, replayed:false },
+    { ok:true, reset_id:RESET.id, previous_account_epoch:3, account_epoch:4,
+      ledger_version:-1, replayed:false },
+    { ok:true, reset_id:RESET.id, previous_account_epoch:3, account_epoch:4,
+      ledger_version:1.5, replayed:false },
+  ]) {
+    const h=harness([RESET]);
+    h.syncClient.ledger.reset=async()=>receipt;
+    await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),
+      /AINE_QUEUE_BAD_RECEIPT/);
+    assert.equal(h.rows.get(RESET.id)?.state, 'pending');
+    assert.equal(h.acked.length, 0);
+  }
+});
+
+test('acknowledge perdedor ante otra pestaña ya confirmada es éxito idempotente', async () => {
+  const h=harness();
+  h.queue.inspect=async(id,userId)=>{
+    const x=h.rows.get(id);
+    return x?.operation.userId===userId
+      ? { operation:structuredClone(x.operation), state:x.state,
+          supersedesId:null, supersededBy:null, confirmedAt:123 }
+      : null;
+  };
+  h.queue.acknowledge=async()=>{
+    h.rows.get(COMMIT.id).state='confirmed';
+    return false;
+  };
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
+  assert.equal(result.length,1);
+  assert.equal(result[0].id,COMMIT.id);
+});
+
+test('acknowledge falso con operación superseded no se disfraza de éxito', async () => {
+  const h=harness();
+  h.queue.inspect=async(id,userId)=>{
+    const x=h.rows.get(id);
+    return x?.operation.userId===userId
+      ? { operation:structuredClone(x.operation), state:'superseded',
+          supersedesId:null,
+          supersededBy:'73000000-0000-4000-8000-000000000099', confirmedAt:null }
+      : null;
+  };
+  h.queue.acknowledge=async()=>false;
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),
+    /AINE_QUEUE_ACK_FAILED/);
 });

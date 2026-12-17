@@ -11,14 +11,21 @@ function assertReceipt(receipt, operation) {
   if (!receipt || receipt.ok !== true || typeof receipt.replayed !== 'boolean')
     throw new Error('AINE_QUEUE_BAD_RECEIPT: el servidor no confirmó la operación.');
   if (operation.kind === 'commit') {
+    // IDs/epoch correctos no bastan: snapshot_version es la siguiente
+    // base CAS y debe ser exactamente expected+1, como exige también
+    // el coordinador. Confirmar con otra versión ocultaría un recibo
+    // de otra operación o una respuesta corrupta.
     if (receipt.commit_id !== operation.id ||
-        receipt.account_epoch !== operation.accountEpoch)
+        receipt.account_epoch !== operation.accountEpoch ||
+        receipt.snapshot_version !== operation.expectedSnapshotVersion + 1 ||
+        !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0)
       throw new Error('AINE_QUEUE_BAD_RECEIPT: el recibo no corresponde al commit enviado.');
     return;
   }
   if (receipt.reset_id !== operation.id ||
       receipt.previous_account_epoch !== operation.accountEpoch ||
-      receipt.account_epoch !== operation.accountEpoch + 1)
+      receipt.account_epoch !== operation.accountEpoch + 1 ||
+      !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0)
     throw new Error('AINE_QUEUE_BAD_RECEIPT: el recibo no corresponde al reset enviado.');
 }
 
@@ -70,9 +77,13 @@ export async function drainLedgerQueue({ queue, syncClient, userId }) {
     const acknowledged = await queue.acknowledge(operation.id, userId);
     if (!acknowledged) {
       // Otra pestaña puede haber recibido el mismo recibo y confirmado
-      // antes que esta. Solo es benigno si ya no existe para esta cuenta.
-      const remaining = await queue.get(operation.id, userId);
-      if (remaining)
+      // antes que esta: get() devuelve también filas terminales, así
+      // que solo inspect() distingue confirmed (benigno) de pending o
+      // superseded (la confirmación no se aplicó a esta operación).
+      const after = typeof queue.inspect === 'function'
+        ? await queue.inspect(operation.id, userId)
+        : null;
+      if (after?.state !== 'confirmed')
         throw new Error('AINE_QUEUE_ACK_FAILED: el recibo llegó, pero la cola no pudo confirmarlo.');
     }
     completed.push({ id: operation.id, kind: operation.kind,

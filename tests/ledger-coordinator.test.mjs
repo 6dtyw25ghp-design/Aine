@@ -306,3 +306,46 @@ test('merged igual a remoto termina con reemplazo CAS, sin padre zombi', async (
   assert.equal(h.rows.get(OP).state, 'confirmed');
   assert.equal(h.rows.get(result.replacementId).state, 'confirmed');
 });
+
+test('dos coordinadores rebasing el mismo padre: el perdedor sigue al hijo ganador', async () => {
+  const h = await harness();
+  const winnerId = uuid(700);
+  const enqueueReplacement = h.queue.enqueueReplacement;
+  h.queue.enqueueReplacement = async (op, oldId) => {
+    // Otra pestaña ganó entre nuestro merge y la supersesión atómica:
+    // su hijo ya es el único pending y el padre quedó superseded.
+    const parent = h.rows.get(oldId);
+    h.rows.set(winnerId, { operation: { ...structuredClone(op), id: winnerId,
+        batches: [{ batch_id: uuid(701), payload: { v: 1, ct: 'winner' } }] },
+      state: 'pending', supersedesId: oldId, supersededBy: null, confirmedAt: null });
+    parent.state = 'superseded'; parent.supersededBy = winnerId;
+    throw new Error('AINE_QUEUE_SUPERSESSION_PARENT_INVALID: el commit anterior no puede sustituirse.');
+  };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'rebased-completed');
+  assert.equal(result.replacementId, winnerId);
+  assert.equal(result.recovered, true);
+  assert.equal(h.rows.get(OP).state, 'confirmed');
+  assert.equal(h.rows.get(winnerId).state, 'confirmed');
+  assert.equal(h.rows.size, 2, 'el perdedor no crea un segundo hijo');
+});
+
+test('descendiente superseded que conflicta al drenar devuelve rebased-conflict', async () => {
+  const h = await harness();
+  const childId = uuid(710);
+  const parent = h.rows.get(OP);
+  parent.state = 'superseded'; parent.supersededBy = childId;
+  h.rows.set(childId, { operation: { ...structuredClone(parent.operation), id: childId,
+      createdAt: 2000, expectedSnapshotVersion: 9,
+      batches: [{ batch_id: uuid(711), payload: { v: 1, ct: 'child' } }] },
+    state: 'pending', supersedesId: OP, supersededBy: null, confirmedAt: null });
+  h.syncClient.ledger.commit = async args => {
+    h.calls.commit.push(structuredClone(args));
+    throw conflict();
+  };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'rebased-conflict');
+  assert.equal(result.operationId, OP);
+  assert.equal(result.replacementId, childId);
+  assert.equal(h.rows.get(childId).state, 'pending', 'el hijo queda para rebasar de nuevo');
+});
