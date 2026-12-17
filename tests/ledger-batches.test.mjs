@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  LEDGER_BATCH_LIMITS, diffLedgerTombstones, fragmentLedgerTombstones,
+  postgresJsonbTextBytes, assertLedgerBatchPayload, validateLedgerBatchPayloads,
+} from '../ledger-batches.js';
+
+const row = (c, id, at) => ({ c, id, at });
+
+test('delta incremental omite tombstones ya confirmados y conserva el timestamp más nuevo', () => {
+  const remote = [row('movements', 'gone-a', 10), row('accounts', 'gone-b', 50)];
+  const merged = [
+    row('accounts', 'gone-b', 40),
+    row('movements', 'gone-a', 10),
+    row('movements', 'gone-c', 20),
+    row('movements', 'gone-a', 30),
+  ];
+  assert.deepEqual(diffLedgerTombstones(remote, merged), [
+    row('movements', 'gone-a', 30),
+    row('movements', 'gone-c', 20),
+  ]);
+});
+
+test('delta es estable ante orden de entrada y deduplica por colección e ID', () => {
+  const a = [row('movements', 'b', 2), row('accounts', 'a', 3), row('movements', 'b', 4)];
+  assert.deepEqual(diffLedgerTombstones([], a), diffLedgerTombstones([], [...a].reverse()));
+  assert.deepEqual(diffLedgerTombstones([], a), [
+    row('accounts', 'a', 3), row('movements', 'b', 4),
+  ]);
+});
+
+test('claves de shifts y bote usan la fecha como identidad', () => {
+  const remote = [row('shifts', '2026-12-01', 10), row('bote', '2026-12-02', 20)];
+  const merged = [
+    row('shifts', '2026-12-01', 10),
+    row('bote', '2026-12-02', 21),
+    row('shifts', '2026-12-03', 30),
+  ];
+  assert.deepEqual(diffLedgerTombstones(remote, merged), [
+    row('bote', '2026-12-02', 21),
+    row('shifts', '2026-12-03', 30),
+  ]);
+});
+
+test('fragmentación ordenada y determinista respeta límites por payload', () => {
+  const tombstones = Array.from({ length: 40 }, (_, i) =>
+    row('movements', String(i).padStart(3, '0') + '-x'.repeat(20), i + 1));
+  const options = { maxBatchBytes: 220, maxTotalBytes: 10000, maxBatches: 40 };
+  const batches = fragmentLedgerTombstones(tombstones, options);
+  assert.ok(batches.length > 1);
+  assert.deepEqual(fragmentLedgerTombstones([...tombstones].reverse(), options), batches);
+  for (const batch of batches) assert.ok(postgresJsonbTextBytes(batch) <= 220);
+  assert.deepEqual(batches.flat(), tombstones);
+});
+
+test('límites exactos por batch se aceptan y un byte menos se rechaza/fragmenta', () => {
+  const payload = [row('movements', 'x', 1)];
+  const exact = postgresJsonbTextBytes(payload);
+  assert.equal(assertLedgerBatchPayload(payload, { maxBatchBytes: exact }), exact);
+  assert.throws(() => assertLedgerBatchPayload(payload, { maxBatchBytes: exact - 1 }), /supera/);
+  assert.deepEqual(fragmentLedgerTombstones(payload, {
+    maxBatchBytes: exact, maxTotalBytes: exact, maxBatches: 1,
+  }), [payload]);
+});
+
+test('tombstone individual mayor que límite, demasiados batches o total excesivo fallan cerrado', () => {
+  assert.throws(() => fragmentLedgerTombstones([row('movements', 'x'.repeat(200), 1)], {
+    maxBatchBytes: 100, maxTotalBytes: 1000, maxBatches: 10,
+  }), /individual/);
+  assert.throws(() => fragmentLedgerTombstones([
+    row('movements', 'a'.repeat(20), 1), row('movements', 'b'.repeat(20), 2),
+  ], { maxBatchBytes: 60, maxTotalBytes: 1000, maxBatches: 1 }), /número/);
+  assert.throws(() => fragmentLedgerTombstones([
+    row('movements', 'a'.repeat(20), 1), row('movements', 'b'.repeat(20), 2),
+  ], { maxBatchBytes: 100, maxTotalBytes: 1, maxBatches: 10 }), /tamaño total/);
+});
+
+test('listas vacías producen cero batches y el validador comprueba límites acumulados', () => {
+  assert.deepEqual(fragmentLedgerTombstones([]), []);
+  assert.deepEqual(validateLedgerBatchPayloads([]), { sizes: [], totalBytes: 0 });
+  assert.throws(() => validateLedgerBatchPayloads([[row('movements', 'a', 1)]], {
+    maxBatchBytes: 1,
+  }), /supera/);
+});
+
+test('el contador usa bytes UTF-8 y la representación jsonb con separadores', () => {
+  const payload = [{ id: 'á', at: 1 }];
+  assert.ok(postgresJsonbTextBytes(payload) > new TextEncoder().encode(JSON.stringify(payload)).length);
+  assert.equal(postgresJsonbTextBytes('á'), 4);
+  assert.throws(() => postgresJsonbTextBytes({ value: undefined }));
+});
+
+test('límites predeterminados coinciden con la RPC del ledger', () => {
+  assert.deepEqual(LEDGER_BATCH_LIMITS, {
+    maxBatchBytes: 262144, maxTotalBytes: 2097152, maxBatches: 100,
+  });
+});
