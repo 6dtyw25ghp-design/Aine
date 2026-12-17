@@ -35,4 +35,4 @@ These files are test fixtures, not production migrations. Commit, reset and capa
 
 ## Concurrency boundary
 
-The two-session test uses independent `psql` processes to verify PostgreSQL row-lock behavior and snapshot-version CAS serialization. The RPC fixture is not a full Supabase emulator and does not prove PostgREST, production SECURITY DEFINER ownership, or actual project RLS configuration. Production migrations remain separate from this harness.
+The two-session tests use independent `psql` processes to verify PostgreSQL row-lock behavior, snapshot-version CAS, and the real test-only `aine_sync_commit` RPC: writer A pauses inside the snapshot trigger while holding the head lock; writer B waits and then receives `AINE_SNAPSHOT_CONFLICT`. The RPC fixture is not a full Supabase emulator and does not prove PostgREST, production SECURITY DEFINER ownership, or actual project RLS configuration. Production migrations remain separate from this harness.
