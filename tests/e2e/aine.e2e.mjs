@@ -791,7 +791,7 @@ export const scenarios = [
       await page.locator('#auth-email').fill('alta@example.com');
       await page.locator('#auth-pass').fill('contraseña-segura-123');
       await page.locator('#auth-go').click();
-      await waitText(page, 'Cuenta creada: confirma el correo');
+      await waitText(page, 'Cuenta creada: confirma el correo', '#toast-root');
       assert.equal(authRequests.length, 1, 'se envía una sola solicitud de registro');
       assert.equal(authRequests[0].method, 'POST');
       assert.equal(authRequests[0].body.email, 'alta@example.com');
