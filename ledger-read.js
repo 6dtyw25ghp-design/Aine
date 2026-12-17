@@ -65,7 +65,8 @@ export async function readLedgerConsistent(options) {
   });
   assertSession(syncClient, userId);
   assertPage(first, { epoch: expectedAccountEpoch, afterSeq: 0, limit });
-  if (!Object.hasOwn(first, 'snapshot_version') ||
+  if (!Number.isSafeInteger(first.ledger_version) || first.ledger_version !== first.through_seq ||
+      !Object.hasOwn(first, 'snapshot_version') ||
       !Number.isSafeInteger(first.snapshot_version) || first.snapshot_version < 0 ||
       typeof first.snapshot_exists !== 'boolean' ||
       !first.snapshot || typeof first.snapshot !== 'object' ||
@@ -78,6 +79,8 @@ export async function readLedgerConsistent(options) {
   const epoch = first.account_epoch;
   const throughSeq = first.through_seq;
   const batches = [...first.batches];
+  if (batches.length > maxBatches)
+    throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');
   const ids = new Set(batches.map(batch => batch.batch_id));
   let afterSeq = first.next_after_seq;
   let hasMore = first.has_more;
