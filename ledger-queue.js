@@ -3,7 +3,7 @@
 const DB_NAME = 'aine-ledger-queue-v1';
 const DB_VERSION = 1;
 const STORE = 'operations';
-const MAX_OPERATION_BYTES = 2 * 1024 * 1024;
+const MAX_OPERATION_BYTES = 8 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const serialize = value => {
@@ -11,7 +11,7 @@ const serialize = value => {
   try { json = JSON.stringify(value); } catch { throw new Error('La operación ledger no es serializable.'); }
   if (typeof json !== 'string') throw new Error('La operación ledger no es serializable.');
   if (new TextEncoder().encode(json).byteLength > MAX_OPERATION_BYTES)
-    throw new Error('La operación ledger supera el límite local de 2 MiB.');
+    throw new Error('La operación ledger supera el límite local de 8 MiB.');
   return json;
 };
 
@@ -28,15 +28,23 @@ function validateOperation(operation) {
   if (!Number.isSafeInteger(operation.createdAt) || operation.createdAt < 0)
     throw new Error('Fecha de operación inválida.');
   if (operation.kind === 'commit') {
+    const allowed = ['kind', 'id', 'accountEpoch', 'createdAt',
+      'expectedSnapshotVersion', 'snapshot', 'batches'];
+    if (Object.keys(operation).some(key => !allowed.includes(key)))
+      throw new Error('Commit ledger contiene campos no permitidos.');
     if (!Number.isSafeInteger(operation.expectedSnapshotVersion) ||
         operation.expectedSnapshotVersion < 0 ||
         !Object.hasOwn(operation, 'snapshot') ||
         !Array.isArray(operation.batches) || operation.batches.length > 100)
       throw new Error('Commit ledger incompleto.');
+    const batchIds = new Set();
     for (const batch of operation.batches) {
-      if (!batch || typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
-          !Object.hasOwn(batch, 'payload'))
-        throw new Error('Lote ledger incompleto.');
+      if (!batch || typeof batch !== 'object' || Array.isArray(batch) ||
+          Object.keys(batch).length !== 2 ||
+          typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
+          !Object.hasOwn(batch, 'payload') || batchIds.has(batch.batch_id))
+        throw new Error('Lote ledger incompleto o duplicado.');
+      batchIds.add(batch.batch_id);
     }
   } else if (Object.keys(operation).some(k =>
     !['kind', 'id', 'accountEpoch', 'createdAt'].includes(k))) {
