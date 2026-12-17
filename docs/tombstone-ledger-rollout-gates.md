@@ -4,6 +4,7 @@
 
 - El esquema y las cuatro RPC (aine_sync_capabilities, aine_sync_read, aine_sync_commit, aine_sync_reset) están cubiertos por un harness PostgreSQL desechable.
 - Las RPC de escritura y el trigger de aprovisionamiento que aparecen en tests/postgres/ son fixtures de prueba. **No son migraciones de producción ni están conectados a Supabase**.
+- El harness incluye un smoke PostgREST local (`tests/postgres/postgrest-smoke.sh`) que verifica JWT, cambio de rol, `auth.uid()`, capabilities/read/commit por HTTP y denegación de acceso directo. No sustituye la validación del proyecto Supabase gestionado ni GoTrue.
 - sync.js contiene un adaptador de bajo nivel para las cuatro RPC, cubierto por pruebas unitarias, pero el flujo de sincronización actual no lo invoca. **No hay negociación ni activación automática**.
 - El cliente actual todavía puede leer y escribir directamente en public.aine_data mediante REST.
 - Por tanto, el ledger **no está listo para activarse**. No se debe desplegar ni revocar permisos todavía.
@@ -75,7 +76,7 @@ Si no se puede reconstruir y verificar el estado, mantener bloqueadas las escrit
 ## Criterios de salida antes de tocar producción
 
 - [ ] Migración revisada contra el esquema real de Supabase.
-- [ ] Harness PostgreSQL completo verde, incluidos dos procesos concurrentes.
+- [ ] Harness PostgreSQL y smoke PostgREST local verdes, incluidos dos procesos concurrentes.
 - [ ] Cliente compatible con pruebas de RPC, replay, reset, paginación y cifrado E2E.
 - [ ] Migración/backfill repetible y con backup.
 - [ ] Todas las instalaciones antiguas actualizadas o bloqueadas.
