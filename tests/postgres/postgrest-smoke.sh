@@ -40,8 +40,19 @@ TOKEN="$HEADER.$PAYLOAD.$SIGNATURE"
 AUTH_HEADER="Authorization: Bearer $TOKEN"
 JSON_HEADER="Content-Type: application/json"
 
-CAPABILITIES=$(curl -fsS -X POST "$BASE_URL/rpc/aine_sync_capabilities" \
-  -H "$AUTH_HEADER" -H "$JSON_HEADER" -d '{}')
+CAPS_STATUS=000
+for attempt in $(seq 1 40); do
+  CAPS_STATUS=$(curl -sS -o "$TMP" -w '%{http_code}' -X POST \
+    "$BASE_URL/rpc/aine_sync_capabilities" -H "$AUTH_HEADER" -H "$JSON_HEADER" -d '{}')
+  if [ "$CAPS_STATUS" = "200" ]; then break; fi
+  sleep 0.25
+done
+if [ "$CAPS_STATUS" != "200" ]; then
+  echo "PostgREST did not expose authenticated capabilities RPC (HTTP $CAPS_STATUS):" >&2
+  cat "$TMP" >&2
+  exit 1
+fi
+CAPABILITIES=$(cat "$TMP")
 printf '%s' "$CAPABILITIES" | grep -q '"provisioned": true'
 printf '%s' "$CAPABILITIES" | grep -q '"account_epoch": 1'
 
