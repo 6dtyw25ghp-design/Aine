@@ -327,3 +327,64 @@ drop function public.harness_delay_read_commit_snapshot();
 delete from auth.users where id = '00000000-0000-4000-8000-000000000034';
 SQL
 echo "Ledger read/commit serialization test passed (reader observed full committed state)."
+
+# A reader that starts first keeps the head FOR SHARE until its transaction
+# ends; a concurrent writer must wait and then publish the next version.
+$PSQL <<'SQL'
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000035', 'read-first-commit@example.invalid');
+insert into public.aine_sync_heads (user_id)
+values ('00000000-0000-4000-8000-000000000035');
+SQL
+$PSQL -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000035',false); select public.aine_sync_commit('58000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('state','before-read'),'[]'::jsonb)" >/dev/null
+
+READ_FIRST_OUT=$(mktemp)
+WRITER_OUT=$(mktemp)
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000035',false); begin; select public.aine_sync_read(1,0,null,10); select pg_sleep(2); commit" >"$READ_FIRST_OUT" 2>&1 &
+READ_FIRST_PID=$!
+READER_SLEEPING=0
+for attempt in $(seq 1 50); do
+  READER_SLEEPING=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%pg_sleep(2)%'")
+  if [ "$READER_SLEEPING" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$READER_SLEEPING" -eq 0 ]; then
+  echo "Read-first concurrency check failed: reader did not hold its transaction during the pause" >&2
+  wait "$READ_FIRST_PID"
+  exit 1
+fi
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000035',false); select public.aine_sync_commit('58000000-0000-4000-8000-000000000002',1,1,jsonb_build_object('state','after-read'),'[]'::jsonb)" >"$WRITER_OUT" 2>&1 &
+WRITER_PID=$!
+WRITER_WAITING=0
+for attempt in $(seq 1 50); do
+  WRITER_WAITING=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event_type='Lock' and query like '%aine_sync_commit%' and query like '%58000000-0000-4000-8000-000000000002%'")
+  if [ "$WRITER_WAITING" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$WRITER_WAITING" -eq 0 ]; then
+  echo "Read-first concurrency check failed: commit did not wait for the reader's FOR SHARE lock" >&2
+  wait "$READ_FIRST_PID"
+  wait "$WRITER_PID"
+  cat "$READ_FIRST_OUT" "$WRITER_OUT" >&2
+  exit 1
+fi
+wait "$READ_FIRST_PID"
+wait "$WRITER_PID"
+if ! grep -q '"snapshot_version": 1' "$READ_FIRST_OUT" \
+   || ! grep -q '"state": "before-read"' "$READ_FIRST_OUT" \
+   || ! grep -q '"snapshot_version": 2' "$WRITER_OUT"; then
+  echo "Read-first concurrency check failed: reader/writer versions were not serialized" >&2
+  cat "$READ_FIRST_OUT" "$WRITER_OUT" >&2
+  exit 1
+fi
+rm -f "$READ_FIRST_OUT" "$WRITER_OUT"
+READ_FIRST_STATE=$($PSQL -Atc "select h.snapshot_version || ':' || (d.data->>'state') from public.aine_sync_heads h join public.aine_data d on d.user_id=h.user_id where h.user_id='00000000-0000-4000-8000-000000000035'")
+if [ "$READ_FIRST_STATE" != "2:after-read" ]; then
+  echo "Read-first concurrency check failed: unexpected final state $READ_FIRST_STATE" >&2
+  exit 1
+fi
+delete_user_sql="delete from auth.users where id = '00000000-0000-4000-8000-000000000035';"
+$PSQL -c "$delete_user_sql"
+echo "Ledger read-first/commit serialization test passed (writer waited for FOR SHARE)."
