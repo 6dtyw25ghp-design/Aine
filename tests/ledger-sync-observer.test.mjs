@@ -201,6 +201,61 @@ test('capabilities no se consulta en legacy y un cambio de sesión la descarta',
   assert.equal(result.decision, null);
 });
 
+test('config ajena o malformada del adaptador bloquea, nunca cae a legacy', async () => {
+  for (const config of [
+    { accountKey: ledgerAccountKey({ projectRef, userId: otherUserId }),
+      phase: 'ledger', updatedAt: 1, revision: 1 },
+    'corrupt', [], { phase: 'ledger', updatedAt: 1, revision: 1 },
+    { ...ledgerConfig, phase: 'desconocida' },
+    { ...ledgerConfig, updatedAt: -1 },
+    { ...ledgerConfig, revision: 1.5 },
+    { ...ledgerConfig, unexpected: true },
+  ]) {
+    const observer = createLedgerSyncObserver({
+      enabled: true, projectRef, loadConfig: async () => config,
+      getGates: () => allGates, getE2EState: () => 'off',
+    });
+    signedIn(observer);
+    const result = await observer.observe();
+    assert.equal(result.decision.mode, 'blocked', JSON.stringify(config));
+    assert.equal(result.decision.canWriteLegacy, false);
+    assert.equal(result.decision.canWriteLedger, false);
+    assert.deepEqual(result.reasons, ['invalid-config']);
+  }
+});
+
+test('cambios durante capabilities descartan la decisión escribible obsoleta', async () => {
+  for (const mutate of ['e2e', 'gates', 'config', 'pending']) {
+    let e2eState = 'off';
+    let gates = allGates;
+    let config = ledgerConfig;
+    let pendingLedgerOps = 0;
+    let release;
+    const observer = createLedgerSyncObserver({
+      enabled: true, projectRef, loadConfig: async () => config,
+      getGates: () => gates, getE2EState: () => e2eState,
+      getPendingLedgerOps: () => pendingLedgerOps,
+      getCapabilities: () => new Promise(resolve => {
+        release = () => resolve({ status: 'ready', protocol: 1,
+          provisioned: true, accountEpoch: 1 });
+      }),
+    });
+    signedIn(observer);
+    const pending = observer.observe();
+    await Promise.resolve();
+    if (mutate === 'e2e') e2eState = 'locked';
+    if (mutate === 'gates') gates = { ...allGates, backupVerified: false };
+    if (mutate === 'config')
+      config = { ...ledgerConfig, phase: 'rollback-hold', revision: 2 };
+    if (mutate === 'pending') pendingLedgerOps = 1;
+    release();
+    const result = await pending;
+    assert.equal(result.action, 'stale', mutate);
+    assert.equal(result.decision, null, mutate);
+    assert.deepEqual(result.reasons, ['decision-changed'], mutate);
+  }
+});
+
 test('aislamiento: el observador no entra en UI, ASSETS ni modulepreload', () => {
   const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   for (const path of ['app.js', 'sync-ui.js', 'index.html', 'sw.js'])

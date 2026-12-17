@@ -101,7 +101,13 @@ la cuenta esté en `pilot`/`ledger`. El observador compone ambas piezas:
 solo consulta capabilities cuando la decisión de rollout sería
 pilot/ledger escribible, y cualquier ausencia, error, respuesta no
 `ready` o cambio de sesión durante la consulta bloquea o descarta la
-observación; en `legacy` no se hace la llamada.
+observación; en `legacy` no se hace la llamada. Como la consulta es
+asíncrona, al volver se revalidan config, gates, estado E2E y contador de
+pendientes: si algo cambió (p. ej. otra pestaña pasa a `rollback-hold` o
+bloquea E2E), la observación se descarta como obsoleta y hay que observar
+de nuevo, nunca se devuelve la decisión escribible anterior. Una config
+ajena a la cuenta o malformada devuelta por el adaptador también bloquea
+con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
 
 ## Integración gradual futura
 

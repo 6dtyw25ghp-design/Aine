@@ -10,14 +10,18 @@
 // cerrada ni desbloquear el cifrado de otra cuenta. Si la configuración o
 // los contadores no se pueden leer, la observación se bloquea; jamás se
 // interpreta un fallo como `legacy`. Una decisión pilot/ledger tampoco se
-// observa como escribible sin capabilities `ready` exactas para la cuenta.
+// observa como escribible sin capabilities `ready` exactas para la cuenta,
+// ni si config/gates/E2E/pendientes cambian mientras capabilities responde:
+// la observación se descarta como obsoleta en vez de autorizar con datos
+// viejos. Una config ajena o malformada del adaptador bloquea, no es legacy.
 import {
-  authLifecycleAllowsSync, evaluateLedgerRollout, initialAuthLifecycle,
-  reduceAuthLifecycle,
+  LEDGER_GATES, LEDGER_PHASES, authLifecycleAllowsSync,
+  evaluateLedgerRollout, initialAuthLifecycle, reduceAuthLifecycle,
 } from './ledger-rollout.js';
 
 const PROJECT_REF = /^[a-z0-9]{20}$/;
 const E2E_STATES = new Set(['local', 'off', 'on', 'locked']);
+const CONFIG_KEYS = new Set(['accountKey', 'phase', 'updatedAt', 'revision']);
 
 function frozenResult(fields) {
   return Object.freeze({
@@ -37,6 +41,26 @@ function blockedDecision(accountKey, reason, phase = null) {
     canWriteLedger: false,
     reasons: Object.freeze([reason]),
   });
+}
+
+function validObserverConfig(config, accountKey) {
+  if (config === null || config === undefined) return true;
+  if (!config || typeof config !== 'object' || Array.isArray(config) ||
+      Object.keys(config).some(key => !CONFIG_KEYS.has(key)))
+    return false;
+  return typeof config.accountKey === 'string' &&
+    config.accountKey.toLowerCase() === accountKey &&
+    LEDGER_PHASES.includes(config.phase) &&
+    Number.isSafeInteger(config.updatedAt) && config.updatedAt >= 0 &&
+    (config.revision === undefined ||
+      (Number.isSafeInteger(config.revision) && config.revision >= 0));
+}
+
+function configSnapshot(config) {
+  return config === null || config === undefined ? null : [
+    config.accountKey.toLowerCase(), config.phase, config.updatedAt,
+    config.revision ?? null,
+  ];
 }
 
 function capabilitiesReason(capabilities) {
@@ -152,34 +176,47 @@ export function createLedgerSyncObserver({
         return frozenResult({ enabled: true, action: 'stale', lifecycle,
           reasons: ['session-changed'] });
 
-      let e2eState;
-      try { e2eState = getE2EState(); } catch { e2eState = null; }
-      if (!E2E_STATES.has(e2eState) || e2eState === 'local')
+      const accountKey = `${projectRef}:${account.userId}`;
+      if (!validObserverConfig(config, accountKey)) {
+        const phase = typeof config?.phase === 'string' ? config.phase : null;
         return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
-          decision: blockedDecision(`${projectRef}:${account.userId}`,
-            'e2e-state-unknown'),
-          reasons: ['e2e-state-unknown'] });
+          decision: blockedDecision(accountKey, 'invalid-config', phase),
+          reasons: ['invalid-config'] });
+      }
 
-      let pendingLedgerOps;
-      try { pendingLedgerOps = getPendingLedgerOps(); }
-      catch { pendingLedgerOps = -1; }
-      if (!Number.isSafeInteger(pendingLedgerOps) || pendingLedgerOps < 0)
+      const readInputs = currentConfig => {
+        let e2eState;
+        try { e2eState = getE2EState(); } catch { e2eState = null; }
+        if (!E2E_STATES.has(e2eState) || e2eState === 'local')
+          return { reason: 'e2e-state-unknown' };
+        let pendingLedgerOps;
+        try { pendingLedgerOps = getPendingLedgerOps(); }
+        catch { pendingLedgerOps = -1; }
+        if (!Number.isSafeInteger(pendingLedgerOps) || pendingLedgerOps < 0)
+          return { reason: 'pending-ops-unavailable' };
+        let gates;
+        try { gates = getGates(); } catch { gates = {}; }
+        const decision = evaluateLedgerRollout({
+          account, config: currentConfig, gates,
+          sessionUserId: account.userId, pendingLedgerOps,
+          // `off` no es un bloqueo: significa que la cuenta no usa E2E.
+          // `on` solo cuenta si el ciclo Auth también lo desbloqueó para
+          // esta generación; cualquier discrepancia bloquea la fase ledger.
+          e2eLocked: e2eState === 'locked' ||
+            (e2eState === 'on' && !lifecycle.e2eUnlocked),
+        });
+        return { decision, snapshot: JSON.stringify([
+          configSnapshot(currentConfig), e2eState, lifecycle.e2eUnlocked,
+          pendingLedgerOps, LEDGER_GATES.map(gate => gates?.[gate] === true),
+        ]) };
+      };
+
+      const inputs = readInputs(config);
+      if (inputs.reason)
         return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
-          decision: blockedDecision(`${projectRef}:${account.userId}`,
-            'pending-ops-unavailable'),
-          reasons: ['pending-ops-unavailable'] });
-
-      let gates;
-      try { gates = getGates(); } catch { gates = {}; }
-      const decision = evaluateLedgerRollout({
-        account, config, gates, sessionUserId: account.userId,
-        pendingLedgerOps,
-        // `off` no es un bloqueo: significa que la cuenta no usa E2E.
-        // `on` solo cuenta si el ciclo Auth también lo desbloqueó para
-        // esta generación; cualquier discrepancia bloquea la fase ledger.
-        e2eLocked: e2eState === 'locked' ||
-          (e2eState === 'on' && !lifecycle.e2eUnlocked),
-      });
+          decision: blockedDecision(accountKey, inputs.reason),
+          reasons: [inputs.reason] });
+      const decision = inputs.decision;
       if (decision.canWriteLedger) {
         let reason = null;
         if (typeof getCapabilities !== 'function') {
@@ -204,6 +241,33 @@ export function createLedgerSyncObserver({
           return frozenResult({ enabled: true, action: 'observe-only',
             lifecycle, decision: blocked, reasons: blocked.reasons });
         }
+        // Capabilities es async: config, gates, E2E o pendientes pueden
+        // cambiar en otra pestaña mientras responde. Revalidar dos veces
+        // (también caza efectos laterales de los getters) y descartar la
+        // observación si ya no describe el estado actual; nunca devolver
+        // una decisión escribible calculada con entradas obsoletas.
+        let freshConfig;
+        try {
+          freshConfig = await loadConfig(account);
+        } catch {
+          return frozenResult({ enabled: true, action: 'stale', lifecycle,
+            reasons: ['decision-changed'] });
+        }
+        if (generation !== lifecycle.generation ||
+            lifecycle.status !== 'signed-in' ||
+            lifecycle.userId !== account.userId)
+          return frozenResult({ enabled: true, action: 'stale', lifecycle,
+            reasons: ['session-changed'] });
+        if (!validObserverConfig(freshConfig, accountKey))
+          return frozenResult({ enabled: true, action: 'stale', lifecycle,
+            reasons: ['decision-changed'] });
+        const fresh = readInputs(freshConfig);
+        const confirmed = fresh.reason ? null : readInputs(freshConfig);
+        if (fresh.reason || !confirmed || confirmed.reason ||
+            fresh.snapshot !== inputs.snapshot ||
+            confirmed.snapshot !== inputs.snapshot)
+          return frozenResult({ enabled: true, action: 'stale', lifecycle,
+            reasons: ['decision-changed'] });
       }
       return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
         decision, reasons: decision.reasons });
