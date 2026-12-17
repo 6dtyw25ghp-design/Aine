@@ -33,7 +33,7 @@ function harness(operations = [COMMIT]) {
     async commit(args) { calls.push({kind:'commit',args}); return {
       ok:true,commit_id:args.commitId,account_epoch:args.expectedAccountEpoch,
       ledger_version:9,snapshot_version:9,replayed:true }; },
-    async reset(id) { calls.push({kind:'reset',id}); return {
+    async reset(id, expectedAccountEpoch) { calls.push({kind:'reset',id,expectedAccountEpoch}); return {
       ok:true,reset_id:id,previous_account_epoch:3,account_epoch:4,
       ledger_version:9,replayed:false }; },
   }};
@@ -56,7 +56,7 @@ test('reproduce commit exacto y confirmar solo tras recibo válido', async () =>
 test('reset verifica el epoch anterior y el nuevo antes de borrar', async () => {
   const h=harness([RESET]);
   const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
-  assert.deepEqual(h.calls,[{kind:'reset',id:RESET.id}]);
+  assert.deepEqual(h.calls,[{kind:'reset',id:RESET.id,expectedAccountEpoch:RESET.accountEpoch}]);
   assert.equal(h.acked.length,1);
   assert.equal(result[0].kind,'reset');
 });
