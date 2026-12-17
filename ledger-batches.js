@@ -96,9 +96,8 @@ export function fragmentLedgerTombstones(tombstones, limits = {}) {
  * createBatchId must return a fresh UUID. encryptBatch receives
  * (tombstoneArray, batchId) and returns the opaque JSON payload.
  */
-export async function prepareLedgerBatches(tombstones, {
-  createBatchId, encryptBatch, limits = {},
-} = {}) {
+export async function prepareLedgerBatches(tombstones, options = {}) {
+  const { createBatchId, encryptBatch, limits = {} } = options;
   if (typeof createBatchId !== 'function' || typeof encryptBatch !== 'function')
     throw new TypeError('Se necesitan createBatchId y encryptBatch.');
   const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
