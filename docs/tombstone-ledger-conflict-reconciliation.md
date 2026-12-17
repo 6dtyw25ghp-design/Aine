@@ -163,3 +163,17 @@ No se ha cambiado `sync-ui.js`, el flujo de borrado, Auth ni el modo de sincroni
 - edición con marca posterior al tombstone: permite resurrección explícita y conserva el tombstone histórico.
 
 Estas pruebas validan el comportamiento del modelo, no una resolución automática. El coordinador deberá detener la publicación cuando `conflicts` no esté vacío y nunca usar el lado provisional como decisión.
+
+
+## 12. Lector coherente aislado
+
+Se ha añadido `ledger-read.js` (`readLedgerConsistent()`) como capa de lectura, sin conexión con UI ni con el runner. Hace la primera lectura con snapshot y fija `account_epoch` + `through_seq`; después pagina usando esos valores exactos. Rechaza:
+- cambio de epoch o cursor entre páginas;
+- cambio de cuenta durante una petición;
+- páginas sin avance, secuencias no crecientes o IDs duplicados;
+- snapshot/versión/cursor con forma inválida;
+- fallo de red o límites de páginas/lotes.
+
+Solo devuelve el snapshot y la lista completa cuando todas las páginas terminan. Si falla una página, rechaza la promesa y no entrega una lectura parcial. El helper no descifra ni aplica batches al snapshot; esa responsabilidad permanece en el coordinador superior.
+
+Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs` y `tests/ledger-read.test.mjs`. Ambas capas permanecen fuera del grafo de arranque y del service worker mientras no se active ledger.
