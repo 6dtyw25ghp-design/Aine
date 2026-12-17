@@ -134,3 +134,13 @@ La ejecución de pruebas de la primera integración señaló dos expectativas in
 - La cola serializa y reconstruye el snapshot desde JSON; por tanto, la prueba compara el sobre por estructura y no por identidad de referencia.
 
 Ambas pruebas se han corregido. La nueva ejecución del commit actual está pendiente; no se considera validada hasta que Node/TypeScript, PostgreSQL, Chromium y WebKit finalicen correctamente.
+
+### Modo sin E2E en commit/coordinador (2026-12-17)
+
+`enqueueLedgerCommit()` y `reconcileLedgerCommit()` aceptan
+`e2eMode: 'off'` solo de forma explícita y sin sesión cifrada. En ese
+modo los batches se persisten y leen como arrays normalizados en claro,
+según el contrato de payload. El modo por defecto sigue siendo `'on'`:
+una sesión ausente nunca se interpreta como desactivación, una sesión
+presente con `'off'` es contradictoria y un batch remoto del otro
+formato bloquea la reconciliación sin fallback ni degradación.

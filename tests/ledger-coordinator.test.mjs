@@ -378,3 +378,33 @@ test('descendiente superseded que conflicta al drenar devuelve rebased-conflict'
   assert.equal(result.replacementId, childId);
   assert.equal(h.rows.get(childId).state, 'pending', 'el hijo queda para rebasar de nuevo');
 });
+
+test('E2E desactivado explícito reconcilia batches en claro sin fallback', async () => {
+  const batchId = uuid(902);
+  const tombstone = { c: 'movements', id: 'deleted', at: 50 };
+  const local = stateWith([movement('deleted', -100, 10), movement('local', -100, 10)],
+    [{ c: 'movements', id: 'new-delete', at: 60 }]);
+  const h = await harness({ localState: local,
+    remoteState: stateWith([movement('deleted', -100, 10)]),
+    remoteBatches: [{ batch_id: batchId, seq: 1, payload: [tombstone] }] });
+  const result = await reconcileLedgerCommit({ ...h.options, session: null, e2eMode: 'off' });
+  assert.equal(result.status, 'rebased-completed');
+  assert.deepEqual(result.mergedState.movements.map(m => m.id), ['local']);
+  const replacement = h.rows.get(result.replacementId).operation;
+  assert.deepEqual(replacement.batches.map(b => b.payload),
+    [[{ c: 'movements', id: 'new-delete', at: 60 }]]);
+});
+
+test('E2E desactivado rechaza un sobre cifrado remoto en vez de reinterpretarlo', async () => {
+  const batchId = uuid(903);
+  const h = await harness({
+    remoteBatches: async session => [{ batch_id: batchId, seq: 1,
+      payload: await encryptLedgerBatch(session,
+        [{ c: 'movements', id: 'deleted', at: 50 }],
+        { userId: USER, accountEpoch: 3, batchId }) }] });
+  await assert.rejects(
+    reconcileLedgerCommit({ ...h.options, session: null, e2eMode: 'off' }),
+    /E2E.*desactivado|payload.*claro/i);
+  assert.equal(h.rows.get(OP).state, 'pending');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto; no publica rebase');
+});

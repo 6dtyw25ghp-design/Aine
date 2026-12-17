@@ -86,3 +86,31 @@ test('rechaza UUID inválido y no deja operación parcial en cola', async () => 
   }), /UUID/);
   assert.equal(h.records.length, 0);
 });
+
+test('E2E desactivado explícito persiste batches en claro normalizados', async () => {
+  const h = queueHarness();
+  const result = await enqueueLedgerCommit({
+    queue: h.queue, session: null, e2eMode: 'off', userId: USER, activeUserId: USER,
+    accountEpoch: 5, expectedSnapshotVersion: 12, snapshot: { movements: [] },
+    remoteTombstones: [row('movements', 'deleted-old', 10)],
+    mergedTombstones: [
+      row('movements', 'deleted-old', 10),
+      row('accounts', 'deleted-new', 20),
+    ],
+    createId: ids(), createdAt: 1797500000000,
+  });
+  assert.equal(result.batchCount, 1);
+  assert.deepEqual(h.records[0].batches[0].payload, [row('accounts', 'deleted-new', 20)]);
+});
+
+test('E2E desactivado no acepta una sesión cifrada contradictoria', async () => {
+  const session = await createE2ESession('contradictory e2e mode passphrase');
+  const h = queueHarness();
+  await assert.rejects(enqueueLedgerCommit({
+    queue: h.queue, session, e2eMode: 'off', userId: USER, activeUserId: USER,
+    accountEpoch: 5, expectedSnapshotVersion: 12, snapshot: { movements: [] },
+    remoteTombstones: [], mergedTombstones: [row('accounts', 'deleted-new', 20)],
+    createId: ids(), createdAt: 1797500000000,
+  }), /E2E.*contradict|modo E2E/i);
+  assert.equal(h.records.length, 0);
+});

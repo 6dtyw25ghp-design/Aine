@@ -68,7 +68,7 @@ function normalizeOrBlock(raw, label) {
  * pedir decisión; si falla, no se crea reemplazo.
  *
  * @param {{queue:any, syncClient:any, userId:string, operationId:string,
- *   session:any, captureLocal:() => ({state:any, revision:any}|Promise<{state:any, revision:any}>),
+ *   session:any, e2eMode?:'on'|'off', captureLocal:() => ({state:any, revision:any}|Promise<{state:any, revision:any}>),
  *   decodeSnapshot:(envelope:any) => (any|Promise<any>),
  *   encodeSnapshot:(state:any) => (any|Promise<any>),
  *   persistBackups:(backup:any) => (any|Promise<any>),
@@ -77,7 +77,7 @@ function normalizeOrBlock(raw, label) {
  */
 export async function reconcileLedgerCommit(options) {
   const {
-    queue, syncClient, userId, operationId, session, captureLocal,
+    queue, syncClient, userId, operationId, session, e2eMode = 'on', captureLocal,
     decodeSnapshot, encodeSnapshot, persistBackups, createId,
     createdAt = Date.now(), readOptions = {}, limits,
   } = options || {};
@@ -94,6 +94,10 @@ export async function reconcileLedgerCommit(options) {
     if (typeof fn !== 'function') throw new TypeError(`Falta ${name}.`);
   if (!Number.isSafeInteger(createdAt) || createdAt < 0)
     throw new TypeError('Fecha de operación inválida.');
+  if (e2eMode !== 'on' && e2eMode !== 'off')
+    throw new TypeError('Modo E2E inválido: debe ser on u off.');
+  if (e2eMode === 'off' && session != null)
+    throw new TypeError('Modo E2E contradictorio: off no admite sesión cifrada.');
 
   assertSession(syncClient, userId);
   const inspected = await queue.inspect(operationId, userId);
@@ -252,9 +256,16 @@ export async function reconcileLedgerCommit(options) {
   // delta del rebase no los republica.
   const batchTombstones = [];
   for (const batch of remote.batches) {
-    const items = await decryptLedgerBatch(session, batch.payload, {
-      userId, accountEpoch: remote.accountEpoch, batchId: batch.batch_id,
-    });
+    // Sin fallback entre formatos: off exige el array en claro del
+    // contrato y on exige el sobre cifrado con contexto exacto. Un
+    // cambio de modo con batches del otro formato bloquea, no degrada.
+    if (e2eMode === 'off' && !Array.isArray(batch.payload))
+      throw new Error('AINE_LEDGER_BATCH_MODE_MISMATCH: E2E desactivado exige payload en claro (array).');
+    const items = e2eMode === 'off'
+      ? normalizeLedgerTombstones(batch.payload)
+      : await decryptLedgerBatch(session, batch.payload, {
+          userId, accountEpoch: remote.accountEpoch, batchId: batch.batch_id,
+        });
     batchTombstones.push(...items);
   }
   assertSession(syncClient, userId);
@@ -301,7 +312,7 @@ export async function reconcileLedgerCommit(options) {
   let enqueued;
   try {
     enqueued = await enqueueLedgerCommit({
-      queue, session, userId, activeUserId: syncClient.session.user.id,
+      queue, session, e2eMode, userId, activeUserId: syncClient.session.user.id,
       accountEpoch: remote.accountEpoch,
       expectedSnapshotVersion: remote.snapshotVersion,
       snapshot,

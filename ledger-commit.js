@@ -5,12 +5,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 /**
  * Build and durably enqueue one immutable ledger commit.
- * The snapshot must already be encrypted by the caller; tombstones are
- * encrypted separately and bound to userId, accountEpoch and batch_id.
+ * With E2E on (default) the snapshot must already be encrypted by the
+ * caller and tombstones are encrypted separately, bound to userId,
+ * accountEpoch and batch_id. E2E off must be explicit and stores the
+ * normalized tombstone arrays in clear, per the payload contract.
  *
  * @param {{
  *   queue: {enqueue: (operation: any) => Promise<any>, enqueueReplacement?: (operation: any, oldId: string) => Promise<any>},
- *   session: any, userId: string, activeUserId: string,
+ *   session: any, e2eMode?: 'on'|'off', userId: string, activeUserId: string,
  *   accountEpoch: number, expectedSnapshotVersion: number,
  *   snapshot: Record<string, unknown>,
  *   remoteTombstones: Array<{c:string,id:string,at:number}>,
@@ -23,7 +25,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export async function enqueueLedgerCommit(options) {
   const {
-    queue, session, userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
+    queue, session, e2eMode = 'on', userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
     supersedesId = null, limits, assertStillValid = null,
   } = options;
@@ -33,6 +35,13 @@ export async function enqueueLedgerCommit(options) {
     throw new TypeError('Se necesita una cola ledger durable.');
   if (supersedesId !== null && (typeof supersedesId !== 'string' || !UUID.test(supersedesId)))
     throw new TypeError('El commit sustituido debe ser un UUID.');
+  if (e2eMode !== 'on' && e2eMode !== 'off')
+    throw new TypeError('Modo E2E inválido: debe ser on u off.');
+  // El modo en claro es una decisión explícita, nunca inferida de una
+  // sesión ausente. Una sesión presente con off es contradictoria: no
+  // se degrada un commit que el caller creía cifrado.
+  if (e2eMode === 'off' && session != null)
+    throw new TypeError('Modo E2E contradictorio: off no admite sesión cifrada.');
   if (typeof activeUserId !== 'string' || activeUserId !== userId || !UUID.test(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión no coincide con la cuenta.');
   if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
@@ -55,9 +64,13 @@ export async function enqueueLedgerCommit(options) {
   const delta = diffLedgerTombstones(remoteTombstones, mergedTombstones);
   const batches = await prepareLedgerBatches(delta, {
     createBatchId: createId,
-    encryptBatch: (items, batchId) => encryptLedgerBatch(session, items, {
-      userId, accountEpoch, batchId,
-    }),
+    encryptBatch: e2eMode === 'off'
+      // Contrato sin E2E: array normalizado en claro. Se copia para
+      // que mutar el grupo preparador no altere el payload durable.
+      ? items => items.map(item => ({ ...item }))
+      : (items, batchId) => encryptLedgerBatch(session, items, {
+          userId, accountEpoch, batchId,
+        }),
     limits,
   });
 
