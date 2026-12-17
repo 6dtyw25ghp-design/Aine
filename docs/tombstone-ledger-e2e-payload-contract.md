@@ -136,7 +136,7 @@ La aplicación todavía no genera, persiste ni envía estos lotes. La cola durab
 Se añadió `ledger-queue.js`, aislado de red y sin conexión a la UI:
 
 - Base IndexedDB propia `aine-ledger-queue-v1`, object store `operations` con clave primaria de ID.
-- Tipos de operación `commit` y `reset`; valida UUID, epoch, fecha, estructura mínima del commit y un máximo local de 8 MiB (5 MiB snapshot + 2 MiB batches + margen JSON).
+- Tipos de operación `commit` y `reset`; valida UUID, epoch, fecha, estructura mínima del commit y un máximo local de 8 MiB en total, con límites independientes alineados con RPC: 5 MiB para snapshot y 2 MiB para batches.
 - `enqueue()` persiste la operación JSON completa y solo resuelve tras completar la transacción. Si el mismo ID y contenido ya existen devuelve replay; si el ID contiene otro contenido rechaza con `AINE_QUEUE_ID_REUSED`.
 - `list()` devuelve operaciones en orden estable; `get()` permite recuperar el cuerpo exacto; `acknowledge()` elimina solo la operación identificada y debe llamarse únicamente tras confirmar el recibo remoto.
 - No existe fallback a localStorage ni a memoria: si IndexedDB no está disponible, falla en cerrado y no se debe enviar la petición.
