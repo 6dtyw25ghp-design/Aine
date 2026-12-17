@@ -163,3 +163,9 @@ Los límites de snapshot, batch, total de batches y petición completa se
 miden en la cola como `octet_length(jsonb::text)` de PostgreSQL, con los
 espacios que añade `jsonb::text`, no como JSON compacto. Así ninguna
 operación se persiste si la RPC la rechazaría siempre por tamaño.
+
+La medición `jsonb::text` expande la notación exponencial como el
+`numeric` de PostgreSQL (`1e+21` son 22 dígitos), y la cola rechaza
+antes de persistir texto que jsonb no acepta (`\u0000` y surrogados
+sueltos, en valores y claves): ninguna operación durable debe ser
+imposible de enviar.

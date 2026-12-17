@@ -428,4 +428,32 @@ export const ledgerQueueScenarios = [
       assert.equal(result.count, 0, 'no queda una operación imposible de enviar');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: cadenas que jsonb rechaza no se persisten',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD }) => {
+        const dbName = 'aine-ledger-queue-jsonb-string-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        // PostgreSQL jsonb rechaza \u0000 y surrogados sueltos: persistirlos
+        // dejaría una operación que la RPC rechaza en cada reintento.
+        const messages = [];
+        for (const note of ['a\u0000b', 'a\ud800b', 'a\udc00b']) {
+          try {
+            await queue.enqueue({
+              kind: 'commit', id: OLD, userId: USER, accountEpoch: 3, createdAt: 10,
+              expectedSnapshotVersion: 8, snapshot: { note }, batches: [],
+            });
+            messages.push('ok');
+          } catch (error) { messages.push(String(error?.message || error)); }
+        }
+        return { messages, count: await queue.count(USER) };
+      }, { USER, OLD });
+      assert.ok(result.messages.every(m => /jsonb/.test(m)),
+        'NUL y surrogados sueltos se rechazan antes de persistir');
+      assert.equal(result.count, 0, 'no queda una operación imposible de enviar');
+    } finally { await ctx.close(); }
+  }],
 ];

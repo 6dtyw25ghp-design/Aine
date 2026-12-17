@@ -12,12 +12,25 @@ export const LEDGER_BATCH_LIMITS = Object.freeze({
  * that representation rather than compact JSON.stringify output.
  */
 export function postgresJsonbTextBytes(value) {
+  // jsonb guarda numeric y lo emite expandido, sin exponente:
+  // "1e+21" en JSON son 22 dígitos en jsonb::text.
+  const postgresNumber = item => {
+    const text = String(item);
+    const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+    if (!match) return text;
+    const [, sign, int, frac = '', expText] = match;
+    const digits = int + frac;
+    const point = int.length + Number(expText);
+    if (point <= 0) return sign + '0.' + '0'.repeat(-point) + digits;
+    if (point >= digits.length) return sign + digits + '0'.repeat(point - digits.length);
+    return sign + digits.slice(0, point) + '.' + digits.slice(point);
+  };
   const encode = item => {
     if (item === null || typeof item === 'boolean' || typeof item === 'string')
       return JSON.stringify(item);
     if (typeof item === 'number') {
       if (!Number.isFinite(item)) throw new TypeError('Payload JSON inválido.');
-      return JSON.stringify(item);
+      return postgresNumber(item);
     }
     if (Array.isArray(item))
       return '[' + item.map(encode).join(', ') + ']';

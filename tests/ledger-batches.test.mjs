@@ -93,6 +93,17 @@ test('el contador usa bytes UTF-8 y la representación jsonb con separadores', (
   assert.throws(() => postgresJsonbTextBytes({ value: undefined }));
 });
 
+test('el contador expande la notación exponencial como numeric de PostgreSQL', () => {
+  // JSON.stringify(1e21) es "1e+21", pero jsonb::text emite el numeric
+  // expandido; medir el exponente aceptaría payloads que la RPC rechaza.
+  assert.equal(postgresJsonbTextBytes({ v: 1e21 }),
+    '{"v": 1000000000000000000000}'.length);
+  assert.equal(postgresJsonbTextBytes({ v: 1.23e-7 }),
+    '{"v": 0.000000123}'.length);
+  assert.equal(postgresJsonbTextBytes({ v: -1.5e25 }),
+    '{"v": -15000000000000000000000000}'.length);
+});
+
 test('límites predeterminados coinciden con la RPC del ledger', () => {
   assert.deepEqual(LEDGER_BATCH_LIMITS, {
     maxBatchBytes: 262144, maxTotalBytes: 2097152, maxBatches: 100,

@@ -11,10 +11,23 @@ const MAX_BATCH_BYTES = 2 * 1024 * 1024;
 // añade espacios tras ':' y ','. Medir JSON compacto aceptaría una
 // operación durable que el servidor rechazaría en cada reintento.
 const postgresJsonbBytes = value => {
+  // jsonb guarda numeric y lo emite expandido, sin exponente:
+  // "1e+21" en JSON son 22 dígitos en jsonb::text.
+  const postgresNumber = item => {
+    const text = String(item);
+    const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+    if (!match) return text;
+    const [, sign, int, frac = '', expText] = match;
+    const digits = int + frac;
+    const point = int.length + Number(expText);
+    if (point <= 0) return sign + '0.' + '0'.repeat(-point) + digits;
+    if (point >= digits.length) return sign + digits + '0'.repeat(point - digits.length);
+    return sign + digits.slice(0, point) + '.' + digits.slice(point);
+  };
   const encode = item => {
     if (item === null || typeof item === 'boolean' || typeof item === 'string')
       return JSON.stringify(item);
-    if (typeof item === 'number') return JSON.stringify(item);
+    if (typeof item === 'number') return postgresNumber(item);
     if (Array.isArray(item)) return '[' + item.map(encode).join(', ') + ']';
     const keys = Object.keys(item).sort();
     return '{' + keys.map(key => JSON.stringify(key) + ': ' + encode(item[key])).join(', ') + '}';
@@ -37,8 +50,26 @@ const serialize = value => {
   return json;
 };
 
+// PostgreSQL jsonb rechaza \u0000 y surrogados sueltos: persistirlos
+// dejaría una operación durable que la RPC rechaza en cada reintento.
+function assertJsonbString(value) {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0) throw new Error('La operación ledger contiene texto que jsonb rechaza.');
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff))
+        throw new Error('La operación ledger contiene texto que jsonb rechaza.');
+      i++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      throw new Error('La operación ledger contiene texto que jsonb rechaza.');
+    }
+  }
+}
+
 function assertJsonValue(value, seen = new WeakSet()) {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'string') { assertJsonbString(value); return; }
+  if (value === null || typeof value === 'boolean') return;
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error('La operación ledger contiene un número no JSON.');
     return;
@@ -56,6 +87,7 @@ function assertJsonValue(value, seen = new WeakSet()) {
     : ownKeys.length !== keys.length)
     throw new Error('La operación ledger contiene propiedades no JSON.');
   for (const key of Object.keys(value)) {
+    assertJsonbString(key);
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !Object.hasOwn(descriptor, 'value'))
       throw new Error('La operación ledger no admite getters ni setters.');
