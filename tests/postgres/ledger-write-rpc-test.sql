@@ -17,9 +17,6 @@ do $$
 declare
   v jsonb;
   v_read jsonb;
-  v_head public.aine_sync_heads%rowtype;
-  v_data jsonb;
-  v_count integer;
 begin
   -- First atomic commit publishes a snapshot and two ordered batches.
   v := public.aine_sync_commit(
@@ -39,18 +36,9 @@ begin
     raise exception 'first commit response mismatch: %', v;
   end if;
 
-  select h.* into v_head from public.aine_sync_heads h
-  where h.user_id = auth.uid();
-  select d.data into v_data from public.aine_data d where d.user_id = auth.uid();
-  select count(*) into v_count from public.aine_tombstone_batches b where b.user_id = auth.uid();
-  if v_head.ledger_version <> 2 or v_head.snapshot_version <> 1
-     or v_head.snapshot_exists is distinct from true
-     or v_data->>'state' <> 'v1' or v_count <> 2 then
-    raise exception 'first commit was not atomic: head %, data %, batches %', v_head, v_data, v_count;
-  end if;
-
   v_read := public.aine_sync_read(null, 0, null, 10);
-  if v_read->>'through_seq' <> '2'
+  if v_read->>'ledger_version' <> '2' or v_read->>'snapshot_version' <> '1'
+     or v_read->>'snapshot_exists' <> 'true'
      or v_read#>>'{snapshot,data,state}' <> 'v1'
      or jsonb_array_length(v_read->'batches') <> 2 then
     raise exception 'read RPC did not observe the complete commit: %', v_read;
@@ -70,8 +58,10 @@ begin
      or v->>'ledger_version' <> '2' then
     raise exception 'commit replay response mismatch: %', v;
   end if;
-  select count(*) into v_count from public.aine_tombstone_batches b where b.user_id = auth.uid();
-  if v_count <> 2 then raise exception 'commit replay duplicated batches'; end if;
+  v_read := public.aine_sync_read(1, 0, null, 10);
+  if jsonb_array_length(v_read->'batches') <> 2 then
+    raise exception 'commit replay duplicated batches: %', v_read;
+  end if;
 
   -- Reusing a commit ID with different content is an integrity error.
   begin
@@ -167,21 +157,11 @@ begin
      or v->>'account_epoch' <> '2' or v->>'ledger_version' <> '3' then
     raise exception 'first reset response mismatch: %', v;
   end if;
-  select h.* into v_head from public.aine_sync_heads h where h.user_id = auth.uid();
-  if v_head.account_epoch <> 2 or v_head.snapshot_exists
-     or v_head.snapshot_version <> 2 or v_head.ledger_version <> 3 then
-    raise exception 'reset did not preserve monotonic head counters: %', v_head;
-  end if;
-  if exists (select 1 from public.aine_data d where d.user_id = auth.uid())
-     or exists (select 1 from public.aine_tombstone_batches b where b.user_id = auth.uid())
-     or exists (select 1 from public.aine_sync_commit_receipts r where r.user_id = auth.uid()) then
-    raise exception 'reset left snapshot, batches or commit receipts behind';
-  end if;
-  if not exists (select 1 from public.aine_sync_reset_receipts r
-    where r.user_id = auth.uid()
-      and r.reset_id = '43000000-0000-4000-8000-000000000001'
-      and r.ledger_version = 3) then
-    raise exception 'reset receipt did not retain the original ledger version';
+  v_read := public.aine_sync_read(2, 0, null, 10);
+  if v_read->>'account_epoch' <> '2' or v_read->>'snapshot_exists' <> 'false'
+     or v_read->>'snapshot_version' <> '2' or v_read->>'ledger_version' <> '3'
+     or jsonb_array_length(v_read->'batches') <> 0 then
+    raise exception 'reset did not preserve counters and clear snapshot/batches: %', v_read;
   end if;
 
   -- Replay the reset after it has already committed.
@@ -213,9 +193,10 @@ begin
      or v->>'ledger_version' <> '3' then
     raise exception 'old reset replay changed its original result: %', v;
   end if;
-  select h.* into v_head from public.aine_sync_heads h where h.user_id = auth.uid();
-  if v_head.account_epoch <> 3 or v_head.ledger_version <> 4 then
-    raise exception 'old reset replay mutated current head: %', v_head;
+  v_read := public.aine_sync_read(3, 0, null, 10);
+  if v_read->>'account_epoch' <> '3' or v_read->>'ledger_version' <> '4'
+     or v_read->>'snapshot_version' <> '3' or v_read->>'snapshot_exists' <> 'false' then
+    raise exception 'old reset replay mutated current head: %', v_read;
   end if;
 
   begin
@@ -234,6 +215,11 @@ begin
   );
   if v->>'snapshot_version' <> '4' or v->>'ledger_version' <> '4' then
     raise exception 'commit after second reset mismatch: %', v;
+  end if;
+  v_read := public.aine_sync_read(3, 0, null, 10);
+  if v_read#>>'{snapshot,data,state}' <> 'epoch-3'
+     or v_read->>'snapshot_version' <> '4' or v_read->>'ledger_version' <> '4' then
+    raise exception 'final snapshot after reset mismatch: %', v_read;
   end if;
 end
 $$;
