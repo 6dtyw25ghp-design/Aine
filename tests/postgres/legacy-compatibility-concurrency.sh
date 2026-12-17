@@ -13,7 +13,7 @@ SQL
 # Seed through the authenticated legacy route. The trigger must advance v0 -> v1.
 $PSQL -c "set role authenticated;
   select set_config('request.jwt.claim.sub','$USER_ID',false);
-  insert into public.aine_data (user_id,data) values ('$USER_ID','{"writer":"seed"}'::jsonb)" >/dev/null
+  insert into public.aine_data (user_id,data) values ('$USER_ID',jsonb_build_object('writer','seed'))" >/dev/null
 STAMP=$($PSQL -Atc "select updated_at::text from public.aine_data where user_id='$USER_ID'")
 
 # Test-only pause points: the legacy statement pause is ordered after the
@@ -55,7 +55,7 @@ docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d a
   -c "set role authenticated;
       select set_config('request.jwt.claim.sub','$USER_ID',false);
       set application_name='legacy-writer';
-      update public.aine_data set data='{"writer":"legacy-first"}'::jsonb
+      update public.aine_data set data=jsonb_build_object('writer','legacy-first')
       where user_id='$USER_ID' and updated_at='$STAMP'" >"$LEGACY_OUT" 2>&1 &
 LEGACY_PID=$!
 
@@ -128,7 +128,7 @@ docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d a
   -c "set role authenticated;
       select set_config('request.jwt.claim.sub','$USER_ID',false);
       set application_name='legacy-writer';
-      update public.aine_data set data='{"writer":"stale-legacy"}'::jsonb
+      update public.aine_data set data=jsonb_build_object('writer','stale-legacy')
       where user_id='$USER_ID' and updated_at='$STAMP'" >"$LEGACY_OUT" 2>&1 &
 LEGACY_PID=$!
 WAITING=0
