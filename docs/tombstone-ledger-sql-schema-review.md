@@ -21,10 +21,10 @@ Una fila por usuario.
 | Columna | Tipo | Regla |
 |---|---|---|
 | `user_id` | uuid | PK; FK a `auth.users(id) ON DELETE CASCADE` |
-| `ledger_version` | bigint | NOT NULL, default 0, CHECK >= 0; máximo seq de batches |
-| `snapshot_version` | bigint | NOT NULL, default 0, CHECK >= 0; contador CAS monotónico de commits de snapshot |
+| `ledger_version` | bigint | NOT NULL, default 0, CHECK entre 0 y 9007199254740991; máximo seq de batches |
+| `snapshot_version` | bigint | NOT NULL, default 0, CHECK entre 0 y 9007199254740991; contador CAS monotónico de commits de snapshot |
 | `snapshot_exists` | boolean | NOT NULL, default false; indica si hay fila actual en `aine_data` |
-| `account_epoch` | bigint | NOT NULL, default 1, CHECK >= 1 |
+| `account_epoch` | bigint | NOT NULL, default 1, CHECK entre 1 y 9007199254740991 |
 | `created_at` | timestamptz | NOT NULL, default now() |
 | `updated_at` | timestamptz | NOT NULL, default now() |
 
@@ -39,7 +39,7 @@ Registro append-only de fragmentos.
 | `user_id` | uuid | NOT NULL; FK al head ON DELETE CASCADE |
 | `batch_id` | uuid | NOT NULL; identificador opaco estable generado por cliente |
 | `account_epoch` | bigint | NOT NULL, CHECK >= 1 |
-| `seq` | bigint | NOT NULL, CHECK > 0 |
+| `seq` | bigint | NOT NULL, CHECK entre 1 y 9007199254740991 |
 | `payload` | jsonb | NOT NULL |
 | `created_at` | timestamptz | NOT NULL, default now() |
 
