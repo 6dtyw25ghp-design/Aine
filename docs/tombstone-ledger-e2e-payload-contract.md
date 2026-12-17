@@ -170,3 +170,5 @@ Se añadió `ledger-queue-runner.js`, todavía sin conexión al flujo de sincron
 - Tests unitarios cubren commit/reset, timeout, reintento exacto con `replayed=true`, recibo incorrecto, cambio de cuenta y fallo de almacenamiento.
 
 La integración real exige todavía desplegar y validar las RPC ledger en Supabase de pruebas, definir el puente con el estado local y el contrato de conflictos. El reproductor no se invoca desde `sync-ui.js`.
+
+- Un conflicto de epoch/versión se propaga sin borrar ni saltar la operación pendiente. El drenado se detiene en ese punto; la resolución (releer, fusionar y crear un commit nuevo con IDs nuevos, conservando el antiguo para diagnóstico/idempotencia) pertenece al coordinador de sincronización, aún no implementado.
