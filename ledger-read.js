@@ -85,7 +85,13 @@ export async function readLedgerConsistent(options) {
   const batches = [...first.batches];
   if (batches.length > maxBatches)
     throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');
-  const ids = new Set(batches.map(batch => batch.batch_id));
+  const ids = new Set();
+  for (const batch of batches) {
+    const id = batch.batch_id.toLowerCase();
+    if (ids.has(id))
+      throw new Error('AINE_LEDGER_READ_INVALID: batch_id duplicado en la lectura.');
+    ids.add(id);
+  }
   let afterSeq = first.next_after_seq;
   let hasMore = first.has_more;
   let pages = 1;
@@ -102,9 +108,10 @@ export async function readLedgerConsistent(options) {
     assertSession(syncClient, userId);
     assertPage(page, { epoch, throughSeq, afterSeq, limit });
     for (const batch of page.batches) {
-      if (ids.has(batch.batch_id))
+      const id = batch.batch_id.toLowerCase();
+      if (ids.has(id))
         throw new Error('AINE_LEDGER_READ_INVALID: batch_id duplicado en la lectura.');
-      ids.add(batch.batch_id);
+      ids.add(id);
       batches.push(batch);
       if (batches.length > maxBatches)
         throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');

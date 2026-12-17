@@ -103,3 +103,18 @@ test('rechaza lectura incompleta o con huecos de seq', async () => {
     userId: USER,
   }), /AINE_LEDGER_READ_INVALID/);
 });
+
+test('rechaza batch_id duplicado dentro de la primera página', async () => {
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({
+      batches: [batch(1), batch(1, 2)],
+    }), nextPage()]),
+    userId: USER,
+  }), /duplicado/);
+  // El mismo UUID con distinta capitalización también es duplicado.
+  const upper = { ...batch(1, 2), batch_id: batch(1).batch_id.toUpperCase() };
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({ batches: [batch(1), upper] }), nextPage()]),
+    userId: USER,
+  }), /duplicado/);
+});
