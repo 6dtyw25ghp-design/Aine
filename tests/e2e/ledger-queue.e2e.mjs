@@ -49,6 +49,7 @@ export const ledgerQueueScenarios = [
           snapshot: { v: 1, ct: 'replacement' },
           batches: [{ batch_id: batch2, payload: { v: 1, ct: 'replacement-batch' } }] };
         const created = await queue.enqueueReplacement(next, OLD);
+        const replayCreated = await queue.enqueueReplacement(next, OLD);
         const pending = await queue.list(USER);
         const oldStillReadable = await queue.get(OLD, USER);
         const pendingCount = await queue.count(USER);
@@ -86,7 +87,7 @@ export const ledgerQueueScenarios = [
         const racePending = await a.list(USER);
         const raceWinnerCount = race.filter(x => x.status === 'fulfilled').length;
         return {
-          dbName, before: before.map(x => x.id), created,
+          dbName, before: before.map(x => x.id), created, replayCreated,
           pending: pending.map(x => x.id), oldStillReadable,
           pendingCount, invalidParentRejected, acked,
           after: after.map(x => x.id), finalCount,
@@ -124,6 +125,7 @@ export const ledgerQueueScenarios = [
       }, 'la confirmación y su relación sobreviven a una recarga');
       assert.deepEqual(result.before, [OLD], 'la fila v2 sin metadata migra como pending');
       assert.equal(result.created.stored, true);
+      assert.equal(result.replayCreated.replay, true, 'reintentar tras perder la respuesta reconoce el hijo ya durable');
       assert.deepEqual(result.pending, [NEXT], 'el padre superseded no vuelve a enviarse');
       assert.equal(result.oldStillReadable.id, OLD, 'el cuerpo anterior se conserva');
       assert.equal(result.pendingCount, 1);
