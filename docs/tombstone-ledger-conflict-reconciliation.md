@@ -25,12 +25,13 @@ No debe leer ni modificar el estado global de la UI durante el trabajo remoto. S
 Un conflicto de versión normalmente significa que el commit no se aplicó, pero el coordinador no debe inferir el estado de una petición previa cuyo resultado pudo perderse.
 
 1. Mantener el commit original en IndexedDB.
-2. Antes de construir otro commit, resolver el estado del original mediante el recibo/idempotencia del mismo `commit_id` y cuerpo exacto. Si el servidor devuelve su recibo original, reconocerlo como completado y hacer acknowledge únicamente después de validar el recibo.
-3. Si el servidor confirma que el commit no se aplicó por conflicto, continuar con la lectura remota.
-4. Si el resultado es indeterminado por red, autenticación, error de recibo o almacenamiento, detenerse. No crear un segundo commit.
-5. Nunca cambiar snapshot, batches, epoch ni IDs del commit original.
+2. Reenviar al servidor exactamente el mismo `commit_id` y cuerpo inmutable. La RPC `aine_sync_commit` busca el recibo por usuario/commit ID antes de comprobar epoch y versión CAS: si el commit original sí se aplicó, devuelve el recibo almacenado con `replayed=true`; si no se aplicó, vuelve a devolver `AINE_SNAPSHOT_CONFLICT` sin mutar datos.
+3. Si devuelve recibo, validarlo y confirmar la operación original en la cola. No crear commit nuevo.
+4. Si vuelve a devolver `AINE_SNAPSHOT_CONFLICT`, queda confirmado que ese ID no tiene recibo aplicado; continuar con la lectura remota. Si aparece `AINE_EPOCH_CHANGED`, detenerse y pedir decisión explícita.
+5. Para timeout, error de red, autenticación, recibo inválido o fallo de IndexedDB, detenerse. No crear un segundo commit.
+6. Nunca cambiar snapshot, batches, epoch ni IDs del commit original.
 
-La API RPC actual devuelve conflicto como error y no define una RPC de consulta de recibo independiente. La primera implementación deberá especificar cómo resolver el resultado incierto sin mutar el servidor; no debe simular esta capacidad ni convertir cualquier error en “no aplicado”.
+No hace falta una RPC de consulta independiente para este caso: el replay exacto es la consulta idempotente y segura. Esta garantía depende del orden transaccional de la RPC (recibo antes de CAS), que debe permanecer cubierto por los tests PostgreSQL.
 
 ## 4. Lectura remota coherente
 
@@ -125,10 +126,9 @@ La política de retención/estado terminal del commit original (archivado, super
 
 ## 10. Bloqueos actuales
 
-1. No existe una operación RPC independiente para consultar un recibo por `commit_id` ni un contrato de respuesta que permita distinguir con certeza “conflicto no aplicado” de “resultado perdido” en todos los caminos.
-2. La cola actual solo admite `commit` y `reset`; no modela relaciones de supersesión ni archivo de operaciones reemplazadas.
-3. No existe contrato implementado que relacione cada tombstone del estado con batches inmutables de ledger.
-4. El snapshot remoto debe descifrarse y validarse antes de fusionar; la UI legacy no constituye un coordinador ledger.
-5. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
+1. La cola actual solo admite `commit` y `reset`; no modela relaciones de supersesión ni archivo de operaciones reemplazadas.
+2. No existe contrato implementado que relacione cada tombstone del estado con batches inmutables de ledger.
+3. El snapshot remoto debe descifrarse y validarse antes de fusionar; la UI legacy no constituye un coordinador ledger.
+4. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
 
 **Conclusión:** el coordinador no debe implementarse como un simple `catch(AINE_SYNC_CONFLICT) { mergeStates(); commit(); }`. Primero hay que cerrar los bloqueos 1–3 y probarlos en aislamiento. Hasta entonces, el comportamiento seguro es detener la cola, conservar la operación y solicitar resolución explícita cuando corresponda.
