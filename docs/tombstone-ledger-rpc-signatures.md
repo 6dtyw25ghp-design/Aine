@@ -233,7 +233,7 @@ Para reset, si el mismo reset ID solo representa la operación sin parámetros a
 6. Probar READ COMMITTED con bloqueos `FOR SHARE`/`FOR UPDATE` en dos sesiones PostgreSQL reales.
 7. Definir respuesta PostgREST exacta para errores de dominio y asegurar que el cliente los distingue sin mensajes ambiguos.
 
-**No se ha cambiado `schema.sql`, `sync.js`, `crypto.js` ni Supabase.** Este documento fija el contrato de entrada/salida para que la siguiente revisión pueda diseñar el SQL sin improvisar firmas.
+**Estado histórico de esta revisión:** el contrato descrito aquí se implementó después como fixtures SQL aislados en `tests/postgres/ledger-*.sql`. `sync.js` incorpora ahora un adaptador de bajo nivel con tests unitarios, sin activación en el flujo de sync. No se ha creado migración de producción ni se ha conectado o modificado Supabase.
 
 
 ## 7. Corrección normativa de concurrencia (2026-12-16)
