@@ -21,10 +21,6 @@ begin
 end
 $$;
 
-create trigger harness_provision_ledger_head
-after insert on auth.users
-for each row execute function public.harness_provision_ledger_head();
-
 -- These accounts predate the ledger. One has an encrypted legacy snapshot;
 -- the other has never uploaded one. The stale head simulates a partially
 -- provisioned account that a safe backfill must reconcile.
@@ -45,6 +41,11 @@ values (
 
 insert into public.aine_sync_heads (user_id, snapshot_exists)
 values ('00000000-0000-4000-8000-000000000061', false);
+
+-- Install signup provisioning only after the legacy population exists.
+create trigger harness_provision_ledger_head
+after insert on auth.users
+for each row execute function public.harness_provision_ledger_head();
 
 -- The migration's critical section: prevent legacy snapshot writes/deletes
 -- while the Auth population and aine_data presence are reconciled. The
