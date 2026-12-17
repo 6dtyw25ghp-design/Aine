@@ -1,7 +1,7 @@
 -- TEST-ONLY fixture for the Aine tombstone ledger.
 -- Deliberately isolated from schema.sql and Supabase production.
 -- Tables are owned by the migration/test administrator. Client roles receive no
--- direct table privileges; RPCs will be added in a later, separately tested step.
+-- direct table privileges; RPC fixtures are installed and tested separately in the disposable harness.
 
 begin;
 
@@ -26,7 +26,7 @@ create table public.aine_sync_heads (
 create table public.aine_tombstone_batches (
   user_id uuid not null references public.aine_sync_heads(user_id) on delete cascade,
   batch_id uuid not null,
-  account_epoch bigint not null check (account_epoch >= 1),
+  account_epoch bigint not null check (account_epoch between 1 and 9007199254740991),
   seq bigint not null check (seq between 1 and 9007199254740991),
   payload jsonb not null,
   created_at timestamptz not null default now(),
@@ -43,7 +43,7 @@ create index aine_tombstone_batches_page_idx
 create table public.aine_sync_commit_receipts (
   user_id uuid not null references public.aine_sync_heads(user_id) on delete cascade,
   commit_id uuid not null,
-  account_epoch bigint not null check (account_epoch >= 1),
+  account_epoch bigint not null check (account_epoch between 1 and 9007199254740991),
   request_fingerprint bytea not null check (octet_length(request_fingerprint) = 32),
   result jsonb not null check (jsonb_typeof(result) = 'object'),
   committed_at timestamptz not null default now(),
@@ -58,7 +58,7 @@ create table public.aine_sync_reset_receipts (
   reset_id uuid not null,
   from_epoch bigint not null check (from_epoch >= 1),
   to_epoch bigint not null check (to_epoch > from_epoch and to_epoch <= 9007199254740991),
-  ledger_version bigint not null default 0 check (ledger_version >= 0),
+  ledger_version bigint not null default 0 check (ledger_version between 0 and 9007199254740991),
   reset_at timestamptz not null default now(),
   primary key (user_id, reset_id)
 );
