@@ -1,3 +1,5 @@
+import { MERGE_COLLECTIONS } from './model.js';
+
 // Cifrado de extremo a extremo opcional (v11 Fase 3.3), apagado por
 // defecto. Solo afecta a lo que sube a Supabase: en este aparato los
 // datos siguen en claro bajo aine-data-v1, como siempre.
@@ -100,8 +102,9 @@ export async function createE2ESession(passphrase, envelope = null) {
 // del snapshot. El sobre de snapshot y su AAD histórica no cambian.
 const LEDGER_BATCH_PURPOSE = 'aine-ledger-batch-v1';
 const ledgerBatchContext = ({ userId, accountEpoch, batchId }) => {
-  if (typeof userId !== 'string' || !userId.trim() || userId.length > 128)
-    throw new Error('Contexto de lote inválido: falta la cuenta.');
+  if (typeof userId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))
+    throw new Error('Contexto de lote inválido: user_id debe ser UUID.');
   if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
     throw new Error('Contexto de lote inválido: epoch fuera de rango.');
   if (typeof batchId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId))
@@ -120,7 +123,7 @@ export function normalizeLedgerTombstones(tombstones) {
   for (const item of tombstones) {
     if (!item || typeof item !== 'object' || Array.isArray(item) ||
         Object.keys(item).sort().join(',') !== 'at,c,id' ||
-        typeof item.c !== 'string' || !item.c.trim() || item.c.length > 80 ||
+        typeof item.c !== 'string' || !MERGE_COLLECTIONS.includes(item.c) ||
         typeof item.id !== 'string' || !item.id.trim() || item.id.length > 512 ||
         !Number.isSafeInteger(item.at) || item.at <= 0)
       throw new Error('Tombstone inválido: se esperan exactamente c, id y at.');
