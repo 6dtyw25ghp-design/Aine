@@ -1,5 +1,22 @@
 -- TEST-ONLY legacy-write compatibility triggers.
 -- These fixtures serialize PostgREST writes with ledger RPCs. Never deploy this file directly.
+
+create or replace function public.aine_legacy_touch_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  new.updated_at := clock_timestamp();
+  return new;
+end;
+$;
+
+drop trigger if exists aine_data_touch_updated_at on public.aine_data;
+create trigger aine_data_touch_updated_at
+before insert or update on public.aine_data
+for each row execute function public.aine_legacy_touch_updated_at();
+
 create or replace function public.aine_legacy_write_lock()
 returns trigger
 language plpgsql
