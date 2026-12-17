@@ -146,3 +146,9 @@ igual que en PostgreSQL: preparación, validación durable y control de
 reutilización al sustituir comparan el UUID normalizado. Cambiar solo
 mayúsculas/minúsculas no crea un lote nuevo ni permite reciclar uno ya
 persistido.
+
+La misma regla aplica a IDs de operación, `userId`, enlaces de
+supersesión y recibos: se canonicalizan a minúsculas antes de persistir,
+buscar, confirmar o comparar con la sesión. Una fila legacy persistida
+en mayúsculas sigue siendo la misma operación; reencolarla en minúsculas
+es replay idempotente, no una segunda fila pending.

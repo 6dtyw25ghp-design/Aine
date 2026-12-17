@@ -9,6 +9,11 @@ const MAX_BATCH_ITEM_BYTES = 256 * 1024;
 const MAX_BATCH_BYTES = 2 * 1024 * 1024;
 const jsonBytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// PostgreSQL compara UUID sin capitalización: la identidad durable
+// también. Las filas legacy en mayúsculas se localizan por su forma
+// canónica y nunca crean una segunda operación.
+const canonicalUuid = value =>
+  typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null;
 
 const serialize = value => {
   let json;
@@ -95,7 +100,13 @@ function validateOperation(operation) {
     !['kind', 'id', 'userId', 'accountEpoch', 'createdAt'].includes(k))) {
     throw new Error('Reset ledger contiene campos no permitidos.');
   }
-  return serialize(operation);
+  const canonical = JSON.parse(serialize(operation));
+  canonical.id = canonical.id.toLowerCase();
+  canonical.userId = canonical.userId.toLowerCase();
+  if (canonical.kind === 'commit')
+    for (const batch of canonical.batches)
+      batch.batch_id = batch.batch_id.toLowerCase();
+  return serialize(canonical);
 }
 
 const ROW_KEYS = new Set(['id', 'userId', 'createdAt', 'kind', 'json',
@@ -115,7 +126,7 @@ function parseStoredRow(row, expectedUserId = null) {
       Object.keys(row).some(key => !ROW_KEYS.has(key)) ||
       typeof row.id !== 'string' || !UUID.test(row.id) ||
       typeof row.userId !== 'string' || !UUID.test(row.userId) ||
-      (expectedUserId !== null && row.userId !== expectedUserId) ||
+      (expectedUserId !== null && canonicalUuid(row.userId) !== canonicalUuid(expectedUserId)) ||
       !['commit', 'reset'].includes(row.kind) ||
       !Number.isSafeInteger(row.createdAt) || row.createdAt < 0 ||
       typeof row.json !== 'string')
@@ -128,17 +139,21 @@ function parseStoredRow(row, expectedUserId = null) {
   } catch {
     throw queueCorrupt('el cuerpo persistido no es una operación ledger válida.');
   }
-  if (operation.id !== row.id || operation.userId !== row.userId ||
+  if (canonicalUuid(operation.id) !== canonicalUuid(row.id) ||
+      canonicalUuid(operation.userId) !== canonicalUuid(row.userId) ||
       operation.kind !== row.kind || operation.createdAt !== row.createdAt)
     throw queueCorrupt('los metadatos no coinciden con el cuerpo persistido.');
 
   const state = row.state ?? 'pending';
-  const supersedesId = row.supersedesId ?? null;
-  const supersededBy = row.supersededBy ?? null;
+  const supersedesId = row.supersedesId == null ? null : canonicalUuid(row.supersedesId);
+  const supersededBy = row.supersededBy == null ? null : canonicalUuid(row.supersededBy);
   const confirmedAt = row.confirmedAt ?? null;
   const validLink = value => value === null ||
-    (typeof value === 'string' && UUID.test(value) && value !== row.id);
-  if (!ROW_STATES.has(state) || !validLink(supersedesId) ||
+    (value !== null && value !== canonicalUuid(row.id));
+  if (!ROW_STATES.has(state) ||
+      (row.supersedesId != null && supersedesId === null) ||
+      (row.supersededBy != null && supersededBy === null) ||
+      !validLink(supersedesId) ||
       !validLink(supersededBy) ||
       (confirmedAt !== null &&
         (!Number.isSafeInteger(confirmedAt) || confirmedAt < 0)) ||
@@ -148,6 +163,11 @@ function parseStoredRow(row, expectedUserId = null) {
         (row.kind !== 'commit' || supersededBy === null || confirmedAt !== null)))
     throw queueCorrupt('el estado o los enlaces de supersesión son imposibles.');
 
+  operation.id = canonicalUuid(operation.id);
+  operation.userId = canonicalUuid(operation.userId);
+  if (operation.kind === 'commit')
+    for (const batch of operation.batches)
+      batch.batch_id = canonicalUuid(batch.batch_id);
   return { row, operation, state, supersedesId, supersededBy, confirmedAt };
 }
 
@@ -208,17 +228,21 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
       return withTransaction('readwrite', store => new Promise((resolve, reject) => {
         // Encadenar get -> add dentro del callback IDB, sin await entre
         // peticiones: Safari puede cerrar una transacción entre microtasks.
-        const get = store.get(record.id);
+        const get = store.getAll();
         get.onsuccess = () => {
-          const existing = get.result;
+          const existing = get.result.find(row =>
+            canonicalUuid(row?.id) === record.id);
           if (existing) {
-            if (existing.userId !== record.userId) {
+            if (canonicalUuid(existing.userId) !== record.userId) {
               reject(new Error('AINE_QUEUE_ID_REUSED: el ID ya identifica otra operación.'));
               return;
             }
             try { parseStoredRow(existing, record.userId); }
             catch (error) { reject(error); return; }
-            if (existing.json !== json) {
+            let existingJson;
+            try { existingJson = validateOperation(JSON.parse(existing.json)); }
+            catch { reject(queueCorrupt('el cuerpo persistido no es una operación ledger válida.')); return; }
+            if (existingJson !== json) {
               reject(new Error('AINE_QUEUE_ID_REUSED: el ID ya identifica otra operación.'));
               return;
             }
@@ -237,15 +261,17 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
     async enqueueReplacement(newOperation, oldId) {
       const json = validateOperation(newOperation);
       const childRecord = JSON.parse(json);
-      if (childRecord.kind !== 'commit' || typeof oldId !== 'string' || !UUID.test(oldId))
+      oldId = canonicalUuid(oldId);
+      if (childRecord.kind !== 'commit' || oldId === null)
         throw new Error('AINE_QUEUE_SUPERSESSION_INVALID: solo se pueden sustituir commits.');
       if (childRecord.id === oldId)
         throw new Error('AINE_QUEUE_SUPERSESSION_INVALID: el ID nuevo debe ser distinto.');
       return withTransaction('readwrite', store => new Promise((resolve, reject) => {
-        const parentRequest = store.get(oldId);
+        const parentRequest = store.getAll();
         parentRequest.onsuccess = () => {
-          const parent = parentRequest.result;
-          if (!parent || parent.userId !== childRecord.userId) {
+          const allRows = parentRequest.result;
+          const parent = allRows.find(row => canonicalUuid(row?.id) === oldId);
+          if (!parent || canonicalUuid(parent.userId) !== childRecord.userId) {
             reject(new Error('AINE_QUEUE_SUPERSESSION_PARENT_INVALID: el commit anterior no puede sustituirse.'));
             return;
           }
@@ -259,25 +285,26 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
           // Si la transacción anterior confirmó pero se perdió su respuesta
           // (cierre/reload), reconocer exactamente el mismo reemplazo como
           // replay durable. No crear un segundo hijo ni bloquear el reintento.
-          if (parent.state === 'superseded' && parent.supersededBy === childRecord.id) {
-            const replayRequest = store.get(childRecord.id);
-            replayRequest.onsuccess = () => {
-              const existing = replayRequest.result;
-              let parsedExisting = null;
-              try {
-                if (existing?.userId === childRecord.userId)
-                  parsedExisting = parseStoredRow(existing, childRecord.userId);
-              } catch (error) { reject(error); return; }
-              if (parsedExisting && existing.kind === 'commit' &&
-                  parsedExisting.supersedesId === oldId &&
-                  existing.json === json) {
-                resolve({ stored: true, replay: true, id: childRecord.id, supersedesId: oldId });
-              } else {
-                reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: el reemplazo persistido no coincide.'));
-              }
-            };
-            replayRequest.onerror = () => reject(replayRequest.error ||
-              new Error('No se pudo verificar el reemplazo ya persistido.'));
+          if (parsedParent.state === 'superseded' &&
+              parsedParent.supersededBy === childRecord.id) {
+            const existing = allRows.find(row =>
+              canonicalUuid(row?.id) === childRecord.id);
+            let parsedExisting = null;
+            try {
+              if (existing && canonicalUuid(existing.userId) === childRecord.userId)
+                parsedExisting = parseStoredRow(existing, childRecord.userId);
+            } catch (error) { reject(error); return; }
+            let existingJson = null;
+            try {
+              if (existing) existingJson = validateOperation(JSON.parse(existing.json));
+            } catch { reject(queueCorrupt('el cuerpo persistido no es una operación ledger válida.')); return; }
+            if (parsedExisting && existing.kind === 'commit' &&
+                parsedExisting.supersedesId === oldId &&
+                existingJson === json) {
+              resolve({ stored: true, replay: true, id: childRecord.id, supersedesId: oldId });
+            } else {
+              reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: el reemplazo persistido no coincide.'));
+            }
             return;
           }
           // Un rebase puede volver a conflictuar: se permite cadena
@@ -292,13 +319,13 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             reject(new Error('AINE_QUEUE_SUPERSESSION_EPOCH_MISMATCH: los commits pertenecen a epochs distintos.'));
             return;
           }
-          const userRowsRequest = store.index('by-user').getAll(childRecord.userId);
-          userRowsRequest.onsuccess = () => {
+          {
             const usedBatchIds = new Set();
             let parsedRows;
             try {
-              parsedRows = userRowsRequest.result.map(row =>
-                parseStoredRow(row, childRecord.userId));
+              parsedRows = allRows
+                .filter(row => canonicalUuid(row?.userId) === childRecord.userId)
+                .map(row => parseStoredRow(row, childRecord.userId));
               for (const parsed of parsedRows) {
                 if (parsed.operation.kind !== 'commit') continue;
                 for (const batch of parsed.operation.batches)
@@ -315,27 +342,28 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             // Cadena íntegra: sin ciclos, misma cuenta/epoch y cada
             // ancestro superseded apuntando a su hijo. Si algo no cuadra,
             // no se crea un hijo sobre una historia corrupta.
-            const byId = new Map(parsedRows.map(parsed => [parsed.row.id, parsed]));
-            const seen = new Set([parent.id]);
+            const byId = new Map(parsedRows.map(parsed => [parsed.operation.id, parsed]));
+            const seen = new Set([parsedParent.operation.id]);
             let cursor = parsedParent;
             while (cursor.supersedesId) {
               const ancestor = byId.get(cursor.supersedesId);
-              if (!ancestor || seen.has(ancestor.row.id) ||
+              if (!ancestor || seen.has(ancestor.operation.id) ||
                   ancestor.operation.kind !== 'commit' ||
-                  ancestor.supersededBy !== cursor.row.id ||
+                  ancestor.supersededBy !== cursor.operation.id ||
                   ancestor.operation.accountEpoch !== childRecord.accountEpoch ||
                   !['superseded', 'confirmed'].includes(ancestor.state)) {
                 reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: cadena de reemplazos inválida.'));
                 return;
               }
-              seen.add(ancestor.row.id);
+              seen.add(ancestor.operation.id);
               cursor = ancestor;
             }
-            const childRequest = store.get(childRecord.id);
-            childRequest.onsuccess = () => {
-              if (childRequest.result) {
-                if (childRequest.result.userId === childRecord.userId) {
-                  try { parseStoredRow(childRequest.result, childRecord.userId); }
+            {
+              const existingChild = allRows.find(row =>
+                canonicalUuid(row?.id) === childRecord.id);
+              if (existingChild) {
+                if (canonicalUuid(existingChild.userId) === childRecord.userId) {
+                  try { parseStoredRow(existingChild, childRecord.userId); }
                   catch (error) { reject(error); return; }
                 }
                 reject(new Error('AINE_QUEUE_ID_REUSED: el ID nuevo ya existe.'));
@@ -349,41 +377,44 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               store.add(child);
               store.put(parent);
               resolve({ stored: true, replay: false, id: childRecord.id, supersedesId: oldId });
-            };
-            childRequest.onerror = () => reject(childRequest.error ||
-              new Error('No se pudo comprobar el ID del commit nuevo.'));
-          };
-          userRowsRequest.onerror = () => reject(userRowsRequest.error ||
-            new Error('No se pudieron comprobar los IDs de lote existentes.'));
+            }
+          }
         };
         parentRequest.onerror = () => reject(parentRequest.error ||
           new Error('No se pudo consultar el commit anterior.'));
       }));
     },
     async list(userId) {
-      if (typeof userId !== 'string' || !UUID.test(userId))
+      userId = canonicalUuid(userId);
+      if (userId === null)
         throw new Error('La cola requiere el userId de la sesión activa.');
       const rows = await withTransaction('readonly', store =>
-        requestResult(store.index('by-user').getAll(userId)));
-      return rows.map(row => parseStoredRow(row, userId))
+        requestResult(store.getAll()));
+      return rows.filter(row => canonicalUuid(row?.userId) === userId)
+        .map(row => parseStoredRow(row, userId))
         .filter(parsed => parsed.state === 'pending')
         .sort((a, b) => a.operation.createdAt - b.operation.createdAt ||
           a.operation.id.localeCompare(b.operation.id))
         .map(parsed => parsed.operation);
     },
     async get(id, userId) {
-      if (typeof id !== 'string' || !UUID.test(id) ||
-          typeof userId !== 'string' || !UUID.test(userId))
+      id = canonicalUuid(id); userId = canonicalUuid(userId);
+      if (id === null || userId === null)
         throw new Error('ID o userId de operación inválido.');
-      const row = await withTransaction('readonly', store => requestResult(store.get(id)));
-      return row?.userId === userId ? parseStoredRow(row, userId).operation : null;
+      const rows = await withTransaction('readonly', store =>
+        requestResult(store.getAll()));
+      const row = rows.find(item => canonicalUuid(item?.id) === id);
+      return row && canonicalUuid(row.userId) === userId
+        ? parseStoredRow(row, userId).operation : null;
     },
     async inspect(id, userId) {
-      if (typeof id !== 'string' || !UUID.test(id) ||
-          typeof userId !== 'string' || !UUID.test(userId))
+      id = canonicalUuid(id); userId = canonicalUuid(userId);
+      if (id === null || userId === null)
         throw new Error('ID o userId de operación inválido.');
-      const row = await withTransaction('readonly', store => requestResult(store.get(id)));
-      if (!row || row.userId !== userId) return null;
+      const rows = await withTransaction('readonly', store =>
+        requestResult(store.getAll()));
+      const row = rows.find(item => canonicalUuid(item?.id) === id);
+      if (!row || canonicalUuid(row.userId) !== userId) return null;
       const parsed = parseStoredRow(row, userId);
       return {
         operation: parsed.operation,
@@ -394,14 +425,15 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
       };
     },
     async acknowledge(id, userId) {
-      if (typeof id !== 'string' || !UUID.test(id) ||
-          typeof userId !== 'string' || !UUID.test(userId))
+      id = canonicalUuid(id); userId = canonicalUuid(userId);
+      if (id === null || userId === null)
         throw new Error('ID o userId de operación inválido.');
       return withTransaction('readwrite', store => new Promise((resolve, reject) => {
-        const get = store.get(id);
+        const get = store.getAll();
         get.onsuccess = () => {
-          const child = get.result;
-          if (!child || child.userId !== userId) {
+          const allRows = get.result;
+          const child = allRows.find(row => canonicalUuid(row?.id) === id);
+          if (!child || canonicalUuid(child.userId) !== userId) {
             resolve(false); return;
           }
           let parsedChild;
@@ -417,7 +449,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
           // misma transacción: ningún ancestro queda superseded para
           // siempre ni puede reenviarse tras el recibo del descendiente.
           const chain = [child];
-          const seen = new Set([child.id]);
+          const seen = new Set([parsedChild.operation.id]);
           const childEpoch = parsedChild.operation.accountEpoch;
           const confirmAll = () => {
             const confirmedAt = Date.now();
@@ -435,10 +467,10 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               return;
             }
             seen.add(cursor.supersedesId);
-            const parentRequest = store.get(cursor.supersedesId);
-            parentRequest.onsuccess = () => {
-              const parent = parentRequest.result;
-              if (!parent || parent.userId !== userId) {
+            {
+              const parent = allRows.find(row =>
+                canonicalUuid(row?.id) === cursor.supersedesId);
+              if (!parent || canonicalUuid(parent.userId) !== userId) {
                 reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: relación padre-hijo inválida.'));
                 return;
               }
@@ -446,7 +478,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               try { parsedParent = parseStoredRow(parent, userId); }
               catch (error) { reject(error); return; }
               if (parent.kind !== 'commit' ||
-                  parsedParent.supersededBy !== cursor.row.id ||
+                  parsedParent.supersededBy !== cursor.operation.id ||
                   parsedParent.operation.accountEpoch !== childEpoch ||
                   !['superseded', 'confirmed'].includes(parsedParent.state)) {
                 reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: relación padre-hijo inválida.'));
@@ -454,9 +486,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               }
               chain.push(parent);
               walk(parsedParent);
-            };
-            parentRequest.onerror = () => reject(parentRequest.error ||
-              new Error('No se pudo consultar el commit sustituido.'));
+            }
           };
           walk(parsedChild);
         };
@@ -464,11 +494,13 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
       }));
     },
     async count(userId) {
-      if (typeof userId !== 'string' || !UUID.test(userId))
+      userId = canonicalUuid(userId);
+      if (userId === null)
         throw new Error('La cola requiere el userId de la sesión activa.');
       const rows = await withTransaction('readonly', store =>
-        requestResult(store.index('by-user').getAll(userId)));
-      return rows.map(row => parseStoredRow(row, userId))
+        requestResult(store.getAll()));
+      return rows.filter(row => canonicalUuid(row?.userId) === userId)
+        .map(row => parseStoredRow(row, userId))
         .filter(parsed => parsed.state === 'pending').length;
     },
   });

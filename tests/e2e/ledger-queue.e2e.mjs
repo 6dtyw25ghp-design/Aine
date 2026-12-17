@@ -347,4 +347,55 @@ export const ledgerQueueScenarios = [
       assert.equal(result.other, null);
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: UUID de operación y cuenta se canonicalizan',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async () => {
+        const dbName = 'aine-ledger-queue-uuid-case-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        const user = '71000000-0000-4000-8000-00000000000a';
+        const id = '73000000-0000-4000-8000-00000000000b';
+        const next = '73000000-0000-4000-8000-00000000000c';
+        const batchId = '74000000-0000-4000-8000-00000000000d';
+        const batch2Id = '74000000-0000-4000-8000-00000000000e';
+        const op = (opId, createdAt, batch) => ({
+          kind: 'commit', id: opId, userId: user.toUpperCase(), accountEpoch: 3,
+          createdAt, expectedSnapshotVersion: 8,
+          snapshot: { v: 1, ct: 'snapshot' },
+          batches: [{ batch_id: batch, payload: { v: 1, ct: 'batch' } }],
+        });
+        const first = await queue.enqueue(op(id.toUpperCase(), 10, batchId.toUpperCase()));
+        const replay = await queue.enqueue(op(id, 10, batchId));
+        const listed = await queue.list(user);
+        const replacement = await queue.enqueueReplacement(
+          op(next.toUpperCase(), 20, batch2Id.toUpperCase()), id.toUpperCase());
+        const inspected = await queue.inspect(id, user.toUpperCase());
+        const acked = await queue.acknowledge(next, user);
+        return { first, replay, listed, replacement, inspected, acked,
+          count: await queue.count(user.toUpperCase()) };
+      });
+      assert.deepEqual(result.first, {
+        stored: true, replay: false,
+        id: '73000000-0000-4000-8000-00000000000b',
+      });
+      assert.equal(result.replay.replay, true,
+        'la misma operación en minúsculas es replay, no una segunda fila');
+      assert.equal(result.listed.length, 1);
+      assert.equal(result.listed[0].id, '73000000-0000-4000-8000-00000000000b');
+      assert.equal(result.listed[0].userId, '71000000-0000-4000-8000-00000000000a');
+      assert.equal(result.listed[0].batches[0].batch_id,
+        '74000000-0000-4000-8000-00000000000d');
+      assert.deepEqual(result.replacement, {
+        stored: true, replay: false,
+        id: '73000000-0000-4000-8000-00000000000c',
+        supersedesId: '73000000-0000-4000-8000-00000000000b',
+      });
+      assert.equal(result.inspected.state, 'superseded');
+      assert.equal(result.acked, true);
+      assert.equal(result.count, 0);
+    } finally { await ctx.close(); }
+  }],
 ];

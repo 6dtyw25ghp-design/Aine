@@ -2,6 +2,8 @@ import { encryptLedgerBatch } from './crypto.js';
 import { diffLedgerTombstones, prepareLedgerBatches } from './ledger-batches.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const canonicalUuid = value =>
+  typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null;
 
 /**
  * Build and durably enqueue one immutable ledger commit.
@@ -24,16 +26,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * @returns {Promise<{stored:boolean,replay:boolean,id:string,batchCount:number,tombstoneCount:number}>}
  */
 export async function enqueueLedgerCommit(options) {
-  const {
+  let {
     queue, session, e2eMode = 'on', userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
     supersedesId = null, limits, assertStillValid = null,
   } = options;
+  userId = canonicalUuid(userId);
+  activeUserId = canonicalUuid(activeUserId);
+  if (supersedesId !== null) supersedesId = canonicalUuid(supersedesId);
 
   if (!queue || typeof queue.enqueue !== 'function' ||
       (supersedesId !== null && typeof queue.enqueueReplacement !== 'function'))
     throw new TypeError('Se necesita una cola ledger durable.');
-  if (supersedesId !== null && (typeof supersedesId !== 'string' || !UUID.test(supersedesId)))
+  if (options.supersedesId != null && supersedesId === null)
     throw new TypeError('El commit sustituido debe ser un UUID.');
   if (e2eMode !== 'on' && e2eMode !== 'off')
     throw new TypeError('Modo E2E inválido: debe ser on u off.');
@@ -42,7 +47,7 @@ export async function enqueueLedgerCommit(options) {
   // se degrada un commit que el caller creía cifrado.
   if (e2eMode === 'off' && session != null)
     throw new TypeError('Modo E2E contradictorio: off no admite sesión cifrada.');
-  if (typeof activeUserId !== 'string' || activeUserId !== userId || !UUID.test(userId))
+  if (activeUserId === null || activeUserId !== userId)
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión no coincide con la cuenta.');
   if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
     throw new TypeError('Epoch de cuenta inválido.');
@@ -57,13 +62,13 @@ export async function enqueueLedgerCommit(options) {
   if (assertStillValid !== null && typeof assertStillValid !== 'function')
     throw new TypeError('assertStillValid debe ser una función.');
 
-  const commitId = await createId();
-  if (typeof commitId !== 'string' || !UUID.test(commitId))
+  const commitId = canonicalUuid(await createId());
+  if (commitId === null)
     throw new TypeError('El ID del commit debe ser un UUID.');
 
   const delta = diffLedgerTombstones(remoteTombstones, mergedTombstones);
   const batches = await prepareLedgerBatches(delta, {
-    createBatchId: createId,
+    createBatchId: async () => canonicalUuid(await createId()),
     encryptBatch: e2eMode === 'off'
       // Contrato sin E2E: array normalizado en claro. Se copia para
       // que mutar el grupo preparador no altere el payload durable.

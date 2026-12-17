@@ -20,12 +20,12 @@ function harness(operations = [COMMIT]) {
   const rows = new Map(operations.map(op => [op.id, { operation: structuredClone(op), state: 'pending' }]));
   const calls = [], acked = [];
   const queue = {
-    async list(userId) { return [...rows.values()].filter(x => x.operation.userId === userId && x.state === 'pending')
+    async list(userId) { return [...rows.values()].filter(x => x.operation.userId.toLowerCase() === userId.toLowerCase() && x.state === 'pending')
       .sort((a,b) => a.operation.createdAt-b.operation.createdAt).map(x => structuredClone(x.operation)); },
-    async get(id, userId) { const x=rows.get(id); return x?.operation.userId===userId ? structuredClone(x.operation) : null; },
+    async get(id, userId) { const x=[...rows.values()].find(v=>v.operation.id.toLowerCase()===id.toLowerCase()); return x?.operation.userId.toLowerCase()===userId.toLowerCase() ? structuredClone(x.operation) : null; },
     async acknowledge(id, userId) {
-      const x=rows.get(id);
-      if (!x || x.operation.userId!==userId) return false;
+      const x=[...rows.values()].find(v=>v.operation.id.toLowerCase()===id.toLowerCase());
+      if (!x || x.operation.userId.toLowerCase()!==userId.toLowerCase()) return false;
       if (x.state === 'confirmed') return true;
       if (x.state !== 'pending') return false;
       x.state = 'confirmed'; acked.push({id,userId}); return true;
@@ -248,4 +248,22 @@ test('acknowledge falso con operación superseded no se disfraza de éxito', asy
   h.queue.acknowledge=async()=>false;
   await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),
     /AINE_QUEUE_ACK_FAILED/);
+});
+
+test('UUID de operación, cuenta y recibo no dependen de la capitalización', async () => {
+  const user = '71000000-0000-4000-8000-00000000000a';
+  const id = '73000000-0000-4000-8000-00000000000b';
+  const operation = { ...COMMIT, id: id.toUpperCase(), userId: user.toUpperCase() };
+  const h = harness([operation]);
+  h.syncClient.session.user.id = user.toUpperCase();
+  h.syncClient.ledger.commit = async args => ({
+    ok: true, commit_id: id, account_epoch: 3,
+    snapshot_version: 9, ledger_version: 9, replayed: false,
+    sentCommitId: args.commitId,
+  });
+  const result = await drainLedgerQueue({
+    queue: h.queue, syncClient: h.syncClient, userId: user,
+  });
+  assert.equal(result[0].id, id);
+  assert.equal(h.acked.length, 1);
 });

@@ -12,9 +12,11 @@ import { drainLedgerQueue } from './ledger-queue-runner.js';
 import { assertInvariants, emptyState, mergeStates, normalizeStateWithReport } from './model.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const canonicalUuid = value =>
+  typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null;
 
 function assertSession(syncClient, userId) {
-  if (syncClient?.session?.user?.id !== userId)
+  if (canonicalUuid(syncClient?.session?.user?.id) !== canonicalUuid(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión activa no corresponde a la operación.');
 }
 
@@ -33,7 +35,7 @@ function assertCommitReceipt(receipt, operation) {
   // IDs correctos no bastan: las versiones del recibo son la base CAS
   // siguiente y deben ser exactamente las que la RPC garantiza.
   if (!receipt || receipt.ok !== true || typeof receipt.replayed !== 'boolean' ||
-      receipt.commit_id !== operation.id ||
+      canonicalUuid(receipt.commit_id) !== canonicalUuid(operation.id) ||
       receipt.account_epoch !== operation.accountEpoch ||
       receipt.snapshot_version !== operation.expectedSnapshotVersion + 1 ||
       !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0)
@@ -76,13 +78,14 @@ function normalizeOrBlock(raw, label) {
  *   readOptions?:object, limits?:object}} options
  */
 export async function reconcileLedgerCommit(options) {
-  const {
+  let {
     queue, syncClient, userId, operationId, session, e2eMode = 'on', captureLocal,
     decodeSnapshot, encodeSnapshot, persistBackups, createId,
     createdAt = Date.now(), readOptions = {}, limits,
   } = options || {};
-  if (typeof userId !== 'string' || !UUID.test(userId) ||
-      typeof operationId !== 'string' || !UUID.test(operationId))
+  userId = canonicalUuid(userId);
+  operationId = canonicalUuid(operationId);
+  if (userId === null || operationId === null)
     throw new TypeError('userId y operationId deben ser UUID.');
   if (!queue?.inspect || !queue?.list || !queue?.acknowledge || !queue?.get ||
       !queue?.enqueue || !queue?.enqueueReplacement)
@@ -102,17 +105,18 @@ export async function reconcileLedgerCommit(options) {
   assertSession(syncClient, userId);
   const inspected = await queue.inspect(operationId, userId);
   if (!inspected) return { status: 'not-found', operationId };
-  const operation = inspected.operation;
-  if (operation.kind !== 'commit' || operation.userId !== userId)
+  const operation = { ...inspected.operation, id: canonicalUuid(inspected.operation.id),
+    userId: canonicalUuid(inspected.operation.userId) };
+  if (operation.kind !== 'commit' || canonicalUuid(operation.userId) !== userId)
     throw new Error('AINE_QUEUE_ACCOUNT_MISMATCH: la operación no es un commit de esta cuenta.');
 
   // Sufijo en cola: operaciones pending ajenas a esta cadena nacieron
   // con CAS/snapshots anteriores. Rebasar solo la cabeza y drenar el
   // resto podría sobrescribir con estado viejo; se bloquea automático.
-  const pendingIds = (await queue.list(userId)).map(op => op.id);
+  const pendingIds = (await queue.list(userId)).map(op => canonicalUuid(op.id));
   const allowedPending = inspected.state === 'pending' ? operationId : null;
   if (pendingIds.some(id => id !== allowedPending &&
-      !(inspected.state === 'superseded' && id === inspected.supersededBy))) {
+      !(inspected.state === 'superseded' && id === canonicalUuid(inspected.supersededBy)))) {
     // Si el descendiente vivo no es el hijo directo, la cadena se
     // resuelve abajo; aquí solo se acepta un único pending en total.
     if (!(inspected.state === 'superseded' && pendingIds.length === 1))
@@ -132,7 +136,7 @@ export async function reconcileLedgerCommit(options) {
     let cursor = start;
     const seen = new Set([operationId]);
     while (cursor.state === 'superseded') {
-      const nextId = cursor.supersededBy;
+      const nextId = canonicalUuid(cursor.supersededBy);
       if (!nextId || seen.has(nextId))
         throw new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: cadena de reemplazos inválida.');
       seen.add(nextId);
@@ -142,7 +146,7 @@ export async function reconcileLedgerCommit(options) {
     }
     if (cursor.state === 'confirmed')
       return { status: 'rebased-completed', operationId,
-        replacementId: cursor.operation.id, replayed: true, recovered: true };
+        replacementId: canonicalUuid(cursor.operation.id), replayed: true, recovered: true };
     if (cursor.state !== 'pending')
       throw new Error(`AINE_QUEUE_STATE_UNKNOWN: estado ${cursor.state}.`);
     let completed;
@@ -151,24 +155,24 @@ export async function reconcileLedgerCommit(options) {
     } catch (error) {
       if (errorToken(error) === 'AINE_SNAPSHOT_CONFLICT')
         return { status: 'rebased-conflict', operationId,
-          replacementId: cursor.operation.id, recovered: true };
+          replacementId: canonicalUuid(cursor.operation.id), recovered: true };
       if (errorToken(error) === 'AINE_EPOCH_CHANGED')
         return { status: 'needs-decision', reason: 'epoch-changed',
-          operationId, replacementId: cursor.operation.id, recovered: true };
-      error.replacementId = cursor.operation.id;
+          operationId, replacementId: canonicalUuid(cursor.operation.id), recovered: true };
+      error.replacementId = canonicalUuid(cursor.operation.id);
       throw error;
     }
-    const done = completed.find(item => item.id === cursor.operation.id);
+    const done = completed.find(item => canonicalUuid(item.id) === canonicalUuid(cursor.operation.id));
     if (!done) {
-      const after = await queue.inspect(cursor.operation.id, userId);
+      const after = await queue.inspect(canonicalUuid(cursor.operation.id), userId);
       if (after?.state !== 'confirmed')
         throw new Error('AINE_QUEUE_ACK_FAILED: el reemplazo no se confirmó al drenar.');
       return { status: 'rebased-completed', operationId,
-        replacementId: cursor.operation.id, replayed: true, recovered: true };
+        replacementId: canonicalUuid(cursor.operation.id), replayed: true, recovered: true };
     }
     assertCommitReceipt(done.receipt, cursor.operation);
     return { status: 'rebased-completed', operationId,
-      replacementId: cursor.operation.id, receipt: done.receipt,
+      replacementId: canonicalUuid(cursor.operation.id), receipt: done.receipt,
       replayed: done.replayed, recovered: true };
   };
   if (inspected.state === 'superseded') return followSuperseded(inspected);
@@ -345,7 +349,7 @@ export async function reconcileLedgerCommit(options) {
       return { status: 'completed', operationId, replayed: true, recovered: true };
     throw error;
   }
-  const replacementId = enqueued.id;
+  const replacementId = canonicalUuid(enqueued.id);
   let completed;
   try {
     completed = await drainLedgerQueue({ queue, syncClient, userId });
@@ -359,7 +363,7 @@ export async function reconcileLedgerCommit(options) {
     error.replacementId = replacementId;
     throw error;
   }
-  const done = completed.find(item => item.id === replacementId);
+  const done = completed.find(item => canonicalUuid(item.id) === replacementId);
   if (done) {
     const replacement = await queue.inspect(replacementId, userId);
     assertCommitReceipt(done.receipt, replacement.operation);
