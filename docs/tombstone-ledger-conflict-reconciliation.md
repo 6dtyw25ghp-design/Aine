@@ -127,9 +127,10 @@ La política de retención/estado terminal del commit original (archivado, super
 ## 10. Bloqueos actuales
 
 1. La cola actual solo admite `commit` y `reset`; no modela relaciones de supersesión ni archivo de operaciones reemplazadas.
-2. El formato de batch (tombstones normalizados y sobre E2E contextual) sí está documentado y el cifrado/descifrado ya está implementado. Falta el constructor que convierta de forma durable los tombstones pendientes en batches inmutables y el checkpoint que evite perderlos o duplicarlos al actualizar el snapshot.
-3. El snapshot remoto debe descifrarse y validarse antes de fusionar; la UI legacy no constituye un coordinador ledger.
-4. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
+2. `ledger-batches.js` ya calcula el delta, fragmenta y cifra lotes inmutables; `ledger-commit.js` ya prepara y persiste un commit completo antes de cualquier envío. Falta cerrar la política de retención/relación entre commit original y rebase.
+3. El snapshot remoto debe descifrarse y validarse antes de fusionar; todavía no existe un coordinador paginado que orqueste replay exacto, lectura coherente, merge y nuevo CAS.
+4. La UI legacy no constituye un coordinador ledger y sigue escribiendo en `aine_data`.
+5. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
 
 **Conclusión:** el coordinador no debe implementarse como un simple `catch(AINE_SYNC_CONFLICT) { mergeStates(); commit(); }`. Primero hay que cerrar los bloqueos 1–3 y probarlos en aislamiento. Hasta entonces, el comportamiento seguro es detener la cola, conservar la operación y solicitar resolución explícita cuando corresponda.
 
@@ -151,3 +152,14 @@ Por tanto, el helper `enqueueLedgerCommit()` se mantiene aislado y no se invoca 
 6. Activación por cuenta solo después de migración/backfill verificados en Supabase de pruebas y de una estrategia de compatibilidad que evite escrituras legacy concurrentes.
 
 No se ha cambiado `sync-ui.js`, el flujo de borrado, Auth ni el modo de sincronización activo.
+
+
+## 11. Pruebas añadidas a la base de reconciliación
+
+`tests/ledger-conflict-merge.test.mjs` fija cuatro invariantes de `mergeStates()` antes de implementar el coordinador:
+- misma fila editada con igual `updatedAt`: conflicto explícito que conserva ambas versiones en el resultado de diagnóstico;
+- cambios independientes: se unen sin conflicto;
+- tombstone posterior a la fila remota: impide resucitarla;
+- edición con marca posterior al tombstone: permite resurrección explícita y conserva el tombstone histórico.
+
+Estas pruebas validan el comportamiento del modelo, no una resolución automática. El coordinador deberá detener la publicación cuando `conflicts` no esté vacío y nunca usar el lado provisional como decisión.
