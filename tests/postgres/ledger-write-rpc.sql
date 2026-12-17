@@ -70,7 +70,7 @@ begin
     if jsonb_typeof(v_item) is distinct from 'object' then
       raise exception using errcode = 'P0001', message = 'AINE_INVALID_BATCHES';
     end if;
-    if jsonb_object_length(v_item) <> 2
+    if (select count(*) from jsonb_object_keys(v_item)) <> 2
        or not (v_item ? 'batch_id')
        or not (v_item ? 'payload') then
       raise exception using errcode = 'P0001', message = 'AINE_INVALID_BATCHES';
