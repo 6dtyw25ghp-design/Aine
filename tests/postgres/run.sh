@@ -9,5 +9,17 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-docker compose -f "$COMPOSE" exec -T db \
-  psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/smoke.sql
+for script in \
+  smoke.sql \
+  ledger-schema.sql \
+  ledger-schema-test.sql \
+  ledger-read-rpc.sql \
+  ledger-read-rpc-test.sql \
+  ledger-write-rpc.sql \
+  ledger-write-rpc-test.sql
+do
+  docker compose -f "$COMPOSE" exec -T db \
+    psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f "/tests/$script"
+done
+
+sh "$FILE_DIR/concurrency.sh"
