@@ -180,7 +180,7 @@ begin
     'batch_id', '52000000-0000-4000-8000-' || lpad(to_hex(g), 12, '0'),
     'payload', '[]'::jsonb
   ) order by g) into v_batches
-  from generate_series(1, 101) as g;
+  from generate_series(1, 101) as series(g);
   begin
     perform public.aine_sync_commit(
       '41000000-0000-4000-8000-00000000000f',
@@ -196,7 +196,7 @@ begin
     'batch_id', '53000000-0000-4000-8000-' || lpad(to_hex(g), 12, '0'),
     'payload', jsonb_build_object('blob', repeat('x', 240000))
   ) order by g) into v_batches
-  from generate_series(1, 9) as g;
+  from generate_series(1, 9) as series(g);
   begin
     perform public.aine_sync_commit(
       '41000000-0000-4000-8000-000000000010',
