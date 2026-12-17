@@ -35,6 +35,7 @@ declare
   v jsonb;
   v_read jsonb;
   v_capabilities jsonb;
+  v_batches jsonb;
 begin
   v_capabilities := public.aine_sync_capabilities();
   if v_capabilities->>'protocol' <> '1'
@@ -159,6 +160,49 @@ begin
       ))
     );
     raise exception 'oversized batch unexpectedly accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_PAYLOAD_TOO_LARGE' then raise; end if;
+  end;
+
+  -- Snapshot serialization has a hard 5 MiB ceiling.
+  begin
+    perform public.aine_sync_commit(
+      '41000000-0000-4000-8000-00000000000e',
+      1, 1, jsonb_build_object('blob', repeat('x', 5242881)), '[]'::jsonb
+    );
+    raise exception 'oversized snapshot unexpectedly accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_PAYLOAD_TOO_LARGE' then raise; end if;
+  end;
+
+  -- More than 100 batches is rejected before sequence allocation.
+  select jsonb_agg(jsonb_build_object(
+    'batch_id', '52000000-0000-4000-8000-' || lpad(to_hex(g), 12, '0'),
+    'payload', '[]'::jsonb
+  ) order by g) into v_batches
+  from generate_series(1, 101) as g;
+  begin
+    perform public.aine_sync_commit(
+      '41000000-0000-4000-8000-00000000000f',
+      1, 1, '{"state":"v2"}'::jsonb, v_batches
+    );
+    raise exception 'more than 100 batches unexpectedly accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_PAYLOAD_TOO_LARGE' then raise; end if;
+  end;
+
+  -- The aggregate batch payload limit is 2 MiB even when each batch is valid.
+  select jsonb_agg(jsonb_build_object(
+    'batch_id', '53000000-0000-4000-8000-' || lpad(to_hex(g), 12, '0'),
+    'payload', jsonb_build_object('blob', repeat('x', 240000))
+  ) order by g) into v_batches
+  from generate_series(1, 9) as g;
+  begin
+    perform public.aine_sync_commit(
+      '41000000-0000-4000-8000-000000000010',
+      1, 1, '{"state":"v2"}'::jsonb, v_batches
+    );
+    raise exception 'aggregate batch payload over 2 MiB unexpectedly accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'AINE_PAYLOAD_TOO_LARGE' then raise; end if;
   end;
