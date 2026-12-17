@@ -119,8 +119,11 @@ $$;
 -- modified legacy snapshot.
 insert into auth.users (id, email)
 values ('00000000-0000-4000-8000-000000000064', 'backfill-rollback@example.invalid');
+-- Remove the signup-created row to model an account that predates provisioning.
+delete from public.aine_sync_heads
+where user_id = '00000000-0000-4000-8000-000000000064';
 
-do $$
+do $
 begin
   begin
     insert into public.aine_sync_heads (user_id, snapshot_exists)
