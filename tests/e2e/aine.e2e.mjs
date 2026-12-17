@@ -1209,6 +1209,8 @@ export const scenarios = [
         { ...operation, snapshot: { blob: 'x'.repeat(5 * 1024 * 1024 + 1) } },
         { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000003',
           payload: { blob: 'x'.repeat(2 * 1024 * 1024 + 1) } }] },
+        { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000004',
+          payload: { blob: 'x'.repeat(256 * 1024 + 1) } }] },
         { ...operation, snapshot: { value: Number.NaN } },
       ]) {
         try { await queue.enqueue(bad); invalid.push('accepted'); }
@@ -1222,7 +1224,7 @@ export const scenarios = [
       return { first, replay, collision, invalid, original: operation,
         beforeReload: await queue.list('71000000-0000-4000-8000-000000000001'), count: await queue.count('71000000-0000-4000-8000-000000000001') };
     });
-    assert.equal(setup.invalid.length, 5);
+    assert.equal(setup.invalid.length, 6);
     assert.ok(setup.invalid.every(x => x !== 'accepted'));
     assert.equal(setup.first.replay, false);
     assert.equal(setup.replay.replay, true);
