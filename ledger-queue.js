@@ -357,6 +357,28 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             resolve({ stored: true, replay: true, id: record.id });
             return;
           }
+          if (record.kind === 'commit' && record.batches.length) {
+            // La PK de batches es (user_id, batch_id) y la RPC rechaza
+            // siempre un batch_id ya usado por otra operación de la
+            // cuenta, pending o confirmada: persistirlo dejaría una
+            // operación imposible bloqueando el drenado tras ella. El
+            // reemplazo ya lo impedía; el enqueue plano también. El
+            // replay de la misma operación se resolvió arriba.
+            try {
+              const usedBatchIds = new Set();
+              for (const row of get.result) {
+                if (canonicalUuid(row?.userId) !== record.userId) continue;
+                const parsed = parseStoredRow(row, record.userId);
+                if (parsed.operation.kind !== 'commit') continue;
+                for (const batch of parsed.operation.batches)
+                  usedBatchIds.add(batch.batch_id);
+              }
+              if (record.batches.some(batch => usedBatchIds.has(batch.batch_id))) {
+                reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el commit debe usar IDs de lote nuevos.'));
+                return;
+              }
+            } catch (error) { reject(error); return; }
+          }
           const add = store.add({ id: record.id, userId: record.userId,
             createdAt: record.createdAt, kind: record.kind, json, seq,
             state: 'pending', supersedesId: null, supersededBy: null, confirmedAt: null });

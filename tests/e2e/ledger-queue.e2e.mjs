@@ -534,4 +534,50 @@ export const ledgerQueueScenarios = [
         'la fila legacy sin secuencia precede a las nuevas');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: enqueue plano no recicla batch_id de otra operación',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch, batch2 }) => {
+        const dbName = 'aine-ledger-queue-batch-reuse-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        const op = (id, createdAt, batchId, userId = USER) => ({
+          kind: 'commit', id, userId, accountEpoch: 3, createdAt,
+          expectedSnapshotVersion: 8, snapshot: { v: 1, ct: id },
+          batches: [{ batch_id: batchId, payload: { v: 1, ct: batchId } }],
+        });
+        const outcome = async fn => {
+          try { await fn(); return 'ok'; }
+          catch (error) { return String(error?.message || error); }
+        };
+        await queue.enqueue(op(OLD, 10, batch));
+        // La RPC rechaza siempre un batch_id ya comprometido o en uso
+        // (PK user_id+batch_id): persistir el segundo commit dejaría
+        // una operación imposible bloqueando el drenado tras ella.
+        const reusePending = await outcome(() => queue.enqueue(op(NEXT, 20, batch.toUpperCase())));
+        const replay = await queue.enqueue(op(OLD, 10, batch));
+        await queue.acknowledge(OLD, USER);
+        const reuseConfirmed = await outcome(() => queue.enqueue(op(NEXT, 20, batch)));
+        // Otra cuenta sí puede usar el mismo batch_id: la PK es por cuenta.
+        const foreign = await outcome(() => queue.enqueue(
+          op(OTHER, 30, batch, '71000000-0000-4000-8000-000000000099')));
+        const fresh = await outcome(() => queue.enqueue(op(NEXT, 20, batch2)));
+        return { reusePending, replay, reuseConfirmed, foreign, fresh,
+          pending: (await queue.list(USER)).map(item => item.id) };
+      }, { USER, OLD, NEXT, OTHER, batch, batch2 });
+      assert.match(result.reusePending, /AINE_QUEUE_BATCH_ID_REUSED/,
+        'enqueue plano no recicla el batch_id de un pending');
+      assert.equal(result.replay.replay, true,
+        'reencolar la misma operación sigue siendo replay idempotente');
+      assert.match(result.reuseConfirmed, /AINE_QUEUE_BATCH_ID_REUSED/,
+        'enqueue plano no recicla el batch_id de un confirmado');
+      assert.equal(result.foreign, 'ok',
+        'otra cuenta puede usar el mismo batch_id');
+      assert.equal(result.fresh, 'ok');
+      assert.deepEqual(result.pending, [NEXT],
+        'solo queda pending el commit con batch nuevo');
+    } finally { await ctx.close(); }
+  }],
 ];

@@ -147,6 +147,14 @@ reutilización al sustituir comparan el UUID normalizado. Cambiar solo
 mayúsculas/minúsculas no crea un lote nuevo ni permite reciclar uno ya
 persistido.
 
+El control de reutilización no es solo del reemplazo: el `enqueue`
+plano también rechaza un commit cuyo `batch_id` ya usa otra operación
+de la cuenta, pending o confirmada, porque la PK
+`(user_id, batch_id)` y la RPC lo rechazarían siempre y la operación
+imposible bloquearía el drenado tras ella. Reencolar la misma
+operación sigue siendo replay idempotente, y otra cuenta sí puede
+usar el mismo `batch_id`.
+
 La misma regla aplica a IDs de operación, `userId`, enlaces de
 supersesión y recibos: se canonicalizan a minúsculas antes de persistir,
 buscar, confirmar o comparar con la sesión. Una fila legacy persistida
