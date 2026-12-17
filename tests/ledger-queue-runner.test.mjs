@@ -61,6 +61,8 @@ test('reset verifica el epoch anterior y el nuevo antes de confirmar', async () 
   const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
   assert.deepEqual(h.calls,[{kind:'reset',id:RESET.id,expectedAccountEpoch:RESET.accountEpoch}]);
   assert.equal(h.acked.length,1);
+  assert.equal(h.rows.get(RESET.id)?.state, 'confirmed');
+  assert.equal(h.rows.size,1, 'el reset confirmado se conserva para auditoría');
   assert.equal(result[0].kind,'reset');
 });
 
@@ -86,7 +88,7 @@ test('reintento tras timeout reutiliza exactamente el mismo commit y lo conserva
   const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
   assert.deepEqual(sent[0],sent[1]);
   assert.equal(result[0].replayed,true);
-  assert.equal(h.rows.size,1, 'el reset confirmado se conserva para auditoría');
+  assert.equal(h.rows.size,1, 'el commit confirmado se conserva para auditoría');
   assert.equal(h.rows.get(COMMIT.id)?.state, 'confirmed');
   assert.equal(h.acked.length,1);
 });
@@ -107,7 +109,7 @@ test('reset tras respuesta perdida reutiliza el mismo reset_id y acepta su recib
   const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
   assert.deepEqual(sent,[RESET.id,RESET.id]);
   assert.equal(result[0].replayed,true);
-  assert.equal(h.rows.size,1, 'el commit confirmado se conserva para auditoría');
+  assert.equal(h.rows.size,1, 'el reset confirmado se conserva para auditoría');
   assert.equal(h.rows.get(RESET.id)?.state, 'confirmed');
   assert.equal(h.acked.length,1);
 });
