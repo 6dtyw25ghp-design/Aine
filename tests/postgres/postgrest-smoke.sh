@@ -2,13 +2,18 @@
 set -eu
 FILE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 COMPOSE="$FILE_DIR/docker-compose.yml"
-BASE_URL="http://127.0.0.1:13000"
 JWT_SECRET="aine-postgrest-test-secret-0123456789"
 TEST_USER="00000000-0000-4000-8000-000000000070"
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT INT TERM
 
 docker compose -f "$COMPOSE" --profile postgrest up -d --wait postgrest
+POSTGREST_PORT=$(docker compose -f "$COMPOSE" port postgrest 3000 | sed 's/.*://')
+if [ -z "$POSTGREST_PORT" ]; then
+  echo "Could not determine the ephemeral PostgREST port" >&2
+  exit 1
+fi
+BASE_URL="http://127.0.0.1:$POSTGREST_PORT"
 docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
   -c "notify pgrst, 'reload schema';"
 
