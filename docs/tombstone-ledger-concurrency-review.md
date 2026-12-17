@@ -207,7 +207,7 @@ Con el contrato actual reset no tiene parámetros semánticos adicionales, por l
 - UUID mal formado, payload no objeto, array inesperado, batch duplicado dentro de la misma petición y campos desconocidos rechazados.
 - Forzar error después de insertar primer batch pero antes de actualizar snapshot: transacción completa revierte.
 - Forzar error al insertar recibo: snapshot, batches y contadores revierten.
-- Contadores bigint próximos al máximo: fallo controlado antes de overflow.
+- Contadores próximos a Number.MAX_SAFE_INTEGER (9007199254740991): fallo controlado antes de perder precisión en JSON/JavaScript o desbordar bigint.
 
 ## 8. Resultado de cada fase
 
