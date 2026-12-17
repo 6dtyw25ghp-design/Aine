@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readLedgerConsistent } from '../ledger-read.js';
+
+const USER = '91000000-0000-4000-8000-000000000001';
+const batch = (n, seq = n) => ({
+  batch_id: '92000000-0000-4000-8000-' + String(n).padStart(12, '0'),
+  seq, payload: { v: 1, ct: 'opaque-' + n },
+});
+const firstPage = (overrides = {}) => ({
+  ok: true, account_epoch: 4, ledger_version: 3, snapshot_version: 8,
+  snapshot_exists: true, through_seq: 3,
+  snapshot: { exists: true, updated_at: '2026-12-17T10:00:00Z', data: { v: 1, ct: 'snapshot' } },
+  batches: [batch(1), batch(2)], next_after_seq: 2, has_more: true,
+  ...overrides,
+});
+const nextPage = (overrides = {}) => ({
+  ok: true, account_epoch: 4, through_seq: 3,
+  batches: [batch(3)], next_after_seq: 3, has_more: false,
+  ...overrides,
+});
+function client(pages, onRead = null) {
+  let index = 0;
+  const syncClient = { session: { user: { id: USER } }, ledger: {
+    async read(args) {
+      onRead?.(args, index);
+      const page = pages[index++];
+      if (page instanceof Error) throw page;
+      return page;
+    },
+  } };
+  return syncClient;
+}
+
+test('lee snapshot y todas las páginas con epoch y through_seq fijos', async () => {
+  const calls = [];
+  const syncClient = client([firstPage(), nextPage()], args => calls.push(args));
+  const result = await readLedgerConsistent({ syncClient, userId: USER, limit: 2 });
+  assert.equal(result.accountEpoch, 4);
+  assert.equal(result.snapshotVersion, 8);
+  assert.equal(result.throughSeq, 3);
+  assert.equal(result.pages, 2);
+  assert.deepEqual(result.batches.map(x => x.seq), [1, 2, 3]);
+  assert.deepEqual(calls, [
+    { expectedAccountEpoch: null, afterSeq: 0, throughSeq: null, limit: 2 },
+    { expectedAccountEpoch: 4, afterSeq: 2, throughSeq: 3, limit: 2 },
+  ]);
+});
+
+test('descarta la lectura si cambia el epoch entre páginas', async () => {
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage(), nextPage({ account_epoch: 5 })]),
+    userId: USER,
+  }), /AINE_EPOCH_CHANGED/);
+});
+
+test('descarta la lectura si cambia el cursor fijado', async () => {
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage(), nextPage({ through_seq: 4 })]),
+    userId: USER,
+  }), /AINE_LEDGER_CURSOR_CHANGED/);
+});
+
+test('un fallo de una página no devuelve el snapshot parcial', async () => {
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage(), new Error('red interrumpida')]),
+    userId: USER,
+  }), /red interrumpida/);
+});
+
+test('detiene la lectura si cambia la cuenta durante la petición', async () => {
+  const syncClient = client([firstPage(), nextPage()], (_args, index) => {
+    if (index === 1) syncClient.session.user.id = '93000000-0000-4000-8000-000000000001';
+  });
+  await assert.rejects(readLedgerConsistent({ syncClient, userId: USER }), /AINE_QUEUE_SESSION_CHANGED/);
+});
+
+test('rechaza páginas sin progreso y batch_id repetidos', async () => {
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({ next_after_seq: 1 })]),
+    userId: USER,
+  }), /no coincide|no avanza/);
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage(), nextPage({ batches: [batch(1, 3)] })]),
+    userId: USER,
+  }), /duplicado/);
+});
