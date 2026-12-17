@@ -55,6 +55,20 @@ begin
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'AINE_EPOCH_CHANGED' then raise; end if;
   end;
+
+  begin
+    perform public.aine_sync_read(3,3,null,10);
+    raise exception 'after_seq beyond head was accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_INVALID_CURSOR' then raise; end if;
+  end;
+
+  begin
+    perform public.aine_sync_read(3,0,3,10);
+    raise exception 'through_seq beyond head was accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_INVALID_CURSOR' then raise; end if;
+  end;
 end
 $$;
 reset role;
