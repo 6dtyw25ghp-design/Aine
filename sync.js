@@ -379,9 +379,9 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       },
       /** @param {{commitId: string, expectedAccountEpoch: number,
        * expectedSnapshotVersion: number, snapshot: Record<string, unknown>,
-       * batches?: Array<{batch_id: string, payload: Record<string, unknown> | unknown[]}>}} [args] */
+       * batches?: Array<{batch_id: string, payload: Record<string, unknown> | unknown[]}>}} args */
       async commit({ commitId, expectedAccountEpoch,
-        expectedSnapshotVersion, snapshot, batches = [] } = {}) {
+        expectedSnapshotVersion, snapshot, batches = [] }) {
         return authed('/rest/v1/rpc/aine_sync_commit', {
           method: 'POST',
           body: {
