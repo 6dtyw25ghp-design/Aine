@@ -30,7 +30,7 @@ test('construye commit, cifra solo tombstones nuevos y persiste antes de cualqui
     row('accounts', 'deleted-new', 20),
   ];
   const result = await enqueueLedgerCommit({
-    queue: h.queue, session, userId: USER, accountEpoch: 5,
+    queue: h.queue, session, userId: USER, activeUserId: USER, accountEpoch: 5,
     expectedSnapshotVersion: 12, snapshot,
     remoteTombstones: remote, mergedTombstones: merged,
     createId: ids(), createdAt: 1797500000000,
@@ -68,8 +68,8 @@ test('no persiste si la sesión pertenece a otra cuenta', async () => {
   const session = await createE2ESession('wrong account integration passphrase');
   const h = queueHarness();
   await assert.rejects(enqueueLedgerCommit({
-    queue: h.queue, session: { ...session, user: { id: '93000000-0000-4000-8000-000000000001' } },
-    userId: USER, accountEpoch: 1, expectedSnapshotVersion: 0,
+    queue: h.queue, session, userId: USER,
+    activeUserId: '93000000-0000-4000-8000-000000000001', accountEpoch: 1, expectedSnapshotVersion: 0,
     snapshot: { v: 1, ct: 'opaque' }, remoteTombstones: [], mergedTombstones: [],
     createId: ids(),
   }), /sesión no coincide/);
