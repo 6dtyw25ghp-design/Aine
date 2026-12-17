@@ -156,3 +156,17 @@ La cola no se ha conectado al cliente de sincronización. Aún falta validar el 
 - En Safari/WebKit, las operaciones get→add y get→delete se encadenan desde callbacks IndexedDB, evitando depender de que una transacción permanezca activa tras un `await` entre peticiones.
 
 Estos cambios siguen siendo infraestructura local sin red: todavía no hay un despachador que llame al RPC ni integración con `sync-ui.js`.
+
+
+### Reproductor de cola con recibo verificado (2026-12-17)
+
+Se añadió `ledger-queue-runner.js`, todavía sin conexión al flujo de sincronización:
+
+- Recupera solo operaciones del `userId` activo y vuelve a comprobar la identidad de sesión antes y después de cada llamada remota.
+- Ejecuta commits y resets en orden estable, sin regenerar IDs, modificar sobres ni transformar snapshot/batches.
+- Solo confirma/elimina una operación tras validar `ok`, ID de recibo y epoch esperado. Para reset valida también el epoch anterior y el nuevo.
+- Si hay timeout, respuesta inválida, cambio de cuenta o fallo al confirmar en IndexedDB, se detiene y conserva la operación. El reintento envía el mismo cuerpo; el recibo durable del servidor permite resolver el caso de respuesta perdida.
+- Si otra pestaña ya confirmó la misma operación, un acknowledge ausente solo se considera correcto cuando la operación ya no existe para esa cuenta.
+- Tests unitarios cubren commit/reset, timeout, reintento exacto con `replayed=true`, recibo incorrecto, cambio de cuenta y fallo de almacenamiento.
+
+La integración real exige todavía desplegar y validar las RPC ledger en Supabase de pruebas, definir el puente con el estado local y el contrato de conflictos. El reproductor no se invoca desde `sync-ui.js`.
