@@ -538,3 +538,77 @@ drop function public.harness_provision_ledger_head();
 delete from auth.users where id = '00000000-0000-4000-8000-000000000041';
 
 select 'ledger signup provisioning fixture OK' as result;
+
+
+-- JSONB counters are consumed by JavaScript clients as numbers. The RPC and
+-- schema cap them at Number.MAX_SAFE_INTEGER instead of allowing silent
+-- precision loss before PostgreSQL's bigint limit.
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000051', 'counter-limit@example.invalid');
+insert into public.aine_sync_heads
+  (user_id, ledger_version, snapshot_version, account_epoch, snapshot_exists)
+values
+  ('00000000-0000-4000-8000-000000000051', 9007199254740991, 0, 1, false);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000051',false);
+do $$
+begin
+  begin
+    perform public.aine_sync_commit(
+      '71000000-0000-4000-8000-000000000001',
+      1, 0, '{"state":"ledger-overflow"}'::jsonb,
+      '[{"batch_id":"72000000-0000-4000-8000-000000000001","payload":[]}]'::jsonb
+    );
+    raise exception 'ledger_version exceeded the JavaScript safe integer limit';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_COUNTER_OVERFLOW' then raise; end if;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+
+update public.aine_sync_heads
+set ledger_version = 0, snapshot_version = 9007199254740991
+where user_id = '00000000-0000-4000-8000-000000000051';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000051',false);
+do $$
+begin
+  begin
+    perform public.aine_sync_commit(
+      '71000000-0000-4000-8000-000000000002',
+      1, 9007199254740991, '{"state":"snapshot-overflow"}'::jsonb, '[]'::jsonb
+    );
+    raise exception 'snapshot_version exceeded the JavaScript safe integer limit';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_COUNTER_OVERFLOW' then raise; end if;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+
+update public.aine_sync_heads
+set snapshot_version = 0, account_epoch = 9007199254740991
+where user_id = '00000000-0000-4000-8000-000000000051';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000051',false);
+do $$
+begin
+  begin
+    perform public.aine_sync_reset('73000000-0000-4000-8000-000000000001');
+    raise exception 'account_epoch exceeded the JavaScript safe integer limit';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_COUNTER_OVERFLOW' then raise; end if;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+delete from auth.users where id = '00000000-0000-4000-8000-000000000051';
+
+select 'ledger safe-integer counter limits OK' as result;
