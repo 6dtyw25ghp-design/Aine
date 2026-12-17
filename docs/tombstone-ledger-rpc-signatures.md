@@ -154,7 +154,7 @@ public.aine_sync_reset(p_reset_id uuid) returns jsonb
 
 El cliente crea y persiste `p_reset_id` antes de llamar. El reset debe ser idempotente aunque el servidor confirme y se pierda la respuesta.
 
-Para eso, añadir `public.aine_sync_reset_receipts`, con PK `(user_id, reset_id)`, `from_epoch`, `to_epoch`, `reset_at`, FK a head ON DELETE CASCADE. **No borrar estos recibos en resets posteriores**; son pequeños y hacen posible reconocer un reintento muy retrasado. Se borran solo al eliminar la cuenta Auth. No reutilizar un reset ID.
+Para eso, añadir `public.aine_sync_reset_receipts`, con PK `(user_id, reset_id)`, `from_epoch`, `to_epoch`, `ledger_version` (valor en el reset original), `reset_at`, FK a head ON DELETE CASCADE. **No borrar estos recibos en resets posteriores**; son pequeños y hacen posible reconocer un reintento muy retrasado. Guardar `ledger_version` permite reproducir la respuesta original aunque haya commits posteriores. Se borran solo al eliminar la cuenta Auth. No reutilizar un reset ID.
 
 Transacción:
 1. Validar sesión y reset ID.
