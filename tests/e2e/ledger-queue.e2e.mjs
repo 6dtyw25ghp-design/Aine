@@ -6,6 +6,7 @@ const OLD = '73000000-0000-4000-8000-000000000001';
 const NEXT = '73000000-0000-4000-8000-000000000002';
 const OTHER = '73000000-0000-4000-8000-000000000003';
 const batch = '74000000-0000-4000-8000-000000000001';
+const batch2 = '74000000-0000-4000-8000-000000000002';
 const operation = (id, createdAt) => ({
   kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
   expectedSnapshotVersion: 8,
@@ -45,7 +46,8 @@ export const ledgerQueueScenarios = [
         const queue = createLedgerQueue({ dbName });
         const before = await queue.list(USER);
         const next = { ...legacy, id: NEXT, createdAt: 20,
-          snapshot: { v: 1, ct: 'replacement' } };
+          snapshot: { v: 1, ct: 'replacement' },
+          batches: [{ batch_id: batch2, payload: { v: 1, ct: 'replacement-batch' } }] };
         const created = await queue.enqueueReplacement(next, OLD);
         const pending = await queue.list(USER);
         const oldStillReadable = await queue.get(OLD, USER);
@@ -66,7 +68,7 @@ export const ledgerQueueScenarios = [
           after: after.map(x => x.id), finalCount,
           oldAfter, childAfter,
         };
-      }, { USER, OLD, NEXT, OTHER, batch });
+      }, { USER, OLD, NEXT, OTHER, batch, batch2 });
       assert.deepEqual(result.before, [OLD], 'la fila v2 sin metadata migra como pending');
       assert.equal(result.created.stored, true);
       assert.deepEqual(result.pending, [NEXT], 'el padre superseded no vuelve a enviarse');
