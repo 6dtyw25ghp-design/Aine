@@ -152,3 +152,9 @@ supersesión y recibos: se canonicalizan a minúsculas antes de persistir,
 buscar, confirmar o comparar con la sesión. Una fila legacy persistida
 en mayúsculas sigue siendo la misma operación; reencolarla en minúsculas
 es replay idempotente, no una segunda fila pending.
+
+La canonicalización alcanza también al contexto E2E del batch
+(`userId`/`batchId` en el AAD), a la preparación antes de cifrar y a
+lectura/capabilities: la misma cuenta UUID con distinta capitalización
+no es un cambio de sesión, y los `batch_id` leídos se devuelven en
+minúsculas para descifrar con el mismo contexto con el que se cifraron.

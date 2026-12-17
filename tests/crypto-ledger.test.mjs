@@ -112,3 +112,18 @@ test('contexto ledger exige cuenta, epoch y UUID de lote válidos', async () => 
     await assert.rejects(() => encryptLedgerBatch(session, tombstones, invalid));
   }
 });
+
+test('contexto ledger canonicaliza UUID de cuenta y batch sin distinguir capitalización', async () => {
+  const session = await createE2ESession('canonical uuid context passphrase');
+  const upper = {
+    userId: '71000000-0000-4000-8000-00000000000A',
+    accountEpoch: 4,
+    batchId: '72000000-0000-4000-8000-00000000000B',
+  };
+  const envelope = await encryptLedgerBatch(session, tombstones, upper);
+  assert.deepEqual(await decryptLedgerBatch(session, envelope, {
+    ...upper,
+    userId: upper.userId.toLowerCase(),
+    batchId: upper.batchId.toLowerCase(),
+  }), normalizeLedgerTombstones(tombstones));
+});

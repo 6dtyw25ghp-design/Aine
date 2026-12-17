@@ -77,3 +77,10 @@ test('capabilities: módulo aislado, fuera de UI, ASSETS y modulepreload', () =>
   for (const path of ['app.js', 'sync-ui.js', 'sw.js', 'index.html'])
     assert.doesNotMatch(read(path), /ledger-capabilities/, path);
 });
+
+test('capabilities: la misma cuenta UUID con distinta capitalización no es cambio de sesión', async () => {
+  const userId = '94000000-0000-4000-8000-00000000000A';
+  const syncClient = client(ready);
+  syncClient.session.user.id = userId.toLowerCase();
+  assert.equal((await negotiateLedgerCapabilities({ syncClient, userId })).status, 'ready');
+});

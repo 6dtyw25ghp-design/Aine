@@ -118,3 +118,16 @@ test('rechaza batch_id duplicado dentro de la primera página', async () => {
     userId: USER,
   }), /duplicado/);
 });
+
+test('acepta la misma cuenta UUID con distinta capitalización y canonicaliza batch_id', async () => {
+  const userId = '91000000-0000-4000-8000-00000000000A';
+  const syncClient = client([
+    firstPage({
+      ledger_version: 1, through_seq: 1, has_more: false, next_after_seq: 1,
+      batches: [{ ...batch(1), batch_id: '92000000-0000-4000-8000-00000000000B' }],
+    }),
+  ]);
+  syncClient.session.user.id = userId.toLowerCase();
+  const result = await readLedgerConsistent({ syncClient, userId });
+  assert.equal(result.batches[0].batch_id, '92000000-0000-4000-8000-00000000000b');
+});

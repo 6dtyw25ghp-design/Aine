@@ -4,10 +4,12 @@
 // para que la integración futura nunca autodetecte compatibilidad a
 // partir de errores ni trate «sin provisioning» como legacy.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const canonicalUuid = value =>
+  typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null;
 export const LEDGER_PROTOCOL = 1;
 
 function assertSession(syncClient, userId) {
-  if (syncClient?.session?.user?.id !== userId)
+  if (canonicalUuid(syncClient?.session?.user?.id) !== canonicalUuid(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión cambió durante capabilities.');
 }
 

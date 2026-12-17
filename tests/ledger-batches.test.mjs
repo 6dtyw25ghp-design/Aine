@@ -174,3 +174,16 @@ test('preparación integrada produce sobres E2E descifrables y ligados a cada ba
     ...base, accountEpoch: 8, batchId: batches[0].batch_id,
   }));
 });
+
+test('preparación canonicaliza batch_id antes de cifrar y persistir', async () => {
+  let encryptedWith = null;
+  const batches = await prepareLedgerBatches([row('movements', 'a', 1)], {
+    createBatchId: () => '85000000-0000-4000-8000-00000000000A',
+    encryptBatch: async (items, batchId) => {
+      encryptedWith = batchId;
+      return { v: 1, purpose: 'aine-ledger-batch-v1', ct: 'x' };
+    },
+  });
+  assert.equal(encryptedWith, '85000000-0000-4000-8000-00000000000a');
+  assert.equal(batches[0].batch_id, encryptedWith);
+});

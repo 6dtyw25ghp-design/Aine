@@ -110,7 +110,7 @@ const ledgerBatchContext = ({ userId, accountEpoch, batchId }) => {
   if (typeof batchId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId))
     throw new Error('Contexto de lote inválido: batch_id debe ser UUID.');
   return new TextEncoder().encode(
-    `aine-e2e-ledger-batch-v1:${userId}:${accountEpoch}:${batchId}:${LEDGER_BATCH_PURPOSE}`);
+    `aine-e2e-ledger-batch-v1:${userId.toLowerCase()}:${accountEpoch}:${batchId.toLowerCase()}:${LEDGER_BATCH_PURPOSE}`);
 };
 
 // Normalización determinista: una eliminación por (colección, id), con

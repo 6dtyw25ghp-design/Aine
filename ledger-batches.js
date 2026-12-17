@@ -118,7 +118,8 @@ export async function prepareLedgerBatches(tombstones, options = {}) {
   const prepareGroup = async group => {
     if (prepared.length >= maxBatches)
       throw new RangeError('El número de batches supera el límite del ledger.');
-    const batchId = await createBatchId();
+    const createdBatchId = await createBatchId();
+    const batchId = typeof createdBatchId === 'string' ? createdBatchId.toLowerCase() : createdBatchId;
     if (typeof batchId !== 'string' ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId) ||
         usedIds.has(batchId.toLowerCase()))

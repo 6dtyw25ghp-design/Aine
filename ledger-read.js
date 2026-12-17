@@ -1,9 +1,11 @@
 // Lectura ledger coherente y paginada. No descifra ni fusiona snapshots:
 // devuelve una captura remota completa o falla sin exponer páginas parciales.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const canonicalUuid = value =>
+  typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null;
 
 function assertSession(syncClient, userId) {
-  if (syncClient?.session?.user?.id !== userId)
+  if (canonicalUuid(syncClient?.session?.user?.id) !== canonicalUuid(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión cambió durante la lectura ledger.');
 }
 
@@ -82,7 +84,7 @@ export async function readLedgerConsistent(options) {
 
   const epoch = first.account_epoch;
   const throughSeq = first.through_seq;
-  const batches = [...first.batches];
+  const batches = first.batches.map(batch => ({ ...batch, batch_id: batch.batch_id.toLowerCase() }));
   if (batches.length > maxBatches)
     throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');
   const ids = new Set();
@@ -112,7 +114,7 @@ export async function readLedgerConsistent(options) {
       if (ids.has(id))
         throw new Error('AINE_LEDGER_READ_INVALID: batch_id duplicado en la lectura.');
       ids.add(id);
-      batches.push(batch);
+      batches.push({ ...batch, batch_id: id });
       if (batches.length > maxBatches)
         throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');
     }
