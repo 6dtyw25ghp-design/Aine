@@ -1,0 +1,111 @@
+import { normalizeLedgerTombstones } from './crypto.js';
+
+export const LEDGER_BATCH_LIMITS = Object.freeze({
+  maxBatchBytes: 262144,
+  maxTotalBytes: 2097152,
+  maxBatches: 100,
+});
+
+/**
+ * Approximate PostgreSQL jsonb::text byte count for JSON-compatible values.
+ * jsonb emits spaces after commas and colons; this deliberately measures
+ * that representation rather than compact JSON.stringify output.
+ */
+export function postgresJsonbTextBytes(value) {
+  const encode = item => {
+    if (item === null || typeof item === 'boolean' || typeof item === 'string')
+      return JSON.stringify(item);
+    if (typeof item === 'number') {
+      if (!Number.isFinite(item)) throw new TypeError('Payload JSON inválido.');
+      return JSON.stringify(item);
+    }
+    if (Array.isArray(item))
+      return '[' + item.map(encode).join(', ') + ']';
+    if (item && typeof item === 'object' && Object.getPrototypeOf(item) === Object.prototype) {
+      const keys = Object.keys(item).sort();
+      return '{' + keys.map(key => JSON.stringify(key) + ': ' + encode(item[key])).join(', ') + '}';
+    }
+    throw new TypeError('Payload debe ser JSON plano.');
+  };
+  return new TextEncoder().encode(encode(value)).byteLength;
+}
+
+/** Return only tombstones absent from the remote snapshot or causally newer. */
+export function diffLedgerTombstones(remoteTombstones, mergedTombstones) {
+  const remote = normalizeLedgerTombstones(remoteTombstones);
+  const merged = normalizeLedgerTombstones(mergedTombstones);
+  const byKey = new Map(remote.map(item => [JSON.stringify([item.c, item.id]), item]));
+  return merged.filter(item => {
+    const previous = byKey.get(JSON.stringify([item.c, item.id]));
+    return !previous || item.at > previous.at;
+  });
+}
+
+/**
+ * Split normalized tombstones into deterministic payload arrays. Each array
+ * is checked using PostgreSQL's jsonb textual representation, matching the
+ * RPC's octet_length(payload::text) guard.
+ */
+export function fragmentLedgerTombstones(tombstones, limits = {}) {
+  const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
+  const maxTotalBytes = limits.maxTotalBytes ?? LEDGER_BATCH_LIMITS.maxTotalBytes;
+  const maxBatches = limits.maxBatches ?? LEDGER_BATCH_LIMITS.maxBatches;
+  for (const [name, value] of Object.entries({ maxBatchBytes, maxTotalBytes, maxBatches })) {
+    if (!Number.isSafeInteger(value) || value < 1)
+      throw new RangeError(`Límite inválido: ${name}.`);
+  }
+
+  const normalized = normalizeLedgerTombstones(tombstones);
+  const batches = [];
+  let current = [];
+  const close = () => {
+    if (!current.length) return;
+    batches.push(current);
+    current = [];
+  };
+
+  for (const tombstone of normalized) {
+    const candidate = [...current, tombstone];
+    if (postgresJsonbTextBytes(candidate) <= maxBatchBytes) {
+      current = candidate;
+      continue;
+    }
+    if (!current.length)
+      throw new RangeError('Un tombstone individual supera el límite de payload.');
+    close();
+    if (postgresJsonbTextBytes([tombstone]) > maxBatchBytes)
+      throw new RangeError('Un tombstone individual supera el límite de payload.');
+    current = [tombstone];
+  }
+  close();
+
+  if (batches.length > maxBatches)
+    throw new RangeError('El número de batches supera el límite del ledger.');
+  const totalBytes = batches.reduce((sum, batch) => sum + postgresJsonbTextBytes(batch), 0);
+  if (totalBytes > maxTotalBytes)
+    throw new RangeError('El tamaño total de batches supera el límite del ledger.');
+  return batches;
+}
+
+/** Validate the actual RPC payload after optional E2E encryption. */
+export function assertLedgerBatchPayload(payload, limits = {}) {
+  const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
+  const bytes = postgresJsonbTextBytes(payload);
+  if (bytes > maxBatchBytes)
+    throw new RangeError('El payload cifrado supera el límite de un batch.');
+  return bytes;
+}
+
+/** Validate an already prepared batch list against the exact RPC limits. */
+export function validateLedgerBatchPayloads(payloads, limits = {}) {
+  const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
+  const maxTotalBytes = limits.maxTotalBytes ?? LEDGER_BATCH_LIMITS.maxTotalBytes;
+  const maxBatches = limits.maxBatches ?? LEDGER_BATCH_LIMITS.maxBatches;
+  if (!Array.isArray(payloads) || payloads.length > maxBatches)
+    throw new RangeError('Número de batches inválido.');
+  const sizes = payloads.map(payload => assertLedgerBatchPayload(payload, { maxBatchBytes }));
+  const totalBytes = sizes.reduce((sum, size) => sum + size, 0);
+  if (totalBytes > maxTotalBytes)
+    throw new RangeError('El tamaño total de batches supera el límite del ledger.');
+  return { sizes, totalBytes };
+}
