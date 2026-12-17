@@ -1,6 +1,6 @@
 # Diseño de supersesión durable de la cola ledger
 
-Estado: especificación previa a implementación. No modifica la cola, no borra operaciones y no activa reconciliación.
+Estado: primera implementación integrada en `ledger-queue.js`; coordinador de reconciliación y activación siguen bloqueados. La cola no se conecta a UI ni realiza peticiones de red.
 
 ## Problema confirmado
 
@@ -99,14 +99,19 @@ La primera implementación debe conservar las filas terminales. No introducir GC
 10. Runner no envía padre e hijo ni procesa filas terminales.
 11. Chromium y WebKit, incluyendo cierre de pestaña y transacciones IDB abortadas.
 
-## Orden de implementación
+## Implementación integrada
 
-1. Añadir pruebas de almacenamiento real IndexedDB y harness de fallos.
-2. Implementar migración de esquema y estados de almacenamiento.
-3. Implementar `enqueueReplacement` atómico.
-4. Adaptar `list`, `count`, `get` y `acknowledge` preservando compatibilidad.
-5. Adaptar runner para procesar solo pending y rechazar relaciones corruptas.
-6. Ejecutar Node, Chromium, WebKit y PostgreSQL.
-7. Solo después implementar el coordinador de replay/read/merge/rebase.
+- `DB_VERSION` sube a 3; las filas legacy sin `state` se interpretan como `pending` sin reescribir el JSON.
+- `enqueueReplacement` valida el nuevo commit y realiza la inserción del hijo y el cambio del padre en una transacción `readwrite`; rechaza cuenta/epoch incorrectos, reset, padre terminal o ya relacionado, ID reutilizado y batch IDs repetidos.
+- `list` y `count` exponen solo `pending`; `acknowledge` conserva filas y marca `confirmed`, incluyendo padre e hijo en la misma transacción cuando hay supersesión.
+- Se añadieron pruebas E2E con IndexedDB real para migración v2, persistencia tras reload, rechazo de segunda supersesión y competencia de dos adaptadores sobre el mismo padre.
+- La versión de caché de la app sube a `aine-v131` porque `ledger-queue.js` forma parte de los assets offline.
 
-No se debe implementar el coordinador antes de cerrar los pasos 1–6.
+## Orden pendiente
+
+1. Cerrar la matriz E2E Chromium y WebKit, incluido el caso de competencia.
+2. Ampliar pruebas de fallos inducidos en cada petición IndexedDB y recuperación tras reload en los estados intermedios.
+3. Revisar la semántica de confirmación concurrente del runner y sus recibos.
+4. Solo entonces implementar el coordinador de replay/read/merge/rebase.
+
+No conectar la cola a UI ni activar el ledger mientras siga abierto el riesgo de escrituras legacy directas en `aine_data`.
