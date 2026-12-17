@@ -17,16 +17,18 @@ const RESET = {
   userId: USER, accountEpoch: 3, createdAt: 1797500000001,
 };
 function harness(operations = [COMMIT]) {
-  const rows = new Map(operations.map(op => [op.id, structuredClone(op)]));
+  const rows = new Map(operations.map(op => [op.id, { operation: structuredClone(op), state: 'pending' }]));
   const calls = [], acked = [];
   const queue = {
-    async list(userId) { return [...rows.values()].filter(x => x.userId === userId)
-      .sort((a,b) => a.createdAt-b.createdAt).map(x => structuredClone(x)); },
-    async get(id, userId) { const x=rows.get(id); return x?.userId===userId ? structuredClone(x) : null; },
+    async list(userId) { return [...rows.values()].filter(x => x.operation.userId === userId && x.state === 'pending')
+      .sort((a,b) => a.operation.createdAt-b.operation.createdAt).map(x => structuredClone(x.operation)); },
+    async get(id, userId) { const x=rows.get(id); return x?.operation.userId===userId ? structuredClone(x.operation) : null; },
     async acknowledge(id, userId) {
       const x=rows.get(id);
-      if (!x || x.userId!==userId) return false;
-      rows.delete(id); acked.push({id,userId}); return true;
+      if (!x || x.operation.userId!==userId) return false;
+      if (x.state === 'confirmed') return true;
+      if (x.state !== 'pending') return false;
+      x.state = 'confirmed'; acked.push({id,userId}); return true;
     },
   };
   const syncClient = { session: { user: { id: USER } }, ledger: {
@@ -49,7 +51,8 @@ test('reproduce commit exacto y confirmar solo tras recibo válido', async () =>
     snapshot:COMMIT.snapshot,batches:COMMIT.batches,
   }});
   assert.equal(h.acked.length,1);
-  assert.equal(h.rows.size,0);
+  assert.equal(h.rows.size,1, 'el registro se conserva para auditoría');
+  assert.equal(h.rows.get(COMMIT.id)?.state, 'confirmed');
   assert.equal(result[0].replayed,true);
 });
 
@@ -83,7 +86,8 @@ test('reintento tras timeout reutiliza exactamente el mismo commit y elimina tra
   const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
   assert.deepEqual(sent[0],sent[1]);
   assert.equal(result[0].replayed,true);
-  assert.equal(h.rows.size,0);
+  assert.equal(h.rows.size,1, 'el reset confirmado se conserva para auditoría');
+  assert.equal(h.rows.get(RESET.id)?.state, 'confirmed');
   assert.equal(h.acked.length,1);
 });
 
@@ -103,7 +107,8 @@ test('reset tras respuesta perdida reutiliza el mismo reset_id y acepta su recib
   const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
   assert.deepEqual(sent,[RESET.id,RESET.id]);
   assert.equal(result[0].replayed,true);
-  assert.equal(h.rows.size,0);
+  assert.equal(h.rows.size,1, 'el commit confirmado se conserva para auditoría');
+  assert.equal(h.rows.get(COMMIT.id)?.state, 'confirmed');
   assert.equal(h.acked.length,1);
 });
 
