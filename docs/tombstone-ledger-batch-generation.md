@@ -90,3 +90,19 @@ Se añadió `ledger-batches.js`, sin importarlo desde la UI ni desde el runner:
 - Se añadieron pruebas unitarias para deltas repetidos, timestamp más nuevo, claves por fecha de `shifts/bote`, orden, límites exactos, UTF-8, payload excesivo y lista vacía.
 
 La primera ejecución CI detectó que el inventario de módulos de preload de la aplicación considera todos los archivos raíz. Como este helper aún no se importa desde la aplicación, se ha excluido explícitamente del inventario de preloads (igual que el runner aislado); no se ha añadido al service worker ni se ha conectado al flujo de usuario. La ejecución CI del commit que contiene esa corrección sigue en curso.
+
+
+### Preparación del payload cifrado
+
+La implementación aislada también incorpora `prepareLedgerBatches()`. Recibe un generador de UUID y una función de cifrado inyectados para no asumir cómo se obtiene o conserva la sesión E2E.
+
+El algoritmo:
+1. Normaliza y fragmenta tombstones en grupos deterministas.
+2. Cifra cada grupo con su `batch_id` definitivo.
+3. Mide el JSONB textual UTF-8 del sobre opaco, equivalente al límite `octet_length(payload::text)` de la RPC.
+4. Si el sobre supera 256 KiB, subdivide el grupo y cifra de nuevo cada subgrupo con IDs nuevos.
+5. Comprueba el total de payloads cifrados (2 MiB) y el número de lotes (100) antes de devolver `{batch_id,payload}`.
+
+Los sobres rechazados por tamaño no se persisten ni se envían. Una vez que el llamante persiste el resultado, los reintentos deben reutilizar exactamente esos IDs y payloads; nunca volver a llamar al preparador para reconstruir una operación pendiente. Los errores de tamaño, IDs duplicados o UUID inválidos son fail-closed.
+
+Pruebas adicionales cubren subdivisión tras cifrado, tombstone individual demasiado grande e IDs repetidos.
