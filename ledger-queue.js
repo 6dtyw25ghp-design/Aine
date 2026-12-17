@@ -249,7 +249,13 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         const get = store.get(id);
         get.onsuccess = () => {
           const child = get.result;
-          if (!child || child.userId !== userId || (child.state ?? 'pending') !== 'pending') {
+          if (!child || child.userId !== userId) {
+            resolve(false); return;
+          }
+          // Dos pestañas pueden recibir el mismo recibo. Una confirmación
+          // ya durable es éxito idempotente, no un fallo de acknowledge.
+          if (child.state === 'confirmed') { resolve(true); return; }
+          if ((child.state ?? 'pending') !== 'pending') {
             resolve(false); return;
           }
           const confirm = () => {
