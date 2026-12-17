@@ -16,6 +16,7 @@ docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc.sql
 docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc-test.sql
 sh tests/postgres/concurrency.sh
+sh tests/postgres/postgrest-smoke.sh
 docker compose -f tests/postgres/docker-compose.yml down -v
 ```
 
@@ -23,7 +24,7 @@ The database is disposable, listens on host port 55432 and uses test-only creden
 
 ## Supabase compatibility boundary
 
-`bootstrap.sql` creates test-only `anon` and `authenticated` roles, `auth.users`, `auth.uid()`, a minimal RLS-protected `aine_data` table and local `pgcrypto` in an `extensions` schema. This is not a full Supabase emulator: it does not reproduce PostgREST, GoTrue, Supabase role memberships, extension management or production RLS defaults.
+`bootstrap.sql` creates test-only `anon`, `authenticated` and `authenticator` roles, `auth.users`, an `auth.uid()` compatible with legacy and PostgREST JWT claims, a minimal RLS-protected `aine_data` table and local `pgcrypto` in an `extensions` schema. The optional `postgrest` Compose profile runs a pinned PostgREST image and exercises JWT role switching, `auth.uid()`, RPC calls and direct-table denial. This is still not a full Supabase emulator: it does not reproduce GoTrue, Supabase's managed role memberships, extension management or production RLS defaults.
 
 ## Ledger schema and read RPC fixtures
 
@@ -35,4 +36,4 @@ These files are test fixtures, not production migrations. The four RPCs are impl
 
 ## Concurrency boundary
 
-The tests use independent `psql` processes to verify PostgreSQL row-lock behavior and the test-only RPCs. They cover snapshot-version CAS (`AINE_SNAPSHOT_CONFLICT`), two simultaneous identical commits (one new commit plus one `replayed=true` receipt), both reset/commit lock orderings, read/commit serialization in both directions, reset between read pages, and independent-account commits proceeding without blocking each other. A deliberate negative compatibility test also proves that a legacy direct write can change `aine_data` without advancing the head, allowing a later ledger commit with the old version to overwrite it. The RPC fixtures are not a full Supabase emulator and do not prove PostgREST, production SECURITY DEFINER ownership, or actual project RLS configuration. Remaining gaps include proving direct legacy writes are denied after cutover and PostgREST/Supabase-local validation. Production migrations remain separate from this harness.
+The tests use independent `psql` processes to verify PostgreSQL row-lock behavior and the test-only RPCs. They cover snapshot-version CAS (`AINE_SNAPSHOT_CONFLICT`), two simultaneous identical commits (one new commit plus one `replayed=true` receipt), both reset/commit lock orderings, read/commit serialization in both directions, reset between read pages, and independent-account commits proceeding without blocking each other. A deliberate negative compatibility test also proves that a legacy direct write can change `aine_data` without advancing the head, allowing a later ledger commit with the old version to overwrite it. The PostgREST smoke validates the local HTTP/JWT boundary against these fixtures, but does not prove production SECURITY DEFINER ownership, GoTrue integration, or actual project RLS configuration. Remaining gaps include proving direct legacy writes are denied after cutover and validating the exact managed Supabase project's roles, extensions and policies. Production migrations remain separate from this harness.
