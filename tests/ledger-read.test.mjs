@@ -85,3 +85,21 @@ test('rechaza páginas sin progreso y batch_id repetidos', async () => {
     userId: USER,
   }), /duplicado/);
 });
+
+test('rechaza lectura incompleta o con huecos de seq', async () => {
+  // Última página declarada sin llegar a through_seq: faltan lotes y
+  // devolverla como completa perdería tombstones en silencio.
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage(), nextPage({
+      batches: [], next_after_seq: 2, has_more: false,
+    })]),
+    userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
+  // Hueco de seq dentro de una página (1 y 3 sin 2).
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({
+      batches: [batch(1), batch(3)], next_after_seq: 3, has_more: false,
+    })]),
+    userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
+});

@@ -25,7 +25,7 @@ function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, limit
   for (const batch of page.batches) {
     if (!batch || typeof batch !== 'object' || Array.isArray(batch) ||
         typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
-        !Number.isSafeInteger(batch.seq) || batch.seq <= previous ||
+        !Number.isSafeInteger(batch.seq) || batch.seq !== previous + 1 ||
         batch.seq > page.through_seq ||
         !batch.payload || typeof batch.payload !== 'object')
       throw new Error('AINE_LEDGER_READ_INVALID: lote o secuencia inválidos.');
@@ -35,6 +35,10 @@ function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, limit
     throw new Error('AINE_LEDGER_READ_INVALID: el cursor no coincide con el último lote.');
   if (page.has_more && (page.next_after_seq <= afterSeq || page.batches.length === 0))
     throw new Error('AINE_LEDGER_READ_INVALID: la paginación no avanza.');
+  // Sin has_more la lectura debe haber llegado a through_seq: si no,
+  // faltan lotes y devolverla como completa perdería tombstones.
+  if (!page.has_more && page.next_after_seq !== page.through_seq)
+    throw new Error('AINE_LEDGER_READ_INVALID: lectura incompleta.');
 }
 
 /**
