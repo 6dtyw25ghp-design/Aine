@@ -73,7 +73,7 @@ STATE=$($PSQL -Atc "select h.snapshot_exists::text || ':' || (d.data->>'writer')
   from public.aine_sync_heads h
   join public.aine_data d on d.user_id=h.user_id
   where h.user_id='$USER_ID'")
-if [ "$STATE" != "t:legacy-after-backfill" ]; then
+if [ "$STATE" != "true:legacy-after-backfill" ]; then
   echo "Backfill race check failed: unexpected post-lock state $STATE" >&2
   exit 1
 fi
