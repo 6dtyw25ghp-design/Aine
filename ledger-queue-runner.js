@@ -35,12 +35,24 @@ function assertReceipt(receipt, operation) {
  * Envía, en orden, operaciones previamente persistidas. Si falla red,
  * cambia la sesión, llega un recibo no verificable o falla IndexedDB,
  * se detiene y conserva la operación pendiente para replay idempotente.
- * @param {{queue: any, syncClient: any, userId: string}} args
+ * Con onlyOperationId se envía solo esa operación: el coordinador
+ * comprueba que no hay sufijo en cola antes de rebasar, pero otra
+ * pestaña puede encolar entre la comprobación y el drenado, y ese
+ * sufijo nació con CAS/snapshot anteriores al merge. Drenarlo junto
+ * al reemplazo podría sobrescribir con estado viejo.
+ * @param {{queue: any, syncClient: any, userId: string,
+ *   onlyOperationId?: string|null}} args
  */
-export async function drainLedgerQueue({ queue, syncClient, userId }) {
+export async function drainLedgerQueue({ queue, syncClient, userId,
+  onlyOperationId = null }) {
   userId = canonicalUuid(userId);
   if (userId === null)
     throw new Error('AINE_QUEUE_INVALID_USER: userId inválido.');
+  if (onlyOperationId !== null) {
+    onlyOperationId = canonicalUuid(onlyOperationId);
+    if (onlyOperationId === null)
+      throw new Error('AINE_QUEUE_INVALID_OPERATION: onlyOperationId debe ser un UUID.');
+  }
   if (!queue || typeof queue.list !== 'function' ||
       typeof queue.acknowledge !== 'function' || typeof queue.get !== 'function')
     throw new Error('AINE_QUEUE_INVALID_ADAPTER: falta el adaptador de cola.');
@@ -48,7 +60,9 @@ export async function drainLedgerQueue({ queue, syncClient, userId }) {
     throw new Error('AINE_QUEUE_INVALID_ADAPTER: falta el adaptador ledger.');
 
   assertActiveAccount(syncClient, userId);
-  const pending = await queue.list(userId);
+  const listed = await queue.list(userId);
+  const pending = onlyOperationId === null ? listed
+    : listed.filter(operation => canonicalUuid(operation?.id) === onlyOperationId);
   const completed = [];
 
   for (const operation of pending) {

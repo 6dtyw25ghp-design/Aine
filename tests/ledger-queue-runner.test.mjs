@@ -267,3 +267,18 @@ test('UUID de operación, cuenta y recibo no dependen de la capitalización', as
   assert.equal(result[0].id, id);
   assert.equal(h.acked.length, 1);
 });
+
+test('onlyOperationId drena solo esa operación y deja el sufijo pending', async () => {
+  const second={...COMMIT,id:'73000000-0000-4000-8000-000000000004',
+    createdAt:COMMIT.createdAt+1,expectedSnapshotVersion:9};
+  const h=harness([COMMIT,second]);
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,
+    userId:USER,onlyOperationId:COMMIT.id.toUpperCase()});
+  assert.equal(result.length,1);
+  assert.equal(h.calls.length,1,'el sufijo encolado tras la comprobación no se envía');
+  assert.equal(h.rows.get(COMMIT.id)?.state,'confirmed');
+  assert.equal(h.rows.get(second.id)?.state,'pending');
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,
+    userId:USER,onlyOperationId:'no-uuid'}),/AINE_QUEUE_INVALID_OPERATION/);
+  assert.equal(h.calls.length,1);
+});

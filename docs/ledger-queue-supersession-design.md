@@ -196,3 +196,11 @@ sobre el store se serializan entre pestañas). Las filas legacy sin
 `seq` son anteriores a cualquiera nueva y ordenan primero; un `seq`
 inválido o duplicado es corrupción cerrada, nunca un empate resuelto
 por ID.
+
+El coordinador drena solo su descendiente/reemplazo
+(`onlyOperationId` en el runner): comprueba que no hay sufijo en
+cola antes de rebasar, pero otra pestaña puede encolar entre la
+comprobación y el drenado, y ese sufijo nació con CAS/snapshot
+anteriores al merge. Enviarlo junto al reemplazo podría
+sobrescribir con estado viejo; queda `pending` para su propia
+pasada de reconciliación.

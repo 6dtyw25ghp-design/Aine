@@ -151,7 +151,8 @@ export async function reconcileLedgerCommit(options) {
       throw new Error(`AINE_QUEUE_STATE_UNKNOWN: estado ${cursor.state}.`);
     let completed;
     try {
-      completed = await drainLedgerQueue({ queue, syncClient, userId });
+      completed = await drainLedgerQueue({ queue, syncClient, userId,
+        onlyOperationId: canonicalUuid(cursor.operation.id) });
     } catch (error) {
       if (errorToken(error) === 'AINE_SNAPSHOT_CONFLICT')
         return { status: 'rebased-conflict', operationId,
@@ -352,7 +353,8 @@ export async function reconcileLedgerCommit(options) {
   const replacementId = canonicalUuid(enqueued.id);
   let completed;
   try {
-    completed = await drainLedgerQueue({ queue, syncClient, userId });
+    completed = await drainLedgerQueue({ queue, syncClient, userId,
+      onlyOperationId: replacementId });
   } catch (error) {
     if (errorToken(error) === 'AINE_SNAPSHOT_CONFLICT')
       return { status: 'rebased-conflict', operationId, replacementId,
