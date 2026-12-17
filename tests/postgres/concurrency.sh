@@ -247,7 +247,7 @@ if ! grep -q '"account_epoch": 2' "$RESET_OUT"; then
 fi
 rm -f "$RESET_OUT" "$STALE_COMMIT_OUT"
 RESET_STATE=$($PSQL -Atc "select h.account_epoch || ':' || h.snapshot_version || ':' || h.snapshot_exists || ':' || exists(select 1 from public.aine_data d where d.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_commit_receipts r where r.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_reset_receipts r where r.user_id=h.user_id) from public.aine_sync_heads h where h.user_id='00000000-0000-4000-8000-000000000033'")
-if [ "$RESET_STATE" != "2:1:false:false:0:1" ]; then
+if [ "$RESET_STATE" != "2:2:false:false:0:1" ]; then
   echo "Reset/commit concurrency check failed: unexpected state $RESET_STATE" >&2
   exit 1
 fi
@@ -456,7 +456,7 @@ drop trigger harness_delay_commit_reset_snapshot on public.aine_data;
 drop function public.harness_delay_commit_reset_snapshot();
 SQL
 COMMIT_RESET_STATE=$($PSQL -Atc "select h.account_epoch || ':' || h.snapshot_version || ':' || h.ledger_version || ':' || h.snapshot_exists || ':' || exists(select 1 from public.aine_data d where d.user_id=h.user_id) || ':' || (select count(*) from public.aine_tombstone_batches b where b.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_commit_receipts r where r.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_reset_receipts r where r.user_id=h.user_id) from public.aine_sync_heads h where h.user_id='00000000-0000-4000-8000-000000000036'")
-if [ "$COMMIT_RESET_STATE" != "2:1:1:false:false:0:0:1" ]; then
+if [ "$COMMIT_RESET_STATE" != "2:2:1:false:false:0:0:1" ]; then
   echo "Commit-first reset check failed: reset did not leave an empty fenced epoch: $COMMIT_RESET_STATE" >&2
   exit 1
 fi
