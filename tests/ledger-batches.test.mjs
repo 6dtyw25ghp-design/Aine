@@ -113,11 +113,11 @@ test('preparación cifra primero y subdivide cuando el sobre supera el límite R
       v: 1, purpose: 'aine-ledger-batch-v1', batchId,
       ct: 'x'.repeat(items.length * 100),
     }),
-    limits: { maxBatchBytes: 180, maxTotalBytes: 2000, maxBatches: 10 },
+    limits: { maxBatchBytes: 220, maxTotalBytes: 2000, maxBatches: 10 },
   });
   assert.equal(batches.length, 4);
   assert.equal(new Set(batches.map(x => x.batch_id)).size, 4);
-  assert.ok(batches.every(x => postgresJsonbTextBytes(x.payload) <= 180));
+  assert.ok(batches.every(x => postgresJsonbTextBytes(x.payload) <= 220));
   assert.deepEqual(batches.map(x => x.payload.ct.length), [100, 100, 100, 100]);
   assert.ok(ids.length > batches.length, 'se descartaron sobres demasiado grandes antes de persistir');
 });
@@ -135,7 +135,7 @@ test('preparación rechaza IDs de batch repetidos', async () => {
     row('movements', 'a', 1), row('movements', 'b', 2),
   ], {
     createBatchId: () => '83000000-0000-4000-8000-000000000001',
-    encryptBatch: async () => ({ ct: 'ok' }),
-    limits: { maxBatchBytes: 100, maxTotalBytes: 1000, maxBatches: 10 },
+    encryptBatch: async items => ({ ct: 'x'.repeat(items.length * 100) }),
+    limits: { maxBatchBytes: 220, maxTotalBytes: 1000, maxBatches: 10 },
   }), /UUID únicos/);
 });
