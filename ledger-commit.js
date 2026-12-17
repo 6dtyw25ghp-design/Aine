@@ -20,7 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * }} options
  * @returns {Promise<{stored:boolean,replay:boolean,id:string,batchCount:number,tombstoneCount:number}>}
  */
-export async function enqueueLedgerCommit(options = {}) {
+export async function enqueueLedgerCommit(options) {
   const {
     queue, session, userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
