@@ -733,6 +733,8 @@ export const scenarios = [
     // Aislamos la validación propia de Áine de la validación nativa
     // type=email, que puede impedir el click antes de ejecutar el handler.
     await page.locator('#auth-email').evaluate(el => { el.type = 'text'; });
+    // Superada la validación de contraseña, se puede comprobar la del correo.
+    await page.locator('#auth-pass').fill('12345678');
     await page.locator('#auth-email').fill('correo-no-valido');
     await page.locator('#auth-go').click();
     const invalidEmail = await page.locator('#auth-email').inputValue();
