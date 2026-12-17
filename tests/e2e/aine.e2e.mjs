@@ -666,9 +666,18 @@ export const scenarios = [
   ['v13 Hoy: franja elevada tras el turno y cerrar el día desde ella', async (browser, baseURL) => {
     const seed = seedState();
     seed.shifts = seed.shifts.filter(s => s.date !== today);
-    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: null, end: '00:00' });
+    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: '23:00', end: '23:01' });
     seed.bote = seed.bote.filter(b => b.date !== today);
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
+    // El caso debe ser independiente de la hora real de ejecución de CI.
+    await page.addInitScript(iso => {
+      const NativeDate = Date, fixed = new NativeDate(iso).getTime();
+      globalThis.Date = class extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [fixed])); }
+        static now() { return fixed; }
+      };
+    }, `${today}T23:59:00`);
+    await page.reload();
     await waitText(page, 'Cerrar el día');
     const order = await page.evaluate(() => [...document.querySelectorAll('[data-home-section]')]
       .map(el => el.dataset.homeSection));
