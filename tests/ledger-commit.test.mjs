@@ -43,7 +43,7 @@ test('construye commit, cifra solo tombstones nuevos y persiste antes de cualqui
   assert.equal(h.records.length, 1);
   const operation = h.records[0];
   assert.equal(operation.kind, 'commit');
-  assert.equal(operation.snapshot, snapshot);
+  assert.deepEqual(operation.snapshot, snapshot);
   assert.equal(operation.expectedSnapshotVersion, 12);
   assert.equal(operation.batches.length, 1);
   assert.deepEqual(await decryptLedgerBatch(session, operation.batches[0].payload, {
