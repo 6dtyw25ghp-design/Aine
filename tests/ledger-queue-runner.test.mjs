@@ -69,6 +69,24 @@ test('timeout o error de red conserva operación y no hace acknowledge', async (
   assert.equal(h.acked.length,0);
 });
 
+test('reintento tras timeout reutiliza exactamente el mismo commit y elimina tras replay', async () => {
+  const h=harness();
+  const sent=[];
+  h.syncClient.ledger.commit=async args=>{
+    sent.push(structuredClone(args));
+    if(sent.length===1) throw new Error('timeout after server commit');
+    return {ok:true,commit_id:args.commitId,account_epoch:3,replayed:true};
+  };
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/timeout after server commit/);
+  assert.equal(h.rows.size,1);
+  assert.equal(h.acked.length,0);
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
+  assert.deepEqual(sent[0],sent[1]);
+  assert.equal(result[0].replayed,true);
+  assert.equal(h.rows.size,0);
+  assert.equal(h.acked.length,1);
+});
+
 test('recibo incorrecto conserva operación', async () => {
   const h=harness();
   h.syncClient.ledger.commit=async()=>({ok:true,commit_id:'otro',account_epoch:3,replayed:false});
