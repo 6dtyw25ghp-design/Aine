@@ -296,7 +296,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user_id uuid;
   v_epoch bigint;
@@ -324,7 +324,7 @@ begin
     'account_epoch', v_epoch
   );
 end;
-$;
+$$;
 
 revoke all on function public.aine_sync_commit(uuid, bigint, bigint, jsonb, jsonb) from public, anon;
 grant execute on function public.aine_sync_commit(uuid, bigint, bigint, jsonb, jsonb) to authenticated;
