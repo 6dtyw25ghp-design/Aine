@@ -1040,18 +1040,23 @@ export const scenarios = [
     await page.locator('details.adv-fold').waitFor({ state: 'attached', timeout: 8000 });
     const fold = page.locator('details.adv-fold');
     assert.equal(await fold.count(), 1);
-    assert.equal(await fold.evaluate(d => d.open), false);
-    assert.equal(await page.locator('[data-action="sync-delete-account"]').evaluate(el => el.closest('details') === document.querySelector('details.adv-fold')), true,
-      'la acción de borrar cuenta pertenece al bloque avanzado plegado');
+    assert.equal(await fold.evaluate(d => d.open), false,
+      'las opciones avanzadas empiezan plegadas');
+    assert.equal(await fold.locator('[data-action="sync-delete-account"]').count(), 1,
+      'la acción de borrar cuenta está dentro del bloque avanzado');
     assert.match(await page.locator('.enc-line').innerText(), /cifrado de extremo a extremo/i);
     const accountCopy = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).innerText();
     assert.match(accountCopy, /se sincronizan automáticamente cuando hay conexión/i);
     assert.match(accountCopy, /pendientes|sin conexión/i);
     assert.match(accountCopy, /Sincronizado/i);
     assert.match(accountCopy, /datos locales se conservan aunque cierres sesión/i);
-    await fold.locator('summary').click(); await page.waitForTimeout(250);
-    assert.equal(await page.locator('[data-action="sync-delete-cloud"]').isVisible(), true);
-    assert.equal(await page.locator('[data-action="sync-delete-account"]').isVisible(), true);
+    await fold.locator('summary').click();
+    await page.waitForFunction(() => document.querySelector('details.adv-fold')?.open === true,
+      undefined, { timeout: 8000 });
+    assert.equal(await fold.locator('[data-action="sync-delete-cloud"]').isVisible(), true,
+      'al abrir el bloque aparece la acción de borrar los datos de la nube');
+    assert.equal(await fold.locator('[data-action="sync-delete-account"]').isVisible(), true,
+      'al abrir el bloque aparece la acción de borrar la cuenta');
     await ctx.close();
   }],
   ['v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)', async (browser, baseURL) => {
