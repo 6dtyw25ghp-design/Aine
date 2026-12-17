@@ -114,7 +114,7 @@ La primera versión solo publica/reemplaza una snapshot existente o inexistente 
 4. Si existe, recalcular huella del contenido entrante en servidor. Si huella coincide, devolver el resultado almacenado con `replayed=true`; si no, error `AINE_COMMIT_ID_REUSED`.
 5. Si no existe recibo y epoch no coincide, error `AINE_EPOCH_CHANGED`.
 6. Comparar `p_expected_snapshot_version` con `head.snapshot_version`. Si difiere, devolver `AINE_SNAPSHOT_CONFLICT`. Comprobar que `head.snapshot_exists` concuerda con la existencia real de `aine_data`; si no, `AINE_SYNC_INVARIANT_BROKEN`.
-7. Validar cada batch ID ya almacenado. Si existe con payload idéntico y mismo epoch, puede tratarse como ya insertado; si existe con payload/epoch distinto, error `AINE_BATCH_ID_REUSED`. Como el commit ID identifica la operación completa, el camino normal de reintento se resuelve en el paso 4.
+7. Validar cada batch ID ya almacenado. Si aparece en un commit distinto dentro del mismo epoch con payload idéntico, rechazar con `AINE_BATCH_ALREADY_COMMITTED`; si el payload o epoch difiere, rechazar con `AINE_BATCH_ID_REUSED`. Solo el replay del mismo `commit_id` se acepta mediante el recibo del paso 4.
 8. Insertar lotes nuevos asignando `seq = ledger_version + 1...` en orden determinista por el orden de entrada. No aceptar `seq` del cliente.
 9. Insertar o actualizar `aine_data`. El trigger existente asigna `updated_at`; capturar el timestamp devuelto por la fila.
 10. Incrementar `head.snapshot_version` exactamente una vez, establecer `head.snapshot_exists = true` y actualizar `ledger_version` al último seq asignado (no incrementa si no se añadieron lotes).
@@ -208,7 +208,14 @@ Provisioning de usuarios existentes: migración administrativa en lotes, creando
 | `AINE_EPOCH_CHANGED` | Reset ocurrió | Descartar lectura parcial; conservar copia y releer |
 | `AINE_SNAPSHOT_CONFLICT` | Snapshot cambió desde la base | Descargar/mergear y pedir decisión si no es seguro |
 | `AINE_COMMIT_ID_REUSED` | Commit ID con contenido diferente | Bloquear reintento; preservar petición local |
-| `AINE_BATCH_ID_REUSED` | Batch ID con payload diferente | Error de integridad; preservar datos |
+| `AINE_BATCH_ALREADY_COMMITTED` | Batch ID ya confirmado por otro commit del mismo epoch | No duplicar; rehacer la petición con IDs nuevos |
+| `AINE_BATCH_ID_REUSED` | Batch ID con payload/epoch diferente | Error de integridad; preservar datos |
+| `AINE_INVALID_COMMIT` | Identificadores o precondiciones de commit inválidos | No escribir; corregir cliente |
+| `AINE_INVALID_RESET` | Reset ID inválido | No escribir; corregir cliente |
+| `AINE_INVALID_SNAPSHOT` | Snapshot ausente o de tipo no admitido | Preservar datos locales y corregir serialización |
+| `AINE_INVALID_BATCHES` | Lotes mal formados o IDs duplicados en la petición | Preservar datos locales y rehacer lotes |
+| `AINE_SYNC_INVARIANT_BROKEN` | Head y fila snapshot no coinciden | Detener escritura y reparar sin borrar datos |
+| `AINE_COUNTER_OVERFLOW` | Contador monotónico agotado | Detener escrituras y requerir migración explícita |
 | `AINE_INVALID_CURSOR` | Cursor inválido | Reiniciar lectura completa |
 | `AINE_PAYLOAD_TOO_LARGE` | Límite de lote/estado/commit superado | No dividir en servidor; cliente rehace lotes antes de persistir |
 | `AINE_PROTOCOL_DISABLED` | RPC aún no activada | Mantener versión puente y no asumir fallo de datos |
