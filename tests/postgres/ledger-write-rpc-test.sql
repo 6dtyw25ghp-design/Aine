@@ -11,6 +11,23 @@ values
   ('00000000-0000-4000-8000-000000000021'),
   ('00000000-0000-4000-8000-000000000022');
 
+-- Fail only the specially marked snapshot, after the RPC has inserted batches.
+create or replace function public.harness_abort_ledger_snapshot()
+returns trigger
+language plpgsql
+as $
+begin
+  if new.user_id = '00000000-0000-4000-8000-000000000021'::uuid
+     and new.data->>'state' = 'rollback-test' then
+    raise exception using errcode = 'P0001', message = 'AINE_TEST_ABORT';
+  end if;
+  return new;
+end
+$;
+create trigger harness_abort_ledger_snapshot
+before insert or update on public.aine_data
+for each row execute function public.harness_abort_ledger_snapshot();
+
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',false);
 do $$
@@ -229,8 +246,57 @@ begin
      or v_read->>'snapshot_version' <> '4' or v_read->>'ledger_version' <> '4' then
     raise exception 'final snapshot after reset mismatch: %', v_read;
   end if;
+
+  -- The trigger aborts after batch insertion. The statement must roll back
+  -- the batch, snapshot, head counters and receipt as one unit.
+  begin
+    perform public.aine_sync_commit(
+      '41000000-0000-4000-8000-00000000000d',
+      3, 4, '{"state":"rollback-test"}'::jsonb,
+      '[{"batch_id":"42000000-0000-4000-8000-000000000007","payload":[]}]'::jsonb
+    );
+    raise exception 'forced snapshot failure unexpectedly committed';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_TEST_ABORT' then raise; end if;
+  end;
+  v_read := public.aine_sync_read(3, 0, null, 10);
+  if v_read#>>'{snapshot,data,state}' <> 'epoch-3'
+     or v_read->>'snapshot_version' <> '4' or v_read->>'ledger_version' <> '4'
+     or jsonb_array_length(v_read->'batches') <> 0 then
+    raise exception 'failed commit was not fully rolled back: %', v_read;
+  end if;
 end
-$$;
+$;
+reset role;
+drop trigger harness_abort_ledger_snapshot on public.aine_data;
+drop function public.harness_abort_ledger_snapshot();
+
+-- Retrying the same commit ID after the forced failure must execute for real,
+-- proving neither a batch nor a receipt escaped the rolled-back transaction.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',false);
+do $
+declare
+  v jsonb;
+  v_read jsonb;
+begin
+  v := public.aine_sync_commit(
+    '41000000-0000-4000-8000-00000000000d',
+    3, 4, '{"state":"rollback-test"}'::jsonb,
+    '[{"batch_id":"42000000-0000-4000-8000-000000000007","payload":[]}]'::jsonb
+  );
+  if v->>'replayed' <> 'false' or v->>'snapshot_version' <> '5'
+     or v->>'ledger_version' <> '5' then
+    raise exception 'retry after rolled-back commit did not execute: %', v;
+  end if;
+  v_read := public.aine_sync_read(3, 0, null, 10);
+  if v_read#>>'{snapshot,data,state}' <> 'rollback-test'
+     or v_read->>'snapshot_version' <> '5' or v_read->>'ledger_version' <> '5'
+     or jsonb_array_length(v_read->'batches') <> 1 then
+    raise exception 'retry after rollback did not publish a complete snapshot: %', v_read;
+  end if;
+end
+$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 
