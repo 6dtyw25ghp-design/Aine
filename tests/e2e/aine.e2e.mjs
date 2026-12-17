@@ -1179,7 +1179,7 @@ export const scenarios = [
     assert.equal(M.accountBalance(undone, undone.accounts.find(a => a.id === 'banco')), bal0);
     assert.deepEqual(errors, []);
     await ctx.close();
-  }],,
+  }],
   ['ledger: cola IndexedDB durable, idempotente y recuperable tras recarga', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     const setup = await page.evaluate(async () => {
