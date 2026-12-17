@@ -214,7 +214,15 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             reject(new Error('AINE_QUEUE_SUPERSESSION_PARENT_INVALID: el commit anterior no puede sustituirse.'));
             return;
           }
-          const parentOperation = JSON.parse(parent.json);
+          let parentOperation;
+          try {
+            parentOperation = JSON.parse(parent.json);
+            if (!Array.isArray(parentOperation.batches))
+              throw new Error('batches ausentes');
+          } catch {
+            reject(new Error('AINE_QUEUE_CORRUPT: el commit anterior no se puede validar.'));
+            return;
+          }
           if (parentOperation.accountEpoch !== childRecord.accountEpoch) {
             reject(new Error('AINE_QUEUE_SUPERSESSION_EPOCH_MISMATCH: los commits pertenecen a epochs distintos.'));
             return;
