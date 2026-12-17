@@ -1202,14 +1202,25 @@ export const scenarios = [
           payload: { v: 1, purpose: 'aine-ledger-batch-v1', ct: 'opaque-batch-ciphertext', iv: 'fixed-iv' },
         }],
       };
+      const invalid = [];
+      for (const bad of [
+        { ...operation, snapshot: 'not-an-object' },
+        { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000002', payload: null }] },
+        { ...operation, snapshot: { value: Number.NaN } },
+      ]) {
+        try { await queue.enqueue(bad); invalid.push('accepted'); }
+        catch (e) { invalid.push(e.message); }
+      }
       const first = await queue.enqueue(operation);
       const replay = await queue.enqueue(operation);
       let collision = '';
       try { await queue.enqueue({ ...operation, snapshot: { ct: 'different' } }); }
       catch (e) { collision = e.message; }
-      return { first, replay, collision, original: operation,
+      return { first, replay, collision, invalid, original: operation,
         beforeReload: await queue.list(), count: await queue.count() };
     });
+    assert.equal(setup.invalid.length, 3);
+    assert.ok(setup.invalid.every(x => x !== 'accepted'));
     assert.equal(setup.first.replay, false);
     assert.equal(setup.replay.replay, true);
     assert.match(setup.collision, /AINE_QUEUE_ID_REUSED/);
