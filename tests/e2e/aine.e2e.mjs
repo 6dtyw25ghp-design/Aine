@@ -1207,8 +1207,10 @@ export const scenarios = [
         { ...operation, snapshot: 'not-an-object' },
         { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000002', payload: null }] },
         { ...operation, snapshot: { blob: 'x'.repeat(5 * 1024 * 1024 + 1) } },
-        { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000003',
-          payload: { blob: 'x'.repeat(2 * 1024 * 1024 + 1) } }] },
+        { ...operation, batches: Array.from({ length: 9 }, (_, i) => ({
+          batch_id: '74000000-0000-4000-8000-' + String(i + 10).padStart(12, '0'),
+          payload: { blob: 'x'.repeat(250 * 1024) },
+        })) },
         { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000004',
           payload: { blob: 'x'.repeat(256 * 1024 + 1) } }] },
         { ...operation, snapshot: { value: Number.NaN } },
