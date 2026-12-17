@@ -863,7 +863,9 @@ export const scenarios = [
         };
         throw new Error(`No apareció el formulario de recuperación: ${JSON.stringify(diagnostic)}; ${e.message}`);
       }
-      await page.waitForFunction(() => !location.hash.includes('access_token='));
+      const recoveryUrl = page.url();
+      assert.ok(!new URL(recoveryUrl).hash.includes('access_token='),
+        `el token debe retirarse de la URL antes de mostrar el formulario: ${recoveryUrl}`);
       await page.locator('#np-pass').fill('contraseña-nueva-segura');
       await page.locator('#np-pass2').fill('no-coincide');
       await page.locator('#np-go').click();
