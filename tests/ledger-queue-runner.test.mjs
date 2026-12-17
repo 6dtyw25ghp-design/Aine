@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { drainLedgerQueue } from '../ledger-queue-runner.js';
+
+const USER = '71000000-0000-4000-8000-000000000001';
+const OTHER = '72000000-0000-4000-8000-000000000002';
+const COMMIT = {
+  kind: 'commit', id: '73000000-0000-4000-8000-000000000001',
+  userId: USER, accountEpoch: 3, createdAt: 1797500000000,
+  expectedSnapshotVersion: 8,
+  snapshot: { v: 1, purpose: 'snapshot', ct: 'opaque-snapshot' },
+  batches: [{ batch_id: '74000000-0000-4000-8000-000000000001',
+    payload: { v: 1, purpose: 'aine-ledger-batch-v1', ct: 'opaque-batch' } }],
+};
+const RESET = {
+  kind: 'reset', id: '75000000-0000-4000-8000-000000000001',
+  userId: USER, accountEpoch: 3, createdAt: 1797500000001,
+};
+function harness(operations = [COMMIT]) {
+  const rows = new Map(operations.map(op => [op.id, structuredClone(op)]));
+  const calls = [], acked = [];
+  const queue = {
+    async list(userId) { return [...rows.values()].filter(x => x.userId === userId)
+      .sort((a,b) => a.createdAt-b.createdAt).map(structuredClone); },
+    async get(id, userId) { const x=rows.get(id); return x?.userId===userId ? structuredClone(x) : null; },
+    async acknowledge(id, userId) {
+      const x=rows.get(id);
+      if (!x || x.userId!==userId) return false;
+      rows.delete(id); acked.push({id,userId}); return true;
+    },
+  };
+  const syncClient = { session: { user: { id: USER } }, ledger: {
+    async commit(args) { calls.push({kind:'commit',args}); return {
+      ok:true,commit_id:args.commitId,account_epoch:args.expectedAccountEpoch,
+      ledger_version:9,snapshot_version:9,replayed:true }; },
+    async reset(id) { calls.push({kind:'reset',id}); return {
+      ok:true,reset_id:id,previous_account_epoch:3,account_epoch:4,
+      ledger_version:9,replayed:false }; },
+  }};
+  return { rows, calls, acked, queue, syncClient };
+}
+
+test('reproduce commit exacto y confirmar solo tras recibo válido', async () => {
+  const h=harness();
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
+  assert.equal(h.calls.length,1);
+  assert.deepEqual(h.calls[0],{kind:'commit',args:{
+    commitId:COMMIT.id,expectedAccountEpoch:3,expectedSnapshotVersion:8,
+    snapshot:COMMIT.snapshot,batches:COMMIT.batches,
+  }});
+  assert.equal(h.acked.length,1);
+  assert.equal(h.rows.size,0);
+  assert.equal(result[0].replayed,true);
+});
+
+test('reset verifica el epoch anterior y el nuevo antes de borrar', async () => {
+  const h=harness([RESET]);
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
+  assert.deepEqual(h.calls,[{kind:'reset',id:RESET.id}]);
+  assert.equal(h.acked.length,1);
+  assert.equal(result[0].kind,'reset');
+});
+
+test('timeout o error de red conserva operación y no hace acknowledge', async () => {
+  const h=harness();
+  h.syncClient.ledger.commit=async args=>{h.calls.push(args);throw new Error('timeout');};
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/timeout/);
+  assert.equal(h.rows.size,1);
+  assert.equal(h.acked.length,0);
+});
+
+test('recibo incorrecto conserva operación', async () => {
+  const h=harness();
+  h.syncClient.ledger.commit=async()=>({ok:true,commit_id:'otro',account_epoch:3,replayed:false});
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/AINE_QUEUE_BAD_RECEIPT/);
+  assert.equal(h.rows.size,1);
+  assert.equal(h.acked.length,0);
+});
+
+test('cambio de cuenta durante la petición impide confirmar la operación', async () => {
+  const h=harness();
+  h.syncClient.ledger.commit=async args=>{
+    h.syncClient.session={user:{id:OTHER}};
+    return {ok:true,commit_id:args.commitId,account_epoch:3,replayed:false};
+  };
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/AINE_QUEUE_SESSION_CHANGED/);
+  assert.equal(h.rows.size,1);
+  assert.equal(h.acked.length,0);
+});
+
+test('no mezcla operaciones de otra cuenta', async () => {
+  const otherOp={...COMMIT,id:'73000000-0000-4000-8000-000000000002',userId:OTHER};
+  const h=harness([COMMIT,otherOp]);
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
+  assert.equal(result.length,1);
+  assert.equal(h.rows.has(otherOp.id),true);
+});
+
+test('si IndexedDB no puede confirmar, propaga el error y deja retry seguro', async () => {
+  const h=harness();
+  h.queue.acknowledge=async()=>{throw new Error('IndexedDB abort');};
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/IndexedDB abort/);
+  assert.equal(h.rows.size,1);
+});
