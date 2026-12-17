@@ -6,6 +6,7 @@ node_modules/
 playwright-report/
 test-results/
 capturas/
+tests/e2e/e2e-results-*.txt
 
 # Archivos del sistema
 .DS_Store
