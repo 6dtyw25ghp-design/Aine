@@ -110,7 +110,12 @@ begin
   end if;
   v_fingerprint := extensions.digest(convert_to(v_request::text, 'UTF8'), 'sha256');
 
-  -- Every mutation locks the head first. Reads use FOR SHARE on this same row.
+  -- Serialize legacy REST writes and ledger mutations before any row lock.
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 741852963));
+
+  -- Every mutation locks the head after the per-account advisory lock.
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 741852963));
+
   select h.* into v_head
   from public.aine_sync_heads as h
   where h.user_id = v_user_id
@@ -188,7 +193,7 @@ begin
 
   update public.aine_sync_heads as h
   set ledger_version = v_next_ledger,
-      snapshot_version = h.snapshot_version + 1,
+      -- The aine_data AFTER ROW trigger advances snapshot_version once.
       snapshot_exists = true,
       updated_at = clock_timestamp()
   where h.user_id = v_user_id;
