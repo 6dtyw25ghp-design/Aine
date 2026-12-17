@@ -9,6 +9,7 @@ grant anon, authenticated to authenticator;
 create schema if not exists auth;
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+grant usage on schema public to anon, authenticated, authenticator;
 
 create table auth.users (
   id uuid primary key,
