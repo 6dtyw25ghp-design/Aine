@@ -472,6 +472,16 @@ export function createSyncUI(ctx) {
       ${field('Repítela', '<input id="np-pass2" type="password" autocomplete="new-password" placeholder="La misma otra vez">')}
       <p class="muted small auth-error" id="np-error" role="alert"></p>
       <button class="btn" id="np-go">Guardar contraseña</button>`, sheet => {
+      const retryAfterEdit = () => {
+        // openSheet bloquea dobles pulsaciones durante 300 ms. Si el envío
+        // anterior falló por validación, editar debe habilitar el reintento
+        // inmediato y retirar el mensaje que ya ha quedado obsoleto.
+        $('#np-error', sheet).textContent = '';
+        const button = $('#np-go', sheet);
+        if (button) delete button.dataset.busy;
+      };
+      $('#np-pass', sheet).addEventListener('input', retryAfterEdit);
+      $('#np-pass2', sheet).addEventListener('input', retryAfterEdit);
       $('#np-go', sheet).onclick = async () => {
         const pass = $('#np-pass', sheet).value, pass2 = $('#np-pass2', sheet).value;
         const err = $('#np-error', sheet);
