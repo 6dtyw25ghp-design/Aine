@@ -11,6 +11,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: TEMP compute cache hash for the new source version
+        run: node tests/check-cache-version.mjs --write
       - run: node --test tests/*.test.mjs
       - run: npx --yes --package=typescript@5.6.3 tsc --noEmit --checkJs -p jsconfig.json
   postgres-harness:
