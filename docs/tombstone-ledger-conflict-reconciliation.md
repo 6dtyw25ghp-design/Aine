@@ -196,6 +196,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    tombstones de batches a los del snapshot antes de `mergeStates()`.
    Snapshot borrado tras una versión publicada → `needs-decision`
    (`snapshot-deleted`), nunca resurrección automática del local.
+   Snapshot remoto en `MAX_SAFE_INTEGER` → `needs-decision`
+   (`snapshot-version-overflow`) con copias persistidas: la RPC no
+   puede incrementar esa versión y no se encola un rebase imposible.
 4. Conflictos de merge u oversized → `needs-decision` con copias
    persistidas vía `persistBackups()`; el provisional no se publica.
    Revisión local cambiada durante lectura/merge/cifrado o durante

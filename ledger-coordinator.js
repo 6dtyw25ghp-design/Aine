@@ -280,6 +280,16 @@ export async function reconcileLedgerCommit(options) {
   if (remoteTombstones.length) remoteState.tombstones = remoteTombstones;
   else delete remoteState.tombstones;
 
+  // La RPC incrementa snapshot_version y el head lo limita a
+  // MAX_SAFE_INTEGER: con ese valor remoto no existe rebase que
+  // pueda entrar. Se bloquea con copias y decisión explícita en vez
+  // de intentar encolar un commit imposible en cada pasada.
+  if (remote.snapshotVersion >= Number.MAX_SAFE_INTEGER) {
+    await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+    return { status: 'needs-decision', reason: 'snapshot-version-overflow',
+      operationId, localState, remoteState, remote: remoteMeta };
+  }
+
   // 3) Merge: conflictos u oversized nunca publican el provisional.
   const merged = mergeStates(localState, remoteState);
   if (merged.conflicts.length > 0 || merged.oversized.length > 0) {

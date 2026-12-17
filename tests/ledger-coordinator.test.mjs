@@ -184,6 +184,18 @@ test('snapshot borrado tras versión previa: decisión explícita, no resucita l
   assert.equal(h.rows.size, 1);
 });
 
+test('snapshot remoto sin incremento posible: decisión con copias, sin rebase imposible', async () => {
+  const h = await harness({ remoteVersion: Number.MAX_SAFE_INTEGER });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'snapshot-version-overflow');
+  assert.equal(result.remote.snapshotVersion, Number.MAX_SAFE_INTEGER);
+  assert.equal(h.calls.backups.length, 1, 'copias local/remota antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
 test('tombstones de batches remotos impiden resucitar y no se republican', async () => {
   const batchId = uuid(901);
   const tombstone = { c: 'movements', id: 'deleted', at: 50 };
