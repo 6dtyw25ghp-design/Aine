@@ -17,7 +17,9 @@ for script in \
   ledger-read-rpc-test.sql \
   ledger-write-rpc.sql \
   ledger-write-rpc-test.sql \
-  ledger-backfill-test.sql
+  ledger-backfill-test.sql \
+  ledger-legacy-compatibility.sql \
+  ledger-legacy-compatibility-test.sql
 do
   docker compose -f "$COMPOSE" exec -T db \
     psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f "/tests/$script"
