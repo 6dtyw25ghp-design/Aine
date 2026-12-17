@@ -139,14 +139,12 @@ values ('00000000-0000-4000-8000-000000000032');
 create or replace function public.harness_delay_replay_snapshot()
 returns trigger
 language plpgsql
-as $
-begin
-  if new.user_id = '00000000-0000-4000-8000-000000000032'::uuid then
+as 'begin
+  if new.user_id = ''00000000-0000-4000-8000-000000000032''::uuid then
     perform pg_sleep(2);
   end if;
   return new;
-end
-$;
+end';
 create trigger harness_delay_replay_snapshot
 before insert or update on public.aine_data
 for each row execute function public.harness_delay_replay_snapshot();
@@ -204,14 +202,12 @@ $PSQL <<'SQL'
 create or replace function public.harness_delay_ledger_reset()
 returns trigger
 language plpgsql
-as $
-begin
-  if old.user_id = '00000000-0000-4000-8000-000000000033'::uuid then
+as 'begin
+  if old.user_id = ''00000000-0000-4000-8000-000000000033''::uuid then
     perform pg_sleep(2);
   end if;
   return old;
-end
-$;
+end';
 create trigger harness_delay_ledger_reset
 before delete on public.aine_data
 for each row execute function public.harness_delay_ledger_reset();
