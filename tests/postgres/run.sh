@@ -23,3 +23,4 @@ do
 done
 
 sh "$FILE_DIR/concurrency.sh"
+sh "$FILE_DIR/postgrest-smoke.sh"
