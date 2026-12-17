@@ -1,7 +1,7 @@
 // Cola durable de operaciones ledger. No realiza peticiones de red:
  // el caller debe persistir antes del envío y eliminar solo tras recibo confirmado.
 const DB_NAME = 'aine-ledger-queue-v1';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = 'operations';
 const MAX_OPERATION_BYTES = 8 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -51,12 +51,14 @@ function validateOperation(operation) {
   const id = operation.id;
   if (typeof id !== 'string' || !UUID.test(id))
     throw new Error('El ID de operación debe ser un UUID.');
+  if (typeof operation.userId !== 'string' || !UUID.test(operation.userId))
+    throw new Error('La operación ledger necesita un userId UUID.');
   if (!Number.isSafeInteger(operation.accountEpoch) || operation.accountEpoch < 1)
     throw new Error('Epoch de cuenta inválido.');
   if (!Number.isSafeInteger(operation.createdAt) || operation.createdAt < 0)
     throw new Error('Fecha de operación inválida.');
   if (operation.kind === 'commit') {
-    const allowed = ['kind', 'id', 'accountEpoch', 'createdAt',
+    const allowed = ['kind', 'id', 'userId', 'accountEpoch', 'createdAt',
       'expectedSnapshotVersion', 'snapshot', 'batches'];
     if (Object.keys(operation).some(key => !allowed.includes(key)))
       throw new Error('Commit ledger contiene campos no permitidos.');
@@ -77,7 +79,7 @@ function validateOperation(operation) {
       batchIds.add(batch.batch_id);
     }
   } else if (Object.keys(operation).some(k =>
-    !['kind', 'id', 'accountEpoch', 'createdAt'].includes(k))) {
+    !['kind', 'id', 'userId', 'accountEpoch', 'createdAt'].includes(k))) {
     throw new Error('Reset ledger contiene campos no permitidos.');
   }
   return serialize(operation);
@@ -108,8 +110,11 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
     catch (error) { reject(error); return; }
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(STORE))
-        db.createObjectStore(STORE, { keyPath: 'id' });
+      const store = db.objectStoreNames.contains(STORE)
+        ? request.transaction.objectStore(STORE)
+        : db.createObjectStore(STORE, { keyPath: 'id' });
+      if (!store.indexNames.contains('by-user'))
+        store.createIndex('by-user', 'userId', { unique: false });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('No se pudo abrir la cola ledger.'));
