@@ -243,10 +243,10 @@ begin
   -- The sequence and snapshot version do not restart in a new epoch.
   v := public.aine_sync_commit(
     '41000000-0000-4000-8000-000000000008',
-    2, 2, '{"state":"epoch-2"}'::jsonb,
+    2, 3, '{"state":"epoch-2"}'::jsonb,
     '[{"batch_id":"42000000-0000-4000-8000-000000000006","payload":[]}]'::jsonb
   );
-  if v->>'snapshot_version' <> '6' or v->>'ledger_version' <> '4' then
+  if v->>'snapshot_version' <> '4' or v->>'ledger_version' <> '4' then
     raise exception 'post-reset commit did not preserve monotonic counters: %', v;
   end if;
 
@@ -296,9 +296,9 @@ begin
 
   v := public.aine_sync_commit(
     '41000000-0000-4000-8000-00000000000a',
-    3, 3, '{"state":"epoch-3"}'::jsonb, '[]'::jsonb
+    3, 5, '{"state":"epoch-3"}'::jsonb, '[]'::jsonb
   );
-  if v->>'snapshot_version' <> '4' or v->>'ledger_version' <> '4' then
+  if v->>'snapshot_version' <> '6' or v->>'ledger_version' <> '4' then
     raise exception 'commit after second reset mismatch: %', v;
   end if;
   -- A reset queued for an old epoch must not delete data created later.
@@ -357,7 +357,7 @@ declare
 begin
   v := public.aine_sync_commit(
     '41000000-0000-4000-8000-00000000000d',
-    3, 4, '{"state":"rollback-test"}'::jsonb,
+    3, 6, '{"state":"rollback-test"}'::jsonb,
     '[{"batch_id":"42000000-0000-4000-8000-000000000007","payload":[]}]'::jsonb
   );
   if v->>'replayed' <> 'false' or v->>'snapshot_version' <> '7'
