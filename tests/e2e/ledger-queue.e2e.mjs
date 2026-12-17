@@ -19,7 +19,7 @@ export const ledgerQueueScenarios = [
   async (browser, baseURL) => {
     const { ctx, page } = await newPage(browser, baseURL);
     try {
-      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch }) => {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch, batch2 }) => {
         const dbName = 'aine-ledger-queue-e2e-' + crypto.randomUUID();
         const legacy = {
           kind: 'commit', id: OLD, userId: USER, accountEpoch: 3, createdAt: 10,
