@@ -1301,6 +1301,46 @@ export const scenarios = [
       '76000000-0000-4000-8000-000000000001',
       '77000000-0000-4000-8000-000000000001',
     ]);
+
+    // Ciclo real de preparación E2E -> cifrado -> IndexedDB -> recarga.
+    const prepared = await page.evaluate(async () => {
+      const { createE2ESession, encryptWithSession, decryptLedgerBatch } = await import('/crypto.js');
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { enqueueLedgerCommit } = await import('/ledger-commit.js');
+      const userId = '71000000-0000-4000-8000-000000000001';
+      const session = await createE2ESession('browser durable commit integration passphrase');
+      const snapshot = await encryptWithSession(session, { v: 1, movements: [], tombstones: [] });
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-commit-e2e' });
+      const result = await enqueueLedgerCommit({
+        queue, session, userId, activeUserId: userId, accountEpoch: 6,
+        expectedSnapshotVersion: 14, snapshot,
+        remoteTombstones: [{ c: 'movements', id: 'already-remote', at: 10 }],
+        mergedTombstones: [
+          { c: 'movements', id: 'already-remote', at: 10 },
+          { c: 'accounts', id: 'deleted-account', at: 20 },
+        ],
+        createId: () => crypto.randomUUID(), createdAt: 1797500000004,
+      });
+      const operation = await queue.get(result.id, userId);
+      const decoded = await Promise.all(operation.batches.map(batch =>
+        decryptLedgerBatch(session, batch.payload, {
+          userId, accountEpoch: 6, batchId: batch.batch_id,
+        })));
+      return { result, operation, decoded };
+    });
+    assert.equal(prepared.result.stored, true);
+    assert.equal(prepared.result.batchCount, 1);
+    assert.equal(prepared.result.tombstoneCount, 1);
+    assert.equal(prepared.operation.kind, 'commit');
+    assert.equal(prepared.operation.expectedSnapshotVersion, 14);
+    assert.deepEqual(prepared.decoded, [[{ c: 'accounts', id: 'deleted-account', at: 20 }]]);
+    await page.reload();
+    const durableCommit = await page.evaluate(async id => {
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-commit-e2e' });
+      return queue.get(id, '71000000-0000-4000-8000-000000000001');
+    }, prepared.result.id);
+    assert.deepEqual(durableCommit, prepared.operation, 'el commit cifrado completo sobrevive a recarga');
     assert.deepEqual(errors, []);
     await ctx.close();
   }]
