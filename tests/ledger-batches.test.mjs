@@ -135,7 +135,7 @@ test('preparación rechaza IDs de batch repetidos', async () => {
     row('movements', 'a', 1), row('movements', 'b', 2),
   ], {
     createBatchId: () => '83000000-0000-4000-8000-000000000001',
-    encryptBatch: async items => ({ ct: 'x'.repeat(items.length * 100) }),
+    encryptBatch: async items => ({ ct: 'x'.repeat(items.length * 200) }),
     limits: { maxBatchBytes: 220, maxTotalBytes: 1000, maxBatches: 10 },
   }), /UUID únicos/);
 });
