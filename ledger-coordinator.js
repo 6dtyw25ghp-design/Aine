@@ -308,8 +308,23 @@ export async function reconcileLedgerCommit(options) {
       remoteTombstones,
       mergedTombstones: mergedState.tombstones || [],
       createId, createdAt, supersedesId: operation.id, limits,
+      // createId/cifrado de batches son asíncronos: sin esta guarda,
+      // una edición o un cambio de sesión durante enqueue persistiría
+      // y publicaría un merge ya obsoleto.
+      assertStillValid: async () => {
+        assertSession(syncClient, userId);
+        const current = await captureLocal();
+        if (!current || current.revision !== capture.revision) {
+          const error = /** @type {Error & {code?: string}} */ (
+            new Error('AINE_LEDGER_STALE_LOCAL: el estado local cambió durante enqueue.'));
+          error.code = 'AINE_LEDGER_STALE_LOCAL';
+          throw error;
+        }
+      },
     });
   } catch (error) {
+    if (error?.code === 'AINE_LEDGER_STALE_LOCAL')
+      return { status: 'stale-local', operationId, remote: remoteMeta };
     // Carrera entre pestañas: si el padre ya quedó superseded por el
     // hijo de otro coordinador, seguir esa cadena (sin mergedState
     // propio: lo publicado es el merge ganador, no el nuestro).

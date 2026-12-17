@@ -215,6 +215,35 @@ test('edición local durante lectura: captura obsoleta no encola ni envía', asy
   assert.equal(h.rows.get(OP).state, 'pending');
 });
 
+test('edición local durante enqueue: no persiste ni publica el merge obsoleto', async () => {
+  const h = await harness();
+  const createId = h.options.createId;
+  let bumped = false;
+  h.options.createId = () => {
+    if (!bumped) { bumped = true; h.bumpRevision(); }
+    return createId();
+  };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'stale-local');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('cambio de sesión durante enqueue: no persiste el reemplazo', async () => {
+  const h = await harness();
+  const createId = h.options.createId;
+  let changed = false;
+  h.options.createId = () => {
+    if (!changed) { changed = true; h.syncClient.session.user.id = OTHER; }
+    return createId();
+  };
+  await assert.rejects(reconcileLedgerCommit(h.options), /AINE_QUEUE_SESSION_CHANGED/);
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
 test('fallo de red tras persistir reemplazo: queda pending y reintento lo drena', async () => {
   let failReplacement = true;
   const h = await harness({ commitImpl: async args => {

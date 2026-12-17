@@ -198,8 +198,11 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    (`snapshot-deleted`), nunca resurrección automática del local.
 4. Conflictos de merge u oversized → `needs-decision` con copias
    persistidas vía `persistBackups()`; el provisional no se publica.
-   Revisión local cambiada durante lectura/merge/cifrado →
-   `stale-local`, sin encolar.
+   Revisión local cambiada durante lectura/merge/cifrado o durante
+   la preparación asíncrona del enqueue (IDs/cifrado de batches) →
+   `stale-local`, sin encolar: `enqueueLedgerCommit` evalúa la guarda
+   `assertStillValid` justo antes de la frontera durable, y un cambio
+   de sesión en esa ventana tampoco persiste el reemplazo.
 5. Merge seguro → copias durables, snapshot cifrado por el caller,
    commit nuevo con IDs nuevos y CAS remoto exacto persistido como
    reemplazo atómico (`enqueueReplacement`) antes de cualquier envío.

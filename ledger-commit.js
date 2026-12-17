@@ -16,6 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  *   remoteTombstones: Array<{c:string,id:string,at:number}>,
  *   mergedTombstones: Array<{c:string,id:string,at:number}>,
  *   createId: () => (string|Promise<string>), createdAt?: number, supersedesId?: string|null,
+ *   assertStillValid?: () => (void|Promise<void>),
  *   limits?: {maxBatchBytes?:number,maxTotalBytes?:number,maxBatches?:number}
  * }} options
  * @returns {Promise<{stored:boolean,replay:boolean,id:string,batchCount:number,tombstoneCount:number}>}
@@ -24,7 +25,7 @@ export async function enqueueLedgerCommit(options) {
   const {
     queue, session, userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
-    supersedesId = null, limits,
+    supersedesId = null, limits, assertStillValid = null,
   } = options;
 
   if (!queue || typeof queue.enqueue !== 'function' ||
@@ -44,6 +45,8 @@ export async function enqueueLedgerCommit(options) {
     throw new TypeError('Fecha de operación inválida.');
   if (typeof createId !== 'function')
     throw new TypeError('Se necesita un generador UUID criptográficamente seguro.');
+  if (assertStillValid !== null && typeof assertStillValid !== 'function')
+    throw new TypeError('assertStillValid debe ser una función.');
 
   const commitId = await createId();
   if (typeof commitId !== 'string' || !UUID.test(commitId))
@@ -57,6 +60,11 @@ export async function enqueueLedgerCommit(options) {
     }),
     limits,
   });
+
+  // La preparación es asíncrona (IDs y cifrado): la sesión o el estado
+  // local pueden cambiar mientras tanto. La guarda se evalúa justo
+  // antes de la frontera durable; si falla, no se persiste nada.
+  if (assertStillValid) await assertStillValid();
 
   // Enqueue is the durability boundary. Nothing is sent to the network here.
   const operation = {
