@@ -22,7 +22,7 @@ jobs:
         run: |
           docker logout || true
           for attempt in 1 2 3; do
-            if docker compose -f tests/postgres/docker-compose.yml pull; then
+            if docker compose -f tests/postgres/docker-compose.yml --profile postgrest pull; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then exit 1; fi
