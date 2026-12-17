@@ -119,14 +119,14 @@ Todas las RPC mutadoras usan este orden:
 
 No permitir rutas alternativas de escritura que no adquieran el mismo bloqueo. Para lecturas paginadas, la primera RPC adquiere `FOR SHARE` sobre head, devuelve snapshot, epoch y `through_seq` en la misma operación; las páginas posteriores incluyen epoch y `through_seq`. Si el epoch cambia, se descarta la lectura completa. Las escrituras append-only no pueden añadir secuencias <= `through_seq`.
 
-## 8. RPC incluidas en la siguiente fase de diseño
+## 8. RPC implementadas en el fixture de pruebas
 
-- `aine_sync_read(p_after_seq, p_through_seq, p_expected_epoch)`: snapshot inicial + cursor fijo; páginas posteriores solo batches hasta la cota fijada.
-- `aine_sync_commit(...)`: operación atómica e idempotente snapshot + batches + recibo.
-- `aine_sync_reset(p_reset_id)`: bloquea head, reconoce reintentos mediante recibo histórico, incrementa epoch, borra snapshot/batches/recibos de commit previos, conserva head y contadores monotónicos.
-- `aine_sync_migrate_legacy(...)`: solo si se decide que la migración legacy en claro se hace en servidor. La migración E2E debe venir del cliente ya desbloqueado y enviar lotes cifrados.
+- `aine_sync_capabilities()`: informa de protocolo y provisioning.
+- `aine_sync_read(...)`: snapshot inicial, epoch y cursor fijo; páginas posteriores devuelven batches hasta `through_seq`.
+- `aine_sync_commit(...)`: operación atómica e idempotente de snapshot + batches + recibo.
+- `aine_sync_reset(p_reset_id)`: bloquea head, reconoce reintentos mediante recibo histórico, incrementa epoch, borra snapshot/batches/recibos de commit previos y conserva head y contadores monotónicos.
 
-La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginación se concretan en `tombstone-ledger-rpc-signatures.md`.
+Las cuatro funciones solo existen en `tests/postgres/` como fixtures del harness. `aine_sync_migrate_legacy(...)` no está implementada; la migración E2E debe realizarse desde el cliente ya desbloqueado, sin descifrar en servidor.
 
 ## 9. Preguntas de implementación que bloquean SQL ejecutable
 
@@ -151,9 +151,9 @@ La firma exacta, tipos de retorno, validaciones de JSON y estrategia de paginaci
 - Eliminar Auth elimina todas las filas asociadas.
 - Los límites de tamaño se verifican en bytes y la transacción revierte completamente al excederlos.
 
-**Estado:** esquema lógico y fixture SQL de pruebas implementados. No se ha modificado `schema.sql`, no existe migración de producción, no se ha tocado Supabase y no se ha cambiado el cliente.
+**Estado (2026-12-17):** esquema lógico, fixtures SQL de las cuatro RPC y harness PostgreSQL implementados. `sync.js` contiene un adaptador de bajo nivel cubierto por tests unitarios, pero el flujo activo aún usa REST legacy. No se ha modificado `schema.sql` para activar el ledger, no existe migración de producción y no se ha tocado Supabase.
 
 
 ## 11. Prevalencia de la revisión de concurrencia
 
-La versión de snapshot para CAS es `snapshot_version`; cualquier referencia anterior a `updated_at` como precondición queda obsoleta. La especificación normativa es `tombstone-ledger-concurrency-review.md`. `aine_sync_reset_receipts` es tabla obligatoria, no opcional. No hay SQL ejecutable ni cambios activos derivados de esta revisión.
+La versión de snapshot para CAS es `snapshot_version`; cualquier referencia anterior a `updated_at` como precondición queda obsoleta. La especificación normativa es `tombstone-ledger-concurrency-review.md`. `aine_sync_reset_receipts` es tabla obligatoria, no opcional. Las funciones SQL ejecutables actuales están confinadas al harness desechable `tests/postgres/`; no son migraciones ni RPC instaladas en producción.
