@@ -367,6 +367,11 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       },
       async read({ expectedAccountEpoch = null, afterSeq = 0,
         throughSeq = null, limit = 100 } = {}) {
+        if (throughSeq !== null && expectedAccountEpoch === null) {
+          const error = new Error('La continuación de lectura requiere el epoch de la primera página.');
+          error.code = 'AINE_INVALID_CURSOR';
+          throw error;
+        }
         return authed('/rest/v1/rpc/aine_sync_read', {
           method: 'POST',
           body: {
