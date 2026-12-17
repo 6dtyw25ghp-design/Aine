@@ -87,6 +87,19 @@ test('reintento tras timeout reutiliza exactamente el mismo commit y elimina tra
   assert.equal(h.acked.length,1);
 });
 
+test('conflicto de versión conserva la operación y detiene el drenado', async () => {
+  const second={...COMMIT,id:'73000000-0000-4000-8000-000000000003',
+    createdAt:COMMIT.createdAt+1};
+  const h=harness([COMMIT,second]);
+  let calls=0;
+  h.syncClient.ledger.commit=async()=>{calls++;const e=new Error('snapshot version conflict');e.code='AINE_SYNC_CONFLICT';throw e;};
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),
+    e=>e.code==='AINE_SYNC_CONFLICT');
+  assert.equal(calls,1,'no debe saltar una operación conflictiva');
+  assert.equal(h.rows.size,2);
+  assert.equal(h.acked.length,0);
+});
+
 test('recibo incorrecto conserva operación', async () => {
   const h=harness();
   h.syncClient.ledger.commit=async()=>({ok:true,commit_id:'otro',account_epoch:3,replayed:false});
