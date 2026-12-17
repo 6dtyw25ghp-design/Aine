@@ -88,6 +88,7 @@ export function fragmentLedgerTombstones(tombstones, limits = {}) {
 }
 
 /**
+ * @param {{createBatchId: () => (string|Promise<string>), encryptBatch: (items: Array<{c:string,id:string,at:number}>, batchId:string) => (object|Promise<object>), limits?: {maxBatchBytes?:number,maxTotalBytes?:number,maxBatches?:number}}} options
  * Prepare immutable RPC batches. Encryption is injected so this helper stays
  * testable and does not own key/session lifecycle. Oversized ciphertext
  * payloads are split and encrypted again with fresh batch IDs.
