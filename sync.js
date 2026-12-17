@@ -356,6 +356,46 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         catch { /* la sesión local ya está cerrada */ }
       }
     },
+    // Adaptador de protocolo ledger preparado para la transición.
+    // No se conecta al flujo sync actual hasta superar los gates de rollout:
+    // mientras existan clientes antiguos, la escritura REST no se sustituye.
+    ledger: {
+      async capabilities() {
+        return authed('/rest/v1/rpc/aine_sync_capabilities', {
+          method: 'POST', body: {},
+        });
+      },
+      async read({ expectedAccountEpoch = null, afterSeq = 0,
+        throughSeq = null, limit = 100 } = {}) {
+        return authed('/rest/v1/rpc/aine_sync_read', {
+          method: 'POST',
+          body: {
+            p_expected_account_epoch: expectedAccountEpoch,
+            p_after_seq: afterSeq,
+            p_through_seq: throughSeq,
+            p_limit: limit,
+          },
+        });
+      },
+      async commit({ commitId, expectedAccountEpoch,
+        expectedSnapshotVersion, snapshot, batches = [] } = {}) {
+        return authed('/rest/v1/rpc/aine_sync_commit', {
+          method: 'POST',
+          body: {
+            p_commit_id: commitId,
+            p_expected_account_epoch: expectedAccountEpoch,
+            p_expected_snapshot_version: expectedSnapshotVersion,
+            p_snapshot: snapshot,
+            p_batches: batches,
+          },
+        });
+      },
+      async reset(resetId) {
+        return authed('/rest/v1/rpc/aine_sync_reset', {
+          method: 'POST', body: { p_reset_id: resetId },
+        });
+      },
+    },
     async fetchCloud() {
       if (!session?.user?.id) throw new Error('Sin sesión.');
       const rows = await authed(
