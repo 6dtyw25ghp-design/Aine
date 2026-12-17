@@ -1,0 +1,134 @@
+// Cola durable de operaciones ledger. No realiza peticiones de red:
+ // el caller debe persistir antes del envío y eliminar solo tras recibo confirmado.
+const DB_NAME = 'aine-ledger-queue-v1';
+const DB_VERSION = 1;
+const STORE = 'operations';
+const MAX_OPERATION_BYTES = 2 * 1024 * 1024;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const serialize = value => {
+  let json;
+  try { json = JSON.stringify(value); } catch { throw new Error('La operación ledger no es serializable.'); }
+  if (typeof json !== 'string') throw new Error('La operación ledger no es serializable.');
+  if (new TextEncoder().encode(json).byteLength > MAX_OPERATION_BYTES)
+    throw new Error('La operación ledger supera el límite local de 2 MiB.');
+  return json;
+};
+
+function validateOperation(operation) {
+  if (!operation || typeof operation !== 'object' || Array.isArray(operation))
+    throw new Error('Operación ledger inválida.');
+  if (!['commit', 'reset'].includes(operation.kind))
+    throw new Error('Tipo de operación ledger desconocido.');
+  const id = operation.id;
+  if (typeof id !== 'string' || !UUID.test(id))
+    throw new Error('El ID de operación debe ser un UUID.');
+  if (!Number.isSafeInteger(operation.accountEpoch) || operation.accountEpoch < 1)
+    throw new Error('Epoch de cuenta inválido.');
+  if (!Number.isSafeInteger(operation.createdAt) || operation.createdAt < 0)
+    throw new Error('Fecha de operación inválida.');
+  if (operation.kind === 'commit') {
+    if (!Number.isSafeInteger(operation.expectedSnapshotVersion) ||
+        operation.expectedSnapshotVersion < 0 ||
+        !Object.hasOwn(operation, 'snapshot') ||
+        !Array.isArray(operation.batches) || operation.batches.length > 100)
+      throw new Error('Commit ledger incompleto.');
+    for (const batch of operation.batches) {
+      if (!batch || typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
+          !Object.hasOwn(batch, 'payload'))
+        throw new Error('Lote ledger incompleto.');
+    }
+  } else if (Object.keys(operation).some(k =>
+    !['kind', 'id', 'accountEpoch', 'createdAt'].includes(k))) {
+    throw new Error('Reset ledger contiene campos no permitidos.');
+  }
+  return serialize(operation);
+}
+
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB: error de petición.'));
+  });
+}
+
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB: transacción fallida.'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB: transacción abortada.'));
+  });
+}
+
+export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
+  dbName = DB_NAME } = {}) {
+  if (!indexedDBImpl) throw new Error('IndexedDB no está disponible; no se puede encolar el ledger.');
+
+  const open = () => new Promise((resolve, reject) => {
+    let request;
+    try { request = indexedDBImpl.open(dbName, DB_VERSION); }
+    catch (error) { reject(error); return; }
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE))
+        db.createObjectStore(STORE, { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('No se pudo abrir la cola ledger.'));
+    request.onblocked = () => reject(new Error('La cola ledger está bloqueada por otra pestaña.'));
+  });
+
+  const withTransaction = async (mode, action) => {
+    const db = await open();
+    try {
+      const tx = db.transaction(STORE, mode);
+      const done = transactionDone(tx);
+      const store = tx.objectStore(STORE);
+      let result;
+      try { result = await action(store); }
+      catch (error) { try { tx.abort(); } catch {} throw error; }
+      await done;
+      return result;
+    } finally { db.close?.(); }
+  };
+
+  return Object.freeze({
+    async enqueue(operation) {
+      const json = validateOperation(operation);
+      const record = JSON.parse(json);
+      return withTransaction('readwrite', async store => {
+        const existing = await requestResult(store.get(record.id));
+        if (existing) {
+          if (existing.json !== json)
+            throw new Error('AINE_QUEUE_ID_REUSED: el ID ya identifica otra operación.');
+          return { stored: true, replay: true, id: record.id };
+        }
+        await requestResult(store.add({ id: record.id, createdAt: record.createdAt,
+          kind: record.kind, json }));
+        return { stored: true, replay: false, id: record.id };
+      });
+    },
+    async list() {
+      const rows = await withTransaction('readonly', store => requestResult(store.getAll()));
+      return rows.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+        .map(row => JSON.parse(row.json));
+    },
+    async get(id) {
+      if (typeof id !== 'string' || !UUID.test(id)) throw new Error('ID de operación inválido.');
+      const row = await withTransaction('readonly', store => requestResult(store.get(id)));
+      return row ? JSON.parse(row.json) : null;
+    },
+    async acknowledge(id) {
+      if (typeof id !== 'string' || !UUID.test(id)) throw new Error('ID de operación inválido.');
+      return withTransaction('readwrite', async store => {
+        const row = await requestResult(store.get(id));
+        if (!row) return false;
+        await requestResult(store.delete(id));
+        return true;
+      });
+    },
+    async count() {
+      return withTransaction('readonly', store => requestResult(store.count()));
+    },
+  });
+}
