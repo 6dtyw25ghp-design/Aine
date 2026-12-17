@@ -97,7 +97,11 @@ provisioning y epoch cambiado son estados explícitos que bloquean;
 respuesta incoherente o cambio de sesión durante la llamada lanzan.
 Nunca se autodetecta compatibilidad desde errores de PATCH/404 ni se
 interpreta «sin provisioning» como permiso para seguir en legacy una vez
-la cuenta esté en `pilot`/`ledger`.
+la cuenta esté en `pilot`/`ledger`. El observador compone ambas piezas:
+solo consulta capabilities cuando la decisión de rollout sería
+pilot/ledger escribible, y cualquier ausencia, error, respuesta no
+`ready` o cambio de sesión durante la consulta bloquea o descarta la
+observación; en `legacy` no se hace la llamada.
 
 ## Integración gradual futura
 

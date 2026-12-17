@@ -41,6 +41,10 @@ test('observación habilitada en test calcula, pero nunca autoriza escritura', a
     getGates: () => allGates,
     getPendingLedgerOps: () => 0,
     getE2EState: () => 'on',
+    getCapabilities: async account => {
+      assert.deepEqual(account, { projectRef, userId });
+      return { status: 'ready', protocol: 1, provisioned: true, accountEpoch: 1 };
+    },
   });
   signedIn(observer);
   observer.setE2EUnlocked(userId, true);
@@ -135,6 +139,66 @@ test('E2E bloqueado se refleja sin fallback y proyecto inválido no observa', as
   });
   signedIn(invalidProject);
   assert.deepEqual((await invalidProject.observe()).reasons, ['invalid-project']);
+});
+
+test('pilot/ledger sin capabilities ready bloquea y nunca cae a legacy', async () => {
+  for (const capabilities of [undefined,
+    { status: 'not-provisioned' }, { status: 'protocol-unsupported' },
+    { status: 'epoch-changed' }, { status: 'ready', protocol: 2 },
+    null]) {
+    const observer = createLedgerSyncObserver({
+      enabled: true, projectRef, loadConfig: async () => ledgerConfig,
+      getGates: () => allGates, getE2EState: () => 'off',
+      ...(capabilities === undefined ? {} : {
+        getCapabilities: async () => capabilities,
+      }),
+    });
+    signedIn(observer);
+    const result = await observer.observe();
+    assert.equal(result.decision.mode, 'blocked', JSON.stringify(capabilities));
+    assert.equal(result.decision.canWriteLegacy, false);
+    assert.equal(result.decision.canWriteLedger, false);
+    assert.match(result.reasons[0], /^capabilities-/);
+  }
+
+  const failing = createLedgerSyncObserver({
+    enabled: true, projectRef, loadConfig: async () => ledgerConfig,
+    getGates: () => allGates, getE2EState: () => 'off',
+    getCapabilities: async () => { throw new Error('network'); },
+  });
+  signedIn(failing);
+  assert.deepEqual((await failing.observe()).reasons,
+    ['capabilities-unavailable']);
+});
+
+test('capabilities no se consulta en legacy y un cambio de sesión la descarta', async () => {
+  let calls = 0;
+  const legacy = createLedgerSyncObserver({
+    enabled: true, projectRef, loadConfig: async () => null,
+    getCapabilities: async () => { calls++; return { status: 'ready' }; },
+  });
+  signedIn(legacy);
+  assert.equal((await legacy.observe()).decision.mode, 'legacy');
+  assert.equal(calls, 0);
+
+  let release;
+  const changing = createLedgerSyncObserver({
+    enabled: true, projectRef, loadConfig: async () => ledgerConfig,
+    getGates: () => allGates, getE2EState: () => 'off',
+    getCapabilities: () => new Promise(resolve => {
+      release = () => resolve({ status: 'ready', protocol: 1,
+        provisioned: true, accountEpoch: 1 });
+    }),
+  });
+  signedIn(changing);
+  const pending = changing.observe();
+  await Promise.resolve();
+  changing.signOut();
+  signedIn(changing, otherUserId);
+  release();
+  const result = await pending;
+  assert.equal(result.action, 'stale');
+  assert.equal(result.decision, null);
 });
 
 test('aislamiento: el observador no entra en UI, ASSETS ni modulepreload', () => {

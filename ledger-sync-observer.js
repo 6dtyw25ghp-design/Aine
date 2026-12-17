@@ -9,7 +9,8 @@
 // una respuesta tardía de login/refresh/E2E no puede resucitar una sesión
 // cerrada ni desbloquear el cifrado de otra cuenta. Si la configuración o
 // los contadores no se pueden leer, la observación se bloquea; jamás se
-// interpreta un fallo como `legacy`.
+// interpreta un fallo como `legacy`. Una decisión pilot/ledger tampoco se
+// observa como escribible sin capabilities `ready` exactas para la cuenta.
 import {
   authLifecycleAllowsSync, evaluateLedgerRollout, initialAuthLifecycle,
   reduceAuthLifecycle,
@@ -27,10 +28,10 @@ function frozenResult(fields) {
   });
 }
 
-function blockedDecision(accountKey, reason) {
+function blockedDecision(accountKey, reason, phase = null) {
   return Object.freeze({
     accountKey: accountKey || null,
-    phase: null,
+    phase,
     mode: 'blocked',
     canWriteLegacy: false,
     canWriteLedger: false,
@@ -38,12 +39,31 @@ function blockedDecision(accountKey, reason) {
   });
 }
 
+function capabilitiesReason(capabilities) {
+  if (!capabilities || typeof capabilities !== 'object' ||
+      Array.isArray(capabilities))
+    return 'capabilities-invalid';
+  if (capabilities.status !== 'ready') {
+    return ['not-provisioned', 'protocol-unsupported', 'epoch-changed']
+      .includes(capabilities.status)
+      ? `capabilities-${capabilities.status}`
+      : 'capabilities-invalid';
+  }
+  return capabilities.protocol === 1 && capabilities.provisioned === true &&
+    Number.isSafeInteger(capabilities.accountEpoch) &&
+    capabilities.accountEpoch >= 1
+    ? null
+    : 'capabilities-invalid';
+}
+
 /**
  * @param {{enabled?: boolean, projectRef?: string,
  * loadConfig?: (account: {projectRef: string, userId: string}) => Promise<any>,
  * getGates?: () => Record<string, boolean>,
  * getPendingLedgerOps?: () => number,
- * getE2EState?: () => string}} [options]
+ * getE2EState?: () => string,
+ * getCapabilities?: ((account: {projectRef: string, userId: string}) =>
+ *   Promise<any>) | null}} [options]
  */
 export function createLedgerSyncObserver({
   enabled = false,
@@ -52,6 +72,7 @@ export function createLedgerSyncObserver({
   getGates = () => ({}),
   getPendingLedgerOps = () => 0,
   getE2EState = () => 'off',
+  getCapabilities = null,
 } = {}) {
   /** @type {{status: string, userId: string|null, generation: number, e2eUnlocked: boolean}} */
   let lifecycle = initialAuthLifecycle();
@@ -159,6 +180,31 @@ export function createLedgerSyncObserver({
         e2eLocked: e2eState === 'locked' ||
           (e2eState === 'on' && !lifecycle.e2eUnlocked),
       });
+      if (decision.canWriteLedger) {
+        let reason = null;
+        if (typeof getCapabilities !== 'function') {
+          reason = 'capabilities-unavailable';
+        } else {
+          let capabilities;
+          try {
+            capabilities = await getCapabilities(account);
+          } catch {
+            reason = 'capabilities-unavailable';
+          }
+          if (generation !== lifecycle.generation ||
+              lifecycle.status !== 'signed-in' ||
+              lifecycle.userId !== account.userId)
+            return frozenResult({ enabled: true, action: 'stale', lifecycle,
+              reasons: ['session-changed'] });
+          reason ??= capabilitiesReason(capabilities);
+        }
+        if (reason) {
+          const blocked = blockedDecision(decision.accountKey, reason,
+            decision.phase);
+          return frozenResult({ enabled: true, action: 'observe-only',
+            lifecycle, decision: blocked, reasons: blocked.reasons });
+        }
+      }
       return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
         decision, reasons: decision.reasons });
     },
