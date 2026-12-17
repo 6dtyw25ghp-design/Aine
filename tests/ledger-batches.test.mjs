@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createE2ESession, encryptLedgerBatch, decryptLedgerBatch } from '../crypto.js';
 import assert from 'node:assert/strict';
 import {
   LEDGER_BATCH_LIMITS, diffLedgerTombstones, fragmentLedgerTombstones,
@@ -139,4 +140,25 @@ test('preparación rechaza IDs de batch repetidos', async () => {
     encryptBatch: async items => ({ ct: 'x'.repeat(items.length * 200) }),
     limits: { maxBatchBytes: 220, maxTotalBytes: 1000, maxBatches: 10 },
   }), /UUID únicos/);
+});
+
+
+test('preparación integrada produce sobres E2E descifrables y ligados a cada batch_id', async () => {
+  const session = await createE2ESession('ledger batch integration test passphrase');
+  const userId = '84000000-0000-4000-8000-000000000001';
+  const base = { userId, accountEpoch: 7 };
+  let next = 1;
+  const source = [row('movements', 'private-a', 10), row('accounts', 'private-b', 20)];
+  const batches = await prepareLedgerBatches(source, {
+    createBatchId: () => '85000000-0000-4000-8000-' + String(next++).padStart(12, '0'),
+    encryptBatch: (items, batchId) => encryptLedgerBatch(session, items, { ...base, batchId }),
+  });
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].payload.purpose, 'aine-ledger-batch-v1');
+  assert.deepEqual(await decryptLedgerBatch(session, batches[0].payload, {
+    ...base, batchId: batches[0].batch_id,
+  }), source);
+  await assert.rejects(() => decryptLedgerBatch(session, batches[0].payload, {
+    ...base, accountEpoch: 8, batchId: batches[0].batch_id,
+  }));
 });
