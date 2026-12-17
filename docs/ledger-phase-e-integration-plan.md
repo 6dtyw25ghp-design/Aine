@@ -2,8 +2,9 @@
 
 Estado: preparación segura. `ledger-rollout.js` es puro y
 `ledger-rollout-store.js` persiste por cuenta de forma aislada y
-`ledger-sync-observer.js` adapta Auth/E2E en modo observación y
-`ledger-auth-lifecycle.js` prepara el ciclo de hojas/sesión; no los
+`ledger-sync-observer.js` adapta Auth/E2E en modo observación,
+`ledger-auth-lifecycle.js` prepara el ciclo de hojas/sesión y
+`ledger-capabilities.js` clasifica la negociación de protocolo; no los
 importan `app.js` ni `sync-ui.js`, no están en ASSETS/modulepreload y no
 cambian el comportamiento actual. La Fase E de conexión a UI sigue
 bloqueada hasta cerrar la Fase C real en un Supabase desechable
@@ -86,6 +87,17 @@ la limpieza sobre la frase/sesión E2E reales, drenar o bloquear
 operaciones de la cuenta anterior antes de cambiar de sesión y probar el
 ciclo completo en Chromium/WebKit. Hasta entonces es preparación probada
 en aislamiento, no comportamiento activado.
+
+## Negociación de capacidades preparada
+
+`ledger-capabilities.js` envuelve `aine_sync_capabilities()` sin
+conectarla a UI: `ready` exige protocolo 1 exacto, provisioning y epoch
+coherente (y el esperado cuando se pide). Protocolo distinto, cuenta sin
+provisioning y epoch cambiado son estados explícitos que bloquean;
+respuesta incoherente o cambio de sesión durante la llamada lanzan.
+Nunca se autodetecta compatibilidad desde errores de PATCH/404 ni se
+interpreta «sin provisioning» como permiso para seguir en legacy una vez
+la cuenta esté en `pilot`/`ledger`.
 
 ## Integración gradual futura
 

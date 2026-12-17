@@ -5,7 +5,7 @@
 - El esquema y las cuatro RPC (aine_sync_capabilities, aine_sync_read, aine_sync_commit, aine_sync_reset) están cubiertos por un harness PostgreSQL desechable.
 - Las RPC de escritura y el trigger de aprovisionamiento que aparecen en tests/postgres/ son fixtures de prueba. **No son migraciones de producción ni están conectados a Supabase**.
 - El harness incluye un smoke PostgREST local (`tests/postgres/postgrest-smoke.sh`) que verifica JWT, cambio de rol, `auth.uid()`, capabilities/read/commit por HTTP y denegación de acceso directo. No sustituye la validación del proyecto Supabase gestionado ni GoTrue.
-- sync.js contiene un adaptador de bajo nivel para las cuatro RPC, cubierto por pruebas unitarias, pero el flujo de sincronización actual no lo invoca. **No hay negociación ni activación automática**.
+- sync.js contiene un adaptador de bajo nivel para las cuatro RPC, cubierto por pruebas unitarias, pero el flujo de sincronización actual no lo invoca. La negociación está preparada y probada en aislamiento (`ledger-capabilities.js`), sin conectar: **no hay activación automática**.
 - El cliente actual todavía puede leer y escribir directamente en public.aine_data mediante REST.
 - Por tanto, el ledger **no está listo para activarse**. No se debe desplegar ni revocar permisos todavía.
 
@@ -29,7 +29,7 @@ No es seguro permitir ambos caminos de escritura simultáneamente. Un trigger so
 
 ### 2. Cliente compatible, todavía sin retirar el camino antiguo
 
-- Implementar negociación con aine_sync_capabilities y manejo explícito de protocolo/provisioning.
+- Conectar la negociación ya preparada (`ledger-capabilities.js`: protocolo exacto, provisioning y epoch como estados explícitos) solo tras cerrar los gates, sin autodetección por errores.
 - Implementar lectura paginada con cursor fijo mediante aine_sync_read.
 - Implementar commit idempotente mediante aine_sync_commit, usando IDs estables para commit y batches.
 - Implementar reset idempotente mediante aine_sync_reset.

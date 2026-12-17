@@ -605,7 +605,7 @@ test('[texto] SW: todo import real está en ASSETS y todo ASSET existe en disco'
   // Los helpers ledger todavía aislados (no forman parte del grafo de la app)
   // se cargan solo en sus pruebas dedicadas; no deben forzar su inclusión
   // prematura en ASSETS antes de activar el modo ledger.
-  for (const source of jsSources.filter(source => !['ledger-commit.js', 'ledger-coordinator.js', 'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-sync-observer.js', 'ledger-auth-lifecycle.js'].includes(source.name))) {
+  for (const source of jsSources.filter(source => !['ledger-commit.js', 'ledger-coordinator.js', 'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-sync-observer.js', 'ledger-auth-lifecycle.js', 'ledger-capabilities.js'].includes(source.name))) {
     const specifiers = [
       ...source.text.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.[^'"]+)['"]/g),
     ].map(m => m[1]);
