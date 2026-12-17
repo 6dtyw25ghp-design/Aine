@@ -289,6 +289,23 @@ test('ledger RPC adapter serializa el contrato y reutiliza auth/RLS sin activars
   assert.equal(typeof c.pushCloud, 'function');
 });
 
+test('ledger continuation read requires the first-page epoch locally', async () => {
+  let calls = 0;
+  const c = createSyncClient({
+    fetchFn: async () => { calls++; throw new Error('No debe llamar a la red'); },
+    storage: memStorage(),
+    now: () => 1000,
+    url: 'https://ledger-test.supabase.co',
+    key: 'test-publishable-key',
+  });
+  await assert.rejects(
+    c.ledger.read({ afterSeq: 5, throughSeq: 7 }),
+    error => error.code === 'AINE_INVALID_CURSOR'
+      && /requiere el epoch/.test(error.message),
+  );
+  assert.equal(calls, 0);
+});
+
 test('ledger RPC adapter renueva sesión caducada antes de llamar la RPC', async () => {
   const calls = [];
   const storage = memStorage();
