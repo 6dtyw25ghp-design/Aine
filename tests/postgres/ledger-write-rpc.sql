@@ -212,7 +212,10 @@ begin
 end;
 $$;
 
-create or replace function public.aine_sync_reset(p_reset_id uuid)
+create or replace function public.aine_sync_reset(
+  p_reset_id uuid,
+  p_expected_account_epoch bigint
+)
 returns jsonb
 language plpgsql
 security definer
@@ -230,7 +233,8 @@ begin
   if v_user_id is null then
     raise exception using errcode = 'P0001', message = 'AINE_AUTH_REQUIRED';
   end if;
-  if p_reset_id is null then
+  if p_reset_id is null or p_expected_account_epoch is null
+     or p_expected_account_epoch < 1 then
     raise exception using errcode = 'P0001', message = 'AINE_INVALID_RESET';
   end if;
 
@@ -257,6 +261,11 @@ begin
     );
   end if;
 
+  -- A delayed reset must never clear a newer account epoch. Check only
+  -- after receipt lookup so a lost-response retry remains idempotent.
+  if p_expected_account_epoch <> v_head.account_epoch then
+    raise exception using errcode = 'P0001', message = 'AINE_EPOCH_CHANGED';
+  end if;
   if v_head.account_epoch = 9007199254740991::bigint then
     raise exception using errcode = 'P0001', message = 'AINE_COUNTER_OVERFLOW';
   end if;
@@ -328,7 +337,7 @@ $$;
 
 revoke all on function public.aine_sync_commit(uuid, bigint, bigint, jsonb, jsonb) from public, anon;
 grant execute on function public.aine_sync_commit(uuid, bigint, bigint, jsonb, jsonb) to authenticated;
-revoke all on function public.aine_sync_reset(uuid) from public, anon;
-grant execute on function public.aine_sync_reset(uuid) to authenticated;
+revoke all on function public.aine_sync_reset(uuid, bigint) from public, anon;
+grant execute on function public.aine_sync_reset(uuid, bigint) to authenticated;
 revoke all on function public.aine_sync_capabilities() from public, anon;
 grant execute on function public.aine_sync_capabilities() to authenticated;
