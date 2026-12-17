@@ -629,3 +629,52 @@ select set_config('request.jwt.claim.sub','',false);
 delete from auth.users where id = '00000000-0000-4000-8000-000000000051';
 
 select 'ledger safe-integer counter limits OK' as result;
+
+
+-- Reset between page one and page two fences the partial read by epoch.
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000061', 'read-reset-pages@example.invalid');
+insert into public.aine_sync_heads
+  (user_id, ledger_version, snapshot_version, snapshot_exists, account_epoch)
+values ('00000000-0000-4000-8000-000000000061', 2, 1, true, 1);
+insert into public.aine_data (user_id, data)
+values ('00000000-0000-4000-8000-000000000061', '{"state":"before-reset"}');
+insert into public.aine_tombstone_batches
+  (user_id, batch_id, account_epoch, seq, payload)
+values
+ ('00000000-0000-4000-8000-000000000061','76000000-0000-4000-8000-000000000001',1,1,'[]'),
+ ('00000000-0000-4000-8000-000000000061','76000000-0000-4000-8000-000000000002',1,2,'[]');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000061',false);
+do $pages$
+declare
+  v_page jsonb;
+  v_reset jsonb;
+begin
+  v_page := public.aine_sync_read(1, 0, null, 1);
+  if v_page->>'through_seq' <> '2'
+     or v_page->>'next_after_seq' <> '1'
+     or v_page->>'has_more' <> 'true'
+     or jsonb_array_length(v_page->'batches') <> 1 then
+    raise exception 'first page before reset mismatch: %', v_page;
+  end if;
+
+  v_reset := public.aine_sync_reset('77000000-0000-4000-8000-000000000001');
+  if v_reset->>'account_epoch' <> '2' then
+    raise exception 'reset did not advance epoch between pages: %', v_reset;
+  end if;
+
+  begin
+    perform public.aine_sync_read(1, 1, 2, 1);
+    raise exception 'page two from the old epoch unexpectedly succeeded';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_EPOCH_CHANGED' then raise; end if;
+  end;
+end
+$pages$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+delete from auth.users where id = '00000000-0000-4000-8000-000000000061';
+
+select 'ledger reset pagination epoch fence OK' as result;
