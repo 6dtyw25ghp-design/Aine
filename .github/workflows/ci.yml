@@ -46,12 +46,12 @@ jobs:
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc-test.sql
       - name: Verify legacy snapshot backfill, provisioning and rollback
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-backfill-test.sql
+      - name: Verify legacy writes wait for backfill locks
+        run: sh tests/postgres/backfill-concurrency.sh
       - name: Install legacy write compatibility triggers
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-legacy-compatibility.sql
       - name: Verify legacy writes advance snapshot version and fail closed
         run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-legacy-compatibility-test.sql
-      - name: Verify legacy writes wait for backfill locks
-        run: sh tests/postgres/backfill-concurrency.sh
       - name: Verify concurrent transactions on independent sessions
         run: sh tests/postgres/concurrency.sh
       - name: Verify PostgREST JWT, RPC and table isolation
