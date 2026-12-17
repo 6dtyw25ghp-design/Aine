@@ -146,37 +146,44 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         get.onsuccess = () => {
           const existing = get.result;
           if (existing) {
-            if (existing.json !== json) {
+            if (existing.userId !== record.userId || existing.json !== json) {
               reject(new Error('AINE_QUEUE_ID_REUSED: el ID ya identifica otra operación.'));
               return;
             }
             resolve({ stored: true, replay: true, id: record.id });
             return;
           }
-          const add = store.add({ id: record.id, createdAt: record.createdAt,
-            kind: record.kind, json });
+          const add = store.add({ id: record.id, userId: record.userId,
+            createdAt: record.createdAt, kind: record.kind, json });
           add.onsuccess = () => resolve({ stored: true, replay: false, id: record.id });
           add.onerror = () => reject(add.error || new Error('No se pudo persistir la operación ledger.'));
         };
         get.onerror = () => reject(get.error || new Error('No se pudo consultar la cola ledger.'));
       }));
     },
-    async list() {
-      const rows = await withTransaction('readonly', store => requestResult(store.getAll()));
+    async list(userId) {
+      if (typeof userId !== 'string' || !UUID.test(userId))
+        throw new Error('La cola requiere el userId de la sesión activa.');
+      const rows = await withTransaction('readonly', store =>
+        requestResult(store.index('by-user').getAll(userId)));
       return rows.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
         .map(row => JSON.parse(row.json));
     },
-    async get(id) {
-      if (typeof id !== 'string' || !UUID.test(id)) throw new Error('ID de operación inválido.');
+    async get(id, userId) {
+      if (typeof id !== 'string' || !UUID.test(id) ||
+          typeof userId !== 'string' || !UUID.test(userId))
+        throw new Error('ID o userId de operación inválido.');
       const row = await withTransaction('readonly', store => requestResult(store.get(id)));
-      return row ? JSON.parse(row.json) : null;
+      return row?.userId === userId ? JSON.parse(row.json) : null;
     },
-    async acknowledge(id) {
-      if (typeof id !== 'string' || !UUID.test(id)) throw new Error('ID de operación inválido.');
+    async acknowledge(id, userId) {
+      if (typeof id !== 'string' || !UUID.test(id) ||
+          typeof userId !== 'string' || !UUID.test(userId))
+        throw new Error('ID o userId de operación inválido.');
       return withTransaction('readwrite', store => new Promise((resolve, reject) => {
         const get = store.get(id);
         get.onsuccess = () => {
-          if (!get.result) { resolve(false); return; }
+          if (!get.result || get.result.userId !== userId) { resolve(false); return; }
           const del = store.delete(id);
           del.onsuccess = () => resolve(true);
           del.onerror = () => reject(del.error || new Error('No se pudo confirmar la operación ledger.'));
@@ -184,8 +191,11 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         get.onerror = () => reject(get.error || new Error('No se pudo consultar la cola ledger.'));
       }));
     },
-    async count() {
-      return withTransaction('readonly', store => requestResult(store.count()));
+    async count(userId) {
+      if (typeof userId !== 'string' || !UUID.test(userId))
+        throw new Error('La cola requiere el userId de la sesión activa.');
+      return withTransaction('readonly', store =>
+        requestResult(store.index('by-user').count(userId)));
     },
   });
 }
