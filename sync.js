@@ -393,9 +393,12 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
           },
         });
       },
-      async reset(resetId) {
+      async reset(resetId, expectedAccountEpoch) {
         return authed('/rest/v1/rpc/aine_sync_reset', {
-          method: 'POST', body: { p_reset_id: resetId },
+          method: 'POST', body: {
+            p_reset_id: resetId,
+            p_expected_account_epoch: expectedAccountEpoch,
+          },
         });
       },
     },
