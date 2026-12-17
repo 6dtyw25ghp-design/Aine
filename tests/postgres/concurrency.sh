@@ -388,3 +388,77 @@ fi
 delete_user_sql="delete from auth.users where id = '00000000-0000-4000-8000-000000000035';"
 $PSQL -c "$delete_user_sql"
 echo "Ledger read-first/commit serialization test passed (writer waited for FOR SHARE)."
+
+# Commit wins the head lock: a reset waits, then clears the committed state
+# and advances the epoch without allowing the old snapshot to reappear.
+$PSQL <<'SQL'
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000036', 'commit-reset-race@example.invalid');
+insert into public.aine_sync_heads (user_id)
+values ('00000000-0000-4000-8000-000000000036');
+create or replace function public.harness_delay_commit_reset_snapshot()
+returns trigger
+language plpgsql
+as 'begin
+  if new.user_id = ''00000000-0000-4000-8000-000000000036''::uuid then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end';
+create trigger harness_delay_commit_reset_snapshot
+before insert or update on public.aine_data
+for each row execute function public.harness_delay_commit_reset_snapshot();
+SQL
+
+COMMIT_FIRST_OUT=$(mktemp)
+RESET_AFTER_OUT=$(mktemp)
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000036',false); select public.aine_sync_commit('59000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('state','commit-wins'),'[{\"batch_id\":\"5a000000-0000-4000-8000-000000000001\",\"payload\":[]}]'::jsonb)" >"$COMMIT_FIRST_OUT" 2>&1 &
+COMMIT_FIRST_PID=$!
+LOCK_HELD=0
+for attempt in $(seq 1 50); do
+  LOCK_HELD=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%aine_sync_commit%' and query like '%59000000-0000-4000-8000-000000000001%'")
+  if [ "$LOCK_HELD" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$LOCK_HELD" -eq 0 ]; then
+  echo "Commit-first reset check failed: commit did not enter the delayed snapshot trigger" >&2
+  wait "$COMMIT_FIRST_PID"
+  exit 1
+fi
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000036',false); select public.aine_sync_reset('5b000000-0000-4000-8000-000000000001')" >"$RESET_AFTER_OUT" 2>&1 &
+RESET_AFTER_PID=$!
+RESET_WAITING=0
+for attempt in $(seq 1 50); do
+  RESET_WAITING=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event_type='Lock' and query like '%aine_sync_reset%' and query like '%5b000000-0000-4000-8000-000000000001%'")
+  if [ "$RESET_WAITING" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$RESET_WAITING" -eq 0 ]; then
+  echo "Commit-first reset check failed: reset did not wait for the in-flight commit" >&2
+  wait "$COMMIT_FIRST_PID"
+  wait "$RESET_AFTER_PID"
+  cat "$COMMIT_FIRST_OUT" "$RESET_AFTER_OUT" >&2
+  exit 1
+fi
+wait "$COMMIT_FIRST_PID"
+wait "$RESET_AFTER_PID"
+if ! grep -q '"snapshot_version": 1' "$COMMIT_FIRST_OUT" \
+   || ! grep -q '"account_epoch": 2' "$RESET_AFTER_OUT"; then
+  echo "Commit-first reset check failed: commit/reset responses are unexpected" >&2
+  cat "$COMMIT_FIRST_OUT" "$RESET_AFTER_OUT" >&2
+  exit 1
+fi
+rm -f "$COMMIT_FIRST_OUT" "$RESET_AFTER_OUT"
+$PSQL <<'SQL'
+drop trigger harness_delay_commit_reset_snapshot on public.aine_data;
+drop function public.harness_delay_commit_reset_snapshot();
+SQL
+COMMIT_RESET_STATE=$($PSQL -Atc "select h.account_epoch || ':' || h.snapshot_version || ':' || h.ledger_version || ':' || h.snapshot_exists || ':' || exists(select 1 from public.aine_data d where d.user_id=h.user_id) || ':' || (select count(*) from public.aine_tombstone_batches b where b.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_commit_receipts r where r.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_reset_receipts r where r.user_id=h.user_id) from public.aine_sync_heads h where h.user_id='00000000-0000-4000-8000-000000000036'")
+if [ "$COMMIT_RESET_STATE" != "2:1:1:false:false:0:0:1" ]; then
+  echo "Commit-first reset check failed: reset did not leave an empty fenced epoch: $COMMIT_RESET_STATE" >&2
+  exit 1
+fi
+$PSQL -c "delete from auth.users where id = '00000000-0000-4000-8000-000000000036'"
+echo "Ledger commit-first/reset serialization test passed (reset cleared committed state)."
