@@ -10,6 +10,9 @@ declare
 begin
   v_user_id := auth.uid();
   if v_user_id is null then
+    -- Cascaded deletes from auth.users run inside RI triggers. The account
+    -- and its head are being removed together, so no per-account CAS remains.
+    if pg_trigger_depth() > 1 then return null; end if;
     raise exception using errcode = 'P0001', message = 'AINE_AUTH_REQUIRED';
   end if;
   -- BEFORE STATEMENT runs before PostgreSQL locks target rows.
@@ -36,6 +39,14 @@ begin
     v_user_id := new.user_id;
   end if;
 
+  if v_auth_user is null then
+    -- The FK cascade from deleting auth.users also removes the head; do not
+    -- try to version a snapshot whose owning account is already disappearing.
+    if not exists (select 1 from auth.users as u where u.id = v_user_id) then
+      if tg_op = 'DELETE' then return old; end if;
+      return new;
+    end if;
+  end if;
   if v_auth_user is null or v_user_id is distinct from v_auth_user
      or (tg_op = 'UPDATE' and old.user_id is distinct from new.user_id) then
     raise exception using errcode = 'P0001', message = 'AINE_AUTH_REQUIRED';
