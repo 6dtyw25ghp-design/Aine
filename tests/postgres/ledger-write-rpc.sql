@@ -291,7 +291,44 @@ begin
 end;
 $$;
 
+create or replace function public.aine_sync_capabilities()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_user_id uuid;
+  v_epoch bigint;
+begin
+  v_user_id := auth.uid();
+  if v_user_id is null then
+    raise exception using errcode = 'P0001', message = 'AINE_AUTH_REQUIRED';
+  end if;
+
+  select h.account_epoch into v_epoch
+  from public.aine_sync_heads as h
+  where h.user_id = v_user_id;
+
+  if not found then
+    return jsonb_build_object(
+      'protocol', 1,
+      'provisioned', false,
+      'account_epoch', null
+    );
+  end if;
+
+  return jsonb_build_object(
+    'protocol', 1,
+    'provisioned', true,
+    'account_epoch', v_epoch
+  );
+end;
+$;
+
 revoke all on function public.aine_sync_commit(uuid, bigint, bigint, jsonb, jsonb) from public, anon;
 grant execute on function public.aine_sync_commit(uuid, bigint, bigint, jsonb, jsonb) to authenticated;
 revoke all on function public.aine_sync_reset(uuid) from public, anon;
 grant execute on function public.aine_sync_reset(uuid) to authenticated;
+revoke all on function public.aine_sync_capabilities() from public, anon;
+grant execute on function public.aine_sync_capabilities() to authenticated;
