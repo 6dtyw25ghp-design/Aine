@@ -806,6 +806,69 @@ export const scenarios = [
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }],
+  ['auth: recuperación completa desde solicitud hasta contraseña nueva', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [];
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\//, async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+        'Access-Control-Allow-Headers': 'apikey, authorization, content-type',
+      };
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      authRequests.push({ method: req.method(), path: url.pathname,
+        body: req.method() === 'GET' ? null : req.postDataJSON() });
+      if (url.pathname === '/auth/v1/user' && req.method() === 'GET')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: 'recovery-user', email: 'persona@example.com' }) });
+      if (url.pathname === '/auth/v1/user' && req.method() === 'PUT')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: 'recovery-user', email: 'persona@example.com' }) });
+      if (url.pathname === '/auth/v1/recover' && req.method() === 'POST')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json', body: '{}' });
+      return route.fulfill({ status: 404, headers: cors,
+        contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected auth request' }) });
+    });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="sync-login"]').click();
+      await page.locator('#auth-email').fill('persona@example.com');
+      await page.locator('#auth-recover').click();
+      await waitText(page, 'Te hemos enviado un correo', '#toast-root');
+      assert.ok(authRequests.some(x => x.method === 'POST' &&
+        x.path === '/auth/v1/recover' && x.body.email === 'persona@example.com'),
+        'la solicitud de recuperación debe enviar el correo a Supabase');
+
+      // Simula el enlace recibido por correo. El token solo se usa para
+      // adoptar la sesión temporal y la URL debe limpiarse inmediatamente.
+      await page.goto(baseURL + '#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery');
+      await page.locator('#np-pass').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !location.hash.includes('access_token='));
+      await page.locator('#np-pass').fill('contraseña-nueva-segura');
+      await page.locator('#np-pass2').fill('no-coincide');
+      await page.locator('#np-go').click();
+      assert.match(await page.locator('#np-error').innerText(), /no coinciden/,
+        'no debe aceptar contraseñas distintas');
+      await page.locator('#np-pass2').fill('contraseña-nueva-segura');
+      await page.locator('#np-go').click();
+      await waitText(page, 'Contraseña cambiada', '#toast-root');
+      assert.ok(authRequests.some(x => x.method === 'GET' &&
+        x.path === '/auth/v1/user'),
+        'el token de recuperación debe validarse consultando el usuario');
+      assert.ok(authRequests.some(x => x.method === 'PUT' &&
+        x.path === '/auth/v1/user' &&
+        x.body.password === 'contraseña-nueva-segura'),
+        'la contraseña nueva debe enviarse autenticada');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
   ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
