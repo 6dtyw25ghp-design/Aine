@@ -257,3 +257,73 @@ drop function public.harness_delay_ledger_reset();
 delete from auth.users where id = '00000000-0000-4000-8000-000000000033';
 SQL
 echo "Ledger reset/commit serialization test passed (reset won; stale commit fenced)."
+
+# A reader arriving during a commit waits on FOR SHARE and then observes
+# the complete snapshot, ledger head and batch set from that commit.
+$PSQL <<'SQL'
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000034', 'read-commit-race@example.invalid');
+insert into public.aine_sync_heads (user_id)
+values ('00000000-0000-4000-8000-000000000034');
+create or replace function public.harness_delay_read_commit_snapshot()
+returns trigger
+language plpgsql
+as 'begin
+  if new.user_id = ''00000000-0000-4000-8000-000000000034''::uuid then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end';
+create trigger harness_delay_read_commit_snapshot
+before insert or update on public.aine_data
+for each row execute function public.harness_delay_read_commit_snapshot();
+SQL
+
+COMMIT_OUT=$(mktemp)
+READ_OUT=$(mktemp)
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000034',false); select public.aine_sync_commit('56000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('state','committed-before-read'),'[{\"batch_id\":\"57000000-0000-4000-8000-000000000001\",\"payload\":[{\"tombstone\":1}]}]'::jsonb)" >"$COMMIT_OUT" 2>&1 &
+COMMIT_PID=$!
+LOCK_HELD=0
+for attempt in $(seq 1 50); do
+  LOCK_HELD=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%aine_sync_commit%' and query like '%56000000-0000-4000-8000-000000000001%'")
+  if [ "$LOCK_HELD" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$LOCK_HELD" -eq 0 ]; then
+  echo "Read/commit concurrency check failed: writer did not enter the delayed snapshot trigger" >&2
+  wait "$COMMIT_PID"
+  exit 1
+fi
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000034',false); select public.aine_sync_read(null,0,null,10)" >"$READ_OUT" 2>&1 &
+READ_PID=$!
+READER_ACTIVE=0
+for attempt in $(seq 1 50); do
+  READER_ACTIVE=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and query like '%aine_sync_read%' and query like '%00000000-0000-4000-8000-000000000034%'")
+  if [ "$READER_ACTIVE" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$READER_ACTIVE" -eq 0 ]; then
+  echo "Read/commit concurrency check failed: reader did not start while writer held the head" >&2
+  wait "$COMMIT_PID"
+  wait "$READ_PID"
+  exit 1
+fi
+wait "$COMMIT_PID"
+wait "$READ_PID"
+if ! grep -q '"snapshot_version": 1' "$READ_OUT" \
+   || ! grep -q '"ledger_version": 1' "$READ_OUT" \
+   || ! grep -q '"state": "committed-before-read"' "$READ_OUT" \
+   || ! grep -q '"seq": 1' "$READ_OUT"; then
+  echo "Read/commit concurrency check failed: reader did not observe the complete commit" >&2
+  cat "$COMMIT_OUT" "$READ_OUT" >&2
+  exit 1
+fi
+rm -f "$COMMIT_OUT" "$READ_OUT"
+$PSQL <<'SQL'
+drop trigger harness_delay_read_commit_snapshot on public.aine_data;
+drop function public.harness_delay_read_commit_snapshot();
+delete from auth.users where id = '00000000-0000-4000-8000-000000000034';
+SQL
+echo "Ledger read/commit serialization test passed (reader observed full committed state)."
