@@ -78,7 +78,7 @@ begin
     if jsonb_typeof(v_item->'batch_id') is distinct from 'string'
        or (v_item->>'batch_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
        or v_item->'payload' is null
-       or jsonb_typeof(v_item->'payload') = 'null' then
+       or jsonb_typeof(v_item->'payload') not in ('object', 'array') then
       raise exception using errcode = 'P0001', message = 'AINE_INVALID_BATCHES';
     end if;
     if octet_length((v_item->'payload')::text) > 262144 then
@@ -89,9 +89,9 @@ begin
   if exists (
     select 1
     from (
-      select e.value->>'batch_id' as batch_id, count(*) as n
+      select (e.value->>'batch_id')::uuid as batch_id, count(*) as n
       from jsonb_array_elements(p_batches) as e(value)
-      group by e.value->>'batch_id'
+      group by (e.value->>'batch_id')::uuid
       having count(*) > 1
     ) as duplicates
   ) then
@@ -252,7 +252,7 @@ begin
       'reset_id', p_reset_id,
       'previous_account_epoch', v_receipt.from_epoch,
       'account_epoch', v_receipt.to_epoch,
-      'ledger_version', v_head.ledger_version,
+      'ledger_version', v_receipt.ledger_version,
       'replayed', true
     );
   end if;
@@ -283,9 +283,9 @@ begin
   );
 
   insert into public.aine_sync_reset_receipts
-    (user_id, reset_id, from_epoch, to_epoch)
+    (user_id, reset_id, from_epoch, to_epoch, ledger_version)
   values
-    (v_user_id, p_reset_id, v_previous_epoch, v_next_epoch);
+    (v_user_id, p_reset_id, v_previous_epoch, v_next_epoch, v_head.ledger_version);
 
   return v_result || jsonb_build_object('replayed', false);
 end;
