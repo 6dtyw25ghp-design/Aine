@@ -89,12 +89,12 @@ for each row execute function public.harness_delay_ledger_snapshot();
 SQL
 
 docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
-  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000001',1,0,'{\\"writer\\":\\"A\\"}'::jsonb,'[]'::jsonb)" >/dev/null &
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','A'),'[]'::jsonb)" >/dev/null &
 RPC_A=$!
 sleep 0.2
 set +e
 RPC_B_OUTPUT=$(docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
-  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000002',1,0,'{\\"writer\\":\\"B\\"}'::jsonb,'[]'::jsonb)" 2>&1)
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000002',1,0,jsonb_build_object('writer','B'),'[]'::jsonb)" 2>&1)
 RPC_B_STATUS=$?
 set -e
 wait "$RPC_A"
