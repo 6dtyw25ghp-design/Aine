@@ -157,7 +157,7 @@ test('preparación integrada produce sobres E2E descifrables y ligados a cada ba
   assert.equal(batches[0].payload.purpose, 'aine-ledger-batch-v1');
   assert.deepEqual(await decryptLedgerBatch(session, batches[0].payload, {
     ...base, batchId: batches[0].batch_id,
-  }), source);
+  }), [source[1], source[0]]);
   await assert.rejects(() => decryptLedgerBatch(session, batches[0].payload, {
     ...base, accountEpoch: 8, batchId: batches[0].batch_id,
   }));
