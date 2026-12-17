@@ -718,7 +718,7 @@ export const scenarios = [
     assert.deepEqual(errors, []); await ctx.close();
   }],
   ['v76 cuenta: valida correo, contraseña y recuperación antes de enviar', async (browser, baseURL) => {
-    const { ctx, page, errors } = await newPage(browser, baseURL);
+    let { ctx, page, errors } = await newPage(browser, baseURL);
     await page.locator('#tab-ajustes').click();
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
     await page.locator('[data-action="sync-login"]').click();
@@ -726,15 +726,23 @@ export const scenarios = [
     await page.locator('#auth-email').fill('persona@example.com');
     assert.equal(await page.locator('#auth-email').inputValue(), 'persona@example.com');
     await page.locator('#auth-go').click();
-    // La validación es síncrona y local: comprobar el resultado directamente
-    // evita una espera de polling que puede agotar el timeout sin aportar señal.
+    // La validación es síncrona y local: comprobar el resultado directamente.
     assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/,
       'el acceso sin contraseña debe rechazarse antes de llamar a Supabase');
-    // Aislamos la validación propia de Áine de la validación nativa
-    // type=email, que puede impedir el click antes de ejecutar el handler.
+
+    // Cada validación parte de una hoja nueva: evita que estado de foco,
+    // controles nativos o una petición anterior contaminen el siguiente caso.
+    await ctx.close();
+    ({ ctx, page, errors } = await newPage(browser, baseURL));
+    await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('[data-action="sync-login"]').click();
+    await page.waitForSelector('#auth-go');
+    // Aislamos la validación propia de Áine de la validación nativa type=email.
     await page.locator('#auth-email').evaluate(el => { el.type = 'text'; });
-    // Superada la validación de contraseña, se puede comprobar la del correo.
     await page.locator('#auth-pass').fill('12345678');
+    assert.equal(await page.locator('#auth-pass').inputValue(), '12345678',
+      'la contraseña válida debe quedar en el control antes de validar el correo');
     await page.locator('#auth-email').fill('correo-no-valido');
     await page.locator('#auth-go').click();
     const invalidEmail = await page.locator('#auth-email').inputValue();
