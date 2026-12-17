@@ -326,7 +326,7 @@ begin
     raise exception 'failed commit was not fully rolled back: %', v_read;
   end if;
 end
-$;
+$$;
 reset role;
 drop trigger harness_abort_ledger_snapshot on public.aine_data;
 drop function public.harness_abort_ledger_snapshot();
@@ -335,7 +335,7 @@ drop function public.harness_abort_ledger_snapshot();
 -- proving neither a batch nor a receipt escaped the rolled-back transaction.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',false);
-do $
+do $$
 declare
   v jsonb;
   v_read jsonb;
@@ -356,14 +356,14 @@ begin
     raise exception 'retry after rollback did not publish a complete snapshot: %', v_read;
   end if;
 end
-$;
+$$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 
 -- A second provisioned account sees only its own empty ledger.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',false);
-do $
+do $$
 declare
   v jsonb;
   v_capabilities jsonb;
@@ -381,14 +381,14 @@ begin
     raise exception 'account B observed account A data: %', v;
   end if;
 end
-$;
+$$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 
 -- Unprovisioned authenticated users cannot commit or reset.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000023',false);
-do $
+do $$
 declare v jsonb;
 begin
   v := public.aine_sync_capabilities();
@@ -417,7 +417,7 @@ reset role;
 select set_config('request.jwt.claim.sub','',false);
 
 -- Anonymous/no-subject calls fail before any ledger access.
-do $
+do $$
 begin
   begin
     perform public.aine_sync_capabilities();
@@ -441,11 +441,11 @@ begin
     if sqlerrm <> 'AINE_AUTH_REQUIRED' then raise; end if;
   end;
 end
-$;
+$$;
 
 -- anon has no EXECUTE privilege on the capabilities RPC.
 set role anon;
-do $
+do $$
 begin
   begin
     perform public.aine_sync_capabilities();
@@ -454,7 +454,7 @@ begin
     null;
   end;
 end
-$;
+$$;
 reset role;
 
 delete from auth.users
