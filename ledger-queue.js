@@ -219,28 +219,38 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             reject(new Error('AINE_QUEUE_SUPERSESSION_EPOCH_MISMATCH: los commits pertenecen a epochs distintos.'));
             return;
           }
-          const previousBatchIds = new Set(parentOperation.batches.map(batch => batch.batch_id));
-          if (childRecord.batches.some(batch => previousBatchIds.has(batch.batch_id))) {
-            reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el reemplazo debe usar IDs de lote nuevos.'));
-            return;
-          }
-          const childRequest = store.get(childRecord.id);
-          childRequest.onsuccess = () => {
-            if (childRequest.result) {
-              reject(new Error('AINE_QUEUE_ID_REUSED: el ID nuevo ya existe.'));
+          const userRowsRequest = store.index('by-user').getAll(childRecord.userId);
+          userRowsRequest.onsuccess = () => {
+            const usedBatchIds = new Set();
+            for (const row of userRowsRequest.result) {
+              if (row.kind !== 'commit') continue;
+              for (const batch of JSON.parse(row.json).batches)
+                usedBatchIds.add(batch.batch_id);
+            }
+            if (childRecord.batches.some(batch => usedBatchIds.has(batch.batch_id))) {
+              reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el reemplazo debe usar IDs de lote nuevos.'));
               return;
             }
-            const child = { id: childRecord.id, userId: childRecord.userId,
-              createdAt: childRecord.createdAt, kind: childRecord.kind, json,
-              state: 'pending', supersedesId: oldId, supersededBy: null, confirmedAt: null };
-            parent.state = 'superseded';
-            parent.supersededBy = childRecord.id;
-            store.add(child);
-            store.put(parent);
-            resolve({ stored: true, replay: false, id: childRecord.id, supersedesId: oldId });
+            const childRequest = store.get(childRecord.id);
+            childRequest.onsuccess = () => {
+              if (childRequest.result) {
+                reject(new Error('AINE_QUEUE_ID_REUSED: el ID nuevo ya existe.'));
+                return;
+              }
+              const child = { id: childRecord.id, userId: childRecord.userId,
+                createdAt: childRecord.createdAt, kind: childRecord.kind, json,
+                state: 'pending', supersedesId: oldId, supersededBy: null, confirmedAt: null };
+              parent.state = 'superseded';
+              parent.supersededBy = childRecord.id;
+              store.add(child);
+              store.put(parent);
+              resolve({ stored: true, replay: false, id: childRecord.id, supersedesId: oldId });
+            };
+            childRequest.onerror = () => reject(childRequest.error ||
+              new Error('No se pudo comprobar el ID del commit nuevo.'));
           };
-          childRequest.onerror = () => reject(childRequest.error ||
-            new Error('No se pudo comprobar el ID del commit nuevo.'));
+          userRowsRequest.onerror = () => reject(userRowsRequest.error ||
+            new Error('No se pudieron comprobar los IDs de lote existentes.'));
         };
         parentRequest.onerror = () => reject(parentRequest.error ||
           new Error('No se pudo consultar el commit anterior.'));
