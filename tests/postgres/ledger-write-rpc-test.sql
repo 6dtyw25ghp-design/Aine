@@ -445,7 +445,7 @@ $$;
 
 -- anon has no EXECUTE privilege on any ledger RPC.
 set role anon;
-do $
+do $anon$
 begin
   begin
     perform public.aine_sync_capabilities();
@@ -471,7 +471,7 @@ begin
   exception when insufficient_privilege then null;
   end;
 end
-$;
+$anon$;
 reset role;
 
 delete from auth.users
