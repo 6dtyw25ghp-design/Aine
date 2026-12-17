@@ -1194,7 +1194,7 @@ export const scenarios = [
       const operation = {
         kind: 'commit',
         id: '73000000-0000-4000-8000-000000000001',
-        accountEpoch: 3, createdAt: 1797500000000,
+        userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000000,
         expectedSnapshotVersion: 8,
         snapshot: { v: 1, purpose: 'snapshot', ct: 'opaque-snapshot-ciphertext' },
         batches: [{
@@ -1217,7 +1217,7 @@ export const scenarios = [
       try { await queue.enqueue({ ...operation, snapshot: { ct: 'different' } }); }
       catch (e) { collision = e.message; }
       return { first, replay, collision, invalid, original: operation,
-        beforeReload: await queue.list(), count: await queue.count() };
+        beforeReload: await queue.list('71000000-0000-4000-8000-000000000001'), count: await queue.count('71000000-0000-4000-8000-000000000001') };
     });
     assert.equal(setup.invalid.length, 3);
     assert.ok(setup.invalid.every(x => x !== 'accepted'));
@@ -1231,14 +1231,19 @@ export const scenarios = [
     const afterReload = await page.evaluate(async () => {
       const { createLedgerQueue } = await import('/ledger-queue.js');
       const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
-      const rows = await queue.list();
-      const exact = await queue.get('73000000-0000-4000-8000-000000000001');
-      const acknowledged = await queue.acknowledge('73000000-0000-4000-8000-000000000001');
-      return { rows, exact, acknowledged, count: await queue.count(),
-        missingAfterAck: await queue.get('73000000-0000-4000-8000-000000000001') };
+      const userId = '71000000-0000-4000-8000-000000000001';
+      const rows = await queue.list(userId);
+      const exact = await queue.get('73000000-0000-4000-8000-000000000001', userId);
+      const wrongAccount = await queue.get('73000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000002');
+      const wrongAck = await queue.acknowledge('73000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000002');
+      const acknowledged = await queue.acknowledge('73000000-0000-4000-8000-000000000001', userId);
+      return { rows, exact, wrongAccount, wrongAck, acknowledged, count: await queue.count(userId),
+        missingAfterAck: await queue.get('73000000-0000-4000-8000-000000000001', userId) };
     });
     assert.deepEqual(afterReload.rows, [setup.original], 'la petición exacta sobrevive a recarga');
     assert.deepEqual(afterReload.exact, setup.original);
+    assert.equal(afterReload.wrongAccount, null);
+    assert.equal(afterReload.wrongAck, false);
     assert.equal(afterReload.acknowledged, true);
     assert.equal(afterReload.count, 0);
     assert.equal(afterReload.missingAfterAck, null);
@@ -1247,13 +1252,13 @@ export const scenarios = [
       const { createLedgerQueue } = await import('/ledger-queue.js');
       const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
       const op = { kind: 'reset', id: '75000000-0000-4000-8000-000000000001',
-        accountEpoch: 3, createdAt: 1797500000001 };
+        userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000001 };
       await queue.enqueue(op);
-      return queue.list();
+      return queue.list('71000000-0000-4000-8000-000000000001');
     });
     assert.deepEqual(reset, [{ kind: 'reset',
       id: '75000000-0000-4000-8000-000000000001',
-      accountEpoch: 3, createdAt: 1797500000001 }]);
+      userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000001 }]);
 
     const races = await page.evaluate(async () => {
       const dbName = 'aine-ledger-queue-race-e2e';
@@ -1265,7 +1270,7 @@ export const scenarios = [
       const { createLedgerQueue } = await import('/ledger-queue.js');
       const a = createLedgerQueue({ dbName }), b = createLedgerQueue({ dbName });
       const same = { kind: 'reset', id: '76000000-0000-4000-8000-000000000001',
-        accountEpoch: 3, createdAt: 1797500000002 };
+        userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000002 };
       const sameResults = await Promise.all([a.enqueue(same), b.enqueue(same)]);
       const conflictId = '77000000-0000-4000-8000-000000000001';
       const left = { ...same, id: conflictId, createdAt: 1797500000003 };
@@ -1277,7 +1282,7 @@ export const scenarios = [
       return { sameResults, conflictResults: conflictResults.map(x =>
         x.status === 'fulfilled' ? { status: x.status, value: x.value }
           : { status: x.status, message: x.reason.message }),
-        count: await a.count(), rows: await a.list(), unavailable };
+        count: await a.count('71000000-0000-4000-8000-000000000001'), rows: await a.list('71000000-0000-4000-8000-000000000001'), unavailable };
     });
     assert.deepEqual(races.sameResults.map(x => x.replay).sort(), [false, true]);
     assert.equal(races.conflictResults.filter(x => x.status === 'fulfilled').length, 1);
