@@ -127,7 +127,7 @@ La política de retención/estado terminal del commit original (archivado, super
 ## 10. Bloqueos actuales
 
 1. La cola actual solo admite `commit` y `reset`; no modela relaciones de supersesión ni archivo de operaciones reemplazadas.
-2. No existe contrato implementado que relacione cada tombstone del estado con batches inmutables de ledger.
+2. El formato de batch (tombstones normalizados y sobre E2E contextual) sí está documentado y el cifrado/descifrado ya está implementado. Falta el constructor que convierta de forma durable los tombstones pendientes en batches inmutables y el checkpoint que evite perderlos o duplicarlos al actualizar el snapshot.
 3. El snapshot remoto debe descifrarse y validarse antes de fusionar; la UI legacy no constituye un coordinador ledger.
 4. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
 
