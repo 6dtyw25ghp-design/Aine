@@ -87,6 +87,26 @@ test('reintento tras timeout reutiliza exactamente el mismo commit y elimina tra
   assert.equal(h.acked.length,1);
 });
 
+test('reset tras respuesta perdida reutiliza el mismo reset_id y acepta su recibo replay', async () => {
+  const h=harness([RESET]);
+  const sent=[];
+  h.syncClient.ledger.reset=async id=>{
+    sent.push(id);
+    if(sent.length===1) throw new Error('timeout after server reset');
+    return {ok:true,reset_id:id,previous_account_epoch:3,account_epoch:4,
+      ledger_version:9,replayed:true};
+  };
+  await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),
+    /timeout after server reset/);
+  assert.equal(h.rows.size,1);
+  assert.equal(h.acked.length,0);
+  const result=await drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER});
+  assert.deepEqual(sent,[RESET.id,RESET.id]);
+  assert.equal(result[0].replayed,true);
+  assert.equal(h.rows.size,0);
+  assert.equal(h.acked.length,1);
+});
+
 test('conflicto de versión conserva la operación y detiene el drenado', async () => {
   const second={...COMMIT,id:'73000000-0000-4000-8000-000000000003',
     createdAt:COMMIT.createdAt+1};
