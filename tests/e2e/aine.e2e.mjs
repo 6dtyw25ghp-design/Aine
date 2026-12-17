@@ -878,6 +878,12 @@ export const scenarios = [
         'no debe aceptar contraseñas distintas');
       recoveryStage = 'guardar contraseña nueva';
       await page.locator('#np-pass2').fill('contraseña-nueva-segura');
+      const recoveryPasswords = await page.evaluate(() => ({
+        first: document.querySelector('#np-pass')?.value,
+        second: document.querySelector('#np-pass2')?.value,
+      }));
+      assert.equal(recoveryPasswords.first, recoveryPasswords.second,
+        `los dos campos deben coincidir antes de guardar: ${JSON.stringify(recoveryPasswords)}`);
       await page.locator('#np-go').click();
       recoveryStage = 'esperar confirmación de contraseña';
       // El toast de éxito puede ser sustituido enseguida por el estado
