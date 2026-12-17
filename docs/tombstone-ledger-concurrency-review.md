@@ -213,7 +213,7 @@ Con el contrato actual reset no tiene parámetros semánticos adicionales, por l
 
 1. **Tests de contrato puros:** Node, sin DB, para validar normalización de respuestas, errores, IDs estables y cursores.
 2. **Tests PostgreSQL:** dos sesiones reales para C1–C7, I1–I6 y rollback.
-3. **Tests PostgREST/Supabase local:** autenticación real, RLS, grants, SECURITY DEFINER y forma de respuesta HTTP.
+3. **PostgREST local:** smoke de JWT/role switching, `auth.uid()`, RPC HTTP y denegación de acceso directo. La verificación del proyecto Supabase gestionado sigue pendiente.
 4. **E2E cliente:** Chromium y WebKit, incluyendo offline, reload, migración y reset.
 5. **Ensayo de despliegue:** provisioning y corte en entorno separado con una copia anonimizada de datos.
 
@@ -224,8 +224,8 @@ Ninguna fase sustituye a la siguiente. Tests Node verdes no demuestran aislamien
 - El CAS usa `snapshot_version`; `updated_at` es solo metadato.
 - `tests/postgres/` contiene fixtures aislados para esquema/RLS/privilegios y las cuatro RPC: `aine_sync_capabilities`, `aine_sync_read`, `aine_sync_commit` y `aine_sync_reset`.
 - Las pruebas PostgreSQL cubren identidad derivada de `auth.uid()`, aislamiento de cuentas, permisos de `anon`, provisioning de signup con rollback, paginación, límites, commits atómicos, recibos/replay, reset, epochs y contadores seguros para JavaScript.
-- `concurrency.sh` prueba el CAS del commit real de fixture con dos sesiones independientes: un escritor confirma y el segundo recibe `AINE_SNAPSHOT_CONFLICT`. También prueba bloqueos de fila genéricos.
+- `concurrency.sh` prueba CAS, replay concurrente del mismo commit, reset/commit en ambos órdenes, lectura/commit en ambos órdenes e independencia entre cuentas. El test también confirma que un reset entre páginas cerca el cursor antiguo.
 - `sync.js` incluye un adaptador de bajo nivel para las cuatro RPC, cubierto por tests unitarios. El flujo de sincronización activo aún usa REST sobre `aine_data`; no negocia ni activa el ledger.
 - Los fixtures SQL siguen siendo exclusivamente de pruebas. No hay migración de producción, no se ha conectado Supabase y no se ha desplegado nada.
 
-El harness ya demuestra: dos peticiones simultáneas con el mismo `commit_id` producen un commit y un replay; reset y commit se serializan en ambos órdenes; lectura y commit se serializan en ambos órdenes; y un reset entre página 1 y página 2 hace que la página antigua falle con `AINE_EPOCH_CHANGED`. El fixture también reproduce deliberadamente el peligro previo al corte: una escritura REST legacy cambia `aine_data` sin incrementar `snapshot_version`, y un commit ledger posterior con la versión antigua la sobrescribe. Aún falta probar la denegación de INSERT/UPDATE/DELETE directos después del corte. También faltan las pruebas de PostgREST/Supabase local con roles y propietarios reales; ambos puntos siguen bloqueando cualquier activación.
+El harness ya demuestra: dos peticiones simultáneas con el mismo `commit_id` producen un commit y un replay; reset y commit se serializan en ambos órdenes; lectura y commit se serializan en ambos órdenes; y un reset entre página 1 y página 2 hace que la página antigua falle con `AINE_EPOCH_CHANGED`. El fixture también reproduce deliberadamente el peligro previo al corte: una escritura REST legacy cambia `aine_data` sin incrementar `snapshot_version`, y un commit ledger posterior con la versión antigua la sobrescribe. Aún falta probar la denegación de INSERT/UPDATE/DELETE directos después del corte. El smoke local `tests/postgres/postgrest-smoke.sh` ya valida JWT, cambio de rol, `auth.uid()`, capabilities/read/commit por HTTP y denegación de acceso directo. Sigue pendiente validar el propietario `SECURITY DEFINER`, GoTrue, roles, extensiones y políticas del proyecto Supabase gestionado; junto con el corte de clientes legacy, bloquea cualquier activación.
