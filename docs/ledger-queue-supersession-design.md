@@ -4,7 +4,7 @@ Estado: primera implementación integrada en `ledger-queue.js`; coordinador de r
 
 ## Problema confirmado
 
-`ledger-queue.js` persiste cada operación como JSON inmutable y `acknowledge(id,userId)` elimina la fila después de un recibo válido. `ledger-queue-runner.js` procesa todas las operaciones devueltas por `list(userId)`. No existe una relación durable entre un commit original y su reemplazo.
+`ledger-queue.js` persiste cada operación como JSON inmutable y `acknowledge(id,userId)` debe marcar la fila como confirmada después de un recibo válido; la retención de auditoría impide eliminarla en esta fase. `ledger-queue-runner.js` procesa todas las operaciones devueltas por `list(userId)`. No existe una relación durable entre un commit original y su reemplazo.
 
 No es seguro resolverlo con dos llamadas independientes a `enqueue()` y `acknowledge()`: un cierre entre ellas puede dejar dos commits activos; invertir el orden puede perder el único commit durable.
 
@@ -103,14 +103,15 @@ La primera implementación debe conservar las filas terminales. No introducir GC
 
 - `DB_VERSION` sube a 3; las filas legacy sin `state` se interpretan como `pending` sin reescribir el JSON.
 - `enqueueReplacement` valida el nuevo commit y realiza la inserción del hijo y el cambio del padre en una transacción `readwrite`; rechaza cuenta/epoch incorrectos, reset, padre terminal o ya relacionado, ID reutilizado y batch IDs repetidos.
-- `list` y `count` exponen solo `pending`; `acknowledge` conserva filas y marca `confirmed`, incluyendo padre e hijo en la misma transacción cuando hay supersesión.
-- Se añadieron pruebas E2E con IndexedDB real para migración v2, persistencia tras reload, rechazo de segunda supersesión y competencia de dos adaptadores sobre el mismo padre.
+- `list` y `count` exponen solo `pending`; `acknowledge` conserva filas y marca `confirmed`, incluyendo padre e hijo en la misma transacción cuando hay supersesión. Repetir `acknowledge` sobre una fila ya confirmada devuelve éxito idempotente para no convertir recibos duplicados entre pestañas en falsos errores.
+- Se añadieron pruebas E2E con IndexedDB real para migración v2, persistencia de estados y relación tras recarga real, rechazo de segunda supersesión, competencia de dos adaptadores al sustituir y acknowledge concurrente desde dos adaptadores.
+- El runner se prueba con registros terminales retenidos y dos drenados concurrentes que reciben el mismo recibo; solo una transición cambia de `pending` a `confirmed`.
 - La versión de caché de la app sube a `aine-v131` porque `ledger-queue.js` forma parte de los assets offline.
 
 ## Orden pendiente
 
 1. Cerrar la matriz E2E Chromium y WebKit, incluido el caso de competencia.
-2. Ampliar pruebas de fallos inducidos en cada petición IndexedDB y recuperación tras reload en los estados intermedios.
+2. Ampliar pruebas de fallos inducidos en cada petición IndexedDB y recuperación tras reload en los estados intermedios. La recarga ya cubre la persistencia del estado final confirmado; faltan los cortes antes y después del commit de la transacción.
 3. Revisar la semántica de confirmación concurrente del runner y sus recibos.
 4. Solo entonces implementar el coordinador de replay/read/merge/rebase.
 
