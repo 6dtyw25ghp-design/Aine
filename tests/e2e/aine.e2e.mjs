@@ -782,7 +782,6 @@ export const scenarios = [
           user: { id: 'signup-user', email: 'alta@example.com' } }) });
     });
     try {
-      recoveryStage = 'abrir ajustes/login';
       await page.locator('#tab-ajustes').click();
       await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
@@ -881,7 +880,15 @@ export const scenarios = [
       await page.locator('#np-pass2').fill('contraseña-nueva-segura');
       await page.locator('#np-go').click();
       recoveryStage = 'esperar confirmación de contraseña';
-      await waitText(page, 'Contraseña cambiada', '#toast-root');
+      await page.waitForFunction(() => {
+        const toast = document.querySelector('#toast-root')?.innerText || '';
+        const error = document.querySelector('#np-error')?.innerText || '';
+        return toast.includes('Contraseña cambiada') || error.trim().length > 0;
+      }, null, { timeout: 8000 });
+      const recoveryToast = await page.locator('#toast-root').innerText();
+      const recoveryError = await page.locator('#np-error').innerText();
+      assert.match(recoveryToast, /Contraseña cambiada/,
+        `la actualización debe confirmar el cambio; error=${recoveryError}; auth=${JSON.stringify(authRequests)}`);
       assert.ok(authRequests.some(x => x.method === 'GET' &&
         x.path === '/auth/v1/user'),
         'el token de recuperación debe validarse consultando el usuario');
