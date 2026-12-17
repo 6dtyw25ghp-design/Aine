@@ -1,0 +1,144 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createLedgerSyncObserver } from '../ledger-sync-observer.js';
+import { LEDGER_GATES, ledgerAccountKey } from '../ledger-rollout.js';
+
+const projectRef = 'goczmevlwvinnbhzgpyf';
+const userId = 'a1000000-0000-4000-8000-000000000001';
+const otherUserId = 'a2000000-0000-4000-8000-000000000002';
+const allGates = Object.fromEntries(LEDGER_GATES.map(gate => [gate, true]));
+const ledgerConfig = { accountKey: ledgerAccountKey({ projectRef, userId }),
+  phase: 'ledger', updatedAt: 1, revision: 1 };
+
+function signedIn(observer, id = userId) {
+  const token = observer.beginSignIn();
+  assert.equal(observer.completeSignIn(token, id), true);
+  return token;
+}
+
+test('flag apagado: no lee sesión/configuración ni impone decisión', async () => {
+  let calls = 0;
+  const observer = createLedgerSyncObserver({
+    getSession: () => { calls++; throw new Error('no debe leerse'); },
+    loadConfig: () => { calls++; throw new Error('no debe leerse'); },
+  });
+  assert.deepEqual(await observer.observe(), {
+    enabled: false, enforced: false, action: 'disabled', decision: null, reasons: [],
+    lifecycle: { status: 'signed-out', userId: null, generation: 0,
+      e2eUnlocked: false },
+  });
+  assert.equal(calls, 0);
+});
+
+test('observación habilitada en test calcula, pero nunca autoriza escritura', async () => {
+  const observer = createLedgerSyncObserver({
+    enabled: true, projectRef,
+    loadConfig: async account => {
+      assert.deepEqual(account, { projectRef, userId });
+      return ledgerConfig;
+    },
+    getGates: () => allGates,
+    getPendingLedgerOps: () => 0,
+    getE2EState: () => 'on',
+  });
+  signedIn(observer);
+  observer.setE2EUnlocked(userId, true);
+  const result = await observer.observe();
+  assert.equal(result.action, 'observe-only');
+  assert.equal(result.enforced, false);
+  assert.equal(result.decision.mode, 'ledger');
+  assert.equal(result.decision.canWriteLedger, true,
+    'la decisión se observa; este adaptador no ejecuta ni habilita el camino');
+});
+
+test('completaciones Auth tardías no resucitan sesión ni desbloquean E2E', async () => {
+  const observer = createLedgerSyncObserver({ enabled: true, projectRef });
+  const first = observer.beginSignIn();
+  observer.signOut();
+  assert.equal(observer.completeSignIn(first, userId), false);
+  assert.equal(observer.setE2EUnlocked(userId, true), false);
+  assert.deepEqual(observer.lifecycle(), {
+    status: 'signed-out', userId: null, generation: 3, e2eUnlocked: false,
+  });
+
+  signedIn(observer);
+  observer.setE2EUnlocked(userId, true);
+  observer.sessionExpired();
+  assert.equal(observer.lifecycle().e2eUnlocked, false);
+  const result = await observer.observe();
+  assert.equal(result.decision, null);
+  assert.equal(result.action, 'observe-only');
+  assert.deepEqual(result.reasons, ['session-required']);
+});
+
+test('cambio de cuenta durante la lectura descarta la observación obsoleta', async () => {
+  let release;
+  const observer = createLedgerSyncObserver({
+    enabled: true, projectRef,
+    loadConfig: () => new Promise(resolve => { release = () => resolve(ledgerConfig); }),
+    getGates: () => allGates,
+  });
+  signedIn(observer);
+  const pending = observer.observe();
+  observer.signOut();
+  signedIn(observer, otherUserId);
+  release();
+  const result = await pending;
+  assert.equal(result.action, 'stale');
+  assert.equal(result.decision, null);
+  assert.equal(result.lifecycle.userId, otherUserId);
+});
+
+test('recuperación: config ilegible, E2E desconocido o pendientes inválidos bloquean', async () => {
+  const brokenConfig = createLedgerSyncObserver({
+    enabled: true, projectRef,
+    loadConfig: async () => { throw new Error('corrupt'); },
+  });
+  signedIn(brokenConfig);
+  let result = await brokenConfig.observe();
+  assert.equal(result.decision.mode, 'blocked');
+  assert.deepEqual(result.reasons, ['config-unavailable']);
+
+  const unknownE2E = createLedgerSyncObserver({
+    enabled: true, projectRef, loadConfig: async () => ledgerConfig,
+    getGates: () => allGates, getE2EState: () => 'desconocido',
+  });
+  signedIn(unknownE2E);
+  result = await unknownE2E.observe();
+  assert.equal(result.decision.mode, 'blocked');
+  assert.deepEqual(result.reasons, ['e2e-state-unknown']);
+
+  const invalidPending = createLedgerSyncObserver({
+    enabled: true, projectRef, loadConfig: async () => ledgerConfig,
+    getGates: () => allGates, getPendingLedgerOps: () => -1,
+  });
+  signedIn(invalidPending);
+  result = await invalidPending.observe();
+  assert.equal(result.decision.mode, 'blocked');
+  assert.deepEqual(result.reasons, ['pending-ops-unavailable']);
+});
+
+test('E2E bloqueado se refleja sin fallback y proyecto inválido no observa', async () => {
+  const observer = createLedgerSyncObserver({
+    enabled: true, projectRef, loadConfig: async () => ledgerConfig,
+    getGates: () => allGates, getE2EState: () => 'locked',
+  });
+  signedIn(observer);
+  const result = await observer.observe();
+  assert.equal(result.decision.mode, 'blocked');
+  assert.deepEqual(result.decision.reasons, ['e2e-locked']);
+
+  const invalidProject = createLedgerSyncObserver({
+    enabled: true, projectRef: 'produccion',
+    loadConfig: async () => { throw new Error('no debe cargar'); },
+  });
+  signedIn(invalidProject);
+  assert.deepEqual((await invalidProject.observe()).reasons, ['invalid-project']);
+});
+
+test('aislamiento: el observador no entra en UI, ASSETS ni modulepreload', () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  for (const path of ['app.js', 'sync-ui.js', 'index.html', 'sw.js'])
+    assert.doesNotMatch(read(path), /ledger-sync-observer/, path);
+});

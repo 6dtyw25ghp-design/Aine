@@ -1,7 +1,8 @@
 # Fase E: preparación de integración ledger (sin activar)
 
 Estado: preparación segura. `ledger-rollout.js` es puro y
-`ledger-rollout-store.js` persiste por cuenta de forma aislada; no los
+`ledger-rollout-store.js` persiste por cuenta de forma aislada y
+`ledger-sync-observer.js` adapta Auth/E2E en modo observación; no los
 importan `app.js` ni `sync-ui.js`, no están en ASSETS/modulepreload y no
 cambian el comportamiento actual. La Fase E de conexión a UI sigue
 bloqueada hasta cerrar la Fase C real en un Supabase desechable
@@ -61,10 +62,25 @@ El reducer aislado modela `signed-out`, `signing-in`, `signed-in`,
 `refreshing` y `signing-out` con generación monotónica. Logout, expiración,
 fallo de login/refresh o nuevo login invalidan completaciones tardías y
 bloquean E2E. Solo `signed-in` con el mismo `userId` permite sincronizar.
-Al conectarlo a `sync-ui.js` habrá que drenar o bloquear operaciones de
-la cuenta anterior antes de cambiar de sesión y probar el ciclo completo
-en Chromium/WebKit; eso aún no está hecho. La persistencia por cuenta ya
-está preparada y probada en aislamiento, pero no conectada.
+`ledger-sync-observer.js` ya envuelve ese reducer con un flag apagado por
+defecto: apagado no lee sesión ni configuración; encendido solo en tests
+calcula la decisión con `enforced: false` y `action: observe-only`, sin
+escribir en red, almacenamiento ni cola. Tokens de generación descartan
+login/refresh/E2E tardíos y observaciones cuya cuenta cambió durante la
+lectura. Configuración ilegible, estado E2E desconocido o contador de
+pendientes inválido producen observación bloqueada, nunca `legacy`.
+
+Huecos auditados en el `sync-ui.js` actual que la conexión futura debe
+cerrar antes de imponer cualquier decisión: las hojas Auth no llevan token
+de generación propio, el secreto E2E en memoria no se limpia al adoptar
+una sesión de recuperación o cambiar de cuenta fuera de
+`bumpSyncGeneration()`, los cambios de sesión de otra pestaña no alimentan
+todavía un ciclo Auth único y un fallo al borrar nube/cuenta puede dejar
+el estado visual como local aunque la sesión siga viva. El observador no
+corrige esos caminos porque sigue desconectado; son requisitos de la
+integración, no comportamiento ya activado. Habrá que drenar o bloquear
+operaciones de la cuenta anterior antes de cambiar de sesión y probar el
+ciclo completo en Chromium/WebKit.
 
 ## Integración gradual futura
 
@@ -102,5 +118,6 @@ hacia delante con escrituras bloqueadas antes que sacrificar datos.
 - Proyecto Supabase desechable confirmado y Fase C real ejecutada.
 - Confirmación del proyecto de producción frente al de la rama.
 - Conexión UI/Auth/E2E y pruebas E2E de navegador del ciclo completo
-  (la persistencia aislada sí tiene E2E de dos pestañas y recarga).
+  (persistencia y observador están probados en aislamiento; la
+  persistencia además tiene E2E de dos pestañas y recarga).
 - Cutover de clientes legacy y autorización explícita de migración/grants.

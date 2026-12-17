@@ -1,0 +1,166 @@
+// Adaptador Auth/E2E de Fase E, aislado y apagado por defecto.
+//
+// No lo importan app.js ni sync-ui.js, no está en ASSETS/modulepreload y
+// no escribe en red, almacenamiento ni cola. Su único trabajo futuro será
+// observar la decisión de rollout de la cuenta autenticada antes de que
+// exista una integración autorizada; `enforced` es siempre false aquí.
+//
+// El ciclo Auth se alimenta con eventos explícitos y tokens de generación:
+// una respuesta tardía de login/refresh/E2E no puede resucitar una sesión
+// cerrada ni desbloquear el cifrado de otra cuenta. Si la configuración o
+// los contadores no se pueden leer, la observación se bloquea; jamás se
+// interpreta un fallo como `legacy`.
+import {
+  authLifecycleAllowsSync, evaluateLedgerRollout, initialAuthLifecycle,
+  reduceAuthLifecycle,
+} from './ledger-rollout.js';
+
+const PROJECT_REF = /^[a-z0-9]{20}$/;
+const E2E_STATES = new Set(['local', 'off', 'on', 'locked']);
+
+function frozenResult(fields) {
+  return Object.freeze({
+    enforced: false,
+    decision: null,
+    reasons: Object.freeze([...(fields.reasons || [])]),
+    ...fields,
+  });
+}
+
+function blockedDecision(accountKey, reason) {
+  return Object.freeze({
+    accountKey: accountKey || null,
+    phase: null,
+    mode: 'blocked',
+    canWriteLegacy: false,
+    canWriteLedger: false,
+    reasons: Object.freeze([reason]),
+  });
+}
+
+/**
+ * @param {{enabled?: boolean, projectRef?: string,
+ * loadConfig?: (account: {projectRef: string, userId: string}) => Promise<any>,
+ * getGates?: () => Record<string, boolean>,
+ * getPendingLedgerOps?: () => number,
+ * getE2EState?: () => string}} [options]
+ */
+export function createLedgerSyncObserver({
+  enabled = false,
+  projectRef = '',
+  loadConfig = async () => null,
+  getGates = () => ({}),
+  getPendingLedgerOps = () => 0,
+  getE2EState = () => 'off',
+} = {}) {
+  /** @type {{status: string, userId: string|null, generation: number, e2eUnlocked: boolean}} */
+  let lifecycle = initialAuthLifecycle();
+
+  const dispatch = event => {
+    const before = lifecycle;
+    lifecycle = reduceAuthLifecycle(lifecycle, event);
+    return lifecycle !== before;
+  };
+
+  return Object.freeze({
+    lifecycle: () => lifecycle,
+
+    beginSignIn() {
+      dispatch({ type: 'sign-in-started' });
+      return lifecycle.generation;
+    },
+    completeSignIn(generation, userId) {
+      return dispatch({ type: 'sign-in-succeeded', generation, userId });
+    },
+    failSignIn(generation) {
+      return dispatch({ type: 'sign-in-failed', generation });
+    },
+    beginRefresh() {
+      if (!dispatch({ type: 'refresh-started' })) return null;
+      return lifecycle.generation;
+    },
+    completeRefresh(generation, userId) {
+      return dispatch({ type: 'refresh-succeeded', generation, userId });
+    },
+    failRefresh(generation, userId) {
+      return dispatch({ type: 'refresh-failed', generation, userId });
+    },
+    signOut() {
+      dispatch({ type: 'sign-out-started' });
+      dispatch({ type: 'signed-out' });
+    },
+    sessionExpired() {
+      dispatch({ type: 'session-expired' });
+    },
+    setE2EUnlocked(userId, unlocked) {
+      return dispatch(unlocked
+        ? { type: 'e2e-unlocked', generation: lifecycle.generation, userId }
+        : { type: 'e2e-locked' });
+    },
+
+    async observe() {
+      if (!enabled)
+        return frozenResult({ enabled: false, action: 'disabled', lifecycle });
+      if (!PROJECT_REF.test(projectRef))
+        return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
+          decision: blockedDecision(null, 'invalid-project'),
+          reasons: ['invalid-project'] });
+      if (lifecycle.status !== 'signed-in' || !lifecycle.userId ||
+          !authLifecycleAllowsSync(lifecycle, lifecycle.userId))
+        return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
+          reasons: ['session-required'] });
+
+      const account = { projectRef, userId: lifecycle.userId };
+      const generation = lifecycle.generation;
+      let config;
+      try {
+        config = await loadConfig(account);
+      } catch {
+        if (generation !== lifecycle.generation ||
+            lifecycle.userId !== account.userId)
+          return frozenResult({ enabled: true, action: 'stale', lifecycle,
+            reasons: ['session-changed'] });
+        return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
+          decision: blockedDecision(`${projectRef}:${account.userId}`,
+            'config-unavailable'),
+          reasons: ['config-unavailable'] });
+      }
+      if (generation !== lifecycle.generation ||
+          lifecycle.status !== 'signed-in' ||
+          lifecycle.userId !== account.userId)
+        return frozenResult({ enabled: true, action: 'stale', lifecycle,
+          reasons: ['session-changed'] });
+
+      let e2eState;
+      try { e2eState = getE2EState(); } catch { e2eState = null; }
+      if (!E2E_STATES.has(e2eState) || e2eState === 'local')
+        return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
+          decision: blockedDecision(`${projectRef}:${account.userId}`,
+            'e2e-state-unknown'),
+          reasons: ['e2e-state-unknown'] });
+
+      let pendingLedgerOps;
+      try { pendingLedgerOps = getPendingLedgerOps(); }
+      catch { pendingLedgerOps = -1; }
+      if (!Number.isSafeInteger(pendingLedgerOps) || pendingLedgerOps < 0)
+        return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
+          decision: blockedDecision(`${projectRef}:${account.userId}`,
+            'pending-ops-unavailable'),
+          reasons: ['pending-ops-unavailable'] });
+
+      let gates;
+      try { gates = getGates(); } catch { gates = {}; }
+      const decision = evaluateLedgerRollout({
+        account, config, gates, sessionUserId: account.userId,
+        pendingLedgerOps,
+        // `off` no es un bloqueo: significa que la cuenta no usa E2E.
+        // `on` solo cuenta si el ciclo Auth también lo desbloqueó para
+        // esta generación; cualquier discrepancia bloquea la fase ledger.
+        e2eLocked: e2eState === 'locked' ||
+          (e2eState === 'on' && !lifecycle.e2eUnlocked),
+      });
+      return frozenResult({ enabled: true, action: 'observe-only', lifecycle,
+        decision, reasons: decision.reasons });
+    },
+  });
+}
