@@ -730,8 +730,9 @@ export const scenarios = [
     // evita una espera de polling que puede agotar el timeout sin aportar señal.
     assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/,
       'el acceso sin contraseña debe rechazarse antes de llamar a Supabase');
-    // Un formato incorrecto no vacío evita depender del tratamiento del
-    // campo email vacío que hace cada motor al sintetizar un clic.
+    // Aislamos la validación propia de Áine de la validación nativa
+    // type=email, que puede impedir el click antes de ejecutar el handler.
+    await page.locator('#auth-email').evaluate(el => { el.type = 'text'; });
     await page.locator('#auth-email').fill('correo-no-valido');
     await page.locator('#auth-go').click();
     const invalidEmail = await page.locator('#auth-email').inputValue();
