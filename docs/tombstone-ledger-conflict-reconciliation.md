@@ -1,0 +1,134 @@
+# Protocolo de reconciliación de conflictos del tombstone ledger
+
+Estado: diseño previo a implementación. **No conecta el ledger con sync-ui.js, no autoriza migraciones ni cambios en Supabase.**
+
+## 1. Objetivo y límites
+
+Resolver un `AINE_SNAPSHOT_CONFLICT` sin perder ediciones locales, sin reutilizar IDs idempotentes con otro cuerpo y sin descartar operaciones pendientes. La reconciliación debe reutilizar `model.js::mergeStates()`, pero no puede asumir que su resultado provisional es publicable cuando devuelve conflictos.
+
+Este protocolo no cubre automáticamente `AINE_EPOCH_CHANGED`, resets ni borrados. Esos casos son destructivos y requieren una decisión explícita de la persona.
+
+## 2. Contrato de entrada
+
+El coordinador recibe:
+- `queue`: cola durable IndexedDB existente.
+- `syncClient`: sesión activa y adaptador `ledger.read/commit`.
+- `userId`: UUID de la sesión, comprobado antes y después de cada petición remota.
+- `localState`: estado local normalizado capturado al comenzar la reconciliación.
+- `pendingOperation`: commit original que falló por conflicto, conservado intacto en la cola.
+- Funciones inyectadas de descifrado E2E y de generación UUID, para pruebas deterministas.
+
+No debe leer ni modificar el estado global de la UI durante el trabajo remoto. Si el usuario edita mientras se reconcilia, el caller detecta el cambio de revisión local y vuelve a capturar el estado; nunca sustituye una edición más reciente por el resultado de una captura antigua.
+
+## 3. Confirmar el resultado del commit anterior
+
+Un conflicto de versión normalmente significa que el commit no se aplicó, pero el coordinador no debe inferir el estado de una petición previa cuyo resultado pudo perderse.
+
+1. Mantener el commit original en IndexedDB.
+2. Antes de construir otro commit, resolver el estado del original mediante el recibo/idempotencia del mismo `commit_id` y cuerpo exacto. Si el servidor devuelve su recibo original, reconocerlo como completado y hacer acknowledge únicamente después de validar el recibo.
+3. Si el servidor confirma que el commit no se aplicó por conflicto, continuar con la lectura remota.
+4. Si el resultado es indeterminado por red, autenticación, error de recibo o almacenamiento, detenerse. No crear un segundo commit.
+5. Nunca cambiar snapshot, batches, epoch ni IDs del commit original.
+
+La API RPC actual devuelve conflicto como error y no define una RPC de consulta de recibo independiente. La primera implementación deberá especificar cómo resolver el resultado incierto sin mutar el servidor; no debe simular esta capacidad ni convertir cualquier error en “no aplicado”.
+
+## 4. Lectura remota coherente
+
+Usar `aine_sync_read`:
+- Primera página con `expectedAccountEpoch` nulo solo si se está iniciando una lectura nueva; capturar `account_epoch`, `snapshot_version`, `through_seq` y snapshot.
+- Continuar con el epoch y `through_seq` fijados, avanzando `afterSeq` hasta `has_more=false`.
+- Si aparece `AINE_EPOCH_CHANGED`, descartar íntegramente la lectura acumulada y detener la reconciliación. No reinterpretar un reset como conflicto de snapshot.
+- Si falla una página, no usar una lectura parcial.
+- Verificar que todas las páginas pertenecen al mismo epoch y cursor fijo.
+
+La primera página contiene el snapshot actual y sus metadatos CAS. Los lotes son append-only. La implementación debe validar y descifrar cada lote con su contexto exacto (cuenta, epoch y batch ID). **No aplicar todavía los tombstones de los lotes al snapshot por segunda vez**: el snapshot actual ya es la materialización completa. Antes de programar esa ruta, fijar un test de consistencia entre los tombstones del snapshot y el historial de batches; el formato de batch no se debe inferir de los fixtures.
+
+## 5. Fusión y resultado
+
+1. Descifrar/normalizar el snapshot remoto con el mismo protocolo E2E de snapshot; un fallo de autenticación detiene el proceso.
+2. Capturar y normalizar el estado local actual.
+3. Ejecutar `mergeStates(local, remote)`.
+4. Si `oversized.length > 0`, no fusionar automáticamente.
+5. Si `conflicts.length > 0`, no publicar `merged.state`: esa salida conserva provisionalmente el lado local en filas conflictivas y no es una decisión final. Presentar los conflictos para decisión explícita, sin descartar ninguna copia.
+6. Si no hay conflictos ni exceso de tamaño, validar que el estado fusionado no tiene problemas graves de normalización y que conserva la unión de tombstones.
+7. Guardar copias automáticas de local y remoto antes de cualquier sustitución local.
+8. Antes de encolar, volver a comprobar sesión, epoch, revisión local y versión remota de partida.
+
+### Claves de fila
+
+`mergeStates` usa `id` como clave salvo `shifts` y `bote`, que usan `date`. Los tombstones de estas dos colecciones también deben usar esa clave efectiva. Los tests del coordinador cubrirán explícitamente esta diferencia para impedir resurrecciones.
+
+## 6. Crear el commit rebasado
+
+Solo después de confirmar que el commit anterior no se aplicó y de obtener una fusión segura:
+- Crear un `commit_id` nuevo.
+- Crear `batch_id` nuevos para todos los lotes nuevos.
+- Usar el `account_epoch` y `snapshot_version` de la primera página remota, no valores locales ni los de una página posterior.
+- Construir un snapshot completo con tombstones preservados.
+- Persistir la operación nueva en IndexedDB antes de cualquier petición de red.
+- Mantener la operación original como registro de diagnóstico hasta que la nueva operación esté durable y su relación de reemplazo esté registrada. No puede borrarse silenciosamente ni reutilizarse su ID.
+- Enviar el commit nuevo mediante el runner normal; solo acknowledge tras recibo válido.
+
+La política de retención/estado terminal del commit original (archivado, superseded o eliminado después de éxito) requiere una ampliación explícita de la cola y pruebas de recuperación. No resolverlo borrando el registro antes de que el commit nuevo esté confirmado.
+
+## 7. Epoch y reset: nunca auto-rebase
+
+- `AINE_EPOCH_CHANGED` no es un conflicto ordinario: la cuenta ha cruzado una frontera de reset.
+- No reintentar un commit viejo con el epoch nuevo.
+- No ejecutar un reset pendiente sobre un epoch distinto del que se persistió.
+- Mantener la operación pendiente y pedir a la persona que confirme si desea conservar el estado local, aceptar el borrado remoto o cancelar.
+- La decisión debe generar una operación nueva con IDs nuevos cuando corresponda; nunca alterar la operación histórica.
+
+## 8. Máquina de estados propuesta
+
+| Estado | Condición | Acción |
+|---|---|---|
+| queued | Operación original durable | Intentar envío exacto |
+| conflict | RPC confirma snapshot conflict | Conservar original y comenzar lectura |
+| reading | Lectura paginada en curso | Acumular solo páginas del mismo epoch/cursor |
+| merge-safe | Sin conflictos ni exceso | Preparar snapshot fusionado |
+| needs-user-decision | Conflictos de fila/settings o exceso | No publicar; esperar decisión |
+| epoch-changed | Epoch distinto/reset | Detener; decisión explícita |
+| rebased-queued | Nuevo commit durable con IDs nuevos | Enviar por runner |
+| completed | Recibo válido | Acknowledge según política de retención |
+| blocked | Resultado remoto indeterminado o fallo local | Conservar todo; no generar nuevo commit |
+
+## 9. Pruebas obligatorias antes de conectar la UI
+
+### Fusión
+- Ediciones independientes en colecciones distintas se unen.
+- Cambios simultáneos de la misma fila con marcas distintas siguen la regla existente de `updatedAt`.
+- Misma fila con marcas iguales o ausentes produce conflicto y nunca publica el resultado provisional.
+- Ajustes con igual marca producen conflicto.
+- Tombstone posterior gana a fila antigua.
+- Edición posterior al tombstone resucita legítimamente la fila.
+- Tombstone antiguo no resucita por una fila sin marca.
+- Claves por fecha de `shifts` y `bote` coinciden con la normalización.
+- Unión superior a 200.000 filas se bloquea.
+- E2E: fallo de descifrado no provoca fallback a texto plano.
+
+### Concurrencia y reintentos
+- Commit aplicado con respuesta perdida: mismo ID/cuerpo recupera recibo; no se crea commit nuevo.
+- Conflicto confirmado: nuevo commit usa IDs distintos y CAS remoto exacto.
+- Cambio local durante lectura o fusión: se descarta la captura obsoleta.
+- Cambio de epoch durante paginación: lectura completa descartada.
+- Fallo de una página: no se fusiona parcial.
+- Fallo IndexedDB antes de enviar: no hay petición remota.
+- Fallo de red tras nuevo commit: el nuevo cuerpo exacto permanece en cola.
+- Dos pestañas intentando rebasar: solo una puede confirmar CAS; la otra vuelve a leer.
+- Reset pendiente nunca se auto-rebasa.
+
+### Integración
+- Chromium y WebKit, online/offline, reload y E2E bloqueado/desbloqueado.
+- Ninguna prueba de integración debe usar Supabase de producción.
+- No conectar la UI hasta cerrar el contrato de consulta/confirmación de recibos y de retención de operaciones superseded.
+
+## 10. Bloqueos actuales
+
+1. No existe una operación RPC independiente para consultar un recibo por `commit_id` ni un contrato de respuesta que permita distinguir con certeza “conflicto no aplicado” de “resultado perdido” en todos los caminos.
+2. La cola actual solo admite `commit` y `reset`; no modela relaciones de supersesión ni archivo de operaciones reemplazadas.
+3. No existe contrato implementado que relacione cada tombstone del estado con batches inmutables de ledger.
+4. El snapshot remoto debe descifrarse y validarse antes de fusionar; la UI legacy no constituye un coordinador ledger.
+5. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
+
+**Conclusión:** el coordinador no debe implementarse como un simple `catch(AINE_SYNC_CONFLICT) { mergeStates(); commit(); }`. Primero hay que cerrar los bloqueos 1–3 y probarlos en aislamiento. Hasta entonces, el comportamiento seguro es detener la cola, conservar la operación y solicitar resolución explícita cuando corresponda.
