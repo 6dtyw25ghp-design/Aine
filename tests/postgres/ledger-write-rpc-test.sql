@@ -381,7 +381,21 @@ begin
     if sqlerrm <> 'AINE_AUTH_REQUIRED' then raise; end if;
   end;
 end
-$$;
+$;
+
+-- anon has no EXECUTE privilege on the capabilities RPC.
+set role anon;
+do $
+begin
+  begin
+    perform public.aine_sync_capabilities();
+    raise exception 'anon unexpectedly executed capabilities RPC';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$;
+reset role;
 
 delete from auth.users
 where id in (
