@@ -287,3 +287,152 @@ $$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 select 'missing compatibility trigger fail-closed passed' as result;
+
+-- Legacy UPSERT (INSERT ... ON CONFLICT DO UPDATE, e.g. PostgREST
+-- resolution=merge-duplicates): each branch must advance the head
+-- exactly once, and the no-op branches must not advance it at all.
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-000000000097', 'legacy-upsert@example.invalid'),
+  ('00000000-0000-4000-8000-000000000098', 'repeated-reset@example.invalid');
+insert into public.aine_sync_heads (user_id) values
+  ('00000000-0000-4000-8000-000000000097'),
+  ('00000000-0000-4000-8000-000000000098');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000097',false);
+do $$
+declare
+  v_result jsonb;
+begin
+  -- INSERT branch of the upsert.
+  insert into public.aine_data (user_id, data)
+  values (auth.uid(), '{"source":"upsert-insert"}')
+  on conflict (user_id) do update set data = excluded.data;
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  if v_result->>'snapshot_version' <> '1'
+     or v_result#>>'{snapshot,data,source}' <> 'upsert-insert' then
+    raise exception 'legacy UPSERT insert branch mismatch: %', v_result;
+  end if;
+
+  -- UPDATE branch of the upsert: exactly one advance, not two
+  -- (the speculative INSERT must not fire the AFTER ROW trigger).
+  insert into public.aine_data (user_id, data)
+  values (auth.uid(), '{"source":"upsert-update"}')
+  on conflict (user_id) do update set data = excluded.data;
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  if v_result->>'snapshot_version' <> '2'
+     or v_result#>>'{snapshot,data,source}' <> 'upsert-update' then
+    raise exception 'legacy UPSERT update branch mismatch: %', v_result;
+  end if;
+
+  -- DO NOTHING on conflict writes no row: no advance, data untouched.
+  insert into public.aine_data (user_id, data)
+  values (auth.uid(), '{"source":"upsert-ignored"}')
+  on conflict (user_id) do nothing;
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  if v_result->>'snapshot_version' <> '2'
+     or v_result#>>'{snapshot,data,source}' <> 'upsert-update' then
+    raise exception 'legacy UPSERT do-nothing must not advance: %', v_result;
+  end if;
+
+  -- DO UPDATE ... WHERE false also writes no row: no advance.
+  insert into public.aine_data (user_id, data)
+  values (auth.uid(), '{"source":"upsert-skipped"}')
+  on conflict (user_id) do update set data = excluded.data where false;
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  if v_result->>'snapshot_version' <> '2'
+     or v_result#>>'{snapshot,data,source}' <> 'upsert-update' then
+    raise exception 'legacy UPSERT where-false must not advance: %', v_result;
+  end if;
+end
+$$;
+select 'legacy upsert branch accounting passed' as result;
+
+-- Repeated resets: each new reset advances the epoch even with no
+-- snapshot to delete, snapshot_version only moves when a snapshot is
+-- actually deleted, replaying a reset_id is idempotent, and a commit
+-- from an old epoch fails even when its snapshot_version still matches.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000098',false);
+do $$
+declare
+  v_result jsonb;
+begin
+  insert into public.aine_data (user_id, data)
+  values (auth.uid(), '{"source":"before-resets"}');
+
+  v_result := public.aine_sync_reset(
+    '6b000000-0000-4000-8000-000000000098', 1
+  );
+  if v_result->>'account_epoch' <> '2' or v_result->>'replayed' <> 'false' then
+    raise exception 'first reset mismatch: %', v_result;
+  end if;
+
+  -- Second reset, no snapshot left: epoch 2 -> 3, version stays 2
+  -- (1 legacy insert + 1 reset delete).
+  v_result := public.aine_sync_reset(
+    '6c000000-0000-4000-8000-000000000098', 2
+  );
+  if v_result->>'account_epoch' <> '3' or v_result->>'replayed' <> 'false' then
+    raise exception 'repeated reset mismatch: %', v_result;
+  end if;
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  if v_result->>'account_epoch' <> '3'
+     or v_result->>'snapshot_version' <> '2'
+     or v_result->>'snapshot_exists' <> 'false' then
+    raise exception 'repeated reset accounting mismatch: %', v_result;
+  end if;
+
+  -- Replaying the same reset_id returns the original result and
+  -- does not advance the epoch again.
+  v_result := public.aine_sync_reset(
+    '6c000000-0000-4000-8000-000000000098', 2
+  );
+  if v_result->>'account_epoch' <> '3' or v_result->>'replayed' <> 'true' then
+    raise exception 'reset replay mismatch: %', v_result;
+  end if;
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  if v_result->>'account_epoch' <> '3' or v_result->>'snapshot_version' <> '2' then
+    raise exception 'reset replay mutated the head: %', v_result;
+  end if;
+
+  -- A different reset queued for an old epoch must not clear epoch 3.
+  begin
+    perform public.aine_sync_reset(
+      '6d000000-0000-4000-8000-000000000098', 2
+    );
+    raise exception 'TEST_EXPECTED_EPOCH_CHANGED';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not in ('AINE_EPOCH_CHANGED','TEST_EXPECTED_EPOCH_CHANGED') then raise; end if;
+    if sqlerrm = 'TEST_EXPECTED_EPOCH_CHANGED' then
+      raise exception 'stale-epoch reset unexpectedly succeeded';
+    end if;
+  end;
+
+  -- A commit from epoch 2 fails on the epoch fence alone: its
+  -- expected snapshot_version (2) still matches the head.
+  begin
+    perform public.aine_sync_commit(
+      '6e000000-0000-4000-8000-000000000098',
+      2, 2, '{"source":"old-epoch-matching-version"}', '[]'::jsonb
+    );
+    raise exception 'TEST_EXPECTED_EPOCH_CHANGED';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not in ('AINE_EPOCH_CHANGED','TEST_EXPECTED_EPOCH_CHANGED') then raise; end if;
+    if sqlerrm = 'TEST_EXPECTED_EPOCH_CHANGED' then
+      raise exception 'old-epoch commit with matching version unexpectedly succeeded';
+    end if;
+  end;
+
+  -- The current epoch can still commit on the unchanged version.
+  v_result := public.aine_sync_commit(
+    '6f000000-0000-4000-8000-000000000098',
+    3, 2, '{"source":"after-repeated-resets"}', '[]'::jsonb
+  );
+  if v_result->>'snapshot_version' <> '3' or v_result->>'replayed' <> 'false' then
+    raise exception 'commit after repeated resets mismatch: %', v_result;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+select 'repeated reset epoch fencing passed' as result;
