@@ -5,8 +5,10 @@ const USER = '71000000-0000-4000-8000-000000000001';
 const OLD = '73000000-0000-4000-8000-000000000001';
 const NEXT = '73000000-0000-4000-8000-000000000002';
 const OTHER = '73000000-0000-4000-8000-000000000003';
+const ARCHIVE = '73000000-0000-4000-8000-000000000007';
 const batch = '74000000-0000-4000-8000-000000000001';
 const batch2 = '74000000-0000-4000-8000-000000000002';
+const batch3 = '74000000-0000-4000-8000-000000000003';
 const operation = (id, createdAt) => ({
   kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
   expectedSnapshotVersion: 8,
@@ -19,7 +21,7 @@ export const ledgerQueueScenarios = [
   async (browser, baseURL) => {
     const { ctx, page } = await newPage(browser, baseURL);
     try {
-      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch, batch2 }) => {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, ARCHIVE, batch, batch2, batch3 }) => {
         const dbName = 'aine-ledger-queue-e2e-' + crypto.randomUUID();
         const legacy = {
           kind: 'commit', id: OLD, userId: USER, accountEpoch: 3, createdAt: 10,
@@ -45,9 +47,19 @@ export const ledgerQueueScenarios = [
         const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const before = await queue.list(USER);
+        // Un commit ya confirmado conserva sus batch IDs: tampoco pueden
+        // reciclarse al crear una sustitución posterior.
+        const archived = { ...legacy, id: ARCHIVE, createdAt: 15,
+          batches: [{ batch_id: batch2, payload: { v: 1, ct: 'archived-batch' } }] };
+        await queue.enqueue(archived);
+        await queue.acknowledge(ARCHIVE, USER);
         const next = { ...legacy, id: NEXT, createdAt: 20,
           snapshot: { v: 1, ct: 'replacement' },
-          batches: [{ batch_id: batch2, payload: { v: 1, ct: 'replacement-batch' } }] };
+          batches: [{ batch_id: batch3, payload: { v: 1, ct: 'replacement-batch' } }] };
+        let batchReuseRejected = false;
+        try {
+          await queue.enqueueReplacement({ ...next, id: OTHER, batches: archived.batches }, OLD);
+        } catch { batchReuseRejected = true; }
         const created = await queue.enqueueReplacement(next, OLD);
         const replayCreated = await queue.enqueueReplacement(next, OLD);
         const pending = await queue.list(USER);
@@ -89,12 +101,12 @@ export const ledgerQueueScenarios = [
         return {
           dbName, before: before.map(x => x.id), created, replayCreated,
           pending: pending.map(x => x.id), oldStillReadable,
-          pendingCount, invalidParentRejected, acked,
+          pendingCount, invalidParentRejected, batchReuseRejected, acked,
           after: after.map(x => x.id), finalCount,
           oldAfter, childAfter, raceWinnerCount,
           racePending: racePending.map(x => x.id),
         };
-      }, { USER, OLD, NEXT, OTHER, batch, batch2 });
+      }, { USER, OLD, NEXT, OTHER, ARCHIVE, batch, batch2, batch3 });
       // Recarga real del documento: los estados terminales y la relación
       // padre-hijo deben sobrevivir al cierre del contexto JS.
       await page.reload();
@@ -130,6 +142,7 @@ export const ledgerQueueScenarios = [
       assert.equal(result.oldStillReadable.id, OLD, 'el cuerpo anterior se conserva');
       assert.equal(result.pendingCount, 1);
       assert.equal(result.invalidParentRejected, true, 'un padre ya superseded no admite otro hijo');
+      assert.equal(result.batchReuseRejected, true, 'los batch IDs confirmados no se pueden reutilizar');
       assert.deepEqual(result.acked, [true, true], 'dos pestañas confirman el mismo recibo sin falso error');
       assert.deepEqual(result.after, [], 'el hijo confirmado deja de estar pendiente');
       assert.equal(result.finalCount, 0);
