@@ -849,7 +849,20 @@ export const scenarios = [
       // Simula el enlace recibido por correo. El token solo se usa para
       // adoptar la sesión temporal y la URL debe limpiarse inmediatamente.
       await page.goto(baseURL + '#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery');
-      await page.locator('#np-pass').waitFor({ state: 'visible' });
+      try {
+        await page.locator('#np-pass').waitFor({ state: 'visible' });
+      } catch (e) {
+        const diagnostic = {
+          url: page.url(),
+          hash: await page.evaluate(() => location.hash),
+          body: (await page.locator('body').innerText()).slice(-2500),
+          requests: authRequests,
+          failedRequests: await page.evaluate(() => performance.getEntriesByType('resource')
+            .filter(x => x.name.includes('.supabase.co/')).map(x => x.name)),
+          pageErrors: errors,
+        };
+        throw new Error(`No apareció el formulario de recuperación: ${JSON.stringify(diagnostic)}; ${e.message}`);
+      }
       await page.waitForFunction(() => !location.hash.includes('access_token='));
       await page.locator('#np-pass').fill('contraseña-nueva-segura');
       await page.locator('#np-pass2').fill('no-coincide');
