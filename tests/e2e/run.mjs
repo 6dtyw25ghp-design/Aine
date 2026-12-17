@@ -38,6 +38,7 @@ try {
 }
 
 let pass = 0, fail = 0, skipped = 0;
+console.log('E2E scenario export:', typeof scenarios, Array.isArray(scenarios), scenarios?.constructor?.name);
 for (const [name, fn] of scenarios) {
   try {
     const note = await fn(browser, baseURL);
