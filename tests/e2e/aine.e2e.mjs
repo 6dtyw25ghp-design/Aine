@@ -848,6 +848,36 @@ export const scenarios = [
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }],
+  ['auth: cerrar sesión elimina la sesión y conserva los datos locales', async (browser, baseURL) => {
+    const seed = seedState();
+    const session = { access_token: 'logout-access', refresh_token: 'logout-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'logout-user', email: 'persona@example.com' } };
+    const { ctx, page, errors, supabaseCalls } =
+      await newPage(browser, baseURL, { seed, session, cloud: seed });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-logout"]').waitFor({ state: 'visible' });
+      const localBefore = await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1'));
+      const logoutRequestPromise = page.waitForRequest(req =>
+        req.url().includes('/auth/v1/logout') && req.method() === 'POST');
+      await page.locator('[data-action="sync-logout"]').click();
+      const logoutRequest = await logoutRequestPromise;
+      assert.equal(logoutRequest.headers().authorization, 'Bearer logout-access',
+        'el cierre remoto usa el token de la sesión que se está cerrando');
+      await page.waitForFunction(() =>
+        localStorage.getItem('aine-supabase-session-v1') === null,
+        undefined, { timeout: 8000 });
+      assert.ok(supabaseCalls.includes('POST /auth/v1/logout'),
+        'se envía la petición de cierre de sesión a Supabase');
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1')), localBefore,
+        'cerrar sesión no borra ni modifica los datos de este aparato');
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
   ['auth: registro con confirmación conserva la oferta de cifrado E2E', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     const authRequests = [];
