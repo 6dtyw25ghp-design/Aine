@@ -2,7 +2,8 @@
 
 Estado: preparación segura. `ledger-rollout.js` es puro y
 `ledger-rollout-store.js` persiste por cuenta de forma aislada y
-`ledger-sync-observer.js` adapta Auth/E2E en modo observación; no los
+`ledger-sync-observer.js` adapta Auth/E2E en modo observación y
+`ledger-auth-lifecycle.js` prepara el ciclo de hojas/sesión; no los
 importan `app.js` ni `sync-ui.js`, no están en ASSETS/modulepreload y no
 cambian el comportamiento actual. La Fase E de conexión a UI sigue
 bloqueada hasta cerrar la Fase C real en un Supabase desechable
@@ -70,17 +71,18 @@ login/refresh/E2E tardíos y observaciones cuya cuenta cambió durante la
 lectura. Configuración ilegible, estado E2E desconocido o contador de
 pendientes inválido producen observación bloqueada, nunca `legacy`.
 
-Huecos auditados en el `sync-ui.js` actual que la conexión futura debe
-cerrar antes de imponer cualquier decisión: las hojas Auth no llevan token
-de generación propio, el secreto E2E en memoria no se limpia al adoptar
-una sesión de recuperación o cambiar de cuenta fuera de
-`bumpSyncGeneration()`, los cambios de sesión de otra pestaña no alimentan
-todavía un ciclo Auth único y un fallo al borrar nube/cuenta puede dejar
-el estado visual como local aunque la sesión siga viva. El observador no
-corrige esos caminos porque sigue desconectado; son requisitos de la
-integración, no comportamiento ya activado. Habrá que drenar o bloquear
+Los huecos auditados en el `sync-ui.js` actual ya tienen cierre preparado
+en `ledger-auth-lifecycle.js`, todavía desconectado: token de generación
+por hoja Auth (abrir otra invalida completaciones tardías), limpieza del
+secreto E2E al cambiar de cuenta o adoptar recuperación, eventos de sesión
+de otra pestaña que distinguen refresh de la misma cuenta de cambio de
+identidad/logout/sesión ilegible, y fallo al borrar nube/cuenta que con
+sesión viva pinta `locked`/`pending`/`error`, nunca `local`. La conexión
+futura debe alimentar esos eventos desde `sync-ui.js`/`app.js`, ejecutar
+la limpieza sobre la frase/sesión E2E reales, drenar o bloquear
 operaciones de la cuenta anterior antes de cambiar de sesión y probar el
-ciclo completo en Chromium/WebKit.
+ciclo completo en Chromium/WebKit. Hasta entonces es preparación probada
+en aislamiento, no comportamiento activado.
 
 ## Integración gradual futura
 
