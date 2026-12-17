@@ -4,6 +4,9 @@ const DB_NAME = 'aine-ledger-queue-v1';
 const DB_VERSION = 2;
 const STORE = 'operations';
 const MAX_OPERATION_BYTES = 8 * 1024 * 1024;
+const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
+const MAX_BATCH_BYTES = 2 * 1024 * 1024;
+const jsonBytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const serialize = value => {
@@ -68,7 +71,10 @@ function validateOperation(operation) {
         !operation.snapshot || typeof operation.snapshot !== 'object' || Array.isArray(operation.snapshot) ||
         !Array.isArray(operation.batches) || operation.batches.length > 100)
       throw new Error('Commit ledger incompleto.');
+    if (jsonBytes(operation.snapshot) > MAX_SNAPSHOT_BYTES)
+      throw new Error('El snapshot ledger supera el límite RPC de 5 MiB.');
     const batchIds = new Set();
+    let batchBytes = 0;
     for (const batch of operation.batches) {
       if (!batch || typeof batch !== 'object' || Array.isArray(batch) ||
           Object.keys(batch).length !== 2 ||
@@ -76,6 +82,9 @@ function validateOperation(operation) {
           !Object.hasOwn(batch, 'payload') || !batch.payload || typeof batch.payload !== 'object' ||
           batchIds.has(batch.batch_id))
         throw new Error('Lote ledger incompleto o duplicado.');
+      batchBytes += jsonBytes(batch.payload);
+      if (batchBytes > MAX_BATCH_BYTES)
+        throw new Error('Los lotes ledger superan el límite RPC de 2 MiB.');
       batchIds.add(batch.batch_id);
     }
   } else if (Object.keys(operation).some(k =>
