@@ -91,7 +91,17 @@ SQL
 docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
   -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','A'),'[]'::jsonb)" >/dev/null &
 RPC_A=$!
-sleep 0.2
+LOCK_HELD=0
+for attempt in $(seq 1 50); do
+  LOCK_HELD=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%aine_sync_commit%'")
+  if [ "$LOCK_HELD" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$LOCK_HELD" -eq 0 ]; then
+  echo "Ledger RPC concurrency check failed: writer A did not enter the delayed snapshot trigger" >&2
+  wait "$RPC_A"
+  exit 1
+fi
 set +e
 RPC_B_OUTPUT=$(docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
   -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000002',1,0,jsonb_build_object('writer','B'),'[]'::jsonb)" 2>&1)
