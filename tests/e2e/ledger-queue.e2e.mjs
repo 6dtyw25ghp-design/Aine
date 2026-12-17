@@ -94,6 +94,34 @@ export const ledgerQueueScenarios = [
           racePending: racePending.map(x => x.id),
         };
       }, { USER, OLD, NEXT, OTHER, batch, batch2 });
+      // Recarga real del documento: los estados terminales y la relación
+      // padre-hijo deben sobrevivir al cierre del contexto JS.
+      await page.reload();
+      const durableAfterReload = await page.evaluate(async ({ dbName, OLD, NEXT }) => {
+        const db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(dbName);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const rows = await new Promise((resolve, reject) => {
+          const tx = db.transaction('operations', 'readonly');
+          const req = tx.objectStore('operations').getAll();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        const byId = Object.fromEntries(rows.map(row => [row.id, row]));
+        return {
+          parentState: byId[OLD]?.state,
+          parentSupersededBy: byId[OLD]?.supersededBy,
+          childState: byId[NEXT]?.state,
+          childSupersedesId: byId[NEXT]?.supersedesId,
+        };
+      }, { dbName: result.dbName, OLD, NEXT });
+      assert.deepEqual(durableAfterReload, {
+        parentState: 'confirmed', parentSupersededBy: NEXT,
+        childState: 'confirmed', childSupersedesId: OLD,
+      }, 'la confirmación y su relación sobreviven a una recarga');
       assert.deepEqual(result.before, [OLD], 'la fila v2 sin metadata migra como pending');
       assert.equal(result.created.stored, true);
       assert.deepEqual(result.pending, [NEXT], 'el padre superseded no vuelve a enviarse');
