@@ -884,6 +884,10 @@ export const scenarios = [
       }));
       assert.equal(recoveryPasswords.first, recoveryPasswords.second,
         `los dos campos deben coincidir antes de guardar: ${JSON.stringify(recoveryPasswords)}`);
+      assert.equal(await page.locator('#np-error').innerText(), '',
+        'al corregir los campos debe desaparecer el error anterior');
+      assert.equal(await page.locator('#np-go').getAttribute('data-busy'), null,
+        'editar la contraseña debe permitir reintentar sin esperar el bloqueo anti doble toque');
       await page.locator('#np-go').click();
       recoveryStage = 'esperar confirmación de contraseña';
       // El toast de éxito puede ser sustituido enseguida por el estado
