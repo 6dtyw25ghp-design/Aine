@@ -221,7 +221,7 @@ begin
 
   -- Reset is atomic: snapshot, batches and commit receipts disappear, while
   -- the head counters remain monotonic and reset receipts survive.
-  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000001');
+  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000001', 1);
   if v->>'replayed' <> 'false' or v->>'previous_account_epoch' <> '1'
      or v->>'account_epoch' <> '2' or v->>'ledger_version' <> '3' then
     raise exception 'first reset response mismatch: %', v;
@@ -234,7 +234,7 @@ begin
   end if;
 
   -- Replay the reset after it has already committed.
-  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000001');
+  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000001', 1);
   if v->>'replayed' <> 'true' or v->>'account_epoch' <> '2'
      or v->>'ledger_version' <> '3' then
     raise exception 'reset replay response mismatch: %', v;
@@ -250,14 +250,14 @@ begin
     raise exception 'post-reset commit did not preserve monotonic counters: %', v;
   end if;
 
-  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000002');
+  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000002', 2);
   if v->>'account_epoch' <> '3' or v->>'ledger_version' <> '4' then
     raise exception 'second reset response mismatch: %', v;
   end if;
 
   -- A very late replay returns the original receipt, not the current epoch
   -- or current ledger version, and does not mutate the head.
-  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000001');
+  v := public.aine_sync_reset('43000000-0000-4000-8000-000000000001', 1);
   if v->>'replayed' <> 'true' or v->>'account_epoch' <> '2'
      or v->>'ledger_version' <> '3' then
     raise exception 'old reset replay changed its original result: %', v;
@@ -301,6 +301,21 @@ begin
   if v->>'snapshot_version' <> '4' or v->>'ledger_version' <> '4' then
     raise exception 'commit after second reset mismatch: %', v;
   end if;
+  -- A reset queued for an old epoch must not delete data created later.
+  begin
+    perform public.aine_sync_reset(
+      '43000000-0000-4000-8000-000000000005', 2
+    );
+    raise exception 'stale reset unexpectedly cleared a newer epoch';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_EPOCH_CHANGED' then raise; end if;
+  end;
+  v_read := public.aine_sync_read(3, 0, null, 10);
+  if v_read#>>'{snapshot,data,state}' <> 'epoch-3'
+     or v_read->>'account_epoch' <> '3' then
+    raise exception 'stale reset modified the newer epoch: %', v_read;
+  end if;
+
   v_read := public.aine_sync_read(3, 0, null, 10);
   if v_read#>>'{snapshot,data,state}' <> 'epoch-3'
      or v_read->>'snapshot_version' <> '4' or v_read->>'ledger_version' <> '4' then
@@ -406,7 +421,7 @@ begin
     if sqlerrm <> 'AINE_SYNC_NOT_PROVISIONED' then raise; end if;
   end;
   begin
-    perform public.aine_sync_reset('43000000-0000-4000-8000-000000000003');
+    perform public.aine_sync_reset('43000000-0000-4000-8000-000000000003', 1);
     raise exception 'unprovisioned reset unexpectedly accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'AINE_SYNC_NOT_PROVISIONED' then raise; end if;
@@ -435,7 +450,7 @@ begin
     if sqlerrm <> 'AINE_AUTH_REQUIRED' then raise; end if;
   end;
   begin
-    perform public.aine_sync_reset('43000000-0000-4000-8000-000000000004');
+    perform public.aine_sync_reset('43000000-0000-4000-8000-000000000004', 1);
     raise exception 'unauthenticated reset unexpectedly accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'AINE_AUTH_REQUIRED' then raise; end if;
@@ -466,7 +481,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.aine_sync_reset('75000000-0000-4000-8000-000000000001');
+    perform public.aine_sync_reset('75000000-0000-4000-8000-000000000001', 1);
     raise exception 'anon unexpectedly executed reset RPC';
   exception when insufficient_privilege then null;
   end;
@@ -617,7 +632,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000051'
 do $$
 begin
   begin
-    perform public.aine_sync_reset('73000000-0000-4000-8000-000000000001');
+    perform public.aine_sync_reset('73000000-0000-4000-8000-000000000001', 9007199254740991);
     raise exception 'account_epoch exceeded the JavaScript safe integer limit';
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'AINE_COUNTER_OVERFLOW' then raise; end if;
@@ -660,7 +675,7 @@ begin
     raise exception 'first page before reset mismatch: %', v_page;
   end if;
 
-  v_reset := public.aine_sync_reset('77000000-0000-4000-8000-000000000001');
+  v_reset := public.aine_sync_reset('77000000-0000-4000-8000-000000000001', 1);
   if v_reset->>'account_epoch' <> '2' then
     raise exception 'reset did not advance epoch between pages: %', v_reset;
   end if;
