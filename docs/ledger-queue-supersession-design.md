@@ -169,3 +169,10 @@ La medición `jsonb::text` expande la notación exponencial como el
 antes de persistir texto que jsonb no acepta (`\u0000` y surrogados
 sueltos, en valores y claves): ninguna operación durable debe ser
 imposible de enviar.
+
+La cola y el contador `jsonb::text` rechazan anidamiento superior a
+100 niveles antes de persistir o medir: el estado real anida unos
+pocos, y miles de niveles agotan la pila al validar, medir o
+serializar según el aparato y pueden ser rechazados siempre por
+jsonb. Una fila legacy ya persistida más profunda se trata como
+corrupta cerrada y se conserva, nunca como ausencia de pendientes.

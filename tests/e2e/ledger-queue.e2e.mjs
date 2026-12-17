@@ -456,4 +456,33 @@ export const ledgerQueueScenarios = [
       assert.equal(result.count, 0, 'no queda una operación imposible de enviar');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: anidamiento excesivo no se persiste',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD }) => {
+        const dbName = 'aine-ledger-queue-depth-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        // Miles de niveles: la validación recursiva agota la pila según
+        // el aparato y jsonb puede rechazarlo siempre; no debe quedar
+        // una operación durable imposible de enviar ni de leer.
+        let deep = [];
+        let cursor = deep;
+        for (let i = 0; i < 1000; i++) { const next = []; cursor.push(next); cursor = next; }
+        let message = 'ok';
+        try {
+          await queue.enqueue({
+            kind: 'commit', id: OLD, userId: USER, accountEpoch: 3, createdAt: 10,
+            expectedSnapshotVersion: 8, snapshot: { a: deep }, batches: [],
+          });
+        } catch (error) { message = String(error?.message || error); }
+        return { message, count: await queue.count(USER) };
+      }, { USER, OLD });
+      assert.match(result.message, /profundidad/,
+        'el anidamiento excesivo se rechaza con error controlado');
+      assert.equal(result.count, 0, 'no queda una operación imposible de enviar');
+    } finally { await ctx.close(); }
+  }],
 ];

@@ -7,6 +7,11 @@ const MAX_OPERATION_BYTES = 8 * 1024 * 1024;
 const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
 const MAX_BATCH_ITEM_BYTES = 256 * 1024;
 const MAX_BATCH_BYTES = 2 * 1024 * 1024;
+// El estado real anida unos pocos niveles; miles agotan la pila al
+// validar/medir/serializar según el aparato y jsonb puede rechazarlos
+// siempre. Sin tope quedaría una operación durable imposible de
+// enviar o de leer en otro dispositivo.
+const MAX_JSON_DEPTH = 100;
 // La RPC mide octet_length(payload::text): PostgreSQL jsonb::text
 // añade espacios tras ':' y ','. Medir JSON compacto aceptaría una
 // operación durable que el servidor rechazaría en cada reintento.
@@ -24,13 +29,17 @@ const postgresJsonbBytes = value => {
     if (point >= digits.length) return sign + digits + '0'.repeat(point - digits.length);
     return sign + digits.slice(0, point) + '.' + digits.slice(point);
   };
-  const encode = item => {
+  const encode = (item, depth = 0) => {
+    if (depth > MAX_JSON_DEPTH)
+      throw new Error('La operación ledger supera la profundidad máxima.');
     if (item === null || typeof item === 'boolean' || typeof item === 'string')
       return JSON.stringify(item);
     if (typeof item === 'number') return postgresNumber(item);
-    if (Array.isArray(item)) return '[' + item.map(encode).join(', ') + ']';
+    if (Array.isArray(item))
+      return '[' + item.map(child => encode(child, depth + 1)).join(', ') + ']';
     const keys = Object.keys(item).sort();
-    return '{' + keys.map(key => JSON.stringify(key) + ': ' + encode(item[key])).join(', ') + '}';
+    return '{' + keys.map(key =>
+      JSON.stringify(key) + ': ' + encode(item[key], depth + 1)).join(', ') + '}';
   };
   return new TextEncoder().encode(encode(value)).byteLength;
 };
@@ -67,7 +76,9 @@ function assertJsonbString(value) {
   }
 }
 
-function assertJsonValue(value, seen = new WeakSet()) {
+function assertJsonValue(value, seen = new WeakSet(), depth = 0) {
+  if (depth > MAX_JSON_DEPTH)
+    throw new Error('La operación ledger supera la profundidad máxima.');
   if (typeof value === 'string') { assertJsonbString(value); return; }
   if (value === null || typeof value === 'boolean') return;
   if (typeof value === 'number') {
@@ -91,7 +102,7 @@ function assertJsonValue(value, seen = new WeakSet()) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !Object.hasOwn(descriptor, 'value'))
       throw new Error('La operación ledger no admite getters ni setters.');
-    assertJsonValue(descriptor.value, seen);
+    assertJsonValue(descriptor.value, seen, depth + 1);
   }
   seen.delete(value);
 }

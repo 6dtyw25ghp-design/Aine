@@ -104,6 +104,16 @@ test('el contador expande la notación exponencial como numeric de PostgreSQL', 
     '{"v": -15000000000000000000000000}'.length);
 });
 
+test('el contador rechaza anidamiento excesivo en vez de agotar la pila', () => {
+  // Un payload anidado miles de niveles se mediría por recursión hasta
+  // RangeError, y jsonb/el otro aparato pueden rechazarlo siempre.
+  let deep = [];
+  let cursor = deep;
+  for (let i = 0; i < 1000; i++) { const next = []; cursor.push(next); cursor = next; }
+  assert.throws(() => postgresJsonbTextBytes(deep), /profundidad/);
+  assert.throws(() => assertLedgerBatchPayload({ a: deep }), /profundidad/);
+});
+
 test('límites predeterminados coinciden con la RPC del ledger', () => {
   assert.deepEqual(LEDGER_BATCH_LIMITS, {
     maxBatchBytes: 262144, maxTotalBytes: 2097152, maxBatches: 100,

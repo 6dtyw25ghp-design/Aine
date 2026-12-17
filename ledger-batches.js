@@ -25,7 +25,10 @@ export function postgresJsonbTextBytes(value) {
     if (point >= digits.length) return sign + digits + '0'.repeat(point - digits.length);
     return sign + digits.slice(0, point) + '.' + digits.slice(point);
   };
-  const encode = item => {
+  const encode = (item, depth = 0) => {
+    // Mismo tope que la cola durable: miles de niveles agotan la pila
+    // al medir y jsonb puede rechazarlos siempre.
+    if (depth > 100) throw new TypeError('Payload supera la profundidad máxima.');
     if (item === null || typeof item === 'boolean' || typeof item === 'string')
       return JSON.stringify(item);
     if (typeof item === 'number') {
@@ -33,10 +36,11 @@ export function postgresJsonbTextBytes(value) {
       return postgresNumber(item);
     }
     if (Array.isArray(item))
-      return '[' + item.map(encode).join(', ') + ']';
+      return '[' + item.map(child => encode(child, depth + 1)).join(', ') + ']';
     if (item && typeof item === 'object' && Object.getPrototypeOf(item) === Object.prototype) {
       const keys = Object.keys(item).sort();
-      return '{' + keys.map(key => JSON.stringify(key) + ': ' + encode(item[key])).join(', ') + '}';
+      return '{' + keys.map(key =>
+        JSON.stringify(key) + ': ' + encode(item[key], depth + 1)).join(', ') + '}';
     }
     throw new TypeError('Payload debe ser JSON plano.');
   };
