@@ -28,6 +28,7 @@ declare
   v_request jsonb;
   v_fingerprint bytea;
   v_next_ledger bigint;
+  v_head_after public.aine_sync_heads%rowtype;
   v_updated_at timestamptz;
   v_inserted_ids jsonb := '[]'::jsonb;
   v_result jsonb;
@@ -189,9 +190,21 @@ begin
     returning updated_at into v_updated_at;
   end if;
 
+  -- Fail closed if the compatibility trigger is missing or disabled:
+  -- the snapshot write above must have advanced snapshot_version exactly
+  -- once. Raising here rolls back the snapshot, batches and any receipt,
+  -- so a commit never reports a version the head does not actually hold.
+  select h.* into v_head_after
+  from public.aine_sync_heads as h
+  where h.user_id = v_user_id;
+  if not found
+     or v_head_after.snapshot_version <> v_head.snapshot_version + 1
+     or v_head_after.snapshot_exists is distinct from true then
+    raise exception using errcode = 'P0001', message = 'AINE_SYNC_INVARIANT_BROKEN';
+  end if;
+
   update public.aine_sync_heads as h
   set ledger_version = v_next_ledger,
-      -- The aine_data AFTER ROW trigger advances snapshot_version once.
       snapshot_exists = true,
       updated_at = clock_timestamp()
   where h.user_id = v_user_id;
@@ -228,6 +241,8 @@ declare
   v_user_id uuid;
   v_head public.aine_sync_heads%rowtype;
   v_receipt public.aine_sync_reset_receipts%rowtype;
+  v_head_after public.aine_sync_heads%rowtype;
+  v_snapshot_existed boolean;
   v_previous_epoch bigint;
   v_next_epoch bigint;
   v_result jsonb;
@@ -278,9 +293,31 @@ begin
   v_previous_epoch := v_head.account_epoch;
   v_next_epoch := v_previous_epoch + 1;
 
+  select exists (
+    select 1 from public.aine_data as d where d.user_id = v_user_id
+  ) into v_snapshot_existed;
+  if v_head.snapshot_exists is distinct from v_snapshot_existed then
+    raise exception using errcode = 'P0001', message = 'AINE_SYNC_INVARIANT_BROKEN';
+  end if;
+
   delete from public.aine_data as d where d.user_id = v_user_id;
   delete from public.aine_tombstone_batches as b where b.user_id = v_user_id;
   delete from public.aine_sync_commit_receipts as r where r.user_id = v_user_id;
+
+  -- Fail closed if the compatibility trigger is missing or disabled:
+  -- deleting an existing snapshot must have advanced snapshot_version
+  -- exactly once (and cleared snapshot_exists). With no snapshot there
+  -- is nothing to advance and the epoch increment below is the fence.
+  -- Raising here rolls back the deletes, so a reset never half-applies.
+  select h.* into v_head_after
+  from public.aine_sync_heads as h
+  where h.user_id = v_user_id;
+  if not found
+     or v_head_after.snapshot_version
+          <> v_head.snapshot_version + (case when v_snapshot_existed then 1 else 0 end)
+     or v_head_after.snapshot_exists is distinct from false then
+    raise exception using errcode = 'P0001', message = 'AINE_SYNC_INVARIANT_BROKEN';
+  end if;
 
   update public.aine_sync_heads as h
   set account_epoch = v_next_epoch,
