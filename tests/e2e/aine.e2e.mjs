@@ -831,7 +831,7 @@ export const scenarios = [
           session?.refresh_token === 'rotated-refresh' &&
           session?.user?.id === 'login-user' && meta.userId === 'login-user' &&
           Number(meta.lastSyncedAt) > 0;
-      }, { timeout: 8000 });
+      }, undefined, { timeout: 8000 });
       assert.deepEqual(authRequests.map(x => [x.method, x.path, x.query]), [
         ['POST', '/auth/v1/token', '?grant_type=password'],
         ['POST', '/auth/v1/token', '?grant_type=refresh_token'],
