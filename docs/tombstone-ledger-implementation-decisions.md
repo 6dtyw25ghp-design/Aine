@@ -85,3 +85,6 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - [ ] Revisar compatibilidad de cifrado E2E y AAD contextual antes de mover tombstones.
 
 **Estado actual:** el harness PostgreSQL aplica y prueba el fixture de tablas/RLS/grants/límites/cascadas y una implementación de prueba de `aine_sync_read` con identidad, aislamiento, paginación y reset fence. Esa función existe solo en el harness; no es una RPC de producción ni está conectada al cliente. Commit, reset y capabilities siguen pendientes. No existe migración de producción, no se ha modificado Supabase y `main` permanece intacta.
+
+
+La transición y los gates para no mezclar escrituras REST antiguas con RPC del ledger quedan desarrollados en [tombstone-ledger-rollout-gates.md](tombstone-ledger-rollout-gates.md). No activar ni desplegar el ledger hasta cumplirlos y recibir autorización explícita.
