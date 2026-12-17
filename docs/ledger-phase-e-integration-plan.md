@@ -1,0 +1,90 @@
+# Fase E: preparación de integración ledger (sin activar)
+
+Estado: preparación segura. `ledger-rollout.js` es puro y aislado; no lo
+importan `app.js` ni `sync-ui.js`, no está en ASSETS/modulepreload y no
+cambia el comportamiento actual. La Fase E de conexión a UI sigue
+bloqueada hasta cerrar la Fase C real en un Supabase desechable
+confirmado, validar Auth/RLS gestionados y confirmar qué proyecto es
+producción. Nada de este documento autoriza migraciones, grants,
+merge ni activación.
+
+## Separación por cuenta
+
+La unidad de rollout es `(projectRef, userId)`, nunca un flag global del
+dispositivo. Sin configuración exacta para esa cuenta, el modo es
+`legacy`. Una cuenta piloto no arrastra a otra cuenta ni a otro proyecto.
+La sesión activa debe coincidir con la cuenta evaluada; si no, no se
+escribe por ningún camino.
+
+Fases permitidas:
+
+1. `legacy`: único modo actual; escritura legacy.
+2. `pilot`: una cuenta explícita, solo con todos los gates.
+3. `ledger`: cuenta migrada; escritura solo por RPC ledger.
+4. `rollback-hold`: escrituras remotas detenidas mientras se verifica
+   recuperación; no es un alias de legacy.
+
+No hay salto `legacy -> ledger`. Si una cuenta `pilot`/`ledger` pierde
+un gate, queda bloqueada: **nunca** cae silenciosamente a escritura
+legacy, porque podría omitir tombstones/batches ya publicados.
+
+## Gates obligatorios
+
+`evaluateLedgerRollout` exige todos a la vez:
+
+- Supabase desechable validado con GoTrue/RLS reales (Fase C).
+- Coordinador de reconciliación validado.
+- Ciclo Auth/E2E validado en aislamiento y después en UI.
+- Clientes legacy soportados actualizados o bloqueados (cutover).
+- Backup verificable de la cuenta.
+- Rollback ensayado con snapshot compatible.
+
+Un gate ausente o no booleano cuenta como no cumplido.
+
+## Ciclo Auth/E2E preparado
+
+El reducer aislado modela `signed-out`, `signing-in`, `signed-in`,
+`refreshing` y `signing-out` con generación monotónica. Logout, expiración
+o nuevo login invalidan completaciones tardías y bloquean E2E. Solo
+`signed-in` con el mismo `userId` permite sincronizar. Al conectarlo a
+`sync-ui.js` habrá que persistir configuración por cuenta, drenar o
+bloquear operaciones de la cuenta anterior antes de cambiar de sesión y
+probar refresh/logout/E2E en Chromium/WebKit; eso aún no está hecho.
+
+## Integración gradual futura
+
+1. Cerrar Fase C real y registrar evidencia en el PR.
+2. Conectar lectura de configuración por cuenta en modo observación:
+   calcular decisión, mostrar diagnóstico, seguir escribiendo legacy.
+3. Piloto con una cuenta desechable y backup; verificar replay,
+   conflicto, reset, E2E, offline y cierre de pestaña.
+4. Piloto con una cuenta real solo tras autorización explícita separada.
+5. Ampliar por cuentas, nunca por porcentaje anónimo de dispositivos:
+   cada cuenta cambia de fase de forma durable y auditable.
+6. Retirar compatibilidad solo tras cutover completo.
+
+## Cutover legacy
+
+Antes de revocar escritura directa legacy hay que inventariar clientes,
+confirmar actualización/bloqueo de pestañas antiguas, probar denegación
+REST directa y funcionamiento RPC, y guardar backup. El epoch no frena a
+un cliente legacy con permiso directo: la fence completa es retirar ese
+permiso en el momento del cutover autorizado. Hasta entonces, coexistencia
+es un riesgo caracterizado, no una garantía de no resurrección.
+
+## Rollback
+
+Ante fallo en `pilot`/`ledger`: pasar a `rollback-hold`, detener nuevas
+escrituras remotas y conservar cola/backups. Volver a `legacy` exige cero
+operaciones ledger pendientes y snapshot compatible reconstruido y
+verificado localmente (incluidos tombstones). Restaurar grants legacy es
+una operación externa posterior y separada; el código de rollout no la
+infiere ni la ejecuta. Si no se puede verificar el snapshot, se corrige
+hacia delante con escrituras bloqueadas antes que sacrificar datos.
+
+## Bloqueos restantes
+
+- Proyecto Supabase desechable confirmado y Fase C real ejecutada.
+- Confirmación del proyecto de producción frente al de la rama.
+- Conexión UI/Auth/E2E y pruebas E2E de navegador del ciclo completo.
+- Cutover de clientes legacy y autorización explícita de migración/grants.
