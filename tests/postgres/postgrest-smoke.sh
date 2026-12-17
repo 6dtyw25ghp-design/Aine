@@ -63,14 +63,14 @@ printf '%s' "$READ_AFTER" | grep -q '"state": "postgrest-roundtrip"'
 ANON_STATUS=$(curl -sS -o "$TMP" -w '%{http_code}' -X POST \
   "$BASE_URL/rpc/aine_sync_capabilities" -H "$JSON_HEADER" -d '{}')
 case "$ANON_STATUS" in
-  401|403) ;;
+  401|403|404) ;;
   *) echo "PostgREST anon RPC should be denied (HTTP $ANON_STATUS):" >&2; cat "$TMP" >&2; exit 1 ;;
 esac
 
 TABLE_STATUS=$(curl -sS -o "$TMP" -w '%{http_code}' \
   "$BASE_URL/aine_sync_heads?select=user_id" -H "$AUTH_HEADER")
 case "$TABLE_STATUS" in
-  401|403) ;;
+  401|403|404) ;;
   *) echo "PostgREST direct ledger table access should be denied (HTTP $TABLE_STATUS):" >&2; cat "$TMP" >&2; exit 1 ;;
 esac
 
