@@ -145,3 +145,14 @@ Se añadió `ledger-queue.js`, aislado de red y sin conexión a la UI:
 - Se añadió escenario E2E de persistencia tras reload, replay idempotente, colisión de ID, acknowledge y reset.
 
 La cola no se ha conectado al cliente de sincronización. Aún falta validar el escenario E2E en Chromium/WebKit, resolver coordinación entre pestañas y especificar la recuperación ante almacenamiento borrado/corrupto. El caller deberá persistir primero, enviar después y hacer acknowledge solo tras un recibo confirmado.
+
+
+### Endurecimiento de la cola (2026-12-17)
+
+- Cada operación queda ligada al `userId` UUID de la cuenta que la creó. El índice IndexedDB `by-user` permite recuperar solo las operaciones de la sesión activa; `get`, `list`, `count` y `acknowledge` exigen ese usuario. Una sesión distinta no puede leer ni confirmar la operación de otra cuenta.
+- La versión de la base local subió a 2 para añadir el índice por usuario.
+- Antes de persistir se rechazan valores que no sean JSON estricto (NaN/Infinity, ciclos, getters/setters, tipos de objeto no planos, propiedades simbólicas/no enumerables) y se exige snapshot objeto y payload de lote objeto/array.
+- La suite E2E cubre reintentos concurrentes desde dos instancias, colisión de ID con cuerpos distintos, aislamiento entre cuentas y fallo cerrado si IndexedDB no existe.
+- En Safari/WebKit, las operaciones get→add y get→delete se encadenan desde callbacks IndexedDB, evitando depender de que una transacción permanezca activa tras un `await` entre peticiones.
+
+Estos cambios siguen siendo infraestructura local sin red: todavía no hay un despachador que llame al RPC ni integración con `sync-ui.js`.
