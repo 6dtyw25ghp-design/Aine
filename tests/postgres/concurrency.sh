@@ -216,7 +216,7 @@ SQL
 RESET_OUT=$(mktemp)
 STALE_COMMIT_OUT=$(mktemp)
 docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
-  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000033',false); select public.aine_sync_reset('55000000-0000-4000-8000-000000000001')" >"$RESET_OUT" 2>&1 &
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000033',false); select public.aine_sync_reset('55000000-0000-4000-8000-000000000001',1)" >"$RESET_OUT" 2>&1 &
 RESET_PID=$!
 LOCK_HELD=0
 for attempt in $(seq 1 50); do
@@ -427,7 +427,7 @@ if [ "$LOCK_HELD" -eq 0 ]; then
   exit 1
 fi
 docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
-  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000036',false); select public.aine_sync_reset('5b000000-0000-4000-8000-000000000001')" >"$RESET_AFTER_OUT" 2>&1 &
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000036',false); select public.aine_sync_reset('5b000000-0000-4000-8000-000000000001',1)" >"$RESET_AFTER_OUT" 2>&1 &
 RESET_AFTER_PID=$!
 RESET_WAITING=0
 for attempt in $(seq 1 50); do
