@@ -55,7 +55,7 @@ test('un commit sin tombstones persiste snapshot con batches vacíos', async () 
   const session = await createE2ESession('empty batch integration passphrase');
   const h = queueHarness();
   const result = await enqueueLedgerCommit({
-    queue: h.queue, session, userId: USER, accountEpoch: 2,
+    queue: h.queue, session, userId: USER, activeUserId: USER, accountEpoch: 2,
     expectedSnapshotVersion: 0, snapshot: { v: 1, ct: 'opaque' },
     remoteTombstones: [], mergedTombstones: [],
     createId: ids(), createdAt: 1,
