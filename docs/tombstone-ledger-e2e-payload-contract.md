@@ -116,3 +116,17 @@ Ejecutar los casos anteriores en Chromium y WebKit, incluyendo offline, reload, 
 - Validar el contexto criptográfico y el almacenamiento en dispositivos reales antes de integrar la UI.
 
 **Regla de activación:** no conectar `sync-ui.js` a ledger commit/reset hasta que este contrato tenga tests criptográficos y de persistencia, la migración real esté validada en Supabase aislado y se haya completado el corte coordinado de clientes legacy.
+
+## 8. Primera implementación criptográfica (2026-12-17)
+
+Se implementaron en `crypto.js` los helpers puros `normalizeLedgerTombstones()`, `encryptLedgerBatch()` y `decryptLedgerBatch()`.
+
+- El helper exige un contexto con cuenta, epoch positivo seguro y UUID de lote.
+- El ciphertext usa AES-GCM con AAD de dominio separado: `aine-e2e-ledger-batch-v1:<user_id>:<account_epoch>:<batch_id>:aine-ledger-batch-v1`.
+- El sobre declara `purpose: "aine-ledger-batch-v1"` y `aad: 2`; no se confunde con el sobre snapshot (`aad: 1`).
+- Se exige misma sal/iteraciones de la sesión E2E; no se vuelve a derivar PBKDF2 por lote.
+- El normalizador valida exactamente `c,id,at`, reduce duplicados por colección+ID conservando la marca mayor y ordena de forma determinista.
+- El descifrado no tiene fallback a snapshot ni a texto plano.
+- Se añadieron cinco pruebas en `tests/crypto-ledger.test.mjs`, todas verdes en la suite Node de la ejecución actual.
+
+La aplicación todavía no genera, persiste ni envía estos lotes. La cola durable, el contrato de reintentos, la validación de nombres de colección contra `MERGE_COLLECTIONS` y la integración UI siguen pendientes. El sobre devuelto debe persistirse sin mutaciones y reutilizarse exactamente en cualquier retry.
