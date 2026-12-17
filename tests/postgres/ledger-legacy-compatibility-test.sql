@@ -17,23 +17,26 @@ declare
 begin
   insert into public.aine_data (user_id, data)
   values ('00000000-0000-4000-8000-000000000091', '{"source":"legacy-insert"}');
-  select snapshot_version, snapshot_exists into v_version, v_exists
-  from public.aine_sync_heads where user_id = auth.uid();
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  v_version := (v_result->>'snapshot_version')::bigint;
+  v_exists := (v_result->>'snapshot_exists')::boolean;
   if v_version <> 1 or not v_exists then
     raise exception 'legacy INSERT did not advance head exactly once: %, %', v_version, v_exists;
   end if;
 
   update public.aine_data set data = '{"source":"legacy-update"}'
   where user_id = auth.uid();
-  select snapshot_version, snapshot_exists into v_version, v_exists
-  from public.aine_sync_heads where user_id = auth.uid();
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  v_version := (v_result->>'snapshot_version')::bigint;
+  v_exists := (v_result->>'snapshot_exists')::boolean;
   if v_version <> 2 or not v_exists then
     raise exception 'legacy UPDATE did not advance head exactly once: %, %', v_version, v_exists;
   end if;
 
   delete from public.aine_data where user_id = auth.uid();
-  select snapshot_version, snapshot_exists into v_version, v_exists
-  from public.aine_sync_heads where user_id = auth.uid();
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  v_version := (v_result->>'snapshot_version')::bigint;
+  v_exists := (v_result->>'snapshot_exists')::boolean;
   if v_version <> 3 or v_exists then
     raise exception 'legacy DELETE did not advance head exactly once: %, %', v_version, v_exists;
   end if;
@@ -47,8 +50,9 @@ begin
   if v_result->>'snapshot_version' <> '4' or v_result->>'replayed' <> 'false' then
     raise exception 'ledger commit double-counted or missed snapshot version: %', v_result;
   end if;
-  select snapshot_version, snapshot_exists into v_version, v_exists
-  from public.aine_sync_heads where user_id = auth.uid();
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  v_version := (v_result->>'snapshot_version')::bigint;
+  v_exists := (v_result->>'snapshot_exists')::boolean;
   if v_version <> 4 or not v_exists then
     raise exception 'head after ledger commit mismatch: %, %', v_version, v_exists;
   end if;
@@ -57,8 +61,9 @@ begin
   v_result := public.aine_sync_reset(
     '62000000-0000-4000-8000-000000000091', 1
   );
-  select snapshot_version, snapshot_exists into v_version, v_exists
-  from public.aine_sync_heads where user_id = auth.uid();
+  v_result := public.aine_sync_read(null, 0, null, 1);
+  v_version := (v_result->>'snapshot_version')::bigint;
+  v_exists := (v_result->>'snapshot_exists')::boolean;
   if v_version <> 5 or v_exists or v_result->>'account_epoch' <> '2' then
     raise exception 'reset compatibility accounting mismatch: %, %, %', v_version, v_exists, v_result;
   end if;
