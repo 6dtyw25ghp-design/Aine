@@ -695,16 +695,15 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000062'
 do $legacy$
 declare
   v jsonb;
-  v_head_version bigint;
 begin
   update public.aine_data
   set data = '{"state":"legacy-direct-write"}'::jsonb
   where user_id = auth.uid();
 
-  select h.snapshot_version into v_head_version
-  from public.aine_sync_heads h where h.user_id = auth.uid();
-  if v_head_version <> 1 then
-    raise exception 'legacy direct write unexpectedly changed snapshot_version: %', v_head_version;
+  v := public.aine_sync_read(1, 0, null, 10);
+  if v->>'snapshot_version' <> '1'
+     or v#>>'{snapshot,data,state}' <> 'legacy-direct-write' then
+    raise exception 'legacy direct write unexpectedly changed the head version: %', v;
   end if;
 
   v := public.aine_sync_commit(
