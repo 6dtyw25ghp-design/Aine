@@ -104,17 +104,27 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
     async enqueue(operation) {
       const json = validateOperation(operation);
       const record = JSON.parse(json);
-      return withTransaction('readwrite', async store => {
-        const existing = await requestResult(store.get(record.id));
-        if (existing) {
-          if (existing.json !== json)
-            throw new Error('AINE_QUEUE_ID_REUSED: el ID ya identifica otra operación.');
-          return { stored: true, replay: true, id: record.id };
-        }
-        await requestResult(store.add({ id: record.id, createdAt: record.createdAt,
-          kind: record.kind, json }));
-        return { stored: true, replay: false, id: record.id };
-      });
+      return withTransaction('readwrite', store => new Promise((resolve, reject) => {
+        // Encadenar get -> add dentro del callback IDB, sin await entre
+        // peticiones: Safari puede cerrar una transacción entre microtasks.
+        const get = store.get(record.id);
+        get.onsuccess = () => {
+          const existing = get.result;
+          if (existing) {
+            if (existing.json !== json) {
+              reject(new Error('AINE_QUEUE_ID_REUSED: el ID ya identifica otra operación.'));
+              return;
+            }
+            resolve({ stored: true, replay: true, id: record.id });
+            return;
+          }
+          const add = store.add({ id: record.id, createdAt: record.createdAt,
+            kind: record.kind, json });
+          add.onsuccess = () => resolve({ stored: true, replay: false, id: record.id });
+          add.onerror = () => reject(add.error || new Error('No se pudo persistir la operación ledger.'));
+        };
+        get.onerror = () => reject(get.error || new Error('No se pudo consultar la cola ledger.'));
+      }));
     },
     async list() {
       const rows = await withTransaction('readonly', store => requestResult(store.getAll()));
@@ -128,12 +138,16 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
     },
     async acknowledge(id) {
       if (typeof id !== 'string' || !UUID.test(id)) throw new Error('ID de operación inválido.');
-      return withTransaction('readwrite', async store => {
-        const row = await requestResult(store.get(id));
-        if (!row) return false;
-        await requestResult(store.delete(id));
-        return true;
-      });
+      return withTransaction('readwrite', store => new Promise((resolve, reject) => {
+        const get = store.get(id);
+        get.onsuccess = () => {
+          if (!get.result) { resolve(false); return; }
+          const del = store.delete(id);
+          del.onsuccess = () => resolve(true);
+          del.onerror = () => reject(del.error || new Error('No se pudo confirmar la operación ledger.'));
+        };
+        get.onerror = () => reject(get.error || new Error('No se pudo consultar la cola ledger.'));
+      }));
     },
     async count() {
       return withTransaction('readonly', store => requestResult(store.count()));
