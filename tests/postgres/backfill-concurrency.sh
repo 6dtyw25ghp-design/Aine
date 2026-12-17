@@ -69,7 +69,7 @@ wait "$BACKFILL_PID"
 wait "$LEGACY_PID"
 rm -f "$LEGACY_OUT"
 
-STATE=$($PSQL -Atc "select h.snapshot_exists || ':' || (d.data->>'writer')
+STATE=$($PSQL -Atc "select h.snapshot_exists::text || ':' || (d.data->>'writer')
   from public.aine_sync_heads h
   join public.aine_data d on d.user_id=h.user_id
   where h.user_id='$USER_ID'")
