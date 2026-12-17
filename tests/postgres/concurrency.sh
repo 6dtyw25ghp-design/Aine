@@ -462,3 +462,68 @@ if [ "$COMMIT_RESET_STATE" != "2:1:1:false:false:0:0:1" ]; then
 fi
 $PSQL -c "delete from auth.users where id = '00000000-0000-4000-8000-000000000036'"
 echo "Ledger commit-first/reset serialization test passed (reset cleared committed state)."
+
+# Two different users hold different head rows: a slow commit for A must not
+# block an independent commit for B.
+$PSQL <<'SQL'
+insert into auth.users (id, email) values
+ ('00000000-0000-4000-8000-000000000038', 'independent-a@example.invalid'),
+ ('00000000-0000-4000-8000-000000000039', 'independent-b@example.invalid');
+insert into public.aine_sync_heads (user_id) values
+ ('00000000-0000-4000-8000-000000000038'),
+ ('00000000-0000-4000-8000-000000000039');
+create or replace function public.harness_delay_independent_user()
+returns trigger
+language plpgsql
+as 'begin
+  if new.user_id = ''00000000-0000-4000-8000-000000000038''::uuid then
+    perform pg_sleep(3);
+  end if;
+  return new;
+end';
+create trigger harness_delay_independent_user
+before insert or update on public.aine_data
+for each row execute function public.harness_delay_independent_user();
+SQL
+
+INDEPENDENT_A_OUT=$(mktemp)
+INDEPENDENT_B_OUT=$(mktemp)
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000038',false); select public.aine_sync_commit('5c000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','A'),'[]'::jsonb)" >"$INDEPENDENT_A_OUT" 2>&1 &
+INDEPENDENT_A_PID=$!
+LOCK_HELD=0
+for attempt in $(seq 1 50); do
+  LOCK_HELD=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%aine_sync_commit%' and query like '%5c000000-0000-4000-8000-000000000001%'")
+  if [ "$LOCK_HELD" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$LOCK_HELD" -eq 0 ]; then
+  echo "Independent-account concurrency check failed: user A did not enter the delayed trigger" >&2
+  wait "$INDEPENDENT_A_PID"
+  exit 1
+fi
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000039',false); select public.aine_sync_commit('5d000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','B'),'[]'::jsonb)" >"$INDEPENDENT_B_OUT" 2>&1 &
+INDEPENDENT_B_PID=$!
+wait "$INDEPENDENT_B_PID"
+A_STILL_SLEEPING=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%5c000000-0000-4000-8000-000000000001%'")
+if [ "$A_STILL_SLEEPING" -eq 0 ] || ! grep -q '"snapshot_version": 1' "$INDEPENDENT_B_OUT"; then
+  echo "Independent-account concurrency check failed: user B did not commit while A was still paused" >&2
+  cat "$INDEPENDENT_A_OUT" "$INDEPENDENT_B_OUT" >&2
+  wait "$INDEPENDENT_A_PID"
+  exit 1
+fi
+wait "$INDEPENDENT_A_PID"
+if ! grep -q '"snapshot_version": 1' "$INDEPENDENT_A_OUT"; then
+  echo "Independent-account concurrency check failed: user A did not commit" >&2
+  cat "$INDEPENDENT_A_OUT" >&2
+  exit 1
+fi
+rm -f "$INDEPENDENT_A_OUT" "$INDEPENDENT_B_OUT"
+$PSQL <<'SQL'
+drop trigger harness_delay_independent_user on public.aine_data;
+drop function public.harness_delay_independent_user();
+delete from auth.users
+where id in ('00000000-0000-4000-8000-000000000038','00000000-0000-4000-8000-000000000039');
+SQL
+echo "Ledger independent-account concurrency test passed (B committed while A was paused)."
