@@ -13,14 +13,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export async function enqueueLedgerCommit(options = {}) {
   const {
-    queue, session, userId, accountEpoch, expectedSnapshotVersion, snapshot,
+    queue, session, userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
     limits,
   } = options;
 
   if (!queue || typeof queue.enqueue !== 'function')
     throw new TypeError('Se necesita una cola ledger durable.');
-  if (!session?.user?.id || session.user.id !== userId || !UUID.test(userId))
+  if (typeof activeUserId !== 'string' || activeUserId !== userId || !UUID.test(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión no coincide con la cuenta.');
   if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
     throw new TypeError('Epoch de cuenta inválido.');
