@@ -15,7 +15,7 @@ values
 create or replace function public.harness_abort_ledger_snapshot()
 returns trigger
 language plpgsql
-as $
+as $$
 begin
   if new.user_id = '00000000-0000-4000-8000-000000000021'::uuid
      and new.data->>'state' = 'rollback-test' then
@@ -23,7 +23,7 @@ begin
   end if;
   return new;
 end
-$;
+$$;
 create trigger harness_abort_ledger_snapshot
 before insert or update on public.aine_data
 for each row execute function public.harness_abort_ledger_snapshot();
