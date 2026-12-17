@@ -15,10 +15,10 @@ $$;
 
 create table public.aine_sync_heads (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  ledger_version bigint not null default 0 check (ledger_version >= 0),
-  snapshot_version bigint not null default 0 check (snapshot_version >= 0),
+  ledger_version bigint not null default 0 check (ledger_version between 0 and 9007199254740991),
+  snapshot_version bigint not null default 0 check (snapshot_version between 0 and 9007199254740991),
   snapshot_exists boolean not null default false,
-  account_epoch bigint not null default 1 check (account_epoch >= 1),
+  account_epoch bigint not null default 1 check (account_epoch between 1 and 9007199254740991),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -27,7 +27,7 @@ create table public.aine_tombstone_batches (
   user_id uuid not null references public.aine_sync_heads(user_id) on delete cascade,
   batch_id uuid not null,
   account_epoch bigint not null check (account_epoch >= 1),
-  seq bigint not null check (seq > 0),
+  seq bigint not null check (seq between 1 and 9007199254740991),
   payload jsonb not null,
   created_at timestamptz not null default now(),
   primary key (user_id, batch_id),
@@ -57,7 +57,7 @@ create table public.aine_sync_reset_receipts (
   user_id uuid not null references public.aine_sync_heads(user_id) on delete cascade,
   reset_id uuid not null,
   from_epoch bigint not null check (from_epoch >= 1),
-  to_epoch bigint not null check (to_epoch > from_epoch),
+  to_epoch bigint not null check (to_epoch > from_epoch and to_epoch <= 9007199254740991),
   ledger_version bigint not null default 0 check (ledger_version >= 0),
   reset_at timestamptz not null default now(),
   primary key (user_id, reset_id)
