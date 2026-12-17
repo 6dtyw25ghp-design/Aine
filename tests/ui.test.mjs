@@ -602,7 +602,10 @@ test('[texto] SW: todo import real está en ASSETS y todo ASSET existe en disco'
   const assetsLine = sw.match(/const ASSETS = \[([^\]]+)\]/)[1];
   const assets = [...assetsLine.matchAll(/'([^']+)'/g)].map(m => m[1]);
   const assetSet = new Set(assets);
-  for (const source of jsSources) {
+  // Los helpers ledger todavía aislados (no forman parte del grafo de la app)
+  // se cargan solo en sus pruebas dedicadas; no deben forzar su inclusión
+  // prematura en ASSETS antes de activar el modo ledger.
+  for (const source of jsSources.filter(source => source.name !== 'ledger-commit.js')) {
     const specifiers = [
       ...source.text.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.[^'"]+)['"]/g),
     ].map(m => m[1]);
