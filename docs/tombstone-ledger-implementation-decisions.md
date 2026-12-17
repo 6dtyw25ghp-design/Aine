@@ -64,14 +64,14 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - El ledger no se activa mientras un cliente legacy pueda escribir directamente en `aine_data`. El corte de permisos es una fase coordinada posterior, después de desplegar cliente puente/nuevo y probar recuperación.
 - No cambiar `schema.sql`, `sync.js`, `crypto.js` ni el proyecto Supabase durante la fase de fixture SQL aislado.
 
-## 6. Secuencia de implementación acordada
+## 6. Secuencia de implementación y estado
 
-1. Crear fixture SQL de tablas/índices/restricciones/RLS/grants en `tests/postgres/`; no producción.
-2. Ampliar el harness para aplicar el fixture desde una base limpia y comprobar extensión, roles, RLS, aislamiento entre usuarios, cascadas y límites.
-3. Implementar RPC una por una contra el contrato y pruebas con dos sesiones independientes: read, commit, reset, capabilities.
-4. Probar PostgREST/Supabase local real para SECURITY DEFINER, auth.uid(), grants, esquema de extensiones y formato HTTP.
-5. Solo tras revisión independiente, preparar migración de producción y plan de provisioning/backfill/rollback.
-6. Cambios del cliente y corte legacy en commits separados. Sin despliegue ni ejecución en Supabase sin autorización expresa.
+1. **Completado en fixture:** tablas, índices, restricciones, RLS y privilegios en `tests/postgres/ledger-schema.sql`.
+2. **Completado en harness:** aplicación desde base desechable, extensión pgcrypto en `extensions`, roles, aislamiento, cascadas y límites.
+3. **Completado en fixture:** las cuatro RPC (capabilities, read, commit y reset), con pruebas de identidad, paginación, CAS, idempotencia, reset y rollback.
+4. **Parcial:** `sync.js` tiene adaptador de bajo nivel para las cuatro RPC y tests unitarios de contrato/autenticación. El flujo de sincronización activo todavía no lo invoca.
+5. **Pendiente:** PostgREST/Supabase local real para validar propietario efectivo, `SECURITY DEFINER`, `auth.uid()`, grants y respuestas HTTP.
+6. **Pendiente:** migración de producción, provisioning/backfill, actualización/bloqueo de clientes legacy y corte de escrituras REST. Requiere revisión y autorización explícita; no ejecutar durante esta fase.
 
 ## 7. Condiciones de salida antes de SQL de producción
 
@@ -84,7 +84,7 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - [ ] Completar pruebas de concurrencia, idempotencia, reset, aislamiento y rollback.
 - [ ] Revisar compatibilidad de cifrado E2E y AAD contextual antes de mover tombstones.
 
-**Estado actual:** el harness PostgreSQL aplica y prueba el fixture de tablas/RLS/grants/límites/cascadas y una implementación de prueba de `aine_sync_read` con identidad, aislamiento, paginación y reset fence. Esa función existe solo en el harness; no es una RPC de producción ni está conectada al cliente. Commit, reset y capabilities siguen pendientes. No existe migración de producción, no se ha modificado Supabase y `main` permanece intacta.
+**Estado actual (2026-12-17):** el harness PostgreSQL aplica y prueba el fixture de tablas/RLS/grants/límites/cascadas y las cuatro RPC de prueba (`capabilities`, `read`, `commit`, `reset`), incluidas identidad, aislamiento, paginación, CAS, recibos, reset, rollback y límites. `sync.js` incluye el adaptador de bajo nivel con tests unitarios, pero el flujo de sincronización activo no lo invoca. No existe migración de producción, no se ha modificado Supabase y `main` permanece intacta.
 
 
 La transición y los gates para no mezclar escrituras REST antiguas con RPC del ledger quedan desarrollados en [tombstone-ledger-rollout-gates.md](tombstone-ledger-rollout-gates.md). No activar ni desplegar el ledger hasta cumplirlos y recibir autorización explícita.
