@@ -70,11 +70,12 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 2. **Completado en harness:** aplicación desde base desechable, extensión pgcrypto en `extensions`, roles, aislamiento, cascadas y límites.
 3. **Completado en fixture:** las cuatro RPC (capabilities, read, commit y reset), con pruebas de identidad, paginación, CAS, idempotencia, reset y rollback.
 4. **Parcial:** `sync.js` tiene adaptador de bajo nivel para las cuatro RPC y tests unitarios de contrato/autenticación. El flujo de sincronización activo todavía no lo invoca.
-5. **Pendiente:** PostgREST/Supabase local real para validar propietario efectivo, `SECURITY DEFINER`, `auth.uid()`, grants y respuestas HTTP.
+5. **Parcial:** smoke local de PostgREST completado para JWT, role switching, `auth.uid()`, capabilities/read/commit por HTTP y denegación de acceso directo. Pendiente verificar propietario efectivo/roles de Supabase gestionado, GoTrue, extensiones y configuración real de RLS.
 6. **Pendiente:** migración de producción, provisioning/backfill, actualización/bloqueo de clientes legacy y corte de escrituras REST. Requiere revisión y autorización explícita; no ejecutar durante esta fase.
 
 ## 7. Condiciones de salida antes de SQL de producción
 
+- [x] Smoke PostgREST local: JWT, role switching, `auth.uid()`, RPC y denegación de acceso directo (fixture PostgreSQL).
 - [ ] Confirmar el esquema real de pgcrypto en Supabase aislado.
 - [ ] Verificar el propietario efectivo y RLS de SECURITY DEFINER en Supabase local.
 - [ ] Probar trigger de signup y rollback.
@@ -84,7 +85,7 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - [ ] Completar pruebas de concurrencia, idempotencia, reset, aislamiento y rollback.
 - [ ] Revisar compatibilidad de cifrado E2E y AAD contextual antes de mover tombstones.
 
-**Estado actual (2026-12-17):** el harness PostgreSQL aplica y prueba el fixture de tablas/RLS/grants/límites/cascadas y las cuatro RPC de prueba (`capabilities`, `read`, `commit`, `reset`), incluidas identidad, aislamiento, paginación, CAS, recibos, reset, rollback y límites. `sync.js` incluye el adaptador de bajo nivel con tests unitarios, pero el flujo de sincronización activo no lo invoca. No existe migración de producción, no se ha modificado Supabase y `main` permanece intacta.
+**Estado actual (2026-12-17):** el harness PostgreSQL aplica y prueba el fixture de tablas/RLS/grants/límites/cascadas y las cuatro RPC de prueba (`capabilities`, `read`, `commit`, `reset`), incluidas identidad, aislamiento, paginación, CAS, recibos, reset, rollback y límites. También pasa un smoke PostgREST local de JWT, `auth.uid()`, role switching y RPC HTTP. Esto no reproduce GoTrue ni el propietario/roles gestionados de Supabase. `sync.js` incluye el adaptador de bajo nivel con tests unitarios, pero el flujo de sincronización activo no lo invoca. No existe migración de producción, no se ha modificado Supabase y `main` permanece intacta.
 
 
 La transición y los gates para no mezclar escrituras REST antiguas con RPC del ledger quedan desarrollados en [tombstone-ledger-rollout-gates.md](tombstone-ledger-rollout-gates.md). No activar ni desplegar el ledger hasta cumplirlos y recibir autorización explícita.
