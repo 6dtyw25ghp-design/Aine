@@ -130,3 +130,18 @@ Se implementaron en `crypto.js` los helpers puros `normalizeLedgerTombstones()`,
 - Se añadieron cinco pruebas en `tests/crypto-ledger.test.mjs`, todas verdes en la suite Node de la ejecución actual.
 
 La aplicación todavía no genera, persiste ni envía estos lotes. La cola durable, el contrato de reintentos, la validación de nombres de colección contra `MERGE_COLLECTIONS` y la integración UI siguen pendientes. El sobre devuelto debe persistirse sin mutaciones y reutilizarse exactamente en cualquier retry.
+
+## 9. Primera cola durable local (2026-12-17)
+
+Se añadió `ledger-queue.js`, aislado de red y sin conexión a la UI:
+
+- Base IndexedDB propia `aine-ledger-queue-v1`, object store `operations` con clave primaria de ID.
+- Tipos de operación `commit` y `reset`; valida UUID, epoch, fecha, estructura mínima del commit y un máximo local de 2 MiB.
+- `enqueue()` persiste la operación JSON completa y solo resuelve tras completar la transacción. Si el mismo ID y contenido ya existen devuelve replay; si el ID contiene otro contenido rechaza con `AINE_QUEUE_ID_REUSED`.
+- `list()` devuelve operaciones en orden estable; `get()` permite recuperar el cuerpo exacto; `acknowledge()` elimina solo la operación identificada y debe llamarse únicamente tras confirmar el recibo remoto.
+- No existe fallback a localStorage ni a memoria: si IndexedDB no está disponible, falla en cerrado y no se debe enviar la petición.
+- La operación guarda snapshot, lotes y sobres tal cual; no cifra, modifica ni regenera IDs.
+- Se incluyó el módulo en los assets del service worker para que esté disponible offline.
+- Se añadió escenario E2E de persistencia tras reload, replay idempotente, colisión de ID, acknowledge y reset.
+
+La cola no se ha conectado al cliente de sincronización. Aún falta validar el escenario E2E en Chromium/WebKit, resolver coordinación entre pestañas y especificar la recuperación ante almacenamiento borrado/corrupto. El caller deberá persistir primero, enviar después y hacer acknowledge solo tras un recibo confirmado.
