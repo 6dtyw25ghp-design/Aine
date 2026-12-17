@@ -61,12 +61,33 @@ export const ledgerQueueScenarios = [
         const finalCount = await queue.count(USER);
         const oldAfter = await queue.get(OLD, USER);
         const childAfter = await queue.get(NEXT, USER);
+
+        // Dos adaptadores compiten por sustituir el mismo padre: IndexedDB
+        // debe serializar las transacciones y permitir un solo ganador.
+        const raceDbName = dbName + '-race';
+        const a = createLedgerQueue({ dbName: raceDbName });
+        const b = createLedgerQueue({ dbName: raceDbName });
+        const raceParent = { ...legacy, id: '73000000-0000-4000-8000-000000000004',
+          createdAt: 40, batches: [{ batch_id: '74000000-0000-4000-8000-000000000004',
+            payload: { v: 1, ct: 'race-parent' } }] };
+        await a.enqueue(raceParent);
+        const candidate = (id, batchId) => ({ ...raceParent, id, createdAt: 50,
+          batches: [{ batch_id: batchId, payload: { v: 1, ct: id } }] });
+        const race = await Promise.allSettled([
+          a.enqueueReplacement(candidate('73000000-0000-4000-8000-000000000005',
+            '74000000-0000-4000-8000-000000000005'), raceParent.id),
+          b.enqueueReplacement(candidate('73000000-0000-4000-8000-000000000006',
+            '74000000-0000-4000-8000-000000000006'), raceParent.id),
+        ]);
+        const racePending = await a.list(USER);
+        const raceWinnerCount = race.filter(x => x.status === 'fulfilled').length;
         return {
           dbName, before: before.map(x => x.id), created,
           pending: pending.map(x => x.id), oldStillReadable,
           pendingCount, invalidParentRejected, acked,
           after: after.map(x => x.id), finalCount,
-          oldAfter, childAfter,
+          oldAfter, childAfter, raceWinnerCount,
+          racePending: racePending.map(x => x.id),
         };
       }, { USER, OLD, NEXT, OTHER, batch, batch2 });
       assert.deepEqual(result.before, [OLD], 'la fila v2 sin metadata migra como pending');
@@ -80,6 +101,8 @@ export const ledgerQueueScenarios = [
       assert.equal(result.finalCount, 0);
       assert.equal(result.oldAfter.id, OLD, 'la confirmación no borra el padre');
       assert.equal(result.childAfter.id, NEXT, 'la confirmación no borra el hijo');
+      assert.equal(result.raceWinnerCount, 1, 'solo una pestaña puede sustituir el mismo padre');
+      assert.equal(result.racePending.length, 1, 'la carrera deja exactamente un commit pendiente');
     } finally { await ctx.close(); }
   }],
 ];
