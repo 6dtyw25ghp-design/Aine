@@ -120,3 +120,8 @@ Se ha añadido `ledger-commit.js` con `enqueueLedgerCommit()` como coordinador p
 - No realiza ninguna petición de red. La persistencia en IndexedDB es la barrera obligatoria anterior al envío.
 
 El llamante debe proporcionar un generador UUID criptográficamente seguro y la identidad de la sesión Auth comprobada en el momento de preparar la operación. El helper no se conecta aún a la UI ni al runner; tampoco re-cifra una operación ya encolada. Las pruebas cubren delta incremental, descifrado E2E, batches vacíos, identidad de cuenta y UUID inválido.
+
+
+### E2E con IndexedDB real del navegador
+
+Se amplió el escenario Playwright de la cola para ejecutar `enqueueLedgerCommit()` con la implementación IndexedDB real del navegador, `createE2ESession()` y `encryptWithSession()`. El escenario comprueba el snapshot cifrado, el delta incremental, el descifrado del batch con el AAD correcto y que el commit completo (IDs y sobres opacos) permanece idéntico tras recargar la página. Este test no hace llamadas a Supabase ni transmite datos.
