@@ -443,18 +443,35 @@ begin
 end
 $$;
 
--- anon has no EXECUTE privilege on the capabilities RPC.
+-- anon has no EXECUTE privilege on any ledger RPC.
 set role anon;
-do $$
+do $
 begin
   begin
     perform public.aine_sync_capabilities();
     raise exception 'anon unexpectedly executed capabilities RPC';
-  exception when insufficient_privilege then
-    null;
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.aine_sync_read(null, 0, null, 10);
+    raise exception 'anon unexpectedly executed read RPC';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.aine_sync_commit(
+      '74000000-0000-4000-8000-000000000001',
+      1, 0, '{"state":"anon"}'::jsonb, '[]'::jsonb
+    );
+    raise exception 'anon unexpectedly executed commit RPC';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.aine_sync_reset('75000000-0000-4000-8000-000000000001');
+    raise exception 'anon unexpectedly executed reset RPC';
+  exception when insufficient_privilege then null;
   end;
 end
-$$;
+$;
 reset role;
 
 delete from auth.users
