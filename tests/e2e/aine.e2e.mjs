@@ -763,6 +763,49 @@ export const scenarios = [
     assert.deepEqual(errors, []);
     await ctx.close();
   }],
+  ['auth: registro con confirmación conserva la oferta de cifrado E2E', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [];
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\/signup(?:\?.*)?$/, async route => {
+      const req = route.request();
+      authRequests.push({ method: req.method(), body: req.postDataJSON() });
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'apikey, authorization, content-type',
+      };
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      return route.fulfill({ status: 200, headers: cors,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'signup-user', email: 'alta@example.com',
+          user: { id: 'signup-user', email: 'alta@example.com' } }) });
+    });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="sync-login"]').click();
+      await page.locator('#auth-toggle').click();
+      await page.locator('#auth-e2e').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#auth-e2e').isChecked(), true);
+      await page.locator('#auth-email').fill('alta@example.com');
+      await page.locator('#auth-pass').fill('contraseña-segura-123');
+      await page.locator('#auth-go').click();
+      await waitText(page, 'Cuenta creada: confirma el correo');
+      assert.equal(authRequests.length, 1, 'se envía una sola solicitud de registro');
+      assert.equal(authRequests[0].method, 'POST');
+      assert.equal(authRequests[0].body.email, 'alta@example.com');
+      assert.equal(authRequests[0].body.password, 'contraseña-segura-123');
+      const meta = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}'));
+      assert.equal(meta.e2eOfferPending, true,
+        'la preferencia E2E queda pendiente hasta que confirme el correo');
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-supabase-session-v1')), null,
+        'no se inventa una sesión antes de confirmar el correo');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
   ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
