@@ -763,7 +763,7 @@ export const scenarios = [
     assert.deepEqual(errors, []);
     await ctx.close();
   }],
-  ['auth: inicio de sesión autentica y sincroniza con la sesión recién guardada', async (browser, baseURL) => {
+  ['auth: inicio de sesión renueva el token caducado antes de sincronizar', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     const authRequests = [], dataRequests = [];
     const cors = {
@@ -782,9 +782,20 @@ export const scenarios = [
           url.searchParams.get('grant_type') === 'password')
         return route.fulfill({ status: 200, headers: cors,
           contentType: 'application/json',
-          body: JSON.stringify({ access_token: 'login-access',
-            refresh_token: 'login-refresh', expires_in: 3600, token_type: 'bearer',
+          body: JSON.stringify({ access_token: 'login-expired',
+            refresh_token: 'login-refresh',
+            expires_at: Math.floor(Date.now() / 1000) - 60, token_type: 'bearer',
             user: { id: 'login-user', email: 'persona@example.com' } }) });
+      if (req.method() === 'POST' && url.pathname === '/auth/v1/token' &&
+          url.searchParams.get('grant_type') === 'refresh_token') {
+        assert.equal(req.postDataJSON().refresh_token, 'login-refresh',
+          'la renovación usa el refresh token entregado al iniciar sesión');
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ access_token: 'refreshed-access',
+            refresh_token: 'rotated-refresh', expires_in: 3600, token_type: 'bearer',
+            user: { id: 'login-user', email: 'persona@example.com' } }) });
+      }
       return route.fulfill({ status: 404, headers: cors,
         contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected auth request' }) });
     });
@@ -816,20 +827,22 @@ export const scenarios = [
       await page.waitForFunction(() => {
         const session = JSON.parse(localStorage.getItem('aine-supabase-session-v1') || 'null');
         const meta = JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}');
-        return session?.access_token === 'login-access' &&
+        return session?.access_token === 'refreshed-access' &&
+          session?.refresh_token === 'rotated-refresh' &&
           session?.user?.id === 'login-user' && meta.userId === 'login-user' &&
           Number(meta.lastSyncedAt) > 0;
       }, { timeout: 8000 });
       assert.deepEqual(authRequests.map(x => [x.method, x.path, x.query]), [
         ['POST', '/auth/v1/token', '?grant_type=password'],
-      ], 'solo se solicita el token de acceso una vez');
+        ['POST', '/auth/v1/token', '?grant_type=refresh_token'],
+      ], 'el token caducado se renueva una sola vez antes de sincronizar');
       assert.equal(authRequests[0].body.email, 'persona@example.com');
       assert.equal(authRequests[0].body.password, 'contraseña-correcta-123');
       assert.ok(dataRequests.some(x => x.method === 'GET' &&
-        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer login-access'),
-        'la lectura de la nube usa el token recién obtenido');
+        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer refreshed-access'),
+        'la lectura de la nube usa el token renovado');
       assert.ok(dataRequests.some(x => x.method === 'POST' &&
-        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer login-access' &&
+        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer refreshed-access' &&
         x.body.user_id === 'login-user'),
         'la primera subida queda asociada al usuario autenticado');
       assert.deepEqual(errors, []);
