@@ -1,0 +1,120 @@
+// Lectura ledger coherente y paginada. No descifra ni fusiona snapshots:
+// devuelve una captura remota completa o falla sin exponer páginas parciales.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function assertSession(syncClient, userId) {
+  if (syncClient?.session?.user?.id !== userId)
+    throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión cambió durante la lectura ledger.');
+}
+
+function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, limit }) {
+  if (!page || typeof page !== 'object' || Array.isArray(page) || page.ok !== true)
+    throw new Error('AINE_LEDGER_READ_INVALID: respuesta de lectura inválida.');
+  if (!Number.isSafeInteger(page.account_epoch) || page.account_epoch < 1 ||
+      (epoch !== null && page.account_epoch !== epoch))
+    throw new Error('AINE_EPOCH_CHANGED: la lectura cambió de epoch.');
+  if (throughSeq !== null && page.through_seq !== throughSeq)
+    throw new Error('AINE_LEDGER_CURSOR_CHANGED: cambió el límite de lectura.');
+  if (!Number.isSafeInteger(page.through_seq) || page.through_seq < 0 ||
+      !Number.isSafeInteger(page.next_after_seq) ||
+      page.next_after_seq < afterSeq || page.next_after_seq > page.through_seq ||
+      typeof page.has_more !== 'boolean' ||
+      !Array.isArray(page.batches) || page.batches.length > limit)
+    throw new Error('AINE_LEDGER_READ_INVALID: cursor o página inválidos.');
+  let previous = afterSeq;
+  for (const batch of page.batches) {
+    if (!batch || typeof batch !== 'object' || Array.isArray(batch) ||
+        typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
+        !Number.isSafeInteger(batch.seq) || batch.seq <= previous ||
+        batch.seq > page.through_seq ||
+        !batch.payload || typeof batch.payload !== 'object')
+      throw new Error('AINE_LEDGER_READ_INVALID: lote o secuencia inválidos.');
+    previous = batch.seq;
+  }
+  if (page.batches.length && page.next_after_seq !== previous)
+    throw new Error('AINE_LEDGER_READ_INVALID: el cursor no coincide con el último lote.');
+  if (page.has_more && (page.next_after_seq <= afterSeq || page.batches.length === 0))
+    throw new Error('AINE_LEDGER_READ_INVALID: la paginación no avanza.');
+}
+
+/**
+ * Read a snapshot and all batch pages under one account epoch/through_seq.
+ * The accumulated pages are returned only after the final cursor is verified.
+ * @param {{syncClient:any,userId:string,expectedAccountEpoch?:number|null,limit?:number,maxPages?:number,maxBatches?:number}} options
+ */
+export async function readLedgerConsistent(options) {
+  const {
+    syncClient, userId, expectedAccountEpoch = null,
+    limit = 100, maxPages = 1000, maxBatches = 100000,
+  } = options || {};
+  if (typeof userId !== 'string' || !UUID.test(userId))
+    throw new TypeError('userId debe ser un UUID.');
+  if (!syncClient?.ledger?.read)
+    throw new TypeError('Falta el adaptador ledger.read.');
+  if (expectedAccountEpoch !== null &&
+      (!Number.isSafeInteger(expectedAccountEpoch) || expectedAccountEpoch < 1))
+    throw new TypeError('Epoch esperado inválido.');
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+      !Number.isSafeInteger(maxPages) || maxPages < 1 ||
+      !Number.isSafeInteger(maxBatches) || maxBatches < 0)
+    throw new TypeError('Límites de lectura inválidos.');
+
+  assertSession(syncClient, userId);
+  const first = await syncClient.ledger.read({
+    expectedAccountEpoch, afterSeq: 0, throughSeq: null, limit,
+  });
+  assertSession(syncClient, userId);
+  assertPage(first, { epoch: expectedAccountEpoch, afterSeq: 0, limit });
+  if (!Object.hasOwn(first, 'snapshot_version') ||
+      !Number.isSafeInteger(first.snapshot_version) || first.snapshot_version < 0 ||
+      typeof first.snapshot_exists !== 'boolean' ||
+      !first.snapshot || typeof first.snapshot !== 'object' ||
+      first.snapshot.exists !== first.snapshot_exists ||
+      (first.snapshot_exists
+        ? (!first.snapshot.data || typeof first.snapshot.data !== 'object' || Array.isArray(first.snapshot.data))
+        : first.snapshot.data !== null))
+    throw new Error('AINE_LEDGER_READ_INVALID: snapshot o versión inválidos.');
+
+  const epoch = first.account_epoch;
+  const throughSeq = first.through_seq;
+  const batches = [...first.batches];
+  const ids = new Set(batches.map(batch => batch.batch_id));
+  let afterSeq = first.next_after_seq;
+  let hasMore = first.has_more;
+  let pages = 1;
+
+  while (hasMore) {
+    if (pages >= maxPages)
+      throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de páginas.');
+    if (batches.length >= maxBatches)
+      throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');
+    assertSession(syncClient, userId);
+    const page = await syncClient.ledger.read({
+      expectedAccountEpoch: epoch, afterSeq, throughSeq, limit,
+    });
+    assertSession(syncClient, userId);
+    assertPage(page, { epoch, throughSeq, afterSeq, limit });
+    for (const batch of page.batches) {
+      if (ids.has(batch.batch_id))
+        throw new Error('AINE_LEDGER_READ_INVALID: batch_id duplicado en la lectura.');
+      ids.add(batch.batch_id);
+      batches.push(batch);
+      if (batches.length > maxBatches)
+        throw new Error('AINE_LEDGER_READ_LIMIT: se superó el máximo de lotes.');
+    }
+    afterSeq = page.next_after_seq;
+    hasMore = page.has_more;
+    pages++;
+  }
+
+  return {
+    accountEpoch: epoch,
+    ledgerVersion: first.ledger_version,
+    snapshotVersion: first.snapshot_version,
+    snapshotExists: first.snapshot_exists,
+    snapshot: first.snapshot,
+    throughSeq,
+    batches,
+    pages,
+  };
+}
