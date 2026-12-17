@@ -125,3 +125,12 @@ El llamante debe proporcionar un generador UUID criptográficamente seguro y la 
 ### E2E con IndexedDB real del navegador
 
 Se amplió el escenario Playwright de la cola para ejecutar `enqueueLedgerCommit()` con la implementación IndexedDB real del navegador, `createE2ESession()` y `encryptWithSession()`. El escenario comprueba el snapshot cifrado, el delta incremental, el descifrado del batch con el AAD correcto y que el commit completo (IDs y sobres opacos) permanece idéntico tras recargar la página. Este test no hace llamadas a Supabase ni transmite datos.
+
+
+### Correcciones encontradas al validar CI
+
+La ejecución de pruebas de la primera integración señaló dos expectativas incorrectas en tests, no errores del cifrado ni del almacenamiento:
+- El descifrado devuelve tombstones en el orden canónico de `normalizeLedgerTombstones` (colección/ID), no en el orden original de entrada.
+- La cola serializa y reconstruye el snapshot desde JSON; por tanto, la prueba compara el sobre por estructura y no por identidad de referencia.
+
+Ambas pruebas se han corregido. La nueva ejecución del commit actual está pendiente; no se considera validada hasta que Node/TypeScript, PostgreSQL, Chromium y WebKit finalicen correctamente.
