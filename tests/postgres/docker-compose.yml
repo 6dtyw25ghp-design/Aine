@@ -20,6 +20,8 @@ services:
       - ./ledger-write-rpc.sql:/tests/ledger-write-rpc.sql:ro
       - ./ledger-write-rpc-test.sql:/tests/ledger-write-rpc-test.sql:ro
       - ./ledger-backfill-test.sql:/tests/ledger-backfill-test.sql:ro
+      - ./ledger-legacy-compatibility.sql:/tests/ledger-legacy-compatibility.sql:ro
+      - ./ledger-legacy-compatibility-test.sql:/tests/ledger-legacy-compatibility-test.sql:ro
 
   postgrest:
     image: postgrest/postgrest:v12.2.3
