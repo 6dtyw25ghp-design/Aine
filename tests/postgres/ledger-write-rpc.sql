@@ -144,8 +144,8 @@ begin
     raise exception using errcode = 'P0001', message = 'AINE_SYNC_INVARIANT_BROKEN';
   end if;
 
-  if v_head.snapshot_version = 9223372036854775807::bigint
-     or v_batch_count::bigint > 9223372036854775807::bigint - v_head.ledger_version then
+  if v_head.snapshot_version = 9007199254740991::bigint
+     or v_batch_count::bigint > 9007199254740991::bigint - v_head.ledger_version then
     raise exception using errcode = 'P0001', message = 'AINE_COUNTER_OVERFLOW';
   end if;
 
@@ -257,7 +257,7 @@ begin
     );
   end if;
 
-  if v_head.account_epoch = 9223372036854775807::bigint then
+  if v_head.account_epoch = 9007199254740991::bigint then
     raise exception using errcode = 'P0001', message = 'AINE_COUNTER_OVERFLOW';
   end if;
 
