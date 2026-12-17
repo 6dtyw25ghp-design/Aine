@@ -106,3 +106,17 @@ El algoritmo:
 Los sobres rechazados por tamaño no se persisten ni se envían. Una vez que el llamante persiste el resultado, los reintentos deben reutilizar exactamente esos IDs y payloads; nunca volver a llamar al preparador para reconstruir una operación pendiente. Los errores de tamaño, IDs duplicados o UUID inválidos son fail-closed.
 
 Pruebas adicionales cubren subdivisión tras cifrado, tombstone individual demasiado grande e IDs repetidos.
+
+
+## 10. Construcción y persistencia de un commit
+
+Se ha añadido `ledger-commit.js` con `enqueueLedgerCommit()` como coordinador puro de preparación:
+
+- Recibe el snapshot ya cifrado, la versión remota, epoch, identidad autenticada y sesión E2E desbloqueada.
+- Comprueba que `activeUserId` coincide con `userId`; la sesión criptográfica no se confunde con la sesión Auth.
+- Calcula el delta de tombstones frente al snapshot remoto.
+- Cifra cada batch con AAD ligada a usuario, epoch y `batch_id`.
+- Crea un `commit_id` y persiste la operación completa mediante `queue.enqueue()`.
+- No realiza ninguna petición de red. La persistencia en IndexedDB es la barrera obligatoria anterior al envío.
+
+El llamante debe proporcionar un generador UUID criptográficamente seguro y la identidad de la sesión Auth comprobada en el momento de preparar la operación. El helper no se conecta aún a la UI ni al runner; tampoco re-cifra una operación ya encolada. Las pruebas cubren delta incremental, descifrado E2E, batches vacíos, identidad de cuenta y UUID inválido.
