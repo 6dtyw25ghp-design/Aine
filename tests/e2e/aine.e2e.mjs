@@ -1243,6 +1243,41 @@ export const scenarios = [
     assert.deepEqual(reset, [{ kind: 'reset',
       id: '75000000-0000-4000-8000-000000000001',
       accountEpoch: 3, createdAt: 1797500000001 }]);
+
+    const races = await page.evaluate(async () => {
+      const dbName = 'aine-ledger-queue-race-e2e';
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onsuccess = resolve; req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('DB race E2E bloqueada'));
+      });
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const a = createLedgerQueue({ dbName }), b = createLedgerQueue({ dbName });
+      const same = { kind: 'reset', id: '76000000-0000-4000-8000-000000000001',
+        accountEpoch: 3, createdAt: 1797500000002 };
+      const sameResults = await Promise.all([a.enqueue(same), b.enqueue(same)]);
+      const conflictId = '77000000-0000-4000-8000-000000000001';
+      const left = { ...same, id: conflictId, createdAt: 1797500000003 };
+      const right = { ...left, accountEpoch: 4 };
+      const conflictResults = await Promise.allSettled([a.enqueue(left), b.enqueue(right)]);
+      let unavailable = '';
+      try { createLedgerQueue({ indexedDBImpl: null }); }
+      catch (e) { unavailable = e.message; }
+      return { sameResults, conflictResults: conflictResults.map(x =>
+        x.status === 'fulfilled' ? { status: x.status, value: x.value }
+          : { status: x.status, message: x.reason.message }),
+        count: await a.count(), rows: await a.list(), unavailable };
+    });
+    assert.deepEqual(races.sameResults.map(x => x.replay).sort(), [false, true]);
+    assert.equal(races.conflictResults.filter(x => x.status === 'fulfilled').length, 1);
+    assert.equal(races.conflictResults.filter(x => x.status === 'rejected' &&
+      /AINE_QUEUE_ID_REUSED/.test(x.message)).length, 1);
+    assert.equal(races.count, 2, 'una carrera con ID colisionado no debe crear una segunda operación');
+    assert.match(races.unavailable, /IndexedDB no está disponible/);
+    assert.deepEqual(races.rows.map(x => x.id).sort(), [
+      '76000000-0000-4000-8000-000000000001',
+      '77000000-0000-4000-8000-000000000001',
+    ]);
     assert.deepEqual(errors, []);
     await ctx.close();
   }]
