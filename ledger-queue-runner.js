@@ -58,7 +58,7 @@ export async function drainLedgerQueue({ queue, syncClient, userId }) {
     } else if (operation.kind === 'reset') {
       if (!Number.isSafeInteger(operation.accountEpoch + 1))
         throw new Error('AINE_QUEUE_EPOCH_OVERFLOW: no se puede validar el reset.');
-      receipt = await syncClient.ledger.reset(operation.id);
+      receipt = await syncClient.ledger.reset(operation.id, operation.accountEpoch);
     } else {
       throw new Error('AINE_QUEUE_INVALID_OPERATION: tipo desconocido.');
     }
