@@ -29,7 +29,7 @@ public.aine_sync_read(
 
 Se identifica porque `p_through_seq IS NULL`.
 
-1. Validar sesión y `p_limit` (1..200). `p_after_seq` debe estar entre 0 y `head.ledger_version`; si `p_through_seq` se envía, debe estar entre `p_after_seq` y `head.ledger_version`. Rechazar cursores fuera del head con `AINE_INVALID_CURSOR`.
+1. Validar sesión y `p_limit` (1..200). `p_after_seq` debe estar entre 0 y `head.ledger_version`; si `p_through_seq` se envía, debe estar entre `p_after_seq` y `head.ledger_version` y `p_expected_account_epoch` es obligatorio. Rechazar continuaciones sin epoch o cursores fuera del head con `AINE_INVALID_CURSOR`.
 2. Leer el head del usuario con `FOR SHARE`. Si no existe, devolver `AINE_SYNC_NOT_PROVISIONED`; no crear head implícitamente.
 3. Si se envió `p_expected_account_epoch` y difiere del actual, devolver `AINE_EPOCH_CHANGED`.
 4. Capturar `through_seq := head.ledger_version` y `epoch := head.account_epoch`.
