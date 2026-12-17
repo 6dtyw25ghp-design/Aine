@@ -128,3 +128,136 @@ delete from auth.users where id = '00000000-0000-4000-8000-000000000031';
 SQL
 
 echo "Ledger RPC two-session CAS test passed (writer A committed; writer B conflicted)."
+
+# Two simultaneous requests with the same commit_id and identical payload.
+# The second request must wait for the first receipt and return replay=true.
+$PSQL <<'SQL'
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000032', 'concurrent-replay@example.invalid');
+insert into public.aine_sync_heads (user_id)
+values ('00000000-0000-4000-8000-000000000032');
+create or replace function public.harness_delay_replay_snapshot()
+returns trigger
+language plpgsql
+as $
+begin
+  if new.user_id = '00000000-0000-4000-8000-000000000032'::uuid then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end
+$;
+create trigger harness_delay_replay_snapshot
+before insert or update on public.aine_data
+for each row execute function public.harness_delay_replay_snapshot();
+SQL
+
+REPLAY_A=$(mktemp)
+REPLAY_B=$(mktemp)
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000032',false); select public.aine_sync_commit('52000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','same-operation'),'[{\"batch_id\":\"53000000-0000-4000-8000-000000000001\",\"payload\":[]} ]'::jsonb)" >"$REPLAY_A" 2>&1 &
+REPLAY_PID_A=$!
+LOCK_HELD=0
+for attempt in $(seq 1 50); do
+  LOCK_HELD=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%aine_sync_commit%' and query like '%52000000-0000-4000-8000-000000000001%'")
+  if [ "$LOCK_HELD" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$LOCK_HELD" -eq 0 ]; then
+  echo "Commit replay concurrency check failed: first request did not hold the delayed head lock" >&2
+  wait "$REPLAY_PID_A"
+  exit 1
+fi
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000032',false); select public.aine_sync_commit('52000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','same-operation'),'[{\"batch_id\":\"53000000-0000-4000-8000-000000000001\",\"payload\":[]} ]'::jsonb)" >"$REPLAY_B" 2>&1 &
+REPLAY_PID_B=$!
+wait "$REPLAY_PID_A"
+wait "$REPLAY_PID_B"
+if ! grep -q '"replayed": false' "$REPLAY_A" || ! grep -q '"replayed": true' "$REPLAY_B"; then
+  echo "Commit replay concurrency check failed: expected one new commit and one replay" >&2
+  cat "$REPLAY_A" "$REPLAY_B" >&2
+  exit 1
+fi
+rm -f "$REPLAY_A" "$REPLAY_B"
+REPLAY_STATE=$($PSQL -Atc "select h.snapshot_version || ':' || h.ledger_version || ':' || (select count(*) from public.aine_tombstone_batches b where b.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_commit_receipts r where r.user_id=h.user_id) || ':' || (d.data->>'writer') from public.aine_sync_heads h join public.aine_data d on d.user_id=h.user_id where h.user_id='00000000-0000-4000-8000-000000000032'")
+if [ "$REPLAY_STATE" != "1:1:1:1:same-operation" ]; then
+  echo "Commit replay concurrency check failed: unexpected state $REPLAY_STATE" >&2
+  exit 1
+fi
+$PSQL <<'SQL'
+drop trigger harness_delay_replay_snapshot on public.aine_data;
+drop function public.harness_delay_replay_snapshot();
+delete from auth.users where id = '00000000-0000-4000-8000-000000000032';
+SQL
+echo "Ledger same-commit replay test passed (one commit, one replay)."
+
+# Reset wins the head lock: a stale commit must wait, then fail on epoch.
+$PSQL <<'SQL'
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000033', 'reset-commit-race@example.invalid');
+insert into public.aine_sync_heads (user_id)
+values ('00000000-0000-4000-8000-000000000033');
+SQL
+$PSQL -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000033',false); select public.aine_sync_commit('54000000-0000-4000-8000-000000000001',1,0,jsonb_build_object('writer','seed'),'[]'::jsonb)" >/dev/null
+
+$PSQL <<'SQL'
+create or replace function public.harness_delay_ledger_reset()
+returns trigger
+language plpgsql
+as $
+begin
+  if old.user_id = '00000000-0000-4000-8000-000000000033'::uuid then
+    perform pg_sleep(2);
+  end if;
+  return old;
+end
+$;
+create trigger harness_delay_ledger_reset
+before delete on public.aine_data
+for each row execute function public.harness_delay_ledger_reset();
+SQL
+
+RESET_OUT=$(mktemp)
+STALE_COMMIT_OUT=$(mktemp)
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000033',false); select public.aine_sync_reset('55000000-0000-4000-8000-000000000001')" >"$RESET_OUT" 2>&1 &
+RESET_PID=$!
+LOCK_HELD=0
+for attempt in $(seq 1 50); do
+  LOCK_HELD=$($PSQL -Atc "select count(*) from pg_stat_activity where state='active' and wait_event='PgSleep' and query like '%aine_sync_reset%'")
+  if [ "$LOCK_HELD" -gt 0 ]; then break; fi
+  sleep 0.1
+done
+if [ "$LOCK_HELD" -eq 0 ]; then
+  echo "Reset/commit concurrency check failed: reset did not enter the delayed delete trigger" >&2
+  wait "$RESET_PID"
+  exit 1
+fi
+set +e
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000033',false); select public.aine_sync_commit('54000000-0000-4000-8000-000000000002',1,1,jsonb_build_object('writer','stale'),'[]'::jsonb)" >"$STALE_COMMIT_OUT" 2>&1
+STALE_COMMIT_STATUS=$?
+set -e
+wait "$RESET_PID"
+if [ "$STALE_COMMIT_STATUS" -eq 0 ] || ! grep -q 'AINE_EPOCH_CHANGED' "$STALE_COMMIT_OUT"; then
+  echo "Reset/commit concurrency check failed: stale commit did not receive AINE_EPOCH_CHANGED" >&2
+  cat "$RESET_OUT" "$STALE_COMMIT_OUT" >&2
+  exit 1
+fi
+if ! grep -q '"account_epoch": 2' "$RESET_OUT"; then
+  echo "Reset/commit concurrency check failed: reset did not advance to epoch 2" >&2
+  cat "$RESET_OUT" >&2
+  exit 1
+fi
+rm -f "$RESET_OUT" "$STALE_COMMIT_OUT"
+RESET_STATE=$($PSQL -Atc "select h.account_epoch || ':' || h.snapshot_version || ':' || h.snapshot_exists || ':' || exists(select 1 from public.aine_data d where d.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_commit_receipts r where r.user_id=h.user_id) || ':' || (select count(*) from public.aine_sync_reset_receipts r where r.user_id=h.user_id) from public.aine_sync_heads h where h.user_id='00000000-0000-4000-8000-000000000033'")
+if [ "$RESET_STATE" != "2:1:false:false:0:1" ]; then
+  echo "Reset/commit concurrency check failed: unexpected state $RESET_STATE" >&2
+  exit 1
+fi
+$PSQL <<'SQL'
+drop trigger harness_delay_ledger_reset on public.aine_data;
+drop function public.harness_delay_ledger_reset();
+delete from auth.users where id = '00000000-0000-4000-8000-000000000033';
+SQL
+echo "Ledger reset/commit serialization test passed (reset won; stale commit fenced)."
