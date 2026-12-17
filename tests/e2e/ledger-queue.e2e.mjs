@@ -56,7 +56,11 @@ export const ledgerQueueScenarios = [
         try {
           await queue.enqueueReplacement({ ...next, id: OTHER, createdAt: 30 }, OLD);
         } catch { invalidParentRejected = true; }
-        const acked = await queue.acknowledge(NEXT, USER);
+        const secondTabQueue = createLedgerQueue({ dbName });
+        const acked = await Promise.all([
+          queue.acknowledge(NEXT, USER),
+          secondTabQueue.acknowledge(NEXT, USER),
+        ]);
         const after = await queue.list(USER);
         const finalCount = await queue.count(USER);
         const oldAfter = await queue.get(OLD, USER);
@@ -96,7 +100,7 @@ export const ledgerQueueScenarios = [
       assert.equal(result.oldStillReadable.id, OLD, 'el cuerpo anterior se conserva');
       assert.equal(result.pendingCount, 1);
       assert.equal(result.invalidParentRejected, true, 'un padre ya superseded no admite otro hijo');
-      assert.equal(result.acked, true);
+      assert.deepEqual(result.acked, [true, true], 'dos pestañas confirman el mismo recibo sin falso error');
       assert.deepEqual(result.after, [], 'el hijo confirmado deja de estar pendiente');
       assert.equal(result.finalCount, 0);
       assert.equal(result.oldAfter.id, OLD, 'la confirmación no borra el padre');
