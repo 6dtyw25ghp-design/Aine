@@ -48,7 +48,7 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 ## 4. Contrato vigente de concurrencia
 
 - CAS de snapshot exclusivamente con `snapshot_version bigint`; `snapshot_exists` refleja la presencia actual de la fila y se valida contra `aine_data`; `updated_at` es metadato.
-- `ledger_version` cuenta secuencias de batches y no sustituye a snapshot_version.
+- `ledger_version` cuenta secuencias de batches y no sustituye a snapshot_version. Todos los contadores expuestos como números JSON se limitan a Number.MAX_SAFE_INTEGER para que el cliente JavaScript no pierda precisión.
 - `account_epoch` cerca operaciones antiguas después de reset.
 - Cada commit lleva `commit_id` estable y recibo de resultado; un replay idéntico devuelve el resultado original.
 - Cada reset lleva `reset_id` estable y recibo histórico que sobrevive a resets posteriores; conserva también el `ledger_version` exacto del reset original para reproducir la respuesta en reintentos tardíos.
