@@ -848,7 +848,7 @@ export const scenarios = [
 
       // Simula el enlace recibido por correo. El token solo se usa para
       // adoptar la sesión temporal y la URL debe limpiarse inmediatamente.
-      await page.goto(baseURL + '#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery');
+      await page.goto(baseURL + '?recovery-e2e=1#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery');
       try {
         await page.locator('#np-pass').waitFor({ state: 'visible' });
       } catch (e) {
