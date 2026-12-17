@@ -8,7 +8,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * The snapshot must already be encrypted by the caller; tombstones are
  * encrypted separately and bound to userId, accountEpoch and batch_id.
  *
- * @param {object} options
+ * @param {{
+ *   queue: {enqueue: (operation: any) => Promise<any>},
+ *   session: any, userId: string, activeUserId: string,
+ *   accountEpoch: number, expectedSnapshotVersion: number,
+ *   snapshot: Record<string, unknown>,
+ *   remoteTombstones: Array<{c:string,id:string,at:number}>,
+ *   mergedTombstones: Array<{c:string,id:string,at:number}>,
+ *   createId: () => (string|Promise<string>), createdAt?: number,
+ *   limits?: {maxBatchBytes?:number,maxTotalBytes?:number,maxBatches?:number}
+ * }} options
  * @returns {Promise<{stored:boolean,replay:boolean,id:string,batchCount:number,tombstoneCount:number}>}
  */
 export async function enqueueLedgerCommit(options = {}) {
