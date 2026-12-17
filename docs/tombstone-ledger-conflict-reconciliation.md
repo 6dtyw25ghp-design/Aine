@@ -1,6 +1,6 @@
 # Protocolo de reconciliación de conflictos del tombstone ledger
 
-Estado: diseño previo a implementación. **No conecta el ledger con sync-ui.js, no autoriza migraciones ni cambios en Supabase.**
+Estado: coordinador implementado en aislamiento (`ledger-coordinator.js`, Fase D) con pruebas Node. **No conecta el ledger con sync-ui.js, no autoriza migraciones ni cambios en Supabase de producción y no activa el ledger.** La validación real en Supabase desechable (Fase C) sigue pendiente de un proyecto confirmado.
 
 ## 1. Objetivo y límites
 
@@ -177,3 +177,43 @@ Se ha añadido `ledger-read.js` (`readLedgerConsistent()`) como capa de lectura,
 Solo devuelve el snapshot y la lista completa cuando todas las páginas terminan. Si falla una página, rechaza la promesa y no entrega una lectura parcial. El helper no descifra ni aplica batches al snapshot; esa responsabilidad permanece en el coordinador superior.
 
 Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs` y `tests/ledger-read.test.mjs`. Ambas capas permanecen fuera del grafo de arranque y del service worker mientras no se active ledger.
+
+
+## 13. Implementación Fase D (aislada)
+
+`reconcileLedgerCommit()` ejecuta una pasada idempotente:
+
+1. Inspecciona la operación durable (`queue.inspect()`). Si ya está
+   `confirmed`, termina; si está `superseded`, sigue la cadena hasta el
+   descendiente vivo y lo drena. Esto recupera cierres de pestaña tras
+   persistir el reemplazo y antes de enviarlo.
+2. Si está `pending`, reenvía el cuerpo exacto. Recibo válido →
+   `acknowledge`. `AINE_EPOCH_CHANGED` → `needs-decision`.
+   `AINE_SNAPSHOT_CONFLICT` confirma que no hubo recibo aplicado y
+   abre lectura; cualquier otro error se propaga conservando la cola.
+3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
+   epoch, descifra snapshot y batches con contexto exacto y une los
+   tombstones de batches a los del snapshot antes de `mergeStates()`.
+   Snapshot borrado tras una versión publicada → `needs-decision`
+   (`snapshot-deleted`), nunca resurrección automática del local.
+4. Conflictos de merge u oversized → `needs-decision` con copias
+   persistidas vía `persistBackups()`; el provisional no se publica.
+   Revisión local cambiada durante lectura/merge/cifrado →
+   `stale-local`, sin encolar.
+5. Merge seguro → copias durables, snapshot cifrado por el caller,
+   commit nuevo con IDs nuevos y CAS remoto exacto persistido como
+   reemplazo atómico (`enqueueReplacement`) antes de cualquier envío.
+   Si el hijo vuelve a conflictuar, `rebased-conflict` y la siguiente
+   pasada lo rebasea en cadena A→B→C; confirmar el descendiente final
+   confirma todos los ancestros en una transacción.
+
+Pruebas: `tests/ledger-coordinator.test.mjs` (recibo desconocido,
+conflicto, fila en conflicto, epoch, snapshot borrado, tombstones de
+batches, revisión obsoleta, red tras reemplazo, cadena, cambio de
+sesión, backup fallido) y escenario E2E de cadena con IndexedDB real
+en `tests/e2e/ledger-queue.e2e.mjs`.
+
+Sigue bloqueando la activación: Fase C real en Supabase desechable,
+separación ledger/legacy por cuenta, ciclo de vida Auth/E2E en
+sync-ui y cutover de clientes legacy. El coordinador no se importa
+desde la UI ni entra en ASSETS/modulepreload.

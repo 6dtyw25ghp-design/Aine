@@ -9,13 +9,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * encrypted separately and bound to userId, accountEpoch and batch_id.
  *
  * @param {{
- *   queue: {enqueue: (operation: any) => Promise<any>},
+ *   queue: {enqueue: (operation: any) => Promise<any>, enqueueReplacement?: (operation: any, oldId: string) => Promise<any>},
  *   session: any, userId: string, activeUserId: string,
  *   accountEpoch: number, expectedSnapshotVersion: number,
  *   snapshot: Record<string, unknown>,
  *   remoteTombstones: Array<{c:string,id:string,at:number}>,
  *   mergedTombstones: Array<{c:string,id:string,at:number}>,
- *   createId: () => (string|Promise<string>), createdAt?: number,
+ *   createId: () => (string|Promise<string>), createdAt?: number, supersedesId?: string|null,
  *   limits?: {maxBatchBytes?:number,maxTotalBytes?:number,maxBatches?:number}
  * }} options
  * @returns {Promise<{stored:boolean,replay:boolean,id:string,batchCount:number,tombstoneCount:number}>}
@@ -24,11 +24,14 @@ export async function enqueueLedgerCommit(options) {
   const {
     queue, session, userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
-    limits,
+    supersedesId = null, limits,
   } = options;
 
-  if (!queue || typeof queue.enqueue !== 'function')
+  if (!queue || typeof queue.enqueue !== 'function' ||
+      (supersedesId !== null && typeof queue.enqueueReplacement !== 'function'))
     throw new TypeError('Se necesita una cola ledger durable.');
+  if (supersedesId !== null && (typeof supersedesId !== 'string' || !UUID.test(supersedesId)))
+    throw new TypeError('El commit sustituido debe ser un UUID.');
   if (typeof activeUserId !== 'string' || activeUserId !== userId || !UUID.test(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión no coincide con la cuenta.');
   if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
@@ -56,7 +59,7 @@ export async function enqueueLedgerCommit(options) {
   });
 
   // Enqueue is the durability boundary. Nothing is sent to the network here.
-  const result = await queue.enqueue({
+  const operation = {
     kind: 'commit',
     id: commitId,
     userId,
@@ -65,7 +68,13 @@ export async function enqueueLedgerCommit(options) {
     expectedSnapshotVersion,
     snapshot,
     batches,
-  });
+  };
+  // Con supersedesId, hijo pending + padre superseded entran en una
+  // sola transacción IndexedDB: un cierre entre ambas escrituras no
+  // puede dejar dos commits activos ni perder el único durable.
+  const result = supersedesId === null
+    ? await queue.enqueue(operation)
+    : await queue.enqueueReplacement(operation, supersedesId);
   return {
     ...result,
     batchCount: batches.length,

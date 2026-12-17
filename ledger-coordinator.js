@@ -1,0 +1,317 @@
+// Coordinador de reconciliación ledger (Fase D). Aislado: no se conecta
+// a la UI, no activa el ledger y no sustituye la ruta legacy. Una
+// pasada hace, en orden: replay exacto para recuperar un recibo
+// desconocido, lectura remota coherente, merge sin publicar conflictos
+// y rebase durable (supersesión) antes de enviar. Cada transición es
+// idempotente: cerrar la pestaña o perder la red deja la operación
+// pending/superseded en la cola y la siguiente pasada la retoma.
+import { decryptLedgerBatch, normalizeLedgerTombstones } from './crypto.js';
+import { enqueueLedgerCommit } from './ledger-commit.js';
+import { readLedgerConsistent } from './ledger-read.js';
+import { drainLedgerQueue } from './ledger-queue-runner.js';
+import { assertInvariants, emptyState, mergeStates, normalizeStateWithReport } from './model.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function assertSession(syncClient, userId) {
+  if (syncClient?.session?.user?.id !== userId)
+    throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión activa no corresponde a la operación.');
+}
+
+// PostgREST devuelve el mensaje SQL como message y el SQLSTATE como
+// code (P0001); otros adaptadores pueden poner el token en code/hint.
+// Solo se clasifica el token exacto, nunca un substring libre.
+function errorToken(error) {
+  for (const value of [error?.message, error?.code, error?.hint]) {
+    if (typeof value === 'string' && /^AINE_[A-Z_]+$/.test(value.trim()))
+      return value.trim();
+  }
+  return null;
+}
+
+function assertCommitReceipt(receipt, operation) {
+  // IDs correctos no bastan: las versiones del recibo son la base CAS
+  // siguiente y deben ser exactamente las que la RPC garantiza.
+  if (!receipt || receipt.ok !== true || typeof receipt.replayed !== 'boolean' ||
+      receipt.commit_id !== operation.id ||
+      receipt.account_epoch !== operation.accountEpoch ||
+      receipt.snapshot_version !== operation.expectedSnapshotVersion + 1 ||
+      !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0)
+    throw new Error('AINE_QUEUE_BAD_RECEIPT: el recibo no corresponde al commit enviado.');
+}
+
+function droppedCount(report) {
+  return Object.values(report?.dropped || {}).reduce((sum, n) => sum + (n || 0), 0);
+}
+
+function normalizeOrBlock(raw, label) {
+  const { state, report } = normalizeStateWithReport(raw);
+  if (droppedCount(report) > 0 || (report.oversized || []).length > 0) {
+    const error = /** @type {Error & {code?: string}} */ (
+      new Error(`AINE_LEDGER_STATE_INVALID: el estado ${label} no se puede normalizar sin perder filas.`));
+    error.code = 'AINE_LEDGER_STATE_INVALID';
+    throw error;
+  }
+  return state;
+}
+
+/**
+ * Reconcilia un commit pending. Devuelve un estado explícito; solo
+ * lanza ante resultado remoto indeterminado (red, sesión, recibo
+ * inválido, IndexedDB), conservando siempre la operación en cola.
+ *
+ * captureLocal() debe devolver {state, revision}; si la revisión
+ * cambia durante la lectura/merge, la captura se descarta
+ * (stale-local) y el caller vuelve a llamar con el estado nuevo.
+ * persistBackups({localState, remoteState, operationId, remote})
+ * debe guardar copias durables de ambos lados antes de publicar o de
+ * pedir decisión; si falla, no se crea reemplazo.
+ *
+ * @param {{queue:any, syncClient:any, userId:string, operationId:string,
+ *   session:any, captureLocal:() => ({state:any, revision:any}|Promise<{state:any, revision:any}>),
+ *   decodeSnapshot:(envelope:any) => (any|Promise<any>),
+ *   encodeSnapshot:(state:any) => (any|Promise<any>),
+ *   persistBackups:(backup:any) => (any|Promise<any>),
+ *   createId:() => (string|Promise<string>), createdAt?:number,
+ *   readOptions?:object, limits?:object}} options
+ */
+export async function reconcileLedgerCommit(options) {
+  const {
+    queue, syncClient, userId, operationId, session, captureLocal,
+    decodeSnapshot, encodeSnapshot, persistBackups, createId,
+    createdAt = Date.now(), readOptions = {}, limits,
+  } = options || {};
+  if (typeof userId !== 'string' || !UUID.test(userId) ||
+      typeof operationId !== 'string' || !UUID.test(operationId))
+    throw new TypeError('userId y operationId deben ser UUID.');
+  if (!queue?.inspect || !queue?.list || !queue?.acknowledge || !queue?.get ||
+      !queue?.enqueue || !queue?.enqueueReplacement)
+    throw new TypeError('Falta el adaptador de cola ledger durable.');
+  if (!syncClient?.ledger?.commit || !syncClient?.ledger?.read)
+    throw new TypeError('Falta el adaptador ledger commit/read.');
+  for (const [name, fn] of Object.entries({ captureLocal, decodeSnapshot,
+    encodeSnapshot, persistBackups, createId }))
+    if (typeof fn !== 'function') throw new TypeError(`Falta ${name}.`);
+  if (!Number.isSafeInteger(createdAt) || createdAt < 0)
+    throw new TypeError('Fecha de operación inválida.');
+
+  assertSession(syncClient, userId);
+  const inspected = await queue.inspect(operationId, userId);
+  if (!inspected) return { status: 'not-found', operationId };
+  const operation = inspected.operation;
+  if (operation.kind !== 'commit' || operation.userId !== userId)
+    throw new Error('AINE_QUEUE_ACCOUNT_MISMATCH: la operación no es un commit de esta cuenta.');
+
+  // Sufijo en cola: operaciones pending ajenas a esta cadena nacieron
+  // con CAS/snapshots anteriores. Rebasar solo la cabeza y drenar el
+  // resto podría sobrescribir con estado viejo; se bloquea automático.
+  const pendingIds = (await queue.list(userId)).map(op => op.id);
+  const allowedPending = inspected.state === 'pending' ? operationId : null;
+  if (pendingIds.some(id => id !== allowedPending &&
+      !(inspected.state === 'superseded' && id === inspected.supersededBy))) {
+    // Si el descendiente vivo no es el hijo directo, la cadena se
+    // resuelve abajo; aquí solo se acepta un único pending en total.
+    if (!(inspected.state === 'superseded' && pendingIds.length === 1))
+      return { status: 'needs-decision', reason: 'queue-suffix',
+        operationId, pendingIds };
+  }
+
+  // Recuperación tras cierre: si ya hay reemplazo durable, se sigue la
+  // cadena hasta el descendiente vivo y se drena ese, nunca el padre.
+  if (inspected.state === 'confirmed')
+    return { status: 'completed', operationId, replayed: true, recovered: true };
+  if (inspected.state === 'superseded') {
+    let cursor = inspected;
+    const seen = new Set([operationId]);
+    while (cursor.state === 'superseded') {
+      const nextId = cursor.supersededBy;
+      if (!nextId || seen.has(nextId))
+        throw new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: cadena de reemplazos inválida.');
+      seen.add(nextId);
+      cursor = await queue.inspect(nextId, userId);
+      if (!cursor)
+        throw new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: falta el reemplazo durable.');
+    }
+    if (cursor.state === 'confirmed')
+      return { status: 'rebased-completed', operationId,
+        replacementId: cursor.operation.id, replayed: true, recovered: true };
+    const completed = await drainLedgerQueue({ queue, syncClient, userId });
+    const done = completed.find(item => item.id === cursor.operation.id);
+    if (!done)
+      throw new Error('AINE_QUEUE_ACK_FAILED: el reemplazo no se confirmó al drenar.');
+    return { status: 'rebased-completed', operationId,
+      replacementId: cursor.operation.id, receipt: done.receipt,
+      replayed: done.replayed, recovered: true };
+  }
+  if (inspected.state !== 'pending')
+    throw new Error(`AINE_QUEUE_STATE_UNKNOWN: estado ${inspected.state}.`);
+
+  // 1) Replay exacto: la RPC busca el recibo antes que epoch/CAS, así
+  // que esto distingue «se aplicó y se perdió la respuesta» de «no se
+  // aplicó» sin crear IDs nuevos ni mutar el cuerpo.
+  let receipt;
+  try {
+    assertSession(syncClient, userId);
+    receipt = await syncClient.ledger.commit({
+      commitId: operation.id,
+      expectedAccountEpoch: operation.accountEpoch,
+      expectedSnapshotVersion: operation.expectedSnapshotVersion,
+      snapshot: operation.snapshot,
+      batches: operation.batches,
+    });
+  } catch (error) {
+    const token = errorToken(error);
+    if (token === 'AINE_EPOCH_CHANGED')
+      return { status: 'needs-decision', reason: 'epoch-changed', operationId };
+    if (token !== 'AINE_SNAPSHOT_CONFLICT') throw error;
+    receipt = null;
+  }
+  if (receipt) {
+    assertCommitReceipt(receipt, operation);
+    assertSession(syncClient, userId);
+    if (!await queue.acknowledge(operation.id, userId)) {
+      const after = await queue.inspect(operation.id, userId);
+      if (after?.state !== 'confirmed')
+        throw new Error('AINE_QUEUE_ACK_FAILED: el recibo llegó, pero la cola no pudo confirmarlo.');
+    }
+    return { status: 'completed', operationId, receipt, replayed: receipt.replayed };
+  }
+
+  // 2) Conflicto confirmado (sin recibo aplicado): captura local y
+  // lectura remota coherente fijando epoch. Una página fallida o un
+  // cambio de epoch descartan la lectura entera.
+  const capture = await captureLocal();
+  if (!capture || typeof capture !== 'object' || !('state' in capture) ||
+      !('revision' in capture))
+    throw new TypeError('captureLocal debe devolver {state, revision}.');
+  const localState = normalizeOrBlock(capture.state, 'local');
+
+  let remote;
+  try {
+    remote = await readLedgerConsistent({
+      syncClient, userId, expectedAccountEpoch: operation.accountEpoch,
+      ...readOptions,
+    });
+  } catch (error) {
+    if (errorToken(error) === 'AINE_EPOCH_CHANGED' ||
+        /AINE_EPOCH_CHANGED/.test(error?.message || ''))
+      return { status: 'needs-decision', reason: 'epoch-changed', operationId };
+    throw error;
+  }
+  assertSession(syncClient, userId);
+  const remoteMeta = {
+    accountEpoch: remote.accountEpoch,
+    snapshotVersion: remote.snapshotVersion,
+    snapshotExists: remote.snapshotExists,
+    ledgerVersion: remote.ledgerVersion,
+  };
+
+  // Snapshot borrado tras una versión ya publicada (legacy DELETE en
+  // el mismo epoch): resucitar el local sería una decisión, no un
+  // merge. Solo el arranque (versión 0, sin batches) fusiona con vacío.
+  if (!remote.snapshotExists && (remote.snapshotVersion > 0 || remote.batches.length > 0)) {
+    await persistBackups({ localState, remoteState: null, operationId, remote: remoteMeta });
+    return { status: 'needs-decision', reason: 'snapshot-deleted',
+      operationId, remote: remoteMeta };
+  }
+
+  const decoded = remote.snapshotExists
+    ? await decodeSnapshot(remote.snapshot.data)
+    : emptyState();
+  assertSession(syncClient, userId);
+  const remoteState = normalizeOrBlock(decoded, 'remoto');
+
+  // Tombstones publicados en batches: se descifran con contexto
+  // exacto y se unen a los del snapshot antes de fusionar. Así un
+  // snapshot legacy que no los materializó no resucita filas, y el
+  // delta del rebase no los republica.
+  const batchTombstones = [];
+  for (const batch of remote.batches) {
+    const items = await decryptLedgerBatch(session, batch.payload, {
+      userId, accountEpoch: remote.accountEpoch, batchId: batch.batch_id,
+    });
+    batchTombstones.push(...items);
+  }
+  assertSession(syncClient, userId);
+  const remoteTombstones = normalizeLedgerTombstones([
+    ...(remoteState.tombstones || []), ...batchTombstones,
+  ]);
+  if (remoteTombstones.length) remoteState.tombstones = remoteTombstones;
+  else delete remoteState.tombstones;
+
+  // 3) Merge: conflictos u oversized nunca publican el provisional.
+  const merged = mergeStates(localState, remoteState);
+  if (merged.conflicts.length > 0 || merged.oversized.length > 0) {
+    await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+    return { status: 'needs-decision',
+      reason: merged.conflicts.length ? 'merge-conflicts' : 'oversized',
+      operationId, conflicts: merged.conflicts, oversized: merged.oversized,
+      localState, remoteState, remote: remoteMeta };
+  }
+  const mergedState = normalizeOrBlock(merged.state, 'fusionado');
+  const invariantProblems = assertInvariants(mergedState);
+  if (invariantProblems.length > 0) {
+    await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+    return { status: 'needs-decision', reason: 'invariants',
+      operationId, invariantProblems, localState, remoteState, remote: remoteMeta };
+  }
+
+  // La persona pudo editar mientras se leía/fusionaba: la captura ya
+  // no representa lo local y no debe sustituirla ni publicarse.
+  const recapture = await captureLocal();
+  if (!recapture || recapture.revision !== capture.revision)
+    return { status: 'stale-local', operationId, remote: remoteMeta };
+
+  await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+  assertSession(syncClient, userId);
+  const snapshot = await encodeSnapshot(mergedState);
+  assertSession(syncClient, userId);
+  const recapture2 = await captureLocal();
+  if (!recapture2 || recapture2.revision !== capture.revision)
+    return { status: 'stale-local', operationId, remote: remoteMeta };
+
+  // 4) Rebase durable antes de red: IDs nuevos, CAS remoto exacto y
+  // supersesión atómica. Si el envío falla, el hijo queda pending y
+  // la siguiente pasada lo drena (o lo vuelve a rebasar si conflicta).
+  const enqueued = await enqueueLedgerCommit({
+    queue, session, userId, activeUserId: syncClient.session.user.id,
+    accountEpoch: remote.accountEpoch,
+    expectedSnapshotVersion: remote.snapshotVersion,
+    snapshot,
+    remoteTombstones,
+    mergedTombstones: mergedState.tombstones || [],
+    createId, createdAt, supersedesId: operation.id, limits,
+  });
+  const replacementId = enqueued.id;
+  let completed;
+  try {
+    completed = await drainLedgerQueue({ queue, syncClient, userId });
+  } catch (error) {
+    if (errorToken(error) === 'AINE_SNAPSHOT_CONFLICT')
+      return { status: 'rebased-conflict', operationId, replacementId,
+        mergedState, localRevision: capture.revision, remote: remoteMeta };
+    if (errorToken(error) === 'AINE_EPOCH_CHANGED')
+      return { status: 'needs-decision', reason: 'epoch-changed',
+        operationId, replacementId, remote: remoteMeta };
+    error.replacementId = replacementId;
+    throw error;
+  }
+  const done = completed.find(item => item.id === replacementId);
+  if (done) {
+    const replacement = await queue.inspect(replacementId, userId);
+    assertCommitReceipt(done.receipt, replacement.operation);
+  }
+  if (!done) {
+    const after = await queue.inspect(replacementId, userId);
+    if (after?.state !== 'confirmed')
+      throw Object.assign(
+        new Error('AINE_QUEUE_ACK_FAILED: el reemplazo no se confirmó al drenar.'),
+        { replacementId });
+    return { status: 'rebased-completed', operationId, replacementId,
+      replayed: true, recovered: true, mergedState,
+      localRevision: capture.revision, remote: remoteMeta };
+  }
+  return { status: 'rebased-completed', operationId, replacementId,
+    receipt: done.receipt, replayed: done.replayed, mergedState,
+    localRevision: capture.revision, remote: remoteMeta };
+}

@@ -152,4 +152,40 @@ export const ledgerQueueScenarios = [
       assert.equal(result.racePending.length, 1, 'la carrera deja exactamente un commit pendiente');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: cadena de reemplazos A→B→C e inspect durable',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch, batch2, batch3 }) => {
+        const dbName = 'aine-ledger-queue-chain-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        const op = (id, createdAt, batchId) => ({
+          kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
+          expectedSnapshotVersion: 8, snapshot: { v: 1, ct: id },
+          batches: [{ batch_id: batchId, payload: { v: 1, ct: batchId } }],
+        });
+        await queue.enqueue(op(OLD, 10, batch));
+        await queue.enqueueReplacement(op(NEXT, 20, batch2), OLD);
+        // El rebase B vuelve a conflictuar: C sustituye a B (cadena).
+        await queue.enqueueReplacement(op(OTHER, 30, batch3), NEXT);
+        const pending = (await queue.list(USER)).map(x => x.id);
+        const inspected = await queue.inspect(OLD, USER);
+        const acked = await queue.acknowledge(OTHER, USER);
+        const states = {};
+        for (const id of [OLD, NEXT, OTHER])
+          states[id] = (await queue.inspect(id, USER))?.state;
+        return { pending, inspected, acked, states,
+          count: await queue.count(USER) };
+      }, { USER, OLD, NEXT, OTHER, batch, batch2, batch3 });
+      assert.deepEqual(result.pending, [OTHER], 'solo el descendiente vivo se envía');
+      assert.equal(result.inspected.state, 'superseded');
+      assert.equal(result.inspected.supersededBy, NEXT);
+      assert.equal(result.acked, true);
+      assert.deepEqual(result.states, { [OLD]: 'confirmed', [NEXT]: 'confirmed',
+        [OTHER]: 'confirmed' }, 'confirmar C confirma toda la cadena');
+      assert.equal(result.count, 0);
+    } finally { await ctx.close(); }
+  }],
 ];

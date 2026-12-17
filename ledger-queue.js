@@ -209,8 +209,10 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               new Error('No se pudo verificar el reemplazo ya persistido.'));
             return;
           }
-          if ((parent.state ?? 'pending') !== 'pending' || parent.supersededBy ||
-              parent.supersedesId) {
+          // Un rebase puede volver a conflictuar: se permite cadena
+          // A→B→C sustituyendo el hijo pending. La ascendencia completa
+          // se valida abajo, dentro de la misma transacción.
+          if ((parent.state ?? 'pending') !== 'pending' || parent.supersededBy) {
             reject(new Error('AINE_QUEUE_SUPERSESSION_PARENT_INVALID: el commit anterior no puede sustituirse.'));
             return;
           }
@@ -249,6 +251,32 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             if (childRecord.batches.some(batch => usedBatchIds.has(batch.batch_id))) {
               reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el reemplazo debe usar IDs de lote nuevos.'));
               return;
+            }
+            // Cadena íntegra: sin ciclos, misma cuenta/epoch y cada
+            // ancestro superseded apuntando a su hijo. Si algo no cuadra,
+            // no se crea un hijo sobre una historia corrupta.
+            const byId = new Map(userRowsRequest.result.map(row => [row.id, row]));
+            const seen = new Set([parent.id]);
+            let cursor = parent;
+            while (cursor.supersedesId) {
+              const ancestor = byId.get(cursor.supersedesId);
+              if (!ancestor || seen.has(ancestor.id) ||
+                  ancestor.userId !== childRecord.userId ||
+                  ancestor.kind !== 'commit' ||
+                  ancestor.supersededBy !== cursor.id ||
+                  !['superseded', 'confirmed'].includes(ancestor.state ?? 'pending')) {
+                reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: cadena de reemplazos inválida.'));
+                return;
+              }
+              try {
+                if (JSON.parse(ancestor.json).accountEpoch !== childRecord.accountEpoch)
+                  throw new Error('epoch distinto');
+              } catch {
+                reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: cadena de reemplazos inválida.'));
+                return;
+              }
+              seen.add(ancestor.id);
+              cursor = ancestor;
             }
             const childRequest = store.get(childRecord.id);
             childRequest.onsuccess = () => {
@@ -291,6 +319,20 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
       const row = await withTransaction('readonly', store => requestResult(store.get(id)));
       return row?.userId === userId ? JSON.parse(row.json) : null;
     },
+    async inspect(id, userId) {
+      if (typeof id !== 'string' || !UUID.test(id) ||
+          typeof userId !== 'string' || !UUID.test(userId))
+        throw new Error('ID o userId de operación inválido.');
+      const row = await withTransaction('readonly', store => requestResult(store.get(id)));
+      if (!row || row.userId !== userId) return null;
+      return {
+        operation: JSON.parse(row.json),
+        state: row.state ?? 'pending',
+        supersedesId: row.supersedesId ?? null,
+        supersededBy: row.supersededBy ?? null,
+        confirmedAt: row.confirmedAt ?? null,
+      };
+    },
     async acknowledge(id, userId) {
       if (typeof id !== 'string' || !UUID.test(id) ||
           typeof userId !== 'string' || !UUID.test(userId))
@@ -308,32 +350,51 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
           if ((child.state ?? 'pending') !== 'pending') {
             resolve(false); return;
           }
-          const confirm = () => {
-            child.state = 'confirmed';
-            child.confirmedAt = Date.now();
-            store.put(child);
+          // Confirmar el hijo final confirma toda la cadena A→B→C en la
+          // misma transacción: ningún ancestro queda superseded para
+          // siempre ni puede reenviarse tras el recibo del descendiente.
+          const chain = [child];
+          const seen = new Set([child.id]);
+          let childEpoch;
+          try { childEpoch = JSON.parse(child.json).accountEpoch; }
+          catch {
+            reject(new Error('AINE_QUEUE_CORRUPT: el commit no se puede validar.'));
+            return;
+          }
+          const confirmAll = () => {
+            const confirmedAt = Date.now();
+            for (const row of chain) {
+              row.state = 'confirmed';
+              row.confirmedAt = confirmedAt;
+              store.put(row);
+            }
             resolve(true);
           };
-          if (!child.supersedesId) { confirm(); return; }
-          const parentRequest = store.get(child.supersedesId);
-          parentRequest.onsuccess = () => {
-            const parent = parentRequest.result;
-            if (!parent || parent.userId !== userId || parent.kind !== 'commit' ||
-                parent.supersededBy !== child.id ||
-                JSON.parse(parent.json).accountEpoch !== JSON.parse(child.json).accountEpoch) {
-              reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: relación padre-hijo inválida.'));
+          const walk = cursor => {
+            if (!cursor.supersedesId) { confirmAll(); return; }
+            if (seen.has(cursor.supersedesId)) {
+              reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: cadena de reemplazos inválida.'));
               return;
             }
-            parent.state = 'confirmed';
-            parent.confirmedAt = Date.now();
-            child.state = 'confirmed';
-            child.confirmedAt = parent.confirmedAt;
-            store.put(parent);
-            store.put(child);
-            resolve(true);
+            seen.add(cursor.supersedesId);
+            const parentRequest = store.get(cursor.supersedesId);
+            parentRequest.onsuccess = () => {
+              const parent = parentRequest.result;
+              let parentEpoch = null;
+              try { parentEpoch = JSON.parse(parent?.json).accountEpoch; } catch { /* corrupto */ }
+              if (!parent || parent.userId !== userId || parent.kind !== 'commit' ||
+                  parent.supersededBy !== cursor.id || parentEpoch !== childEpoch ||
+                  !['superseded', 'confirmed'].includes(parent.state ?? 'pending')) {
+                reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: relación padre-hijo inválida.'));
+                return;
+              }
+              chain.push(parent);
+              walk(parent);
+            };
+            parentRequest.onerror = () => reject(parentRequest.error ||
+              new Error('No se pudo consultar el commit sustituido.'));
           };
-          parentRequest.onerror = () => reject(parentRequest.error ||
-            new Error('No se pudo consultar el commit sustituido.'));
+          walk(child);
         };
         get.onerror = () => reject(get.error || new Error('No se pudo consultar la cola ledger.'));
       }));

@@ -1,6 +1,6 @@
 # Diseño de supersesión durable de la cola ledger
 
-Estado: primera implementación integrada en `ledger-queue.js`; coordinador de reconciliación y activación siguen bloqueados. La cola no se conecta a UI ni realiza peticiones de red.
+Estado: implementación integrada en `ledger-queue.js`, incluidas cadenas de reemplazo e `inspect()` (Fase D); activación sigue bloqueada. La cola no se conecta a UI ni realiza peticiones de red.
 
 ## Problema confirmado
 
@@ -116,3 +116,15 @@ La primera implementación debe conservar las filas terminales. No introducir GC
 4. Solo entonces implementar el coordinador de replay/read/merge/rebase.
 
 No conectar la cola a UI ni activar el ledger mientras siga abierto el riesgo de escrituras legacy directas en `aine_data`.
+
+
+## Cadenas de reemplazo (Fase D)
+
+Un rebase puede volver a recibir `AINE_SNAPSHOT_CONFLICT`. Por eso
+`enqueueReplacement` admite sustituir un hijo `pending` que ya
+reemplaza a otro, formando A→B→C: valida ascendencia completa sin
+ciclos, misma cuenta/epoch, enlaces `supersededBy` coherentes y batch
+IDs nunca reutilizados. `acknowledge` del descendiente final marca
+toda la cadena `confirmed` en una sola transacción. `inspect(id,
+userId)` expone estado y enlaces sin exponer filas de otra cuenta,
+para que el coordinador recupere el descendiente vivo tras un cierre.
