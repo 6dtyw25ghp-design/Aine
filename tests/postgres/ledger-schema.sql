@@ -58,6 +58,7 @@ create table public.aine_sync_reset_receipts (
   reset_id uuid not null,
   from_epoch bigint not null check (from_epoch >= 1),
   to_epoch bigint not null check (to_epoch > from_epoch),
+  ledger_version bigint not null default 0 check (ledger_version >= 0),
   reset_at timestamptz not null default now(),
   primary key (user_id, reset_id)
 );
