@@ -222,10 +222,21 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
           const userRowsRequest = store.index('by-user').getAll(childRecord.userId);
           userRowsRequest.onsuccess = () => {
             const usedBatchIds = new Set();
-            for (const row of userRowsRequest.result) {
-              if (row.kind !== 'commit') continue;
-              for (const batch of JSON.parse(row.json).batches)
-                usedBatchIds.add(batch.batch_id);
+            try {
+              for (const row of userRowsRequest.result) {
+                if (row.kind !== 'commit') continue;
+                const storedOperation = JSON.parse(row.json);
+                if (!Array.isArray(storedOperation.batches))
+                  throw new Error('batches ausentes');
+                for (const batch of storedOperation.batches) {
+                  if (!batch || typeof batch.batch_id !== 'string')
+                    throw new Error('batch ID inválido');
+                  usedBatchIds.add(batch.batch_id);
+                }
+              }
+            } catch {
+              reject(new Error('AINE_QUEUE_CORRUPT: no se pueden verificar los batch IDs persistidos.'));
+              return;
             }
             if (childRecord.batches.some(batch => usedBatchIds.has(batch.batch_id))) {
               reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el reemplazo debe usar IDs de lote nuevos.'));
