@@ -398,4 +398,34 @@ export const ledgerQueueScenarios = [
       assert.equal(result.count, 0);
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: límites RPC se miden como jsonb::text, no JSON compacto',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, batch }) => {
+        const dbName = 'aine-ledger-queue-jsonb-size-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        // Compacto queda bajo 256 KiB, pero PostgreSQL jsonb::text añade
+        // espacios tras ':' y ',' y la RPC lo rechazaría siempre.
+        const payload = Object.fromEntries(
+          Array.from({ length: 20200 }, (_, i) => ['k' + String(i).padStart(5, '0'), 0]));
+        const compactBytes = new TextEncoder().encode(JSON.stringify(payload)).byteLength;
+        let message = 'ok';
+        try {
+          await queue.enqueue({
+            kind: 'commit', id: OLD, userId: USER, accountEpoch: 3, createdAt: 10,
+            expectedSnapshotVersion: 8, snapshot: { v: 1, ct: 'snapshot' },
+            batches: [{ batch_id: batch, payload }],
+          });
+        } catch (error) { message = String(error?.message || error); }
+        return { compactBytes, message, count: await queue.count(USER) };
+      }, { USER, OLD, batch });
+      assert.ok(result.compactBytes <= 262144, 'el fixture cabe en JSON compacto');
+      assert.match(result.message, /256 KiB/,
+        'un batch que la RPC rechazaría por jsonb::text no se persiste');
+      assert.equal(result.count, 0, 'no queda una operación imposible de enviar');
+    } finally { await ctx.close(); }
+  }],
 ];

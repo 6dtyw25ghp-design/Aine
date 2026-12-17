@@ -7,7 +7,20 @@ const MAX_OPERATION_BYTES = 8 * 1024 * 1024;
 const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
 const MAX_BATCH_ITEM_BYTES = 256 * 1024;
 const MAX_BATCH_BYTES = 2 * 1024 * 1024;
-const jsonBytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+// La RPC mide octet_length(payload::text): PostgreSQL jsonb::text
+// añade espacios tras ':' y ','. Medir JSON compacto aceptaría una
+// operación durable que el servidor rechazaría en cada reintento.
+const postgresJsonbBytes = value => {
+  const encode = item => {
+    if (item === null || typeof item === 'boolean' || typeof item === 'string')
+      return JSON.stringify(item);
+    if (typeof item === 'number') return JSON.stringify(item);
+    if (Array.isArray(item)) return '[' + item.map(encode).join(', ') + ']';
+    const keys = Object.keys(item).sort();
+    return '{' + keys.map(key => JSON.stringify(key) + ': ' + encode(item[key])).join(', ') + '}';
+  };
+  return new TextEncoder().encode(encode(value)).byteLength;
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // PostgreSQL compara UUID sin capitalización: la identidad durable
 // también. Las filas legacy en mayúsculas se localizan por su forma
@@ -77,7 +90,7 @@ function validateOperation(operation) {
         !operation.snapshot || typeof operation.snapshot !== 'object' || Array.isArray(operation.snapshot) ||
         !Array.isArray(operation.batches) || operation.batches.length > 100)
       throw new Error('Commit ledger incompleto.');
-    if (jsonBytes(operation.snapshot) > MAX_SNAPSHOT_BYTES)
+    if (postgresJsonbBytes(operation.snapshot) > MAX_SNAPSHOT_BYTES)
       throw new Error('El snapshot ledger supera el límite RPC de 5 MiB.');
     const batchIds = new Set();
     let batchBytes = 0;
@@ -88,7 +101,7 @@ function validateOperation(operation) {
           !Object.hasOwn(batch, 'payload') || !batch.payload || typeof batch.payload !== 'object' ||
           batchIds.has(batch.batch_id.toLowerCase()))
         throw new Error('Lote ledger incompleto o duplicado.');
-      const payloadBytes = jsonBytes(batch.payload);
+      const payloadBytes = postgresJsonbBytes(batch.payload);
       if (payloadBytes > MAX_BATCH_ITEM_BYTES)
         throw new Error('Un lote ledger supera el límite RPC de 256 KiB.');
       batchBytes += payloadBytes;
@@ -96,6 +109,17 @@ function validateOperation(operation) {
         throw new Error('Los lotes ledger superan el límite RPC de 2 MiB.');
       batchIds.add(batch.batch_id.toLowerCase());
     }
+    // La RPC también limita la petición completa ya como jsonb::text,
+    // con su envoltorio de contrato, no la operación local compacta.
+    const request = {
+      contract_version: 1,
+      expected_account_epoch: operation.accountEpoch,
+      expected_snapshot_version: operation.expectedSnapshotVersion,
+      snapshot: operation.snapshot,
+      batches: operation.batches,
+    };
+    if (postgresJsonbBytes(request) > MAX_OPERATION_BYTES)
+      throw new Error('La petición ledger supera el límite RPC de 8 MiB.');
   } else if (Object.keys(operation).some(k =>
     !['kind', 'id', 'userId', 'accountEpoch', 'createdAt'].includes(k))) {
     throw new Error('Reset ledger contiene campos no permitidos.');

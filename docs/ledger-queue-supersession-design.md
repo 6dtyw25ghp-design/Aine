@@ -158,3 +158,8 @@ La canonicalización alcanza también al contexto E2E del batch
 lectura/capabilities: la misma cuenta UUID con distinta capitalización
 no es un cambio de sesión, y los `batch_id` leídos se devuelven en
 minúsculas para descifrar con el mismo contexto con el que se cifraron.
+
+Los límites de snapshot, batch, total de batches y petición completa se
+miden en la cola como `octet_length(jsonb::text)` de PostgreSQL, con los
+espacios que añade `jsonb::text`, no como JSON compacto. Así ninguna
+operación se persiste si la RPC la rechazaría siempre por tamaño.
