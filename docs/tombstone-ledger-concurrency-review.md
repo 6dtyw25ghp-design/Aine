@@ -219,20 +219,13 @@ Con el contrato actual reset no tiene parámetros semánticos adicionales, por l
 
 Ninguna fase sustituye a la siguiente. Tests Node verdes no demuestran aislamiento RLS ni serialización PostgreSQL.
 
-## 9. Estado
+## 9. Estado verificado (2026-12-17)
 
-- Se detectó y corrigió en diseño el uso de timestamps como CAS: ahora se requiere `snapshot_version`.
-- No se ha modificado `schema.sql`, `sync.js`, `crypto.js` ni Supabase.
-- Existe un harness aislado PostgreSQL 16 en `tests/postgres/`, ejecutado en GitHub Actions.
-- El harness verifica arranque, contexto de identidad y bloqueo de fila entre dos sesiones. Aún no ejecuta las RPC del ledger ni demuestra C1–C7/I1–I6.
-- Siguiente fase: convertir los casos C1–C7/I1–I6 en pruebas de integración contra SQL real, después de incorporar la migración ejecutable del ledger.
+- El CAS usa `snapshot_version`; `updated_at` es solo metadato.
+- `tests/postgres/` contiene fixtures aislados para esquema/RLS/privilegios y las cuatro RPC: `aine_sync_capabilities`, `aine_sync_read`, `aine_sync_commit` y `aine_sync_reset`.
+- Las pruebas PostgreSQL cubren identidad derivada de `auth.uid()`, aislamiento de cuentas, permisos de `anon`, provisioning de signup con rollback, paginación, límites, commits atómicos, recibos/replay, reset, epochs y contadores seguros para JavaScript.
+- `concurrency.sh` prueba el CAS del commit real de fixture con dos sesiones independientes: un escritor confirma y el segundo recibe `AINE_SNAPSHOT_CONFLICT`. También prueba bloqueos de fila genéricos.
+- `sync.js` incluye un adaptador de bajo nivel para las cuatro RPC, cubierto por tests unitarios. El flujo de sincronización activo aún usa REST sobre `aine_data`; no negocia ni activa el ledger.
+- Los fixtures SQL siguen siendo exclusivamente de pruebas. No hay migración de producción, no se ha conectado Supabase y no se ha desplegado nada.
 
-
-## 10. Estado actualizado del harness (2026-12-16)
-
-El harness `tests/postgres/` se ejecuta en el job independiente `postgres-harness`. En el commit inicial del harness, GitHub Actions confirmó:
-- PostgreSQL 16 arranca y queda saludable.
-- Los roles de prueba y `auth.uid()` se inicializan correctamente.
-- Dos procesos `psql` independientes actualizan una misma fila sin perder incrementos.
-
-Esta prueba solo acredita el mecanismo de bloqueo de filas de PostgreSQL. No acredita todavía el protocolo CAS de Áine, RLS de Supabase ni las RPC de producción.
+El harness no demuestra todavía todos los escenarios C1–C7/I1–I6: faltan especialmente concurrencia reset/commit, reset/paginación, commits simultáneos con el mismo `commit_id`, concurrencia entre cuentas y las pruebas de PostgREST/Supabase local con roles y propietarios reales. Estos casos siguen bloqueando cualquier activación.
