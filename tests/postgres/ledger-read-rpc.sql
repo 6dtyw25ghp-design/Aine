@@ -28,7 +28,10 @@ begin
   end if;
   if p_limit is null or p_limit < 1 or p_limit > 200
      or p_after_seq is null or p_after_seq < 0
-     or (p_through_seq is not null and (p_through_seq < 0 or p_after_seq > p_through_seq)) then
+     or (p_through_seq is not null and (
+       p_expected_account_epoch is null
+       or p_through_seq < 0 or p_after_seq > p_through_seq
+     )) then
     raise exception using errcode = 'P0001', message = 'AINE_INVALID_CURSOR';
   end if;
 
