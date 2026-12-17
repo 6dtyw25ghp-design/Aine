@@ -465,3 +465,75 @@ where id in (
 );
 
 select 'tombstone ledger write RPC OK' as result;
+
+
+-- Test-only Auth signup provisioning: the head is created in the same
+-- transaction as auth.users, without copying or modifying aine_data.
+create or replace function public.harness_provision_ledger_head()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.aine_sync_heads (user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+  return new;
+end
+$$;
+
+create trigger harness_provision_ledger_head
+after insert on auth.users
+for each row execute function public.harness_provision_ledger_head();
+
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000041', 'provisioned@example.invalid');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000041',false);
+do $$
+declare
+  v jsonb;
+  v_capabilities jsonb;
+begin
+  v_capabilities := public.aine_sync_capabilities();
+  if v_capabilities->>'protocol' <> '1'
+     or v_capabilities->>'provisioned' <> 'true'
+     or v_capabilities->>'account_epoch' <> '1' then
+    raise exception 'signup did not provision the ledger head: %', v_capabilities;
+  end if;
+  v := public.aine_sync_read(null, 0, null, 10);
+  if v->>'snapshot_exists' <> 'false' or v->>'snapshot_version' <> '0'
+     or v->>'ledger_version' <> '0' then
+    raise exception 'signup provisioning unexpectedly changed snapshot state: %', v;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+
+-- A failed signup transaction must roll back both the Auth row and its head.
+do $$
+begin
+  begin
+    insert into auth.users (id, email)
+    values ('00000000-0000-4000-8000-000000000042', 'rolled-back@example.invalid');
+    raise exception using errcode = 'P0001', message = 'AINE_TEST_ROLLBACK';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_TEST_ROLLBACK' then raise; end if;
+  end;
+  if exists (select 1 from auth.users
+      where id = '00000000-0000-4000-8000-000000000042')
+     or exists (select 1 from public.aine_sync_heads
+      where user_id = '00000000-0000-4000-8000-000000000042') then
+    raise exception 'failed signup left an Auth row or ledger head behind';
+  end if;
+end
+$$;
+
+drop trigger harness_provision_ledger_head on auth.users;
+drop function public.harness_provision_ledger_head();
+delete from auth.users where id = '00000000-0000-4000-8000-000000000041';
+
+select 'ledger signup provisioning fixture OK' as result;
