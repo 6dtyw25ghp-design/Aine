@@ -114,8 +114,6 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 741852963));
 
   -- Every mutation locks the head after the per-account advisory lock.
-  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 741852963));
-
   select h.* into v_head
   from public.aine_sync_heads as h
   where h.user_id = v_user_id
@@ -242,6 +240,8 @@ begin
      or p_expected_account_epoch < 1 then
     raise exception using errcode = 'P0001', message = 'AINE_INVALID_RESET';
   end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 741852963));
 
   select h.* into v_head
   from public.aine_sync_heads as h
