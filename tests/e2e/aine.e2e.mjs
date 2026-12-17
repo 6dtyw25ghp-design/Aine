@@ -1253,7 +1253,8 @@ export const scenarios = [
     assert.equal(afterReload.wrongAck, false);
     assert.equal(afterReload.acknowledged, true);
     assert.equal(afterReload.count, 0);
-    assert.equal(afterReload.missingAfterAck, null);
+    assert.deepEqual(afterReload.missingAfterAck, setup.original,
+      'el acknowledge conserva el cuerpo confirmado para auditoría durable');
 
     const reset = await page.evaluate(async () => {
       const { createLedgerQueue } = await import('/ledger-queue.js');
