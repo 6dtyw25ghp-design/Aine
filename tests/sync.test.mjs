@@ -255,7 +255,7 @@ test('ledger RPC adapter serializa el contrato y reutiliza auth/RLS sin activars
   };
   const commit = await c.ledger.commit(commitArgs);
   assert.equal(commit.snapshot_version, 5);
-  const reset = await c.ledger.reset('63000000-0000-4000-8000-000000000001');
+  const reset = await c.ledger.reset('63000000-0000-4000-8000-000000000001', 3);
   assert.equal(reset.account_epoch, 4);
 
   assert.deepEqual(calls.map(x => x.url), [
@@ -283,6 +283,7 @@ test('ledger RPC adapter serializa el contrato y reutiliza auth/RLS sin activars
   });
   assert.deepEqual(JSON.parse(calls[3].opts.body), {
     p_reset_id: '63000000-0000-4000-8000-000000000001',
+    p_expected_account_epoch: 3,
   });
   // El flujo de sync sigue usando su ruta legacy hasta el corte coordinado.
   assert.equal(typeof c.fetchCloud, 'function');
