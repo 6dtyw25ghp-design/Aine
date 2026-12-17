@@ -26,6 +26,7 @@ Invariantes:
 - Ledger: RPC bloquea primero el head (`FOR UPDATE`), valida epoch/version y, si todo coincide, marca la transacción como escritura interna y modifica `aine_data`. El trigger reconoce esa marca y no vuelve a avanzar el head. La RPC incrementa el head una sola vez al final.
 - Si legacy gana el lock del head primero, el ledger espera y luego observa snapshot_version distinto: conflicto CAS.
 - Si ledger gana primero, legacy espera; después aplica su PATCH únicamente si su filtro `updated_at` sigue coincidiendo. Los clientes existentes ya usan PATCH condicional, por lo que un cliente que leyó antes del commit no puede sobrescribirlo silenciosamente.
+- **Riesgo de deadlock:** el UPDATE/DELETE legacy puede adquirir primero el lock de la fila `aine_data` y después pedir el head desde el trigger, mientras el ledger adquiere el head y después pide la fila `aine_data`. PostgreSQL detectará el ciclo y abortará una de las transacciones; al ser atómicas, no habrá escritura parcial, pero sí un error transitorio visible. El harness debe reproducir ambos órdenes y verificar qué lado aborta. Antes del rollout hay que definir reintento acotado para errores `40P01`/conflictos de serialización; si el cliente legacy no puede recuperarse de forma segura, esta estrategia no es aceptable tal cual.
 
 La combinación de trigger + PATCH condicional es esencial. El trigger por sí solo no evita que un cliente antiguo que haga escrituras incondicionales reemplace un snapshot nuevo.
 
