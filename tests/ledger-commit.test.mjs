@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createE2ESession, decryptLedgerBatch } from '../crypto.js';
+import { enqueueLedgerCommit } from '../ledger-commit.js';
+
+const USER = '91000000-0000-4000-8000-000000000001';
+const row = (c, id, at) => ({ c, id, at });
+function ids() {
+  let n = 1;
+  return () => '92000000-0000-4000-8000-' + String(n++).padStart(12, '0');
+}
+function queueHarness() {
+  const records = [];
+  return {
+    records,
+    queue: { async enqueue(operation) {
+      records.push(structuredClone(operation));
+      return { stored: true, replay: false, id: operation.id };
+    } },
+  };
+}
+
+test('construye commit, cifra solo tombstones nuevos y persiste antes de cualquier envío', async () => {
+  const session = await createE2ESession('commit queue integration passphrase');
+  const h = queueHarness();
+  const snapshot = { v: 1, purpose: 'aine-e2e', salt: 'snapshot-salt', iv: 'iv', ct: 'ciphertext' };
+  const remote = [row('movements', 'deleted-old', 10)];
+  const merged = [
+    row('movements', 'deleted-old', 10),
+    row('accounts', 'deleted-new', 20),
+  ];
+  const result = await enqueueLedgerCommit({
+    queue: h.queue, session, userId: USER, accountEpoch: 5,
+    expectedSnapshotVersion: 12, snapshot,
+    remoteTombstones: remote, mergedTombstones: merged,
+    createId: ids(), createdAt: 1797500000000,
+  });
+
+  assert.deepEqual(result, {
+    stored: true, replay: false, id: '92000000-0000-4000-8000-000000000001',
+    batchCount: 1, tombstoneCount: 1,
+  });
+  assert.equal(h.records.length, 1);
+  const operation = h.records[0];
+  assert.equal(operation.kind, 'commit');
+  assert.equal(operation.snapshot, snapshot);
+  assert.equal(operation.expectedSnapshotVersion, 12);
+  assert.equal(operation.batches.length, 1);
+  assert.deepEqual(await decryptLedgerBatch(session, operation.batches[0].payload, {
+    userId: USER, accountEpoch: 5, batchId: operation.batches[0].batch_id,
+  }), [row('accounts', 'deleted-new', 20)]);
+});
+
+test('un commit sin tombstones persiste snapshot con batches vacíos', async () => {
+  const session = await createE2ESession('empty batch integration passphrase');
+  const h = queueHarness();
+  const result = await enqueueLedgerCommit({
+    queue: h.queue, session, userId: USER, accountEpoch: 2,
+    expectedSnapshotVersion: 0, snapshot: { v: 1, ct: 'opaque' },
+    remoteTombstones: [], mergedTombstones: [],
+    createId: ids(), createdAt: 1,
+  });
+  assert.equal(result.batchCount, 0);
+  assert.deepEqual(h.records[0].batches, []);
+});
+
+test('no persiste si la sesión pertenece a otra cuenta', async () => {
+  const session = await createE2ESession('wrong account integration passphrase');
+  const h = queueHarness();
+  await assert.rejects(enqueueLedgerCommit({
+    queue: h.queue, session: { ...session, user: { id: '93000000-0000-4000-8000-000000000001' } },
+    userId: USER, accountEpoch: 1, expectedSnapshotVersion: 0,
+    snapshot: { v: 1, ct: 'opaque' }, remoteTombstones: [], mergedTombstones: [],
+    createId: ids(),
+  }), /sesión no coincide/);
+  assert.equal(h.records.length, 0);
+});
+
+test('rechaza UUID inválido y no deja operación parcial en cola', async () => {
+  const session = await createE2ESession('invalid id integration passphrase');
+  const h = queueHarness();
+  await assert.rejects(enqueueLedgerCommit({
+    queue: h.queue, session, userId: USER, accountEpoch: 1,
+    expectedSnapshotVersion: 0, snapshot: { v: 1, ct: 'opaque' },
+    remoteTombstones: [], mergedTombstones: [], createId: () => 'not-a-uuid',
+  }), /UUID/);
+  assert.equal(h.records.length, 0);
+});
