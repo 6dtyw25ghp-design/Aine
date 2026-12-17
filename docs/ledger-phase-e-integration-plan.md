@@ -55,7 +55,10 @@ corrupto, versión desconocida, cuenta distinta, campos extra o storage
 inaccesible bloquean y no se sobrescriben: nunca se interpretan como
 `legacy`. No existe API de borrado, porque borrar una fase ledger
 reactivaría legacy en silencio. La misma fase es idempotente y no
-reescribe. Esto todavía no se conecta a UI ni observa cuentas reales.
+reescribe. Esto todavía no se conecta a UI ni observa cuentas reales. El
+contador de pendientes que alimente esta decisión debe salir de
+`ledger-queue.count()`: una fila propia corrupta o con estado desconocido
+produce `AINE_QUEUE_CORRUPT`, nunca un cero que habilite legacy/rollback.
 
 ## Ciclo Auth/E2E preparado
 

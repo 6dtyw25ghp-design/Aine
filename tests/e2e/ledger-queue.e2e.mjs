@@ -188,4 +188,121 @@ export const ledgerQueueScenarios = [
       assert.equal(result.count, 0);
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: filas corruptas bloquean recuperación y nunca cuentan como cero',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch }) => {
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const validOperation = (id, createdAt = 10) => ({
+          kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
+          expectedSnapshotVersion: 8, snapshot: { v: 1, ct: id },
+          batches: [{ batch_id: batch, payload: { v: 1, ct: 'batch' } }],
+        });
+        const rowFor = (operation, patch = {}) => ({
+          id: operation.id, userId: operation.userId,
+          createdAt: operation.createdAt, kind: operation.kind,
+          json: JSON.stringify(operation), state: 'pending',
+          supersedesId: null, supersededBy: null, confirmedAt: null,
+          ...patch,
+        });
+        const putRow = async (dbName, row) => {
+          const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(dbName, 3);
+            req.onupgradeneeded = () => {
+              const store = req.result.createObjectStore('operations', { keyPath: 'id' });
+              store.createIndex('by-user', 'userId', { unique: false });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('operations', 'readwrite');
+            tx.objectStore('operations').put(row);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error);
+          });
+          db.close();
+        };
+        const readRow = async (dbName, id) => {
+          const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(dbName);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          const row = await new Promise((resolve, reject) => {
+            const req = db.transaction('operations', 'readonly')
+              .objectStore('operations').get(id);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return row;
+        };
+        const outcome = async fn => {
+          try { return { ok: true, value: await fn() }; }
+          catch (error) { return { ok: false, message: String(error?.message || error) }; }
+        };
+
+        const cases = [
+          ['estado desconocido', rowFor(validOperation(OLD), { state: 'mystery' })],
+          ['json inválido', rowFor(validOperation(OLD), { json: '{no-json' })],
+          ['metadatos distintos del cuerpo', rowFor(validOperation(OLD), { createdAt: 99 })],
+          ['pending con hijo imposible', rowFor(validOperation(OLD), { supersededBy: NEXT })],
+          ['superseded sin hijo', rowFor(validOperation(OLD), { state: 'superseded' })],
+          ['campo futuro desconocido', rowFor(validOperation(OLD), { futureField: true })],
+        ];
+        const observed = [];
+        for (const [name, row] of cases) {
+          const dbName = 'aine-ledger-queue-corrupt-' + crypto.randomUUID();
+          await putRow(dbName, row);
+          const queue = createLedgerQueue({ dbName });
+          const attempts = {
+            list: await outcome(() => queue.list(USER)),
+            count: await outcome(() => queue.count(USER)),
+            get: await outcome(() => queue.get(OLD, USER)),
+            inspect: await outcome(() => queue.inspect(OLD, USER)),
+            acknowledge: await outcome(() => queue.acknowledge(OLD, USER)),
+            enqueueSameId: await outcome(() => queue.enqueue(validOperation(OLD))),
+          };
+          observed.push({ name, attempts, preserved: await readRow(dbName, OLD) });
+        }
+
+        // La corrupción de otra cuenta no bloquea ni se filtra a esta: el
+        // índice por usuario y la comprobación de propiedad van antes de
+        // interpretar el cuerpo ajeno.
+        const isolatedDb = 'aine-ledger-queue-corrupt-isolated-' + crypto.randomUUID();
+        const otherUser = '71000000-0000-4000-8000-000000000002';
+        await putRow(isolatedDb, {
+          ...rowFor({ ...validOperation(OTHER), userId: otherUser }),
+          state: 'mystery', json: '{corrupt-other-account',
+        });
+        const isolatedQueue = createLedgerQueue({ dbName: isolatedDb });
+        await isolatedQueue.enqueue(validOperation(NEXT, 20));
+        const isolated = {
+          list: (await isolatedQueue.list(USER)).map(op => op.id),
+          count: await isolatedQueue.count(USER),
+          foreignGet: await isolatedQueue.get(OTHER, USER),
+          foreignInspect: await isolatedQueue.inspect(OTHER, USER),
+        };
+        return { observed, isolated };
+      }, { USER, OLD, NEXT, OTHER, batch });
+
+      for (const item of result.observed) {
+        for (const [method, attempt] of Object.entries(item.attempts)) {
+          assert.equal(attempt.ok, false,
+            `${item.name}: ${method} debe fallar cerrado`);
+          assert.match(attempt.message, /^AINE_QUEUE_CORRUPT:/,
+            `${item.name}: ${method} debe identificar corrupción, no fingir cero/ausencia`);
+        }
+        assert.equal(item.preserved.id, OLD,
+          `${item.name}: la fila corrupta se conserva para recuperación`);
+      }
+      assert.deepEqual(result.isolated, {
+        list: [NEXT], count: 1, foreignGet: null, foreignInspect: null,
+      }, 'una fila corrupta ajena no bloquea ni se expone a otra cuenta');
+    } finally { await ctx.close(); }
+  }],
 ];

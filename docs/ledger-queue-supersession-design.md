@@ -128,3 +128,15 @@ IDs nunca reutilizados. `acknowledge` del descendiente final marca
 toda la cadena `confirmed` en una sola transacción. `inspect(id,
 userId)` expone estado y enlaces sin exponer filas de otra cuenta,
 para que el coordinador recupere el descendiente vivo tras un cierre.
+
+## Filas corruptas y recuperación
+
+Toda fila de la cuenta se valida antes de listarla, contarla,
+inspeccionarla, confirmarla o reutilizar su ID: cuerpo JSON y operación
+válidos, metadatos coincidentes, estado conocido, enlaces posibles y sin
+campos desconocidos. Una fila imposible produce `AINE_QUEUE_CORRUPT` y se
+conserva intacta; nunca se omite como si no hubiera pendientes, porque eso
+podría permitir un rollback o una escritura legacy sobre operaciones aún
+no confirmadas. Las filas legacy v2 sin estado/enlaces siguen siendo
+`pending`. Una fila corrupta de otra cuenta no se interpreta ni se expone
+al consultar la cuenta activa.
