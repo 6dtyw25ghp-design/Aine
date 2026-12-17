@@ -5,6 +5,7 @@ const DB_VERSION = 2;
 const STORE = 'operations';
 const MAX_OPERATION_BYTES = 8 * 1024 * 1024;
 const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
+const MAX_BATCH_ITEM_BYTES = 256 * 1024;
 const MAX_BATCH_BYTES = 2 * 1024 * 1024;
 const jsonBytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -82,7 +83,10 @@ function validateOperation(operation) {
           !Object.hasOwn(batch, 'payload') || !batch.payload || typeof batch.payload !== 'object' ||
           batchIds.has(batch.batch_id))
         throw new Error('Lote ledger incompleto o duplicado.');
-      batchBytes += jsonBytes(batch.payload);
+      const payloadBytes = jsonBytes(batch.payload);
+      if (payloadBytes > MAX_BATCH_ITEM_BYTES)
+        throw new Error('Un lote ledger supera el límite RPC de 256 KiB.');
+      batchBytes += payloadBytes;
       if (batchBytes > MAX_BATCH_BYTES)
         throw new Error('Los lotes ledger superan el límite RPC de 2 MiB.');
       batchIds.add(batch.batch_id);
