@@ -197,6 +197,11 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             reject(new Error('AINE_QUEUE_SUPERSESSION_EPOCH_MISMATCH: los commits pertenecen a epochs distintos.'));
             return;
           }
+          const previousBatchIds = new Set(parentOperation.batches.map(batch => batch.batch_id));
+          if (childRecord.batches.some(batch => previousBatchIds.has(batch.batch_id))) {
+            reject(new Error('AINE_QUEUE_BATCH_ID_REUSED: el reemplazo debe usar IDs de lote nuevos.'));
+            return;
+          }
           const childRequest = store.get(childRecord.id);
           childRequest.onsuccess = () => {
             if (childRequest.result) {
