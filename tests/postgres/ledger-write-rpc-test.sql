@@ -486,6 +486,7 @@ $$;
 create trigger harness_provision_ledger_head
 after insert on auth.users
 for each row execute function public.harness_provision_ledger_head();
+revoke all on function public.harness_provision_ledger_head() from public, anon, authenticated;
 
 insert into auth.users (id, email)
 values ('00000000-0000-4000-8000-000000000041', 'provisioned@example.invalid');
