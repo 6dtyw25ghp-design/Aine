@@ -20,7 +20,7 @@ sh tests/postgres/postgrest-smoke.sh
 docker compose -f tests/postgres/docker-compose.yml down -v
 ```
 
-The database is disposable, listens on host port 55432 and uses test-only credentials. Never point it at production data.
+The database is disposable, stays on the Compose network (no host port is published), and uses test-only credentials. The optional PostgREST smoke binds an ephemeral loopback port to avoid collisions between parallel CI jobs. Never point it at production data.
 
 ## Supabase compatibility boundary
 
