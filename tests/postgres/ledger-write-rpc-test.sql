@@ -651,9 +651,13 @@ insert into auth.users (id, email)
 values ('00000000-0000-4000-8000-000000000061', 'read-reset-pages@example.invalid');
 insert into public.aine_sync_heads
   (user_id, ledger_version, snapshot_version, snapshot_exists, account_epoch)
-values ('00000000-0000-4000-8000-000000000061', 2, 1, true, 1);
+values ('00000000-0000-4000-8000-000000000061', 2, 0, true, 1);
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000061',false);
 insert into public.aine_data (user_id, data)
 values ('00000000-0000-4000-8000-000000000061', '{"state":"before-reset"}');
+reset role;
+select set_config('request.jwt.claim.sub','',false);
 insert into public.aine_tombstone_batches
   (user_id, batch_id, account_epoch, seq, payload)
 values
@@ -695,18 +699,18 @@ delete from auth.users where id = '00000000-0000-4000-8000-000000000061';
 select 'ledger reset pagination epoch fence OK' as result;
 
 
--- Deliberate compatibility hazard: a legacy direct snapshot write bypasses
--- the head version. A later ledger commit with the old version can overwrite it.
+-- A legacy direct write must advance the same CAS version. A ledger commit
+-- based on the pre-legacy version must conflict rather than overwrite it.
 insert into auth.users (id, email)
 values ('00000000-0000-4000-8000-000000000062', 'legacy-write-hazard@example.invalid');
 insert into public.aine_sync_heads
   (user_id, ledger_version, snapshot_version, snapshot_exists, account_epoch)
-values ('00000000-0000-4000-8000-000000000062', 0, 1, true, 1);
-insert into public.aine_data (user_id, data)
-values ('00000000-0000-4000-8000-000000000062', '{"state":"initial"}');
+values ('00000000-0000-4000-8000-000000000062', 0, 0, true, 1);
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000062',false);
+insert into public.aine_data (user_id, data)
+values ('00000000-0000-4000-8000-000000000062', '{"state":"initial"}');
 do $legacy$
 declare
   v jsonb;
@@ -716,18 +720,20 @@ begin
   where user_id = auth.uid();
 
   v := public.aine_sync_read(1, 0, null, 10);
-  if v->>'snapshot_version' <> '1'
+  if v->>'snapshot_version' <> '2'
      or v#>>'{snapshot,data,state}' <> 'legacy-direct-write' then
-    raise exception 'legacy direct write unexpectedly changed the head version: %', v;
+    raise exception 'legacy direct write did not advance the head version: %', v;
   end if;
 
-  v := public.aine_sync_commit(
-    '78000000-0000-4000-8000-000000000001',
-    1, 1, '{"state":"new-protocol-overwrite"}'::jsonb, '[]'::jsonb
-  );
-  if v->>'snapshot_version' <> '2' then
-    raise exception 'new protocol did not expose the legacy-write hazard: %', v;
-  end if;
+  begin
+    perform public.aine_sync_commit(
+      '78000000-0000-4000-8000-000000000001',
+      1, 1, '{"state":"must-not-overwrite"}'::jsonb, '[]'::jsonb
+    );
+    raise exception 'stale ledger commit unexpectedly overwrote the legacy snapshot';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_SNAPSHOT_CONFLICT' then raise; end if;
+  end;
 end
 $legacy$;
 reset role;
@@ -736,13 +742,12 @@ select set_config('request.jwt.claim.sub','',false);
 do $legacy_check$
 begin
   if (select data->>'state' from public.aine_data
-      where user_id='00000000-0000-4000-8000-000000000062') <> 'new-protocol-overwrite'
+      where user_id='00000000-0000-4000-8000-000000000062') <> 'legacy-direct-write'
      or (select snapshot_version from public.aine_sync_heads
       where user_id='00000000-0000-4000-8000-000000000062') <> 2 then
-    raise exception 'legacy coexistence hazard was not reproduced';
+    raise exception 'legacy write was overwritten or its version was not advanced';
   end if;
 end
 $legacy_check$;
 delete from auth.users where id = '00000000-0000-4000-8000-000000000062';
-
-select 'legacy direct-write coexistence hazard reproduced (activation blocked)' as result;
+select 'legacy direct-write CAS compatibility passed' as result;select 'legacy direct-write coexistence hazard reproduced (activation blocked)' as result;
