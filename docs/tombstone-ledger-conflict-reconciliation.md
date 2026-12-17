@@ -132,3 +132,22 @@ La política de retención/estado terminal del commit original (archivado, super
 4. El ledger no está desplegado en Supabase y los fixtures PostgreSQL no prueban el backend gestionado.
 
 **Conclusión:** el coordinador no debe implementarse como un simple `catch(AINE_SYNC_CONFLICT) { mergeStates(); commit(); }`. Primero hay que cerrar los bloqueos 1–3 y probarlos en aislamiento. Hasta entonces, el comportamiento seguro es detener la cola, conservar la operación y solicitar resolución explícita cuando corresponda.
+
+
+## 10. Gate de integración con sync-ui (revisión 2026-12-17)
+
+La revisión de `sync-ui.js` confirma que la ruta activa sigue siendo legacy:
+- `runSync()` lee y escribe `aine_data` mediante `fetchCloud()/pushCloud()`.
+- El desbloqueo E2E vive en memoria (`e2eSession`, `e2ePassphrase`) y se invalida con `bumpSyncGeneration()`.
+- Los flujos de cierre de sesión, borrado de nube y borrado de cuenta llaman directamente a los métodos legacy.
+- No hay todavía un ciclo de vida ledger ligado al evento Auth ni una barrera de arranque/desbloqueo para drenar la outbox.
+
+Por tanto, el helper `enqueueLedgerCommit()` se mantiene aislado y no se invoca desde `applyUpload()`. Antes de integrar:
+1. Separar explícitamente el modo ledger del legacy; nunca ejecutar ambos escritores para una misma cuenta.
+2. Draining solo tras Auth válido, capabilities compatibles y sesión E2E desbloqueada.
+3. Revalidar `syncGeneration` y `session.user.id` antes de cada envío y después de cada respuesta; el runner ya vuelve a comprobar identidad, pero el coordinador UI debe impedir arrancarlo desde una generación obsoleta.
+4. Mantener la outbox al cerrar sesión; no enviarla bajo otra cuenta. Definir explícitamente qué ocurre al borrar una cuenta y con operaciones pendientes de esa cuenta antes de limpiar datos locales.
+5. Tratar `AINE_SNAPSHOT_CONFLICT` como entrada al reconciliador, no como error reintentable en bucle. Reset/epoch conflict requieren resolución explícita.
+6. Activación por cuenta solo después de migración/backfill verificados en Supabase de pruebas y de una estrategia de compatibilidad que evite escrituras legacy concurrentes.
+
+No se ha cambiado `sync-ui.js`, el flujo de borrado, Auth ni el modo de sincronización activo.
