@@ -82,6 +82,7 @@ test('listas vacías producen cero batches y el validador comprueba límites acu
   assert.throws(() => validateLedgerBatchPayloads([[row('movements', 'a', 1)]], {
     maxBatchBytes: 1,
   }), /supera/);
+  assert.throws(() => assertLedgerBatchPayload('not-an-object'), /object o array/);
 });
 
 test('el contador usa bytes UTF-8 y la representación jsonb con separadores', () => {
