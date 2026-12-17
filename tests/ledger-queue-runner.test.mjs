@@ -158,3 +158,26 @@ test('si IndexedDB no puede confirmar, propaga el error y deja retry seguro', as
   await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/IndexedDB abort/);
   assert.equal(h.rows.size,1);
 });
+
+
+test('dos runners concurrentes aceptan el mismo recibo sin error de acknowledge', async () => {
+  const h = harness();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let calls = 0;
+  h.syncClient.ledger.commit = async args => {
+    calls++;
+    await gate;
+    return { ok: true, commit_id: args.commitId, account_epoch: 3, replayed: calls > 1 };
+  };
+  const first = drainLedgerQueue({ queue: h.queue, syncClient: h.syncClient, userId: USER });
+  const second = drainLedgerQueue({ queue: h.queue, syncClient: h.syncClient, userId: USER });
+  await new Promise(resolve => setImmediate(resolve));
+  release();
+  const results = await Promise.all([first, second]);
+  assert.equal(calls, 2, 'ambos runners pueden alcanzar el endpoint idempotente');
+  assert.equal(results.length, 2);
+  assert.equal(h.rows.size, 1, 'el registro no se elimina');
+  assert.equal(h.rows.get(COMMIT.id)?.state, 'confirmed');
+  assert.equal(h.acked.length, 1, 'solo una transición pendiente -> confirmed');
+});
