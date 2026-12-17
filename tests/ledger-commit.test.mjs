@@ -80,7 +80,7 @@ test('rechaza UUID inválido y no deja operación parcial en cola', async () => 
   const session = await createE2ESession('invalid id integration passphrase');
   const h = queueHarness();
   await assert.rejects(enqueueLedgerCommit({
-    queue: h.queue, session, userId: USER, accountEpoch: 1,
+    queue: h.queue, session, userId: USER, activeUserId: USER, accountEpoch: 1,
     expectedSnapshotVersion: 0, snapshot: { v: 1, ct: 'opaque' },
     remoteTombstones: [], mergedTombstones: [], createId: () => 'not-a-uuid',
   }), /UUID/);
