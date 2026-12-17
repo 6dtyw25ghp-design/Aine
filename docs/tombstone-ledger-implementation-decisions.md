@@ -51,7 +51,7 @@ La cifra de 8 MiB es un límite contractual de aplicación, no una afirmación s
 - `ledger_version` cuenta secuencias de batches y no sustituye a snapshot_version.
 - `account_epoch` cerca operaciones antiguas después de reset.
 - Cada commit lleva `commit_id` estable y recibo de resultado; un replay idéntico devuelve el resultado original.
-- Cada reset lleva `reset_id` estable y recibo histórico que sobrevive a resets posteriores.
+- Cada reset lleva `reset_id` estable y recibo histórico que sobrevive a resets posteriores; conserva también el `ledger_version` exacto del reset original para reproducir la respuesta en reintentos tardíos.
 - Todas las mutaciones bloquean primero el head con `FOR UPDATE`; lectura usa `FOR SHARE`.
 - El reset conserva el head y ambos contadores; incrementa epoch, establece `snapshot_exists=false` y elimina snapshot, batches y recibos de commit del epoch anterior.
 - No hay TTL de tombstones ni de recibos de reset.
