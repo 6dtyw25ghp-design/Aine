@@ -21,3 +21,18 @@ services:
       - ./ledger-read-rpc-test.sql:/tests/ledger-read-rpc-test.sql:ro
       - ./ledger-write-rpc.sql:/tests/ledger-write-rpc.sql:ro
       - ./ledger-write-rpc-test.sql:/tests/ledger-write-rpc-test.sql:ro
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    profiles: ["postgrest"]
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgrest-test-password@db:5432/aine_test
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: aine-postgrest-test-secret-0123456789
+      PGRST_SERVER_PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:13000:3000"
