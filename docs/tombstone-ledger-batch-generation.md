@@ -78,3 +78,15 @@ Implementar un módulo puro de delta/fragmentación y probar:
 - Fijar si los batches son auditoría redundante o si habrá consumidores futuros; no proyectar su aplicación sobre el snapshot.
 - Definir política de retención/crecimiento del historial: no purgar tombstones del snapshot sin un protocolo de compactación y watermark global seguro.
 - Implementar delta y fragmentador como funciones puras con tests antes de coordinador, runner/UI o migración gestionada.
+
+
+## 9. Implementación inicial aislada (2026-12-17)
+
+Se añadió `ledger-batches.js`, sin importarlo desde la UI ni desde el runner:
+
+- `diffLedgerTombstones(remote, merged)` devuelve únicamente tombstones ausentes o con timestamp estrictamente mayor en el estado fusionado.
+- `fragmentLedgerTombstones()` normaliza, ordena y fragmenta de forma determinista; mide bytes UTF-8 usando la representación textual de JSONB con separadores, alineada con `octet_length(payload::text)` de la RPC.
+- `assertLedgerBatchPayload()` y `validateLedgerBatchPayloads()` validan el tamaño real de payloads ya preparados/cifrados, límites por batch, total y cantidad.
+- Se añadieron pruebas unitarias para deltas repetidos, timestamp más nuevo, claves por fecha de `shifts/bote`, orden, límites exactos, UTF-8, payload excesivo y lista vacía.
+
+La primera ejecución CI detectó que el inventario de módulos de preload de la aplicación considera todos los archivos raíz. Como este helper aún no se importa desde la aplicación, se ha excluido explícitamente del inventario de preloads (igual que el runner aislado); no se ha añadido al service worker ni se ha conectado al flujo de usuario. La ejecución CI del commit que contiene esa corrección sigue en curso.
