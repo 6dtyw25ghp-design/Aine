@@ -33,6 +33,9 @@ begin
       raise exception 'unexpected client policy on %', v_table;
     end if;
     if has_table_privilege('anon', v_oid, 'SELECT')
+       or has_table_privilege('anon', v_oid, 'INSERT')
+       or has_table_privilege('anon', v_oid, 'UPDATE')
+       or has_table_privilege('anon', v_oid, 'DELETE')
        or has_table_privilege('authenticated', v_oid, 'SELECT')
        or has_table_privilege('authenticated', v_oid, 'INSERT')
        or has_table_privilege('authenticated', v_oid, 'UPDATE')
