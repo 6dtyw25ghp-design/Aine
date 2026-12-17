@@ -177,7 +177,7 @@ function validateOperation(operation) {
 }
 
 const ROW_KEYS = new Set(['id', 'userId', 'createdAt', 'kind', 'json',
-  'state', 'supersedesId', 'supersededBy', 'confirmedAt']);
+  'state', 'supersedesId', 'supersededBy', 'confirmedAt', 'seq']);
 const ROW_STATES = new Set(['pending', 'superseded', 'confirmed']);
 
 function queueCorrupt(detail = 'la fila persistida no se puede validar.') {
@@ -211,6 +211,14 @@ function parseStoredRow(row, expectedUserId = null) {
       operation.kind !== row.kind || operation.createdAt !== row.createdAt)
     throw queueCorrupt('los metadatos no coinciden con el cuerpo persistido.');
 
+  // seq es el orden causal de encolado por cuenta: createdAt tiene
+  // resolución de milisegundo y el ID es aleatorio, así que ordenar
+  // por ellos puede enviar un commit antes que aquel del que depende
+  // su CAS y bloquear el drenado para siempre. Las filas legacy sin
+  // seq son anteriores a cualquiera nueva y ordenan primero.
+  const seq = row.seq ?? null;
+  if (seq !== null && (!Number.isSafeInteger(seq) || seq < 1))
+    throw queueCorrupt('la secuencia de encolado es imposible.');
   const state = row.state ?? 'pending';
   const supersedesId = row.supersedesId == null ? null : canonicalUuid(row.supersedesId);
   const supersededBy = row.supersededBy == null ? null : canonicalUuid(row.supersededBy);
@@ -235,7 +243,37 @@ function parseStoredRow(row, expectedUserId = null) {
   if (operation.kind === 'commit')
     for (const batch of operation.batches)
       batch.batch_id = canonicalUuid(batch.batch_id);
-  return { row, operation, state, supersedesId, supersededBy, confirmedAt };
+  return { row, operation, state, supersedesId, supersededBy, confirmedAt, seq };
+}
+
+// Siguiente seq de la cuenta dentro de la transacción que inserta:
+// las transacciones readwrite sobre el mismo store se serializan, así
+// que dos pestañas no pueden asignar el mismo. Un seq inválido o
+// duplicado ya persistido es corrupción cerrada, nunca un empate que
+// se resuelva por ID.
+function nextSeq(rows, userId) {
+  let max = 0;
+  const seen = new Set();
+  for (const row of rows) {
+    if (canonicalUuid(row?.userId) !== userId || row.seq == null) continue;
+    if (!Number.isSafeInteger(row.seq) || row.seq < 1 || seen.has(row.seq))
+      throw queueCorrupt('la secuencia de encolado es imposible o duplicada.');
+    seen.add(row.seq);
+    if (row.seq > max) max = row.seq;
+  }
+  if (max >= Number.MAX_SAFE_INTEGER)
+    throw new Error('AINE_QUEUE_SEQ_OVERFLOW: no se puede ordenar la cola ledger.');
+  return max + 1;
+}
+
+function assertUniqueSeq(parsedRows) {
+  const seen = new Set();
+  for (const parsed of parsedRows) {
+    if (parsed.seq === null) continue;
+    if (seen.has(parsed.seq))
+      throw queueCorrupt('la secuencia de encolado está duplicada.');
+    seen.add(parsed.seq);
+  }
 }
 
 function requestResult(request) {
@@ -297,6 +335,9 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         // peticiones: Safari puede cerrar una transacción entre microtasks.
         const get = store.getAll();
         get.onsuccess = () => {
+          let seq;
+          try { seq = nextSeq(get.result, record.userId); }
+          catch (error) { reject(error); return; }
           const existing = get.result.find(row =>
             canonicalUuid(row?.id) === record.id);
           if (existing) {
@@ -317,7 +358,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
             return;
           }
           const add = store.add({ id: record.id, userId: record.userId,
-            createdAt: record.createdAt, kind: record.kind, json,
+            createdAt: record.createdAt, kind: record.kind, json, seq,
             state: 'pending', supersedesId: null, supersededBy: null, confirmedAt: null });
           add.onsuccess = () => resolve({ stored: true, replay: false, id: record.id });
           add.onerror = () => reject(add.error || new Error('No se pudo persistir la operación ledger.'));
@@ -393,6 +434,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               parsedRows = allRows
                 .filter(row => canonicalUuid(row?.userId) === childRecord.userId)
                 .map(row => parseStoredRow(row, childRecord.userId));
+              assertUniqueSeq(parsedRows);
               for (const parsed of parsedRows) {
                 if (parsed.operation.kind !== 'commit') continue;
                 for (const batch of parsed.operation.batches)
@@ -436,8 +478,12 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
                 reject(new Error('AINE_QUEUE_ID_REUSED: el ID nuevo ya existe.'));
                 return;
               }
+              let childSeq;
+              try { childSeq = nextSeq(allRows, childRecord.userId); }
+              catch (error) { reject(error); return; }
               const child = { id: childRecord.id, userId: childRecord.userId,
                 createdAt: childRecord.createdAt, kind: childRecord.kind, json,
+                seq: childSeq,
                 state: 'pending', supersedesId: oldId, supersededBy: null, confirmedAt: null };
               parent.state = 'superseded';
               parent.supersededBy = childRecord.id;
@@ -457,10 +503,13 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         throw new Error('La cola requiere el userId de la sesión activa.');
       const rows = await withTransaction('readonly', store =>
         requestResult(store.getAll()));
-      return rows.filter(row => canonicalUuid(row?.userId) === userId)
-        .map(row => parseStoredRow(row, userId))
+      const parsedRows = rows.filter(row => canonicalUuid(row?.userId) === userId)
+        .map(row => parseStoredRow(row, userId));
+      assertUniqueSeq(parsedRows);
+      return parsedRows
         .filter(parsed => parsed.state === 'pending')
-        .sort((a, b) => a.operation.createdAt - b.operation.createdAt ||
+        .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) ||
+          a.operation.createdAt - b.operation.createdAt ||
           a.operation.id.localeCompare(b.operation.id))
         .map(parsed => parsed.operation);
     },
@@ -489,6 +538,7 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         supersedesId: parsed.supersedesId,
         supersededBy: parsed.supersededBy,
         confirmedAt: parsed.confirmedAt,
+        seq: parsed.seq,
       };
     },
     async acknowledge(id, userId) {
@@ -566,9 +616,10 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         throw new Error('La cola requiere el userId de la sesión activa.');
       const rows = await withTransaction('readonly', store =>
         requestResult(store.getAll()));
-      return rows.filter(row => canonicalUuid(row?.userId) === userId)
-        .map(row => parseStoredRow(row, userId))
-        .filter(parsed => parsed.state === 'pending').length;
+      const parsedRows = rows.filter(row => canonicalUuid(row?.userId) === userId)
+        .map(row => parseStoredRow(row, userId));
+      assertUniqueSeq(parsedRows);
+      return parsedRows.filter(parsed => parsed.state === 'pending').length;
     },
   });
 }

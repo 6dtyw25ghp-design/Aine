@@ -485,4 +485,53 @@ export const ledgerQueueScenarios = [
       assert.equal(result.count, 0, 'no queda una operación imposible de enviar');
     } finally { await ctx.close(); }
   }],
+
+  ['cola ledger: el orden pending es el de encolado, no createdAt ni ID',
+  async (browser, baseURL) => {
+    const { ctx, page } = await newPage(browser, baseURL);
+    try {
+      const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER }) => {
+        const dbName = 'aine-ledger-queue-order-' + crypto.randomUUID();
+        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const queue = createLedgerQueue({ dbName });
+        const commit = (id, createdAt, version) => ({
+          kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
+          expectedSnapshotVersion: version, snapshot: { v: 1, ct: id }, batches: [],
+        });
+        // Mismo milisegundo y IDs en orden inverso al causal: el segundo
+        // commit espera la versión que publica el primero. Ordenar por
+        // createdAt/ID enviaría el segundo antes, conflictuaría siempre
+        // y el drenado quedaría bloqueado para siempre.
+        await queue.enqueue(commit(OTHER, 100, 8));
+        await queue.enqueue(commit(NEXT, 100, 9));
+        await queue.enqueue({ kind: 'reset', id: OLD, userId: USER,
+          accountEpoch: 3, createdAt: 100 });
+        const order = (await queue.list(USER)).map(op => op.id);
+        // Una fila legacy sin secuencia es anterior a cualquiera nueva,
+        // aunque su createdAt sea posterior (reloj o dato heredado).
+        const legacyDbName = 'aine-ledger-queue-order-legacy-' + crypto.randomUUID();
+        const legacyQueue = createLedgerQueue({ dbName: legacyDbName });
+        await legacyQueue.enqueue(commit(NEXT, 1, 8));
+        const db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(legacyDbName, 3);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const legacy = commit(OLD, 999, 7);
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('operations', 'readwrite');
+          tx.objectStore('operations').add({ id: OLD, userId: USER,
+            createdAt: 999, kind: 'commit', json: JSON.stringify(legacy) });
+          tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+        const legacyOrder = (await legacyQueue.list(USER)).map(op => op.id);
+        return { order, legacyOrder };
+      }, { USER, OLD, NEXT, OTHER });
+      assert.deepEqual(result.order, [OTHER, NEXT, OLD],
+        'pending se drena en orden de encolado aunque coincida createdAt');
+      assert.deepEqual(result.legacyOrder, [OLD, NEXT],
+        'la fila legacy sin secuencia precede a las nuevas');
+    } finally { await ctx.close(); }
+  }],
 ];

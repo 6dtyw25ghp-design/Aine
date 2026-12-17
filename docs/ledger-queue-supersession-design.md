@@ -176,3 +176,15 @@ pocos, y miles de niveles agotan la pila al validar, medir o
 serializar según el aparato y pueden ser rechazados siempre por
 jsonb. Una fila legacy ya persistida más profunda se trata como
 corrupta cerrada y se conserva, nunca como ausencia de pendientes.
+
+El orden de drenado es el de encolado, no `createdAt` ni el ID:
+`createdAt` tiene resolución de milisegundo y el UUID es aleatorio,
+así que dos commits encolados en el mismo milisegundo podían enviarse
+en orden inverso al causal; el segundo conflictuaría por CAS en cada
+reintento y el drenado quedaría bloqueado para siempre. Cada fila
+nueva lleva `seq`, secuencia por cuenta asignada dentro de la misma
+transacción IndexedDB que la inserta (las transacciones `readwrite`
+sobre el store se serializan entre pestañas). Las filas legacy sin
+`seq` son anteriores a cualquiera nueva y ordenan primero; un `seq`
+inválido o duplicado es corrupción cerrada, nunca un empate resuelto
+por ID.
