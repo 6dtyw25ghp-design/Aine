@@ -210,3 +210,108 @@ test('refresco concurrente comparte promesa y no borra sesión ajena', async () 
   assert.equal(refreshCalls, 1);
   assert.equal(c.session.access_token, 'tok2');
 });
+
+
+test('ledger RPC adapter serializa el contrato y reutiliza auth/RLS sin activarse en sync', async () => {
+  const calls = [];
+  const storage = memStorage();
+  storage.set('aine-supabase-session-v1', JSON.stringify({
+    access_token: 'ledger-access', refresh_token: 'ledger-refresh',
+    expires_at: 3600000, user: { id: 'u-ledger', email: 'ledger@example.test' },
+  }));
+  const fetchFn = async (url, opts) => {
+    calls.push({ url, opts });
+    if (url.endsWith('/rest/v1/rpc/aine_sync_capabilities'))
+      return jsonRes({ protocol: 1, provisioned: true, account_epoch: 3 });
+    if (url.endsWith('/rest/v1/rpc/aine_sync_read'))
+      return jsonRes({ account_epoch: 3, ledger_version: 7,
+        snapshot_version: 4, snapshot_exists: true, through_seq: 7,
+        snapshot: { data: { state: 'current' } }, batches: [] });
+    if (url.endsWith('/rest/v1/rpc/aine_sync_commit'))
+      return jsonRes({ ok: true, replayed: false, account_epoch: 3,
+        ledger_version: 8, snapshot_version: 5 });
+    if (url.endsWith('/rest/v1/rpc/aine_sync_reset'))
+      return jsonRes({ ok: true, replayed: false, account_epoch: 4,
+        ledger_version: 8 });
+    throw new Error('RPC inesperada: ' + url);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 1000,
+    url: 'https://ledger-test.supabase.co', key: 'test-publishable-key' });
+
+  assert.deepEqual(await c.ledger.capabilities(),
+    { protocol: 1, provisioned: true, account_epoch: 3 });
+  const read = await c.ledger.read({
+    expectedAccountEpoch: 3, afterSeq: 5, throughSeq: 7, limit: 50,
+  });
+  assert.equal(read.snapshot.data.state, 'current');
+  assert.equal(read.through_seq, 7);
+  const commitArgs = {
+    commitId: '61000000-0000-4000-8000-000000000001',
+    expectedAccountEpoch: 3,
+    expectedSnapshotVersion: 4,
+    snapshot: { state: 'next' },
+    batches: [{ batch_id: '62000000-0000-4000-8000-000000000001',
+      payload: [{ collection: 'movements', id: 'deleted-1' }] }],
+  };
+  const commit = await c.ledger.commit(commitArgs);
+  assert.equal(commit.snapshot_version, 5);
+  const reset = await c.ledger.reset('63000000-0000-4000-8000-000000000001');
+  assert.equal(reset.account_epoch, 4);
+
+  assert.deepEqual(calls.map(x => x.url), [
+    'https://ledger-test.supabase.co/rest/v1/rpc/aine_sync_capabilities',
+    'https://ledger-test.supabase.co/rest/v1/rpc/aine_sync_read',
+    'https://ledger-test.supabase.co/rest/v1/rpc/aine_sync_commit',
+    'https://ledger-test.supabase.co/rest/v1/rpc/aine_sync_reset',
+  ]);
+  for (const call of calls) {
+    assert.equal(call.opts.method, 'POST');
+    assert.equal(call.opts.headers.apikey, 'test-publishable-key');
+    assert.equal(call.opts.headers.Authorization, 'Bearer ledger-access');
+    assert.equal(call.opts.headers['Content-Type'], 'application/json');
+  }
+  assert.deepEqual(JSON.parse(calls[0].opts.body), {});
+  assert.deepEqual(JSON.parse(calls[1].opts.body), {
+    p_expected_account_epoch: 3, p_after_seq: 5, p_through_seq: 7, p_limit: 50,
+  });
+  assert.deepEqual(JSON.parse(calls[2].opts.body), {
+    p_commit_id: commitArgs.commitId,
+    p_expected_account_epoch: 3,
+    p_expected_snapshot_version: 4,
+    p_snapshot: { state: 'next' },
+    p_batches: commitArgs.batches,
+  });
+  assert.deepEqual(JSON.parse(calls[3].opts.body), {
+    p_reset_id: '63000000-0000-4000-8000-000000000001',
+  });
+  // El flujo de sync sigue usando su ruta legacy hasta el corte coordinado.
+  assert.equal(typeof c.fetchCloud, 'function');
+  assert.equal(typeof c.pushCloud, 'function');
+});
+
+test('ledger RPC adapter renueva sesión caducada antes de llamar la RPC', async () => {
+  const calls = [];
+  const storage = memStorage();
+  storage.set('aine-supabase-session-v1', JSON.stringify({
+    access_token: 'expired-access', refresh_token: 'old-refresh',
+    expires_at: 1, user: { id: 'u-ledger', email: 'ledger@example.test' },
+  }));
+  const fetchFn = async (url, opts) => {
+    calls.push({ url, opts });
+    if (url.includes('/auth/v1/token?grant_type=refresh_token'))
+      return jsonRes({ access_token: 'fresh-access', refresh_token: 'rotated-refresh',
+        expires_in: 3600, user: { id: 'u-ledger', email: 'ledger@example.test' } });
+    if (url.endsWith('/rest/v1/rpc/aine_sync_capabilities'))
+      return jsonRes({ protocol: 1, provisioned: true, account_epoch: 1 });
+    throw new Error('RPC inesperada: ' + url);
+  };
+  const c = createSyncClient({ fetchFn, storage, now: () => 1000000,
+    url: 'https://ledger-test.supabase.co', key: 'test-publishable-key' });
+  await c.ledger.capabilities();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].url,
+    'https://ledger-test.supabase.co/auth/v1/token?grant_type=refresh_token');
+  assert.equal(JSON.parse(calls[0].opts.body).refresh_token, 'old-refresh');
+  assert.equal(calls[1].opts.headers.Authorization, 'Bearer fresh-access');
+  assert.equal(c.session.refresh_token, 'rotated-refresh');
+});
