@@ -17,7 +17,15 @@ do $$
 declare
   v jsonb;
   v_read jsonb;
+  v_capabilities jsonb;
 begin
+  v_capabilities := public.aine_sync_capabilities();
+  if v_capabilities->>'protocol' <> '1'
+     or v_capabilities->>'provisioned' <> 'true'
+     or v_capabilities->>'account_epoch' <> '1' then
+    raise exception 'provisioned capabilities response mismatch: %', v_capabilities;
+  end if;
+
   -- First atomic commit publishes a snapshot and two ordered batches.
   v := public.aine_sync_commit(
     '41000000-0000-4000-8000-000000000001',
@@ -229,27 +237,39 @@ select set_config('request.jwt.claim.sub','',false);
 -- A second provisioned account sees only its own empty ledger.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',false);
-do $$
-declare v jsonb;
+do $
+declare
+  v jsonb;
+  v_capabilities jsonb;
 begin
+  v_capabilities := public.aine_sync_capabilities();
+  if v_capabilities->>'protocol' <> '1'
+     or v_capabilities->>'provisioned' <> 'true'
+     or v_capabilities->>'account_epoch' <> '1' then
+    raise exception 'account B capabilities mismatch: %', v_capabilities;
+  end if;
   v := public.aine_sync_read(null,0,null,100);
-  if v->>'snapshot_exists' <> 'false'
-     or v->>'ledger_version' <> '0'
-     or v#>>'{snapshot,data}' <> '' then
-    if v->>'snapshot_exists' <> 'false' or v->>'ledger_version' <> '0' then
-      raise exception 'account B observed account A data: %', v;
-    end if;
+  if v->>'snapshot_exists' <> 'false' or v->>'ledger_version' <> '0'
+     or v->>'snapshot_version' <> '0'
+     or jsonb_array_length(v->'batches') <> 0 then
+    raise exception 'account B observed account A data: %', v;
   end if;
 end
-$$;
+$;
 reset role;
 select set_config('request.jwt.claim.sub','',false);
 
 -- Unprovisioned authenticated users cannot commit or reset.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000023',false);
-do $$
+do $
+declare v jsonb;
 begin
+  v := public.aine_sync_capabilities();
+  if v->>'protocol' <> '1' or v->>'provisioned' <> 'false'
+     or v->'account_epoch' <> 'null'::jsonb then
+    raise exception 'unprovisioned capabilities response mismatch: %', v;
+  end if;
   begin
     perform public.aine_sync_commit(
       '41000000-0000-4000-8000-00000000000b',
@@ -271,8 +291,14 @@ reset role;
 select set_config('request.jwt.claim.sub','',false);
 
 -- Anonymous/no-subject calls fail before any ledger access.
-do $$
+do $
 begin
+  begin
+    perform public.aine_sync_capabilities();
+    raise exception 'unauthenticated capabilities unexpectedly accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_AUTH_REQUIRED' then raise; end if;
+  end;
   begin
     perform public.aine_sync_commit(
       '41000000-0000-4000-8000-00000000000c',
