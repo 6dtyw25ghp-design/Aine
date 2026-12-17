@@ -860,11 +860,11 @@ export const scenarios = [
       await page.locator('[data-action="sync-logout"]').waitFor({ state: 'visible' });
       const localBefore = await page.evaluate(() =>
         localStorage.getItem('aine-data-v1'));
-      const logoutRequestPromise = page.waitForRequest(req =>
-        req.url().includes('/auth/v1/logout') && req.method() === 'POST');
+      const logoutResponsePromise = page.waitForResponse(res =>
+        res.url().includes('/auth/v1/logout') && res.request().method() === 'POST');
       await page.locator('[data-action="sync-logout"]').click();
-      const logoutRequest = await logoutRequestPromise;
-      assert.equal(logoutRequest.headers().authorization, 'Bearer logout-access',
+      const logoutResponse = await logoutResponsePromise;
+      assert.equal(logoutResponse.request().headers().authorization, 'Bearer logout-access',
         'el cierre remoto usa el token de la sesión que se está cerrando');
       await page.waitForFunction(() =>
         localStorage.getItem('aine-supabase-session-v1') === null,
