@@ -39,13 +39,11 @@ begin
     v_user_id := new.user_id;
   end if;
 
-  if v_auth_user is null then
-    -- The FK cascade from deleting auth.users also removes the head; do not
-    -- try to version a snapshot whose owning account is already disappearing.
-    if not exists (select 1 from auth.users as u where u.id = v_user_id) then
-      if tg_op = 'DELETE' then return old; end if;
-      return new;
-    end if;
+  -- The FK cascade from deleting auth.users also removes the head; do not
+  -- try to version a snapshot whose owning account is already disappearing.
+  if not exists (select 1 from auth.users as u where u.id = v_user_id) then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
   end if;
   if v_auth_user is null or v_user_id is distinct from v_auth_user
      or (tg_op = 'UPDATE' and old.user_id is distinct from new.user_id) then
