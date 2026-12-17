@@ -1,8 +1,9 @@
 # Fase E: preparación de integración ledger (sin activar)
 
-Estado: preparación segura. `ledger-rollout.js` es puro y aislado; no lo
-importan `app.js` ni `sync-ui.js`, no está en ASSETS/modulepreload y no
-cambia el comportamiento actual. La Fase E de conexión a UI sigue
+Estado: preparación segura. `ledger-rollout.js` es puro y
+`ledger-rollout-store.js` persiste por cuenta de forma aislada; no los
+importan `app.js` ni `sync-ui.js`, no están en ASSETS/modulepreload y no
+cambian el comportamiento actual. La Fase E de conexión a UI sigue
 bloqueada hasta cerrar la Fase C real en un Supabase desechable
 confirmado, validar Auth/RLS gestionados y confirmar qué proyecto es
 producción. Nada de este documento autoriza migraciones, grants,
@@ -39,17 +40,31 @@ legacy, porque podría omitir tombstones/batches ya publicados.
 - Backup verificable de la cuenta.
 - Rollback ensayado con snapshot compatible.
 
-Un gate ausente o no booleano cuenta como no cumplido.
+Un gate ausente o no booleano cuenta como no cumplido. Sin sesión exacta
+de esa cuenta ningún camino remoto escribe: `legacy` puede describir el
+modo, pero `canWriteLegacy` es falso, y `pilot`/`ledger` quedan bloqueados.
+
+## Persistencia por cuenta preparada
+
+`ledger-rollout-store.js` guarda una clave por `(projectRef,userId)` con
+registro v1, revisión CAS y checksum accidental. Las mutaciones exigen
+`expectedRevision` y Web Lock por cuenta; sin lock no se muta. Registro
+corrupto, versión desconocida, cuenta distinta, campos extra o storage
+inaccesible bloquean y no se sobrescriben: nunca se interpretan como
+`legacy`. No existe API de borrado, porque borrar una fase ledger
+reactivaría legacy en silencio. La misma fase es idempotente y no
+reescribe. Esto todavía no se conecta a UI ni observa cuentas reales.
 
 ## Ciclo Auth/E2E preparado
 
 El reducer aislado modela `signed-out`, `signing-in`, `signed-in`,
-`refreshing` y `signing-out` con generación monotónica. Logout, expiración
-o nuevo login invalidan completaciones tardías y bloquean E2E. Solo
-`signed-in` con el mismo `userId` permite sincronizar. Al conectarlo a
-`sync-ui.js` habrá que persistir configuración por cuenta, drenar o
-bloquear operaciones de la cuenta anterior antes de cambiar de sesión y
-probar refresh/logout/E2E en Chromium/WebKit; eso aún no está hecho.
+`refreshing` y `signing-out` con generación monotónica. Logout, expiración,
+fallo de login/refresh o nuevo login invalidan completaciones tardías y
+bloquean E2E. Solo `signed-in` con el mismo `userId` permite sincronizar.
+Al conectarlo a `sync-ui.js` habrá que drenar o bloquear operaciones de
+la cuenta anterior antes de cambiar de sesión y probar el ciclo completo
+en Chromium/WebKit; eso aún no está hecho. La persistencia por cuenta ya
+está preparada y probada en aislamiento, pero no conectada.
 
 ## Integración gradual futura
 
@@ -86,5 +101,6 @@ hacia delante con escrituras bloqueadas antes que sacrificar datos.
 
 - Proyecto Supabase desechable confirmado y Fase C real ejecutada.
 - Confirmación del proyecto de producción frente al de la rama.
-- Conexión UI/Auth/E2E y pruebas E2E de navegador del ciclo completo.
+- Conexión UI/Auth/E2E y pruebas E2E de navegador del ciclo completo
+  (la persistencia aislada sí tiene E2E de dos pestañas y recarga).
 - Cutover de clientes legacy y autorización explícita de migración/grants.

@@ -10,7 +10,8 @@
 // presente; AINE_E2E_ROUTE=1 sirve por interceptación sin red local.)
 import { scenarios as appScenarios } from './aine.e2e.mjs';
 import { ledgerQueueScenarios } from './ledger-queue.e2e.mjs';
-const scenarios = [...appScenarios, ...ledgerQueueScenarios];
+import { ledgerRolloutScenarios } from './ledger-rollout.e2e.mjs';
+const scenarios = [...appScenarios, ...ledgerQueueScenarios, ...ledgerRolloutScenarios];
 import { startServer } from './helpers.mjs';
 
 const engineName = process.env.AINE_E2E_BROWSER || 'chromium';

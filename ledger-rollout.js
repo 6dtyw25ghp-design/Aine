@@ -37,7 +37,19 @@ export function defaultLedgerAccountConfig(account) {
     accountKey: ledgerAccountKey(account),
     phase: 'legacy',
     updatedAt: 0,
+    revision: 0,
   });
+}
+
+function exactConfig(config, accountKey) {
+  return typeof config?.accountKey === 'string' &&
+    config.accountKey.toLowerCase() === accountKey ? config : null;
+}
+
+function validConfig(config) {
+  return Number.isSafeInteger(config.updatedAt) && config.updatedAt >= 0 &&
+    (config.revision === undefined ||
+      (Number.isSafeInteger(config.revision) && config.revision >= 0));
 }
 
 function missingGates(gates) {
@@ -67,10 +79,14 @@ export function evaluateLedgerRollout({ account, config, gates = {},
   const accountKey = ledgerAccountKey(account);
   if (!Number.isSafeInteger(pendingLedgerOps) || pendingLedgerOps < 0)
     throw new TypeError('pendingLedgerOps debe ser un entero no negativo.');
-  if (sessionUserId !== null && sessionUserId !== account.userId)
+  const sessionMatches = typeof sessionUserId === 'string' &&
+    sessionUserId.toLowerCase() === account.userId.toLowerCase();
+  if (sessionUserId !== null && sessionUserId !== undefined && !sessionMatches)
     return decision({ accountKey, reasons: ['session-account-mismatch'] });
 
-  const exact = config?.accountKey === accountKey ? config : null;
+  const exact = exactConfig(config, accountKey);
+  if (exact && !validConfig(exact))
+    return decision({ accountKey, phase: exact.phase, reasons: ['invalid-config'] });
   const phase = exact?.phase || 'legacy';
   if (!LEDGER_PHASES.includes(phase))
     return decision({ accountKey, phase, reasons: ['unknown-phase'] });
@@ -78,8 +94,12 @@ export function evaluateLedgerRollout({ account, config, gates = {},
   if (phase === 'legacy') {
     if (pendingLedgerOps > 0)
       return decision({ accountKey, phase, reasons: ['pending-ledger-ops'] });
-    return decision({ accountKey, phase, mode: 'legacy', canWriteLegacy: true });
+    return sessionMatches
+      ? decision({ accountKey, phase, mode: 'legacy', canWriteLegacy: true })
+      : decision({ accountKey, phase, mode: 'legacy', reasons: ['session-required'] });
   }
+  if (!sessionMatches)
+    return decision({ accountKey, phase, reasons: ['session-required'] });
 
   if (phase === 'rollback-hold')
     return decision({ accountKey, phase, reasons: ['rollback-hold'] });
@@ -109,8 +129,10 @@ export function transitionLedgerPhase({ account, config, nextPhase,
   gates = {}, pendingLedgerOps = 0, snapshotCompatibleVerified = false,
   updatedAt = 0 }) {
   const accountKey = ledgerAccountKey(account);
-  const current = config?.accountKey === accountKey
-    ? config : defaultLedgerAccountConfig(account);
+  const current = exactConfig(config, accountKey) ||
+    defaultLedgerAccountConfig(account);
+  if (!validConfig(current))
+    throw new TypeError('Configuración ledger inválida.');
   if (!LEDGER_PHASES.includes(current.phase) || !LEDGER_PHASES.includes(nextPhase))
     throw new TypeError('Fase ledger desconocida.');
   if (!Number.isSafeInteger(pendingLedgerOps) || pendingLedgerOps < 0 ||
@@ -131,7 +153,8 @@ export function transitionLedgerPhase({ account, config, nextPhase,
     if (!snapshotCompatibleVerified)
       throw new Error('AINE_LEDGER_ROLLBACK_UNVERIFIED: snapshot compatible no verificado.');
   }
-  return Object.freeze({ accountKey, phase: nextPhase, updatedAt });
+  return Object.freeze({ accountKey, phase: nextPhase, updatedAt,
+    revision: current.revision || 0 });
 }
 
 // Ciclo Auth/E2E aislado para sync-ui futuro. La generación invalida
@@ -153,19 +176,30 @@ export function reduceAuthLifecycle(state, event) {
     case 'sign-in-succeeded': {
       if (current.status !== 'signing-in' || event.generation !== current.generation ||
           !UUID.test(event.userId || '')) return current;
-      return Object.freeze({ status: 'signed-in', userId: event.userId,
+      return Object.freeze({ status: 'signed-in', userId: event.userId.toLowerCase(),
         generation: current.generation, e2eUnlocked: false });
     }
     case 'refresh-started':
       return current.status === 'signed-in'
         ? Object.freeze({ ...current, status: 'refreshing' }) : current;
+    case 'sign-in-failed':
+      return current.status === 'signing-in' && event.generation === current.generation
+        ? Object.freeze({ status: 'signed-out', userId: null,
+          generation: current.generation + 1, e2eUnlocked: false }) : current;
     case 'refresh-succeeded':
       return current.status === 'refreshing' &&
-          event.generation === current.generation && event.userId === current.userId
+          event.generation === current.generation &&
+          event.userId?.toLowerCase() === current.userId
         ? Object.freeze({ ...current, status: 'signed-in' }) : current;
+    case 'refresh-failed':
+      return current.status === 'refreshing' &&
+          event.generation === current.generation &&
+          event.userId?.toLowerCase() === current.userId
+        ? Object.freeze({ status: 'signed-out', userId: null,
+          generation: current.generation + 1, e2eUnlocked: false }) : current;
     case 'e2e-unlocked':
       return current.status === 'signed-in' && event.generation === current.generation &&
-          event.userId === current.userId
+          event.userId?.toLowerCase() === current.userId
         ? Object.freeze({ ...current, e2eUnlocked: true }) : current;
     case 'e2e-locked':
       return Object.freeze({ ...current, e2eUnlocked: false });
@@ -182,5 +216,6 @@ export function reduceAuthLifecycle(state, event) {
 }
 
 export function authLifecycleAllowsSync(state, userId) {
-  return !!state && state.status === 'signed-in' && state.userId === userId;
+  return !!state && state.status === 'signed-in' &&
+    typeof userId === 'string' && state.userId === userId.toLowerCase();
 }

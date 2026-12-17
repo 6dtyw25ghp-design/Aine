@@ -50,6 +50,27 @@ test('ledger solo escribe con gates, misma sesión y E2E desbloqueado', () => {
     ['e2e-locked']);
 });
 
+test('sin sesión exacta ningún camino remoto escribe', () => {
+  const legacy = evaluateLedgerRollout({ account });
+  assert.deepEqual([legacy.mode, legacy.canWriteLegacy, legacy.reasons],
+    ['legacy', false, ['session-required']]);
+  for (const phase of ['pilot', 'ledger']) {
+    const result = evaluateLedgerRollout({ account, config: config(phase),
+      gates: allGates });
+    assert.deepEqual([result.mode, result.canWriteLedger, result.reasons],
+      ['blocked', false, ['session-required']]);
+  }
+  const upper = evaluateLedgerRollout({ account,
+    config: { accountKey: ledgerAccountKey(account).toUpperCase(),
+      phase: 'ledger', updatedAt: 1 },
+    gates: allGates, sessionUserId: account.userId.toUpperCase() });
+  assert.equal(upper.mode, 'ledger', 'UUID/accountKey no dependen de mayúsculas');
+  const invalid = evaluateLedgerRollout({ account,
+    config: { accountKey: ledgerAccountKey(account), phase: 'ledger' },
+    gates: allGates, sessionUserId: account.userId });
+  assert.deepEqual([invalid.mode, invalid.reasons], ['blocked', ['invalid-config']]);
+});
+
 test('pendientes ledger impiden legacy y rollback; hold bloquea ambos caminos', () => {
   assert.equal(evaluateLedgerRollout({ account, pendingLedgerOps: 1 }).mode, 'blocked');
   const hold = evaluateLedgerRollout({ account, config: config('rollback-hold'),
@@ -99,6 +120,29 @@ test('Auth: completaciones tardías y E2E no sobreviven a logout/cambio', () => 
   assert.equal(lateRefresh.status, 'signing-out');
   const expired = reduceAuthLifecycle(state, { type: 'session-expired' });
   assert.deepEqual([expired.status, expired.userId, expired.e2eUnlocked],
+    ['signed-out', null, false]);
+});
+
+test('Auth: fallos de login/refresh cierran sesión y bloquean E2E', () => {
+  let state = reduceAuthLifecycle(initialAuthLifecycle(), { type: 'sign-in-started' });
+  state = reduceAuthLifecycle(state, { type: 'sign-in-failed',
+    generation: state.generation });
+  assert.deepEqual([state.status, state.userId, state.e2eUnlocked],
+    ['signed-out', null, false]);
+
+  state = reduceAuthLifecycle(initialAuthLifecycle(), { type: 'sign-in-started' });
+  const generation = state.generation;
+  state = reduceAuthLifecycle(state, { type: 'sign-in-succeeded',
+    generation, userId: account.userId.toUpperCase() });
+  assert.equal(state.userId, account.userId);
+  assert.equal(authLifecycleAllowsSync(state, account.userId.toUpperCase()), true);
+  state = reduceAuthLifecycle(state, { type: 'e2e-unlocked',
+    generation, userId: account.userId });
+  state = reduceAuthLifecycle(state, { type: 'refresh-started' });
+  assert.equal(authLifecycleAllowsSync(state, account.userId), false);
+  state = reduceAuthLifecycle(state, { type: 'refresh-failed',
+    generation, userId: account.userId });
+  assert.deepEqual([state.status, state.userId, state.e2eUnlocked],
     ['signed-out', null, false]);
 });
 
