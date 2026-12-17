@@ -87,6 +87,65 @@ export function fragmentLedgerTombstones(tombstones, limits = {}) {
   return batches;
 }
 
+/**
+ * Prepare immutable RPC batches. Encryption is injected so this helper stays
+ * testable and does not own key/session lifecycle. Oversized ciphertext
+ * payloads are split and encrypted again with fresh batch IDs.
+ *
+ * createBatchId must return a fresh UUID. encryptBatch receives
+ * (tombstoneArray, batchId) and returns the opaque JSON payload.
+ */
+export async function prepareLedgerBatches(tombstones, {
+  createBatchId, encryptBatch, limits = {},
+} = {}) {
+  if (typeof createBatchId !== 'function' || typeof encryptBatch !== 'function')
+    throw new TypeError('Se necesitan createBatchId y encryptBatch.');
+  const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
+  const maxTotalBytes = limits.maxTotalBytes ?? LEDGER_BATCH_LIMITS.maxTotalBytes;
+  const maxBatches = limits.maxBatches ?? LEDGER_BATCH_LIMITS.maxBatches;
+  for (const [name, value] of Object.entries({ maxBatchBytes, maxTotalBytes, maxBatches })) {
+    if (!Number.isSafeInteger(value) || value < 1)
+      throw new RangeError(`Límite inválido: ${name}.`);
+  }
+
+  const normalized = normalizeLedgerTombstones(tombstones);
+  const plaintextGroups = fragmentLedgerTombstones(normalized, {
+    ...limits, maxTotalBytes: Number.MAX_SAFE_INTEGER, maxBatches: Number.MAX_SAFE_INTEGER,
+  });
+  const prepared = [];
+  const usedIds = new Set();
+
+  const prepareGroup = async group => {
+    if (prepared.length >= maxBatches)
+      throw new RangeError('El número de batches supera el límite del ledger.');
+    const batchId = await createBatchId();
+    if (typeof batchId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId) ||
+        usedIds.has(batchId))
+      throw new TypeError('createBatchId debe producir UUID únicos.');
+    usedIds.add(batchId);
+    const payload = await encryptBatch(group, batchId);
+    let bytes;
+    try { bytes = assertLedgerBatchPayload(payload, { maxBatchBytes }); }
+    catch (error) {
+      if (group.length < 2) throw error;
+      const middle = Math.floor(group.length / 2);
+      await prepareGroup(group.slice(0, middle));
+      await prepareGroup(group.slice(middle));
+      return;
+    }
+    prepared.push({ batch_id: batchId, payload, bytes });
+  };
+
+  for (const group of plaintextGroups) await prepareGroup(group);
+  const totalBytes = prepared.reduce((sum, item) => sum + item.bytes, 0);
+  if (totalBytes > maxTotalBytes)
+    throw new RangeError('El tamaño total de batches supera el límite del ledger.');
+  if (prepared.length > maxBatches)
+    throw new RangeError('El número de batches supera el límite del ledger.');
+  return prepared.map(({ batch_id, payload }) => ({ batch_id, payload }));
+}
+
 /** Validate the actual RPC payload after optional E2E encryption. */
 export function assertLedgerBatchPayload(payload, limits = {}) {
   const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
