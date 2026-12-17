@@ -666,7 +666,7 @@ export const scenarios = [
   ['v13 Hoy: franja elevada tras el turno y cerrar el día desde ella', async (browser, baseURL) => {
     const seed = seedState();
     seed.shifts = seed.shifts.filter(s => s.date !== today);
-    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: '00:00', end: '00:01' });
+    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: null, end: '00:00' });
     seed.bote = seed.bote.filter(b => b.date !== today);
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
     await waitText(page, 'Cerrar el día');
@@ -725,8 +725,10 @@ export const scenarios = [
     // campo email vacío que hace cada motor al sintetizar un clic.
     await page.locator('#auth-email').fill('correo-no-valido');
     await page.locator('#auth-go').click();
-    assert.match(await page.locator('#auth-error').innerText(), /Pon un correo válido/,
-      'el correo con formato incorrecto debe rechazarse antes de llamar a Supabase');
+    const invalidEmail = await page.locator('#auth-email').inputValue();
+    const invalidEmailError = await page.locator('#auth-error').innerText();
+    assert.match(invalidEmailError, /Pon un correo válido/,
+      `el correo inválido debe rechazarse antes de Supabase (valor=${JSON.stringify(invalidEmail)}, error=${JSON.stringify(invalidEmailError)})`);
     await page.locator('#auth-toggle').click();
     await page.waitForSelector('#auth-e2e');
     assert.equal(await page.locator('#auth-e2e').isChecked(), true, 'el cifrado se ofrece activado por defecto');
