@@ -149,6 +149,8 @@ export async function prepareLedgerBatches(tombstones, options = {}) {
 /** Validate the actual RPC payload after optional E2E encryption. */
 export function assertLedgerBatchPayload(payload, limits = {}) {
   const maxBatchBytes = limits.maxBatchBytes ?? LEDGER_BATCH_LIMITS.maxBatchBytes;
+  if (!payload || typeof payload !== 'object')
+    throw new TypeError('La RPC solo admite payloads JSON de tipo object o array.');
   const bytes = postgresJsonbTextBytes(payload);
   if (bytes > maxBatchBytes)
     throw new RangeError('El payload cifrado supera el límite de un batch.');
