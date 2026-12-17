@@ -1179,5 +1179,71 @@ export const scenarios = [
     assert.equal(M.accountBalance(undone, undone.accounts.find(a => a.id === 'banco')), bal0);
     assert.deepEqual(errors, []);
     await ctx.close();
-  }],
+  }],,
+  ['ledger: cola IndexedDB durable, idempotente y recuperable tras recarga', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const setup = await page.evaluate(async () => {
+      const dbName = 'aine-ledger-queue-e2e';
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onsuccess = resolve; req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('DB E2E bloqueada'));
+      });
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName });
+      const operation = {
+        kind: 'commit',
+        id: '73000000-0000-4000-8000-000000000001',
+        accountEpoch: 3, createdAt: 1797500000000,
+        expectedSnapshotVersion: 8,
+        snapshot: { v: 1, purpose: 'snapshot', ct: 'opaque-snapshot-ciphertext' },
+        batches: [{
+          batch_id: '74000000-0000-4000-8000-000000000001',
+          payload: { v: 1, purpose: 'aine-ledger-batch-v1', ct: 'opaque-batch-ciphertext', iv: 'fixed-iv' },
+        }],
+      };
+      const first = await queue.enqueue(operation);
+      const replay = await queue.enqueue(operation);
+      let collision = '';
+      try { await queue.enqueue({ ...operation, snapshot: { ct: 'different' } }); }
+      catch (e) { collision = e.message; }
+      return { first, replay, collision, original: operation,
+        beforeReload: await queue.list(), count: await queue.count() };
+    });
+    assert.equal(setup.first.replay, false);
+    assert.equal(setup.replay.replay, true);
+    assert.match(setup.collision, /AINE_QUEUE_ID_REUSED/);
+    assert.equal(setup.count, 1);
+    assert.deepEqual(setup.beforeReload, [setup.original]);
+
+    await page.reload();
+    const afterReload = await page.evaluate(async () => {
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
+      const rows = await queue.list();
+      const exact = await queue.get('73000000-0000-4000-8000-000000000001');
+      const acknowledged = await queue.acknowledge('73000000-0000-4000-8000-000000000001');
+      return { rows, exact, acknowledged, count: await queue.count(),
+        missingAfterAck: await queue.get('73000000-0000-4000-8000-000000000001') };
+    });
+    assert.deepEqual(afterReload.rows, [setup.original], 'la petición exacta sobrevive a recarga');
+    assert.deepEqual(afterReload.exact, setup.original);
+    assert.equal(afterReload.acknowledged, true);
+    assert.equal(afterReload.count, 0);
+    assert.equal(afterReload.missingAfterAck, null);
+
+    const reset = await page.evaluate(async () => {
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
+      const op = { kind: 'reset', id: '75000000-0000-4000-8000-000000000001',
+        accountEpoch: 3, createdAt: 1797500000001 };
+      await queue.enqueue(op);
+      return queue.list();
+    });
+    assert.deepEqual(reset, [{ kind: 'reset',
+      id: '75000000-0000-4000-8000-000000000001',
+      accountEpoch: 3, createdAt: 1797500000001 }]);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }]
 ]
