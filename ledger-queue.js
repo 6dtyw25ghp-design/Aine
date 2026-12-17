@@ -186,8 +186,30 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
         const parentRequest = store.get(oldId);
         parentRequest.onsuccess = () => {
           const parent = parentRequest.result;
-          if (!parent || parent.userId !== childRecord.userId || parent.kind !== 'commit' ||
-              (parent.state ?? 'pending') !== 'pending' || parent.supersededBy ||
+          if (!parent || parent.userId !== childRecord.userId || parent.kind !== 'commit') {
+            reject(new Error('AINE_QUEUE_SUPERSESSION_PARENT_INVALID: el commit anterior no puede sustituirse.'));
+            return;
+          }
+          // Si la transacción anterior confirmó pero se perdió su respuesta
+          // (cierre/reload), reconocer exactamente el mismo reemplazo como
+          // replay durable. No crear un segundo hijo ni bloquear el reintento.
+          if (parent.state === 'superseded' && parent.supersededBy === childRecord.id) {
+            const replayRequest = store.get(childRecord.id);
+            replayRequest.onsuccess = () => {
+              const existing = replayRequest.result;
+              if (existing && existing.userId === childRecord.userId &&
+                  existing.kind === 'commit' && existing.supersedesId === oldId &&
+                  existing.json === json) {
+                resolve({ stored: true, replay: true, id: childRecord.id, supersedesId: oldId });
+              } else {
+                reject(new Error('AINE_QUEUE_SUPERSESSION_CORRUPT: el reemplazo persistido no coincide.'));
+              }
+            };
+            replayRequest.onerror = () => reject(replayRequest.error ||
+              new Error('No se pudo verificar el reemplazo ya persistido.'));
+            return;
+          }
+          if ((parent.state ?? 'pending') !== 'pending' || parent.supersededBy ||
               parent.supersedesId) {
             reject(new Error('AINE_QUEUE_SUPERSESSION_PARENT_INVALID: el commit anterior no puede sustituirse.'));
             return;
@@ -208,7 +230,6 @@ export function createLedgerQueue({ indexedDBImpl = globalThis.indexedDB,
               reject(new Error('AINE_QUEUE_ID_REUSED: el ID nuevo ya existe.'));
               return;
             }
-            const now = Date.now();
             const child = { id: childRecord.id, userId: childRecord.userId,
               createdAt: childRecord.createdAt, kind: childRecord.kind, json,
               state: 'pending', supersedesId: oldId, supersededBy: null, confirmedAt: null };
