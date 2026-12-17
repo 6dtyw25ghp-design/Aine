@@ -15,9 +15,33 @@ const serialize = value => {
   return json;
 };
 
+function assertJsonValue(value, seen = new WeakSet()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error('La operación ledger contiene un número no JSON.');
+    return;
+  }
+  if (typeof value !== 'object') throw new Error('La operación ledger contiene un valor no JSON.');
+  const proto = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && proto !== Object.prototype && proto !== null)
+    throw new Error('La operación ledger solo admite objetos y arrays JSON.');
+  if (seen.has(value)) throw new Error('La operación ledger contiene referencias circulares.');
+  seen.add(value);
+  if (Reflect.ownKeys(value).length !== Object.keys(value).length)
+    throw new Error('La operación ledger contiene propiedades no JSON.');
+  for (const key of Object.keys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value'))
+      throw new Error('La operación ledger no admite getters ni setters.');
+    assertJsonValue(descriptor.value, seen);
+  }
+  seen.delete(value);
+}
+
 function validateOperation(operation) {
   if (!operation || typeof operation !== 'object' || Array.isArray(operation))
     throw new Error('Operación ledger inválida.');
+  assertJsonValue(operation);
   if (!['commit', 'reset'].includes(operation.kind))
     throw new Error('Tipo de operación ledger desconocido.');
   const id = operation.id;
@@ -35,6 +59,7 @@ function validateOperation(operation) {
     if (!Number.isSafeInteger(operation.expectedSnapshotVersion) ||
         operation.expectedSnapshotVersion < 0 ||
         !Object.hasOwn(operation, 'snapshot') ||
+        !operation.snapshot || typeof operation.snapshot !== 'object' || Array.isArray(operation.snapshot) ||
         !Array.isArray(operation.batches) || operation.batches.length > 100)
       throw new Error('Commit ledger incompleto.');
     const batchIds = new Set();
@@ -42,7 +67,8 @@ function validateOperation(operation) {
       if (!batch || typeof batch !== 'object' || Array.isArray(batch) ||
           Object.keys(batch).length !== 2 ||
           typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
-          !Object.hasOwn(batch, 'payload') || batchIds.has(batch.batch_id))
+          !Object.hasOwn(batch, 'payload') || !batch.payload || typeof batch.payload !== 'object' ||
+          batchIds.has(batch.batch_id))
         throw new Error('Lote ledger incompleto o duplicado.');
       batchIds.add(batch.batch_id);
     }
