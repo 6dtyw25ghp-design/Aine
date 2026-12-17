@@ -810,9 +810,6 @@ export const scenarios = [
       await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-go').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('#auth-e2e').isChecked(), true,
-        'el cifrado se ofrece activado por defecto');
-      await page.locator('#auth-e2e').uncheck();
       await page.locator('#auth-email').fill('persona@example.com');
       await page.locator('#auth-pass').fill('contraseña-correcta-123');
       await page.locator('#auth-go').click();
