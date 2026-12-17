@@ -104,7 +104,7 @@ async function harness({ remoteState = stateWith([movement('remote', -200, 20)])
         snapshot_version: remoteVersion, snapshot_exists: snapshotExists,
         snapshot: { exists: snapshotExists,
           data: snapshotExists ? { state: structuredClone(remoteState) } : null },
-        through_seq: remoteBatches.length, next_after_seq: remoteBatches.length,
+        through_seq: remoteBatches.length, epoch_base_seq: 0, next_after_seq: remoteBatches.length,
         has_more: false, batches: structuredClone(remoteBatches),
       };
     },

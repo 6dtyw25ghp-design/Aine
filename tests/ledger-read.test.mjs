@@ -9,7 +9,7 @@ const batch = (n, seq = n) => ({
 });
 const firstPage = (overrides = {}) => ({
   ok: true, account_epoch: 4, ledger_version: 3, snapshot_version: 8,
-  snapshot_exists: true, through_seq: 3,
+  snapshot_exists: true, through_seq: 3, epoch_base_seq: 0,
   snapshot: { exists: true, updated_at: '2026-12-17T10:00:00Z', data: { v: 1, ct: 'snapshot' } },
   batches: [batch(1), batch(2)], next_after_seq: 2, has_more: true,
   ...overrides,
@@ -123,11 +123,52 @@ test('acepta la misma cuenta UUID con distinta capitalización y canonicaliza ba
   const userId = '91000000-0000-4000-8000-00000000000A';
   const syncClient = client([
     firstPage({
-      ledger_version: 1, through_seq: 1, has_more: false, next_after_seq: 1,
+      ledger_version: 1, through_seq: 1, epoch_base_seq: 0, has_more: false, next_after_seq: 1,
       batches: [{ ...batch(1), batch_id: '92000000-0000-4000-8000-00000000000B' }],
     }),
   ]);
   syncClient.session.user.id = userId.toLowerCase();
   const result = await readLedgerConsistent({ syncClient, userId });
   assert.equal(result.batches[0].batch_id, '92000000-0000-4000-8000-00000000000b');
+});
+
+test('acepta lectura tras reset: seq monotónico y base del epoch nuevo', async () => {
+  // Reset borra batches pero ledger_version no reinicia: epoch nuevo
+  // vacío tiene through=base=3 y el siguiente batch es seq 4, no 1.
+  const empty = await readLedgerConsistent({
+    syncClient: client([firstPage({
+      account_epoch: 5, ledger_version: 3, through_seq: 3, epoch_base_seq: 3,
+      snapshot_exists: false,
+      snapshot: { exists: false, updated_at: null, data: null },
+      batches: [], next_after_seq: 3, has_more: false,
+    })]),
+    userId: USER,
+  });
+  assert.deepEqual(empty.batches, []);
+  assert.equal(empty.epochBaseSeq, 3);
+
+  const afterCommit = await readLedgerConsistent({
+    syncClient: client([firstPage({
+      account_epoch: 5, ledger_version: 4, through_seq: 4, epoch_base_seq: 3,
+      batches: [batch(4)], next_after_seq: 4, has_more: false,
+    })]),
+    userId: USER,
+  });
+  assert.deepEqual(afterCommit.batches.map(x => x.seq), [4]);
+
+  // Sin base declarada o con hueco tras la base sigue fallando cerrado.
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({
+      ledger_version: 4, through_seq: 4, epoch_base_seq: undefined,
+      batches: [batch(4)], next_after_seq: 4, has_more: false,
+    })]),
+    userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({
+      ledger_version: 5, through_seq: 5, epoch_base_seq: 3,
+      batches: [batch(5)], next_after_seq: 5, has_more: false,
+    })]),
+    userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
 });

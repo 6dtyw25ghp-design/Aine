@@ -321,6 +321,7 @@ begin
 
   update public.aine_sync_heads as h
   set account_epoch = v_next_epoch,
+      epoch_base_seq = v_head.ledger_version,
       snapshot_exists = false,
       updated_at = clock_timestamp()
   where h.user_id = v_user_id;

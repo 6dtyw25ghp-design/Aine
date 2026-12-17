@@ -229,6 +229,8 @@ begin
   v_read := public.aine_sync_read(2, 0, null, 10);
   if v_read->>'account_epoch' <> '2' or v_read->>'snapshot_exists' <> 'false'
      or v_read->>'snapshot_version' <> '3' or v_read->>'ledger_version' <> '3'
+     or v_read->>'epoch_base_seq' <> '3' or v_read->>'next_after_seq' <> '3'
+     or v_read->>'has_more' <> 'false'
      or jsonb_array_length(v_read->'batches') <> 0 then
     raise exception 'reset did not preserve counters and clear snapshot/batches: %', v_read;
   end if;

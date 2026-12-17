@@ -88,7 +88,9 @@ begin
   ) as page;
 
   if v_last_seq is null then
-    v_last_seq := p_after_seq;
+    -- Epoch vacío tras reset: el cursor ya está en la base, no en 0;
+    -- si no, la lectura completa parecería incompleta al cliente.
+    v_last_seq := greatest(p_after_seq, v_head.epoch_base_seq);
   end if;
 
   select exists (
@@ -108,6 +110,7 @@ begin
       'snapshot_version', v_head.snapshot_version,
       'snapshot_exists', v_has_snapshot,
       'through_seq', v_head.ledger_version,
+      'epoch_base_seq', v_head.epoch_base_seq,
       'snapshot', jsonb_build_object(
         'exists', v_has_snapshot,
         'updated_at', case when v_has_snapshot then to_jsonb(v_snapshot.updated_at) else 'null'::jsonb end,

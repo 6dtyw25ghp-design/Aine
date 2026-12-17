@@ -32,7 +32,7 @@ Se identifica porque `p_through_seq IS NULL`.
 1. Validar sesión y `p_limit` (1..200). `p_after_seq` debe estar entre 0 y `head.ledger_version`; si `p_through_seq` se envía, debe estar entre `p_after_seq` y `head.ledger_version` y `p_expected_account_epoch` es obligatorio. Rechazar continuaciones sin epoch o cursores fuera del head con `AINE_INVALID_CURSOR`.
 2. Leer el head del usuario con `FOR SHARE`. Si no existe, devolver `AINE_SYNC_NOT_PROVISIONED`; no crear head implícitamente.
 3. Si se envió `p_expected_account_epoch` y difiere del actual, devolver `AINE_EPOCH_CHANGED`.
-4. Capturar `through_seq := head.ledger_version` y `epoch := head.account_epoch`.
+4. Capturar `through_seq := head.ledger_version`, `epoch := head.account_epoch` y `epoch_base_seq := head.epoch_base_seq` (seq del último batch borrado por el reset que abrió el epoch; `seq` no reinicia entre epochs, así que el primer batch del epoch es `epoch_base_seq + 1` y un epoch vacío tras reset tiene `through_seq = epoch_base_seq = next_after_seq`).
 5. Leer la fila `aine_data` y su `updated_at` después de adquirir el bloqueo compartido.
 6. Leer lotes del mismo usuario y epoch con `seq > p_after_seq AND seq <= through_seq`, ordenados por seq, limitados a `p_limit`.
 7. Devolver snapshot y cursor fijado.
@@ -47,6 +47,7 @@ La respuesta de primera página:
   "snapshot_version": 12,
   "snapshot_exists": true,
   "through_seq": 83,
+  "epoch_base_seq": 81,
   "snapshot": {
     "exists": true,
     "updated_at": "2026-12-16T18:20:00Z",

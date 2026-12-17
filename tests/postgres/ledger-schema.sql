@@ -19,6 +19,12 @@ create table public.aine_sync_heads (
   snapshot_version bigint not null default 0 check (snapshot_version between 0 and 9007199254740991),
   snapshot_exists boolean not null default false,
   account_epoch bigint not null default 1 check (account_epoch between 1 and 9007199254740991),
+  -- seq del último batch borrado por el reset que abrió el epoch
+  -- actual (0 en el primero): seq no reinicia entre epochs y la
+  -- lectura necesita la base para distinguir completo de hueco.
+  epoch_base_seq bigint not null default 0
+    check (epoch_base_seq between 0 and 9007199254740991
+           and epoch_base_seq <= ledger_version),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

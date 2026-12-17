@@ -9,7 +9,7 @@ function assertSession(syncClient, userId) {
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión cambió durante la lectura ledger.');
 }
 
-function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, limit }) {
+function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, baseSeq = 0, limit }) {
   if (!page || typeof page !== 'object' || Array.isArray(page) || page.ok !== true)
     throw new Error('AINE_LEDGER_READ_INVALID: respuesta de lectura inválida.');
   if (!Number.isSafeInteger(page.account_epoch) || page.account_epoch < 1 ||
@@ -23,7 +23,9 @@ function assertPage(page, { epoch = null, throughSeq = null, afterSeq = 0, limit
       typeof page.has_more !== 'boolean' ||
       !Array.isArray(page.batches) || page.batches.length > limit)
     throw new Error('AINE_LEDGER_READ_INVALID: cursor o página inválidos.');
-  let previous = afterSeq;
+  // seq es monotónico entre epochs y reset borra los batches del
+  // anterior: el primer batch del epoch es epoch_base_seq + 1, no 1.
+  let previous = Math.max(afterSeq, baseSeq);
   for (const batch of page.batches) {
     if (!batch || typeof batch !== 'object' || Array.isArray(batch) ||
         typeof batch.batch_id !== 'string' || !UUID.test(batch.batch_id) ||
@@ -70,7 +72,12 @@ export async function readLedgerConsistent(options) {
     expectedAccountEpoch, afterSeq: 0, throughSeq: null, limit,
   });
   assertSession(syncClient, userId);
-  assertPage(first, { epoch: expectedAccountEpoch, afterSeq: 0, limit });
+  if (!Number.isSafeInteger(first?.epoch_base_seq) || first.epoch_base_seq < 0 ||
+      !Number.isSafeInteger(first?.through_seq) ||
+      first.epoch_base_seq > first.through_seq)
+    throw new Error('AINE_LEDGER_READ_INVALID: base de seq del epoch inválida.');
+  const epochBaseSeq = first.epoch_base_seq;
+  assertPage(first, { epoch: expectedAccountEpoch, afterSeq: 0, baseSeq: epochBaseSeq, limit });
   if (!Number.isSafeInteger(first.ledger_version) || first.ledger_version !== first.through_seq ||
       !Object.hasOwn(first, 'snapshot_version') ||
       !Number.isSafeInteger(first.snapshot_version) || first.snapshot_version < 0 ||
@@ -108,7 +115,7 @@ export async function readLedgerConsistent(options) {
       expectedAccountEpoch: epoch, afterSeq, throughSeq, limit,
     });
     assertSession(syncClient, userId);
-    assertPage(page, { epoch, throughSeq, afterSeq, limit });
+    assertPage(page, { epoch, throughSeq, afterSeq, baseSeq: epochBaseSeq, limit });
     for (const batch of page.batches) {
       const id = batch.batch_id.toLowerCase();
       if (ids.has(id))
@@ -130,6 +137,7 @@ export async function readLedgerConsistent(options) {
     snapshotExists: first.snapshot_exists,
     snapshot: first.snapshot,
     throughSeq,
+    epochBaseSeq,
     batches,
     pages,
   };

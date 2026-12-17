@@ -84,6 +84,16 @@ begin
     raise exception 'AINE_VERIFY: expected 3 ledger triggers, found %', v_count;
   end if;
 
+  -- epoch_base_seq must exist: without it post-reset reads cannot
+  -- tell a complete empty epoch from a missing-batches gap.
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'aine_sync_heads'
+      and column_name = 'epoch_base_seq'
+  ) then
+    raise exception 'AINE_VERIFY: aine_sync_heads.epoch_base_seq missing';
+  end if;
+
   -- Every Auth user has exactly one head, and snapshot_exists is honest.
   if exists (
     select 1 from auth.users u
