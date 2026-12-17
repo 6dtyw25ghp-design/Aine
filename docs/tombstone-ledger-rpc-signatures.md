@@ -149,7 +149,10 @@ El recibo guarda el resultado sin el campo variable `replayed`; en replay la RPC
 ### Firma propuesta
 
 ```sql
-public.aine_sync_reset(p_reset_id uuid) returns jsonb
+public.aine_sync_reset(
+  p_reset_id uuid,
+  p_expected_account_epoch bigint
+) returns jsonb
 ```
 
 El cliente crea y persiste `p_reset_id` antes de llamar. El reset debe ser idempotente aunque el servidor confirme y se pierda la respuesta.
@@ -157,14 +160,15 @@ El cliente crea y persiste `p_reset_id` antes de llamar. El reset debe ser idemp
 Para eso, añadir `public.aine_sync_reset_receipts`, con PK `(user_id, reset_id)`, `from_epoch`, `to_epoch`, `ledger_version` (valor en el reset original), `reset_at`, FK a head ON DELETE CASCADE. **No borrar estos recibos en resets posteriores**; son pequeños y hacen posible reconocer un reintento muy retrasado. Guardar `ledger_version` permite reproducir la respuesta original aunque haya commits posteriores. Se borran solo al eliminar la cuenta Auth. No reutilizar un reset ID.
 
 Transacción:
-1. Validar sesión y reset ID.
+1. Validar sesión, reset ID y `p_expected_account_epoch` positivo.
 2. Bloquear head `FOR UPDATE`.
-3. Buscar reset receipt por usuario y reset ID. Si existe, devolver el resultado original con `replayed=true`; no incrementar epoch otra vez.
-4. Capturar epoch anterior; comprobar que no está en Number.MAX_SAFE_INTEGER (9007199254740991), porque los contadores viajan como números JSON y el cliente JavaScript debe conservar precisión exacta.
-5. Incrementar `account_epoch`.
-6. Eliminar fila `aine_data`, batches y commit receipts del usuario; establecer `head.snapshot_exists = false`. Mantener head, ledger_version y snapshot_version monotónicos, y reset receipts históricos.
-7. Insertar reset receipt con from/to epoch.
-8. Devolver nuevo epoch.
+3. Buscar reset receipt por usuario y reset ID. Si existe, devolver el resultado original con `replayed=true`; no incrementar epoch otra vez. Esta comprobación precede al CAS para permitir reintentos tras una respuesta perdida.
+4. Comparar `p_expected_account_epoch` con `head.account_epoch`; si difiere, devolver `AINE_EPOCH_CHANGED` sin borrar nada.
+5. Capturar epoch anterior; comprobar que no está en Number.MAX_SAFE_INTEGER (9007199254740991), porque los contadores viajan como números JSON y el cliente JavaScript debe conservar precisión exacta.
+6. Incrementar `account_epoch`.
+7. Eliminar fila `aine_data`, batches y commit receipts del usuario; establecer `head.snapshot_exists = false`. Mantener head, ledger_version y snapshot_version monotónicos, y reset receipts históricos.
+8. Insertar reset receipt con from/to epoch.
+9. Devolver nuevo epoch.
 
 Respuesta:
 
