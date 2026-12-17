@@ -999,6 +999,35 @@ export const scenarios = [
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }],
+  ['auth: enlace de recuperación caducado no crea sesión ni abre el formulario', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [];
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\/user(?:\?.*)?$/, async route => {
+      const req = route.request();
+      authRequests.push({ method: req.method(), authorization: req.headers().authorization || '' });
+      return route.fulfill({ status: 401,
+        headers: { 'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, OPTIONS',
+          'Access-Control-Allow-Headers': 'apikey, authorization, content-type' },
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Invalid JWT', code: 'bad_jwt' }) });
+    });
+    try {
+      await page.goto(baseURL + '?recovery-expired-e2e=1#access_token=expired-access&refresh_token=expired-refresh&expires_in=3600&type=recovery');
+      await waitText(page, 'Tu sesión ha caducado', '#toast-root');
+      assert.ok(!new URL(page.url()).hash.includes('access_token='),
+        'el token caducado debe retirarse de la URL');
+      assert.equal(await page.locator('#np-pass').count(), 0,
+        'un token inválido no debe abrir el formulario de contraseña');
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-supabase-session-v1')), null,
+        'un token inválido no debe persistirse como sesión');
+      assert.deepEqual(authRequests.map(x => x.method), ['GET'],
+        'solo se valida el token; no se intenta cambiar la contraseña');
+      assert.equal(authRequests[0].authorization, 'Bearer expired-access');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
   ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
