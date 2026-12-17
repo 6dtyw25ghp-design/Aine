@@ -59,3 +59,62 @@ if [ "$CAS_VERSION" != "8" ]; then
   exit 1
 fi
 echo "Snapshot CAS serialization test passed (version=$CAS_VERSION; second writer conflicted)."
+
+
+# Exercise the real SECURITY DEFINER commit RPC with two independent sessions.
+# Writer A pauses inside the aine_data trigger while holding the per-user head
+# lock. Writer B starts from the same snapshot_version and must wait, then
+# receive the stable CAS conflict after A commits.
+$PSQL <<'SQL'
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000031', 'concurrent-commit@example.invalid');
+insert into public.aine_sync_heads (user_id)
+values ('00000000-0000-4000-8000-000000000031');
+
+create or replace function public.harness_delay_ledger_snapshot()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.user_id = '00000000-0000-4000-8000-000000000031'::uuid then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end
+$$;
+
+create trigger harness_delay_ledger_snapshot
+before insert or update on public.aine_data
+for each row execute function public.harness_delay_ledger_snapshot();
+SQL
+
+docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000001',1,0,'{\\"writer\\":\\"A\\"}'::jsonb,'[]'::jsonb)" >/dev/null &
+RPC_A=$!
+sleep 0.2
+set +e
+RPC_B_OUTPUT=$(docker compose -f "$COMPOSE" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test \
+  -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',false); select public.aine_sync_commit('51000000-0000-4000-8000-000000000002',1,0,'{\\"writer\\":\\"B\\"}'::jsonb,'[]'::jsonb)" 2>&1)
+RPC_B_STATUS=$?
+set -e
+wait "$RPC_A"
+
+if [ "$RPC_B_STATUS" -eq 0 ] || ! printf '%s' "$RPC_B_OUTPUT" | grep -q 'AINE_SNAPSHOT_CONFLICT'; then
+  echo "Ledger RPC concurrency check failed: second writer did not receive AINE_SNAPSHOT_CONFLICT" >&2
+  printf '%s\\n' "$RPC_B_OUTPUT" >&2
+  exit 1
+fi
+
+RPC_STATE=$($PSQL -Atc "select h.account_epoch || ':' || h.snapshot_version || ':' || (d.data->>'writer') || ':' || (select count(*) from public.aine_sync_commit_receipts r where r.user_id=h.user_id) from public.aine_sync_heads h join public.aine_data d on d.user_id=h.user_id where h.user_id='00000000-0000-4000-8000-000000000031'")
+if [ "$RPC_STATE" != "1:1:A:1" ]; then
+  echo "Ledger RPC concurrency check failed: unexpected committed state $RPC_STATE" >&2
+  exit 1
+fi
+
+$PSQL <<'SQL'
+drop trigger harness_delay_ledger_snapshot on public.aine_data;
+drop function public.harness_delay_ledger_snapshot();
+delete from auth.users where id = '00000000-0000-4000-8000-000000000031';
+SQL
+
+echo "Ledger RPC two-session CAS test passed (writer A committed; writer B conflicted)."
