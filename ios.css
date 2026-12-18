@@ -14,7 +14,7 @@
   --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
   --overdue-dot:var(--sys-red);
   /* Materiales: un solo desenfoque y una sola sombra para la barra compacta y la de pestañas. */
-  --material-blur:blur(24px);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
+  --material-blur:blur(24px) saturate(1.8);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
 }
 html[data-theme="light"]{
   --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#8e8e93;--hairline:rgba(60,60,67,.2);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
@@ -429,9 +429,11 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
 .set-foot{font-size:13px;color:var(--dim);margin:6px 16px 0}
 /* Barra inferior */
 #tabbar{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;border-radius:33px;
-  background:rgba(28,28,30,.72);border:.5px solid var(--hairline);box-shadow:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.02)),rgba(28,28,30,.55);
+  border:.5px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.35);
   -webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
-html[data-theme="light"] #tabbar{background:rgba(249,249,251,.78)}
+html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.25) 45%,rgba(255,255,255,.12)),rgba(249,249,251,.55);border-color:rgba(255,255,255,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.35),0 12px 32px rgba(20,20,40,.18)}
 #tabbar .tabs{height:66px;padding:4px 6px}
 #tabbar .tab{grid-template-rows:30px auto;gap:1px;font-size:12px;font-weight:500;color:var(--dim);min-width:0}
 #tabbar .tab .ico{width:25px;height:25px;background:transparent;color:inherit;border-radius:0;transform:none}
@@ -439,7 +441,11 @@ html[data-theme="light"] #tabbar{background:rgba(249,249,251,.78)}
 #tabbar .tab .svg-ico{width:25px;height:25px;stroke-width:1.7}
 #tabbar .tab.active{color:var(--accent);font-weight:500}
 #tabbar .tab.active .ico{transform:none}
-#tabbar .pill-bg{background:rgba(255,255,255,.08);border-radius:24px;box-shadow:none}
+#tabbar .pill-bg{top:4px;height:58px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.10));border-radius:29px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12);border:0;filter:none}
+#tabbar,#tabbar .tab{touch-action:none}
+#tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
+#tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}
+#tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.4}
 html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.12)}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */

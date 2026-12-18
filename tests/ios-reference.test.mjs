@@ -68,3 +68,30 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
   assert.match(gestures, /bindEdgeBack/);
   assert.match(ios, /\.page\.push-in\{[^}]*box-shadow:-12px 0 32px/);
 });
+
+test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {
+  const gestures = read('gestures.js');
+  // La cápsula cubre icono+etiqueta (58px), sin sombra ni borde que la despegue.
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:58px;[^}]*border-radius:29px;[^}]*border:0;filter:none\}/);
+  // Ningún icono lleva sombra/filtro y el activo no engorda el trazo.
+  assert.match(ios, /#tabbar \.tab \.ico,#tabbar \.tab \.svg-ico\{box-shadow:none;filter:none;text-shadow:none\}/);
+  assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/);
+  assert.match(ios, /#tabbar,#tabbar \.tab\{touch-action:none\}/);
+  // Mantener y deslizar: captura en la barra, seguimiento 1:1 y selección al soltar.
+  assert.match(gestures, /setPointerCapture/);
+  assert.match(gestures, /bar\.onpointermove/);
+  assert.match(gestures, /curIdx = indexAt\(e\.clientX\)/);
+  assert.match(gestures, /bar\.onpointerup = finish/);
+  // Perder la captura implícita no cancela un arrastre ya en curso.
+  assert.doesNotMatch(gestures, /onlostpointercapture[\s\S]{0,200}onpointercancel/);
+});
+
+test('[texto] barra inferior: Liquid Glass suave sin coste por frame', () => {
+  // Material translúcido con saturación y brillo especular superior/inferior.
+  assert.match(ios, /#tabbar\{[^}]*background:linear-gradient\(180deg,rgba\(255,255,255,\.14\),rgba\(255,255,255,\.05\) 45%,rgba\(255,255,255,\.02\)\)/);
+  assert.match(ios, /--material-blur:blur\(24px\) saturate\(1\.8\)/);
+  assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 1px 0 rgba\(255,255,255,\.35\),inset 0 -1px 0 rgba\(255,255,255,\.08\)/);
+  // La cápsula también es cristal, sin sombra que la despegue.
+  assert.match(ios, /#tabbar \.pill-bg\{[^}]*background:linear-gradient\(180deg,rgba\(255,255,255,\.22\),rgba\(255,255,255,\.10\)\)/);
+  assert.match(ios, /#tabbar \.pill-bg\{[^}]*box-shadow:inset 0 1px 0 rgba\(255,255,255,\.45\)/);
+});

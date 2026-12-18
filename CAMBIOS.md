@@ -1,3 +1,10 @@
+# Cambios · aine-v166
+
+## Barra inferior
+- Efecto Liquid Glass: material translúcido con saturación y brillo especular en barra y cápsula, sin filtros pesados por frame.
+- La cápsula activa cubre icono y etiqueta, sin sombras ni borde; los iconos van sin sombra/filtro y el activo no engorda el trazo.
+- Mantener el dedo y deslizar entre pestañas sigue la cápsula 1:1 y selecciona al soltar (perder la captura en Safari ya no cancela el arrastre).
+
 # Cambios · aine-v165
 
 ## Barra y hoja Añadir

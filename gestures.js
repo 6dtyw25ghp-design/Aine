@@ -177,12 +177,10 @@ export function createGestures(ctx) {
       btns[next].focus();
     };
     repositionPill = () => { if (!dragging) place(activeIdx); };
-    // Igual que en swipe: la transferencia de la captura implícita
-    // táctil (botón -> barra) no debe cancelar el arrastre.
-    bar.onlostpointercapture = e => {
-      if (dragging && e.pointerId === pointerId && !bar.hasPointerCapture?.(e.pointerId))
-        bar.onpointercancel(e);
-    };
+    // Perder la captura implícita (botón -> barra en Safari) no cancela
+    // el arrastre: los pointermove siguen burbujeando hasta la barra y
+    // el dedo puede deslizar entre pestañas hasta soltar.
+    bar.onlostpointercapture = () => {};
     bar.ontouchmove = e => e.preventDefault();
     bar.oncontextmenu = e => e.preventDefault();
   }
