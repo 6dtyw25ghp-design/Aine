@@ -3,17 +3,25 @@
 // Nunca se borra el original en esta etapa.
 export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-data-idb-v1'}){
   let backend='localStorage';
-  const write=async text=>{
+  let tail=Promise.resolve();
+  const write=text=>{
     try{local.setItem(key,text);}catch{}
-    try{
-      await idb.put(key,text);
-      if(await idb.get(key)!==text)throw new Error('lectura no confirmada');
-      try{local.setItem(marker,'1');}catch{}
-      backend='indexedDB';
-    }catch{backend='localStorage';}
-    return backend;
+    // Serializar IndexedDB: dos guardados seguidos no pueden terminar
+    // desordenados y dejar resucitado el texto antiguo al recuperar.
+    const run=tail.then(async()=>{
+      try{
+        await idb.put(key,text);
+        if(await idb.get(key)!==text)throw new Error('lectura no confirmada');
+        try{local.setItem(marker,'1');}catch{}
+        backend='indexedDB';
+      }catch{backend='localStorage';}
+      return backend;
+    });
+    tail=run.catch(()=>{});
+    return run;
   };
   const read=async()=>{
+    await tail;
     try{
       const text=await idb.get(key);
       if(typeof text!=='string'||!text)return null;

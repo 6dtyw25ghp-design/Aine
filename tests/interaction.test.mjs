@@ -64,7 +64,8 @@ test('un aviso sin deshacer no borra el deshacer pendiente: reaparece al caducar
   h.dispatch({ msg: 'Gasto apuntado.', mutate: () => { h.state.movements.push({ id: 'x', date: '2026-12-18', kind: 'gasto', amountCents: 100, accountId: M.cashAccount(h.state).id, category: 'Otros', note: '', link: null }); } });
   h.toast('Ajuste guardado.', null, { duration: 1 });
   assert.match(toastRoot.innerHTML, /Ajuste guardado/);
-  await new Promise(r => setTimeout(r, 30));
+  for (let i = 0; i < 100 && !/Gasto apuntado/.test(toastRoot.innerHTML); i++)
+    await new Promise(r => setTimeout(r, 10));
   assert.match(toastRoot.innerHTML, /Gasto apuntado/);
   assert.match(toastRoot.innerHTML, /id="toast-undo"/);
   h.undo();

@@ -1,3 +1,9 @@
+## aine-v179 · escrituras IndexedDB en orden
+
+- Hecho: las escrituras del almacén principal se serializan; dos guardados seguidos ya no pueden terminar desordenados en IndexedDB ni resucitar el texto antiguo al recuperar sin espejo local. La lectura espera a que acabe la cola. Test primero en rojo y espera determinista en el test de Deshacer que fallaba por carga en la suite completa.
+- Parcial: el espejo local sigue como arranque/fallback; retirarlo queda para tras verificar en iPhone.
+- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
+
 ## aine-v178 · recuperación desde IndexedDB
 
 - Hecho: si falta el espejo local al arrancar, Áine lee el dato principal confirmado en IndexedDB y lo recupera antes de escribir; el guardado de arranque ya no puede pisarlo con un estado vacío. Si el texto de IndexedDB no es válido, no se sobrescribe. Tests primero en rojo (2 nuevos).
