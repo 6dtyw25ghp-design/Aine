@@ -194,6 +194,12 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.
+   Lectura estructuralmente incoherente (`remote-read-invalid`) o
+   sobre el límite de lotes/páginas (`remote-read-limit`) →
+   `needs-decision` con copia local persistida y sin captura remota
+   parcial: reintentar con las mismas opciones lanzaría lo mismo
+   siempre y fusionar una lectura incompleta perdería tombstones.
+   Cursor cambiado, sesión y red se propagan como reintentables.
    Snapshot borrado tras una versión publicada → `needs-decision`
    (`snapshot-deleted`), nunca resurrección automática del local.
    Estado local de un schema más nuevo que el soportado →

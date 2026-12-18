@@ -232,6 +232,26 @@ export async function reconcileLedgerCommit(options) {
     if (errorToken(error) === 'AINE_EPOCH_CHANGED' ||
         /AINE_EPOCH_CHANGED/.test(error?.message || ''))
       return { status: 'needs-decision', reason: 'epoch-changed', operationId };
+    // Lectura estructuralmente incoherente o sobre el límite de
+    // lotes/páginas: reintentar con las mismas opciones lanzaría lo
+    // mismo siempre y no hay captura remota parcial que fusionar sin
+    // perder tombstones. Decisión con copia local, padre pending.
+    // Cursor cambiado, sesión y red siguen propagándose: son
+    // reintentables y no deben disfrazarse de decisión.
+    const readReason = /^AINE_LEDGER_READ_INVALID(?=:)/.test(error?.message || '')
+      ? 'remote-read-invalid'
+      : /^AINE_LEDGER_READ_LIMIT(?=:)/.test(error?.message || '')
+        ? 'remote-read-limit' : null;
+    if (readReason) {
+      assertSession(syncClient, userId);
+      const current = await captureLocal();
+      if (!current || current.revision !== capture.revision)
+        return { status: 'stale-local', operationId, remote: null };
+      await persistBackups({ localState: rawLocalState, remoteState: null,
+        operationId, remote: null });
+      return { status: 'needs-decision', reason: readReason, operationId,
+        localState: rawLocalState, remoteState: null, remote: null };
+    }
     throw error;
   }
   assertSession(syncClient, userId);

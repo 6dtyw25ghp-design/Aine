@@ -586,3 +586,50 @@ test('batches fusionados sobre límite RPC: decisión con copias, no error en bu
   assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');
   assert.equal(h.rows.get(OP).state, 'pending');
 });
+
+test('lectura remota incoherente o sobre límite: decisión con copia local, no error en bucle', async () => {
+  const h = await harness();
+  const read = h.syncClient.ledger.read;
+  h.syncClient.ledger.read = async args => {
+    const page = await read(args);
+    // through_seq declara 3 lotes pero la página viene vacía y cerrada:
+    // aceptarla perdería tombstones; lanzarla en cada pasada no deja salida.
+    return { ...page, ledger_version: 3, through_seq: 3, next_after_seq: 0,
+      has_more: false, batches: [] };
+  };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-read-invalid');
+  assert.equal(h.calls.backups.length, 1, 'copia local antes de pedir decisión');
+  assert.equal(h.calls.backups[0].remoteState, null, 'sin captura remota parcial que respaldar');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+
+  const batchId = uuid(904);
+  const h2 = await harness({ remoteBatches: [{ batch_id: batchId, seq: 1,
+    payload: { v: 1, ct: 'x' } }] });
+  const result2 = await reconcileLedgerCommit(
+    { ...h2.options, readOptions: { maxBatches: 0 } });
+  assert.equal(result2.status, 'needs-decision');
+  assert.equal(result2.reason, 'remote-read-limit');
+  assert.equal(h2.calls.backups.length, 1);
+  assert.equal(h2.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h2.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h2.rows.get(OP).state, 'pending');
+
+  // Captura local obsoleta durante la lectura fallida: stale-local,
+  // sin copias ni decisión apoyada en datos ya superados.
+  const h3 = await harness();
+  const read3 = h3.syncClient.ledger.read;
+  h3.syncClient.ledger.read = async args => {
+    const page = await read3(args);
+    h3.bumpRevision();
+    return { ...page, ledger_version: 3, through_seq: 3, next_after_seq: 0,
+      has_more: false, batches: [] };
+  };
+  const result3 = await reconcileLedgerCommit(h3.options);
+  assert.equal(result3.status, 'stale-local');
+  assert.equal(h3.calls.backups.length, 0);
+  assert.equal(h3.rows.get(OP).state, 'pending');
+});
