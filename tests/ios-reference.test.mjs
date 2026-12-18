@@ -72,7 +72,7 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
 test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {
   const gestures = read('gestures.js');
   // La cápsula cubre icono+etiqueta (58px), sin sombra ni borde que la despegue.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:58px;[^}]*border-radius:29px;[^}]*border:0;filter:none\}/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;[^}]*border-radius:28px;[^}]*border:0;[^}]*filter:none[^}]*\}/);
   // Ningún icono lleva sombra/filtro y el activo no engorda el trazo.
   assert.match(ios, /#tabbar \.tab \.ico,#tabbar \.tab \.svg-ico\{box-shadow:none;filter:none;text-shadow:none\}/);
   assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/);
@@ -86,12 +86,22 @@ test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el de
   assert.doesNotMatch(gestures, /onlostpointercapture[\s\S]{0,200}onpointercancel/);
 });
 
-test('[texto] barra inferior: Liquid Glass suave sin coste por frame', () => {
-  // Material translúcido con saturación y brillo especular superior/inferior.
-  assert.match(ios, /#tabbar\{[^}]*background:linear-gradient\(180deg,rgba\(255,255,255,\.14\),rgba\(255,255,255,\.05\) 45%,rgba\(255,255,255,\.02\)\)/);
+test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, lente al mantener)', () => {
+  const gestures = read('gestures.js');
+  // Cápsula flotante de 64pt, inset 16, radio = mitad de la altura, sin borde lateral:
+  // solo hairlines especulares arriba/abajo, como la barra de iOS 26 medida en dispositivo.
+  assert.match(ios, /#tabbar\{left:16px;right:16px;[^}]*height:64px;border-radius:32px/);
+  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:visible/);
   assert.match(ios, /--material-blur:blur\(24px\) saturate\(1\.8\)/);
-  assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 1px 0 rgba\(255,255,255,\.35\),inset 0 -1px 0 rgba\(255,255,255,\.08\)/);
-  // La cápsula también es cristal, sin sombra que la despegue.
-  assert.match(ios, /#tabbar \.pill-bg\{[^}]*background:linear-gradient\(180deg,rgba\(255,255,255,\.22\),rgba\(255,255,255,\.10\)\)/);
-  assert.match(ios, /#tabbar \.pill-bg\{[^}]*box-shadow:inset 0 1px 0 rgba\(255,255,255,\.45\)/);
+  assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 \.5px 0 rgba\(255,255,255,\.28\),inset 0 -\.5px 0 rgba\(255,255,255,\.18\)/);
+  // En reposo el indicador NO es cristal: inset oscuro y plano de 56pt, sin gradiente ni brillo.
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:rgba\(0,0,0,\.30\);border-radius:28px;box-shadow:none/);
+  // Al mantener el dedo se forma la lente: 73pt (56 x 1.30) sobresaliendo 4,5pt por arriba/abajo
+  // y un tab + 16pt de ancho, con borde especular arriba/abajo y laterales oscuros.
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*scale:1\.24 1\.30/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.55\),inset 0 -1px 0 rgba\(255,255,255,\.35\)/);
+  // La lente se forma al tocar (no solo al arrastrar) y la geometría es un tab casi entero.
+  assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
+  assert.match(gestures, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
+  assert.match(gestures, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
 });

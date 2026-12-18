@@ -1,3 +1,10 @@
+# Cambios · aine-v167
+
+## Barra inferior Liquid Glass como la nativa
+- Cápsula flotante de 64 pt, inset 16 y radio 32, sin borde lateral: solo hairlines especulares arriba y abajo, como la barra de iOS 26 medida en dispositivo.
+- En reposo el indicador es un inset oscuro y plano de 56 pt (en iOS no es cristal hasta tocarlo); al mantener el dedo se forma la lente de 73 pt que sobresale 4,5 pt por arriba y abajo, con borde especular y laterales oscuros, y sigue el dedo 1:1 entre pestañas.
+- Límite web honesto: la refracción y la dispersión reales del Liquid Glass nativo no existen en una PWA; esto es la aproximación más fiel sin coste por frame. La sensación final la confirma Adri en su iPhone.
+
 # Cambios · aine-v166
 
 ## Barra inferior

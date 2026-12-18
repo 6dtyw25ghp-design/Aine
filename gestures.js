@@ -55,14 +55,14 @@ export function createGestures(ctx) {
       `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${t.id}" data-index="${i}" id="tab-${t.id}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${t.label}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
          <span class="ico">${icon(t.ico)}</span><span>${t.label}</span></button>`).join('')}</div>`;
     const pill = $('.pill-bg', bar);
-    // Pista real: clientWidth ya excluye los bordes; se resta el padding (6+6).
-    const tabW = () => (bar.clientWidth - 12) / TABS.length;
-    const pillW = () => Math.min(72, Math.max(0, tabW() - 14));
+    // Pista real: padding de 4 por lado; el indicador en reposo ocupa un tab casi entero (56pt de alto).
+    const tabW = () => (bar.clientWidth - 8) / TABS.length;
+    const pillW = () => Math.max(0, tabW() - 2);
     const place = idx => {
       const w = tabW(), pw = pillW();
       pill.style.width = `${pw}px`;
       pill.style.opacity = TABS[idx]?.id === 'anadir' ? '0' : '1';
-      pill.style.transform = `translate3d(${6 + idx * w + (w - pw) / 2}px,0,0)`;
+      pill.style.transform = `translate3d(${4 + idx * w + (w - pw) / 2}px,0,0)`;
     };
     pill.style.transition = 'none';
     const pillStartX = lastPillX ?? visualPillX;
@@ -87,7 +87,7 @@ export function createGestures(ctx) {
     const indexAt = clientX => {
       const rect = bar.getBoundingClientRect();
       const x = Math.min(Math.max(clientX - rect.left, 0), Math.max(0, rect.width - 1));
-      return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 7) / tabW()))); // 1 de borde + 6 de padding
+      return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 4) / tabW()))); // 4 de padding
     };
     const selectTab = target => {
       bumpChainToken();
@@ -106,13 +106,14 @@ export function createGestures(ctx) {
       downTab = TABS[downIdx]?.id || null;
       curIdx = downIdx;
       dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
+      bar.classList.add('dragging'); // la lente Liquid Glass se forma al tocar, como en iOS
       track.start(e.clientX, e.clientY);
-      grabOffset = currentTranslate(pill).x - (e.clientX - bar.getBoundingClientRect().left - 1); // -1: borde, la capsula vive en la caja de padding
+      grabOffset = currentTranslate(pill).x - (e.clientX - bar.getBoundingClientRect().left);
       try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue funcionando sin captura */ }
     };
     bar.onpointermove = e => {
       if (!dragging || e.pointerId !== pointerId) return;
-      if (Math.abs(e.clientX - startX) > 6) { moved = true; bar.classList.add('dragging'); }
+      if (Math.abs(e.clientX - startX) > 6) moved = true;
       if (!moved) return;
       e.preventDefault();
       track.move(e.clientX, e.clientY);
@@ -120,14 +121,14 @@ export function createGestures(ctx) {
       const w = tabW(), pw = pillW();
       const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
       pill.style.width = `${pw}px`;
-      const lo = 6 + (w - pw) / 2, hi = 6 + 4 * w + (w - pw) / 2;
+      const lo = 4 + (w - pw) / 2, hi = 4 + 4 * w + (w - pw) / 2;
       const px = rubber(x + grabOffset, lo, hi, 14); // 1:1 con el dedo, goma en los extremos
-      // La escala crece con el recorrido: antes aparecía de golpe al pasar 6 px.
-      const scale = 1 + .05 * Math.min(1, Math.abs(e.clientX - startX) / 28);
-      pill.style.transform = `translate3d(${px}px,0,0) scale(${scale})`;
+      // La lente crece con la propiedad scale en CSS (73pt al mantener, como la nativa);
+      // el transform solo lleva la posición 1:1 con el dedo.
+      pill.style.transform = `translate3d(${px}px,0,0)`;
       curIdx = indexAt(e.clientX);
       // Fundido continuo al pasar sobre Añadir, no un corte de opacidad.
-      const addCenter = 6 + 2 * w + w / 2;
+      const addCenter = 4 + 2 * w + w / 2;
       pill.style.opacity = String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
       bar.querySelectorAll('.tab').forEach((el, i) => {
         el.classList.toggle('active', i === curIdx);

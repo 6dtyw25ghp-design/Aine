@@ -344,10 +344,10 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
   assert.match(css, /#tabbar \.tab\.add \.svg-ico\{width:21px;height:21px;stroke-width:2\.6\}/);
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
-  assert.match(app, /const tabW = \(\) => \(bar\.clientWidth - 12\) \/ TABS\.length/);
-  assert.match(app, /const pillW = \(\) => Math\.min\(72, Math\.max\(0, tabW\(\) - 14\)\)/);
-  assert.match(app, /translate3d\(\$\{6 \+ idx \* w \+ \(w - pw\) \/ 2\}px,0,0\)/);
-  assert.match(app, /1 \+ \.05 \* Math\.min\(1, Math\.abs\(e\.clientX - startX\) \/ 28\)/); // escala gradual, sin pop // capsula crece arrastrando
+  assert.match(app, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
+  assert.match(app, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
+  assert.match(app, /translate3d\(\$\{4 \+ idx \* w \+ \(w - pw\) \/ 2\}px,0,0\)/);
+  assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
   const nav = app.slice(app.indexOf('function monthNav'), app.indexOf('function renderCalendario'));
   assert.match(nav, /fin \? '' : `<button class="today-btn/);

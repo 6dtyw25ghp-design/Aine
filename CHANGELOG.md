@@ -1,3 +1,9 @@
+## aine-v167 · barra inferior Liquid Glass como la nativa de iOS
+
+- Hecho: cápsula de 64pt inset 16 radio 32 sin borde lateral (solo hairlines especulares arriba/abajo); indicador en reposo plano y oscuro de 56pt ocupando un tab casi entero; al tocar se forma la lente de 73pt (scale 1.24x1.30, sobresale 4,5pt) con laterales oscuros y arrastre 1:1. Geometría de pista actualizada (padding 4). Test primero en rojo.
+- Parcial: refracción/dispersión del cristal nativo no reproducibles en web; aproximación especular sin filtros por frame.
+- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v166 · barra inferior Liquid Glass, sin sombras en iconos y arrastre entre pestañas
 
 - Hecho: Liquid Glass en barra y cápsula (gradiente especular + blur 24px saturate 1.8, solo transform/opacity al arrastrar); cápsula activa de 58px cubriendo icono+etiqueta (antes solo el icono, geometría heredada), sin sombra/borde/filtro en cápsula ni iconos y trazo activo 1.7 (antes 2.5 heredado); `touch-action:none` en barra y pestañas y `lostpointercapture` ya no cancela el arrastre, así mantener y deslizar selecciona al soltar. Test primero en rojo.

@@ -427,26 +427,35 @@ html:not([data-cal="relleno"]) .day .meta::before{
 .segmented .seg-thumb{background:var(--seg-sel);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
 .set-foot{font-size:13px;color:var(--dim);margin:6px 16px 0}
-/* Barra inferior */
-#tabbar{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;border-radius:33px;
-  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 45%,rgba(255,255,255,.02)),rgba(28,28,30,.55);
-  border:.5px solid rgba(255,255,255,.22);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.35);
+/* Barra inferior: Liquid Glass como la nativa de iOS 26 (medida en dispositivo):
+   cápsula flotante de 64pt, inset 16, radio 32, sin borde lateral — solo hairlines
+   especulares arriba/abajo. En reposo el indicador es un inset oscuro y plano de
+   56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
+   sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
+   dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
+#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;
+  bottom:max(12px,calc(env(safe-area-inset-bottom) - 13px));height:64px;border-radius:32px;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.01)),rgba(44,44,46,.55);
+  border:0;overflow:visible;
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.28),inset 0 -.5px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.28);
   -webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
-html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.25) 45%,rgba(255,255,255,.12)),rgba(249,249,251,.55);border-color:rgba(255,255,255,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.35),0 12px 32px rgba(20,20,40,.18)}
-#tabbar .tabs{height:66px;padding:4px 6px}
-#tabbar .tab{grid-template-rows:30px auto;gap:1px;font-size:12px;font-weight:500;color:var(--dim);min-width:0}
+html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.25) 45%,rgba(255,255,255,.12)),rgba(249,249,251,.55);box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),inset 0 -.5px 0 rgba(255,255,255,.5),0 10px 28px rgba(20,20,40,.16)}
+#tabbar .tabs{height:64px;padding:4px}
+#tabbar .tab{grid-template-rows:28px auto;gap:0;font-size:12px;font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0}
 #tabbar .tab .ico{width:25px;height:25px;background:transparent;color:inherit;border-radius:0;transform:none}
 #tabbar .tab.add>.ico{background:transparent;color:inherit;box-shadow:none;border:0}
 #tabbar .tab .svg-ico{width:25px;height:25px;stroke-width:1.7}
 #tabbar .tab.active{color:var(--accent);font-weight:500}
 #tabbar .tab.active .ico{transform:none}
-#tabbar .pill-bg{top:4px;height:58px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.10));border-radius:29px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12);border:0;filter:none}
+#tabbar .pill-bg{top:4px;height:56px;background:rgba(0,0,0,.30);border-radius:28px;box-shadow:none;border:0;filter:none;scale:1;transition:transform 250ms var(--spring),opacity .2s ease-out,scale .22s var(--ease-ref),background-color .18s ease-out,box-shadow .18s ease-out}
+#tabbar.dragging .pill-bg{scale:1.24 1.30;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 50%,rgba(255,255,255,.12)),rgba(44,44,46,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.35),inset 3px 0 7px rgba(0,0,0,.22),inset -3px 0 7px rgba(0,0,0,.22);transition:scale .22s var(--ease-ref),background-color .18s ease-out,box-shadow .18s ease-out,opacity .15s ease-out}
+html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.14)}
+html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 50%,rgba(255,255,255,.45)),rgba(249,249,251,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.7),inset 3px 0 7px rgba(60,60,67,.14),inset -3px 0 7px rgba(60,60,67,.14)}
 #tabbar,#tabbar .tab{touch-action:none}
 #tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}
 #tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.4}
-html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.12)}
+@media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{scale:1}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}
