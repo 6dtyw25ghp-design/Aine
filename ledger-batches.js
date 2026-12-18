@@ -1,5 +1,8 @@
 import { normalizeLedgerTombstones } from './crypto.js';
 
+const batchTooLarge = message => Object.assign(new RangeError(message),
+  { code: 'AINE_LEDGER_BATCH_TOO_LARGE' });
+
 export const LEDGER_BATCH_LIMITS = Object.freeze({
   maxBatchBytes: 262144,
   maxTotalBytes: 2097152,
@@ -88,19 +91,19 @@ export function fragmentLedgerTombstones(tombstones, limits = {}) {
       continue;
     }
     if (!current.length)
-      throw new RangeError('Un tombstone individual supera el límite de payload.');
+      throw batchTooLarge('Un tombstone individual supera el límite de payload.');
     close();
     if (postgresJsonbTextBytes([tombstone]) > maxBatchBytes)
-      throw new RangeError('Un tombstone individual supera el límite de payload.');
+      throw batchTooLarge('Un tombstone individual supera el límite de payload.');
     current = [tombstone];
   }
   close();
 
   if (batches.length > maxBatches)
-    throw new RangeError('El número de batches supera el límite del ledger.');
+    throw batchTooLarge('El número de batches supera el límite del ledger.');
   const totalBytes = batches.reduce((sum, batch) => sum + postgresJsonbTextBytes(batch), 0);
   if (totalBytes > maxTotalBytes)
-    throw new RangeError('El tamaño total de batches supera el límite del ledger.');
+    throw batchTooLarge('El tamaño total de batches supera el límite del ledger.');
   return batches;
 }
 
@@ -134,7 +137,7 @@ export async function prepareLedgerBatches(tombstones, options = {}) {
 
   const prepareGroup = async group => {
     if (prepared.length >= maxBatches)
-      throw new RangeError('El número de batches supera el límite del ledger.');
+      throw batchTooLarge('El número de batches supera el límite del ledger.');
     const createdBatchId = await createBatchId();
     const batchId = typeof createdBatchId === 'string' ? createdBatchId.toLowerCase() : createdBatchId;
     if (typeof batchId !== 'string' ||
@@ -158,9 +161,9 @@ export async function prepareLedgerBatches(tombstones, options = {}) {
   for (const group of plaintextGroups) await prepareGroup(group);
   const totalBytes = prepared.reduce((sum, item) => sum + item.bytes, 0);
   if (totalBytes > maxTotalBytes)
-    throw new RangeError('El tamaño total de batches supera el límite del ledger.');
+    throw batchTooLarge('El tamaño total de batches supera el límite del ledger.');
   if (prepared.length > maxBatches)
-    throw new RangeError('El número de batches supera el límite del ledger.');
+    throw batchTooLarge('El número de batches supera el límite del ledger.');
   return prepared.map(({ batch_id, payload }) => ({ batch_id, payload }));
 }
 
@@ -171,7 +174,7 @@ export function assertLedgerBatchPayload(payload, limits = {}) {
     throw new TypeError('La RPC solo admite payloads JSON de tipo object o array.');
   const bytes = postgresJsonbTextBytes(payload);
   if (bytes > maxBatchBytes)
-    throw new RangeError('El payload cifrado supera el límite de un batch.');
+    throw batchTooLarge('El payload cifrado supera el límite de un batch.');
   return bytes;
 }
 
@@ -181,10 +184,10 @@ export function validateLedgerBatchPayloads(payloads, limits = {}) {
   const maxTotalBytes = limits.maxTotalBytes ?? LEDGER_BATCH_LIMITS.maxTotalBytes;
   const maxBatches = limits.maxBatches ?? LEDGER_BATCH_LIMITS.maxBatches;
   if (!Array.isArray(payloads) || payloads.length > maxBatches)
-    throw new RangeError('Número de batches inválido.');
+    throw batchTooLarge('Número de batches inválido.');
   const sizes = payloads.map(payload => assertLedgerBatchPayload(payload, { maxBatchBytes }));
   const totalBytes = sizes.reduce((sum, size) => sum + size, 0);
   if (totalBytes > maxTotalBytes)
-    throw new RangeError('El tamaño total de batches supera el límite del ledger.');
+    throw batchTooLarge('El tamaño total de batches supera el límite del ledger.');
   return { sizes, totalBytes };
 }

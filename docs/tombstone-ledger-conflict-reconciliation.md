@@ -223,7 +223,11 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    (`ledger-version-overflow`) con copias persistidas y el padre
    `pending`: tampoco se persiste un reemplazo que la RPC rechazaría
    por overflow en cada reintento. Sin batches nuevos no hace falta
-   avanzar `ledger_version`.
+   avanzar `ledger_version`. Un snapshot fusionado >5 MiB
+   (`snapshot-too-large`) o batches que no caben en los límites RPC
+   (`batch-too-large`) también piden decisión con copias persistidas,
+   sin encolar un reemplazo imposible ni lanzar el mismo error en
+   cada pasada.
 4. Conflictos de merge u oversized → `needs-decision` con copias
    persistidas vía `persistBackups()`; el provisional no se publica.
    Revisión local cambiada durante lectura/merge/cifrado o durante

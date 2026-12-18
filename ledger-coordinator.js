@@ -7,6 +7,7 @@
 // pending/superseded en la cola y la siguiente pasada la retoma.
 import { decryptLedgerBatch, normalizeLedgerTombstones } from './crypto.js';
 import { enqueueLedgerCommit } from './ledger-commit.js';
+import { postgresJsonbTextBytes } from './ledger-batches.js';
 import { readLedgerConsistent } from './ledger-read.js';
 import { drainLedgerQueue } from './ledger-queue-runner.js';
 import { SCHEMA_VERSION, assertInvariants, emptyState, mergeStates,
@@ -430,6 +431,15 @@ export async function reconcileLedgerCommit(options) {
   if (!recapture2 || recapture2.revision !== capture.revision)
     return { status: 'stale-local', operationId, remote: remoteMeta };
 
+  // La cola/RPC rechazan siempre un snapshot >5 MiB medido como
+  // jsonb::text: encolarlo dejaría un reemplazo imposible (o, con un
+  // adaptador permisivo, publicaría algo que la RPC no acepta). Las
+  // copias ya están persistidas; decisión explícita, padre pending.
+  if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) &&
+      postgresJsonbTextBytes(snapshot) > 5 * 1024 * 1024)
+    return { status: 'needs-decision', reason: 'snapshot-too-large',
+      operationId, localState, remoteState, remote: remoteMeta };
+
   // 4) Rebase durable antes de red: IDs nuevos, CAS remoto exacto y
   // supersesión atómica. Si el envío falla, el hijo queda pending y
   // la siguiente pasada lo drena (o lo vuelve a rebasar si conflicta).
@@ -464,6 +474,14 @@ export async function reconcileLedgerCommit(options) {
     // Sin seq disponible para los tombstones nuevos no existe rebase
     // publicable: copias ya persistidas y decisión explícita, con el
     // padre pending y sin reemplazo imposible en cola.
+    // Batches que no caben en los límites RPC: reintentar prepararía
+    // lo mismo siempre. Copias ya persistidas y decisión explícita.
+    if (error?.code === 'AINE_LEDGER_BATCH_TOO_LARGE') {
+      const stale = await staleLocal();
+      if (stale) return stale;
+      return { status: 'needs-decision', reason: 'batch-too-large',
+        operationId, localState, remoteState, remote: remoteMeta };
+    }
     if (error?.code === 'AINE_LEDGER_VERSION_OVERFLOW') {
       const stale = await staleLocal();
       if (stale) return stale;

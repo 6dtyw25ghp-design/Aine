@@ -557,3 +557,29 @@ test('batch remoto indescifrable: decisión con copias, no error en bucle', asyn
   assert.equal(h.rows.size, 1, 'sin reemplazo durable');
   assert.equal(h.rows.get(OP).state, 'pending');
 });
+
+test('snapshot fusionado sobre límite RPC: decisión con copias, no error en bucle', async () => {
+  const h = await harness();
+  h.options.encodeSnapshot = () => ({ blob: 'x'.repeat(5 * 1024 * 1024 + 1) });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'snapshot-too-large');
+  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('batches fusionados sobre límite RPC: decisión con copias, no error en bucle', async () => {
+  const local = stateWith([movement('local', -100, 10)],
+    [{ c: 'movements', id: 'new-delete', at: 60 }]);
+  const h = await harness({ localState: local });
+  h.options.limits = { maxTotalBytes: 1 };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'batch-too-large');
+  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
