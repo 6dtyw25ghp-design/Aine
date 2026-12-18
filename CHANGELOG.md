@@ -1,3 +1,9 @@
+## aine-v182 · barra inferior como WhatsApp
+
+- Hecho: en oscuro, barra gris oscuro, iconos y texto blancos y pestaña activa en óvalo negro, como la captura de WhatsApp de Adri. Test primero en rojo.
+- Parcial: falta verificar en su iPhone.
+- No hecho: ledger sin activar; cifras intactas.
+
 ## aine-v181 · euros sin cortar en iPhone
 
 - Hecho: importe del calendario en px acotado por ancho (Dynamic Type ya no lo agranda hasta cortar el €) y sin espacio antes del € en la celda; «Cierre previsto» y demás tiles de Hoy con importe en px acotado. Hoja «Ir a un mes»: años a ancho completo centrados con chips simétricos y recuadro del mes sin apariencia nativa, redondeado igual por ambos lados. Vista relleno: hoy sin borde azul de celda, número en círculo azul como iOS. Test primero en rojo.

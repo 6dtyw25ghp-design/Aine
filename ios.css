@@ -38,14 +38,14 @@ header.top h1{font-weight:700;letter-spacing:.01em}
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 #tabbar .pill-bg{background:var(--accent-soft)}
 /* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
-.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:#fff}
+.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:rgb(255,255,255)}
 .btn{min-height:50px;border-radius:14px;font-weight:600;box-shadow:none}
 /* Secundario: acento sobre superficie sólida (≥4.5:1). El rgba de --accent-soft
    compuesto en WebKit bajaba a ~1.8:1 en el botón «Añadir» de categorías. */
 .btn.secondary{background:var(--surface2);color:var(--accent);font-weight:600}
 .pay-btn:not(.secondary){background:var(--accent-soft);color:var(--accent);font-weight:600}
 /* Icono en cuadrado redondeado con color de sistema (Lo que viene). */
-.tile-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+.tile-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:rgb(255,255,255)}
 .tile-ico .svg-ico{width:18px;height:18px;stroke-width:2}
 .tile-ico.red{background:var(--sys-red)}.tile-ico.orange{background:var(--sys-orange)}.tile-ico.green{background:var(--sys-green)}
 .tile-ico.blue{background:var(--sys-blue)}.tile-ico.purple{background:var(--sys-purple)}
@@ -56,7 +56,7 @@ html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 .home-coming-row .pay-btn{grid-column:3}
 .home-coming-row .more-btn{grid-column:4}
 /* Finanzas: movimientos y acciones rápidas con el mismo lenguaje que Hoy. */
-.move-ico{width:32px;height:32px;border-radius:9px;color:#fff}
+.move-ico{width:32px;height:32px;border-radius:9px;color:rgb(255,255,255)}
 .move-ico.ingreso{background:var(--sys-green)}.move-ico.gasto{background:var(--sys-red)}.move-ico.bote{background:var(--sys-orange)}
 .quick-actions button{border-radius:16px}
 .quick-actions [data-action="quick-gasto"] .svg-ico{color:var(--sys-red)}
@@ -74,12 +74,12 @@ html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 .sheet .grab{background:var(--dim);opacity:.45}
 .menu-item .ico{width:32px;height:32px;border-radius:9px}
 .menu-item .ico .svg-ico{width:18px;height:18px;stroke-width:2}
-.menu-item[data-menu] .ico{color:#fff}
+.menu-item[data-menu] .ico{color:rgb(255,255,255)}
 .menu-item[data-menu="bote"] .ico{background:var(--sys-orange)}.menu-item[data-menu="shift"] .ico{background:var(--sys-purple)}
 .menu-item[data-menu="gasto"] .ico{background:var(--sys-red)}.menu-item[data-menu="ingreso"] .ico{background:var(--sys-green)}
 .menu-item[data-menu="transfer"] .ico{background:var(--sys-blue)}.menu-item[data-menu="hora"] .ico{background:var(--sys-gray)}
-.add-hero{background:var(--ios-fill);color:#fff;border-radius:16px}
-.add-hero .ico{background:rgba(255,255,255,.2);color:#fff}
+.add-hero{background:var(--ios-fill);color:rgb(255,255,255);border-radius:16px}
+.add-hero .ico{background:rgba(255,255,255,.2);color:rgb(255,255,255)}
 /* Detalle sobre azul de sistema: opacity alta para ≥4.5:1 (0.85 quedaba en 3.86). */
 /* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
 .list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,
@@ -621,3 +621,8 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
 /* v181 · Hoy: importe de tile en px acotado, Dynamic Type no corta el € */
 .home-tile{padding-left:10px;padding-right:10px}
 .home-tile strong{font-size:clamp(.94rem,4.2vw,1.0625rem);letter-spacing:-.02em;white-space:nowrap}
+/* v182 · barra como WhatsApp (captura de Adri): gris oscuro, blanco, activo negro ovalado */
+html:not([data-theme="light"]) #tabbar{background:rgba(42,42,44,.82)}
+html:not([data-theme="light"]) #tabbar .tab{color:rgb(255,255,255)}
+html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(255,255,255)}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-radius:28px}
