@@ -1,3 +1,9 @@
+## aine-v170 · mover bote sin perder patas y aviso de inicio pasado
+
+- Hecho: `moveBote` en el modelo mueve la entrada sin borrarla y recrearla (recrear devolvía las patas al Efectivo/Banco por defecto y convertía un bote incomeOff en histórico que cuenta como ingreso); la hoja de bote lo usa siempre al guardar un bote existente. `recurringAnchorWarning`: «Mes en que empieza» anterior a la creación avisa al guardar de que esos meses no vencen, sin cambiar ninguna cifra. Tests primero en rojo (6 nuevos).
+- Parcial: honrar de verdad un inicio pasado (que esos meses venzan) cambiaría cifras visibles y espera OK de Adri; segmentado 32px nativo y Dynamic Type pleno siguen pendientes.
+- No hecho: cambios visibles de dinero y downgrade E2E, que necesitan OK de Adri; iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v169 · pulido seguro de la auditoría v168
 
 - Hecho: CSV rechaza importes con miles mal agrupados («12.34.56», «1.23,45») y decimales incompletos; un toast sin deshacer ya no vacía la pila y el «Deshacer» pendiente reaparece al caducar el aviso o tras una acción como «Actualizar». Tests primero en rojo.

@@ -132,7 +132,7 @@ test('[texto] auditoría app: corrupto con aviso, mover sin pisar y enlaces prot
   assert.match(app, /Ese día ya tiene bote: edítalo o bórralo antes de mover este/);
   assert.match(app, /Ese día ya tiene una marca/);
   assert.match(app, /su marca de trabajado no se puede mover/);
-  assert.match(app, /const historical = existing\?\.status !== 'pendiente' && !!existing\?\.historical/);
+  assert.match(app, /M\.moveBote\(getState\(\), date, data\)/); // mover sin borrar ni recrear (v170)
   assert.match(app, /Las dos patas siempre iguales/);
   assert.match(app, /no puede cambiar de gasto a ingreso/);
   assert.doesNotMatch(app, /saveWarned/);
@@ -191,7 +191,7 @@ test('[texto] auditoría 2: cerrar el día no pisa vacaciones ni duplica bote al
   assert.match(app, /muévelo desde su hoja, no desde Cerrar el día/);
   assert.match(app, /M\.closeDay\(getState\(\), \{/); // la lógica vive en el modelo (v11 Fase 2.5)
   assert.match(app, /cerrar el día no lo pisa/);
-  assert.match(app, /histórico solo si nunca creó dinero/);
+  assert.match(app, /moveBote/); // mover el bote conserva patas y cuentas (v170)
   assert.match(app, /no se ha guardado/);
   assert.match(app, /M\.vacationRangePlan\(getState\(\), from, to/);
 });
@@ -201,7 +201,7 @@ test('[texto] auditoría 3: meses con límite, pendiente sin importe y repetir s
   assert.match(app, /calMonth = shiftPeriod\(calMonth|nav\.calMonth = shiftPeriod\(nav\.calMonth/);
   assert.match(app, /nav\.finMonth = shiftPeriod\(nav\.finMonth/);
   assert.match(app, /Pendiente puede ir sin importe/);
-  assert.match(app, /existing\?\.status !== 'pendiente' && !!existing\?\.historical/);
+  assert.match(app, /M\.moveBote/); // incomeOff no se convierte en histórico al mover (v170)
   assert.match(app, /previousType: null, convertedFromPrevisto: false, confirmedFromPrevisto: false/);
   assert.match(app, /Nada que marcar: esos días tienen bote/);
   assert.match(app, /demasiado grande para ser una copia/);

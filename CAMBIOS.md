@@ -1,3 +1,9 @@
+# Cambios · aine-v170
+
+## Pulido de la auditoría
+- Mover un bote a otro día ya no pierde la cuenta de su dinero ni lo convierte en histórico: la entrada y sus patas viajan tal cual.
+- Si un pago fijo «empieza» antes de darlo de alta, ahora avisa de que esos meses no se contarán como vencidos, en vez de ignorarlo en silencio.
+
 # Cambios · aine-v169
 
 ## Pulido de la auditoría

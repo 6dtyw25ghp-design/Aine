@@ -128,15 +128,14 @@ export function createSheetsDia(ctx) {
         if (existing && d !== date && getState().bote.some(b => b.date === d)) {
           toast('Ese día ya tiene bote: edítalo o bórralo antes de mover este.', null, { kind: 'error' }); return;
         }
-        // Mover un bote que ya tenía movimientos no puede perderlos por el
-        // camino: histórico solo si nunca creó dinero.
-        const historical = existing?.status !== 'pendiente' && !!existing?.historical && !existing?.movementId && !existing?.movementIds?.length;
         const cashCents = method === 'mixto' ? M.parseEUR($('#b-cash', sheet).value) : null;
         if (method === 'mixto' && (cashCents === null || cashCents < 0 || cashCents > cents)) { toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return; }
         dispatch({ msg: 'Bote apuntado.', mutate: () => {
-          if (existing && d !== date) M.deleteBote(getState(), date);
-          M.upsertBote(getState(), { date: d, amountCents: cents, status: pending ? 'pendiente' : 'cobrado',
-            method, cashCents, note: $('#b-note', sheet).value.trim() }, { historical });
+          const data = { date: d, amountCents: cents, status: pending ? 'pendiente' : 'cobrado',
+            method, cashCents, note: $('#b-note', sheet).value.trim() };
+          // Mover conserva entrada, patas y cuentas; borrar y recrear no.
+          if (existing) M.moveBote(getState(), date, data);
+          else M.upsertBote(getState(), data);
         } });
         closeSheet();
       };

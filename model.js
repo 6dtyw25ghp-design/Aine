@@ -597,13 +597,9 @@ export function upsertBote(st, { date, amountCents, status = 'cobrado', note = '
   ensureWorkedMark(st, date);
   return entry;
 }
-export function deleteBote(st, date) {
-  const entry = st.bote.find(b => b.date === date);
-  if (!entry) return;
-  const ids = new Set([...(entry.movementIds || []), ...(entry.movementId ? [entry.movementId] : [])]);
-  st.movements = st.movements.filter(m => !ids.has(m.id));
-  st.bote = st.bote.filter(b => b.date !== date);
-  scrubMovementRefs(st, ids);
+// Al quitar el bote de un día, su marca de trabajado automática se va y
+// el tipo anterior (vacaciones, libre…) vuelve, sin heredar horario.
+function restoreShiftAfterBote(st, date) {
   const sh = st.shifts.find(s => s.date === date);
   if (sh?.auto) st.shifts = st.shifts.filter(s => s.date !== date);
   else if (sh?.previousType) {
@@ -614,6 +610,33 @@ export function deleteBote(st, date) {
       sh.shiftMode = 'seguido'; sh.breakMinutes = 0;
     }
   }
+}
+export function deleteBote(st, date) {
+  const entry = st.bote.find(b => b.date === date);
+  if (!entry) return;
+  const ids = new Set([...(entry.movementIds || []), ...(entry.movementId ? [entry.movementId] : [])]);
+  st.movements = st.movements.filter(m => !ids.has(m.id));
+  st.bote = st.bote.filter(b => b.date !== date);
+  scrubMovementRefs(st, ids);
+  restoreShiftAfterBote(st, date);
+}
+// Mover un bote a otro día sin borrarlo y recrearlo: recrear perdía la
+// cuenta real de sus patas (volvían al Efectivo/Banco por defecto) y
+// convertía un incomeOff en histórico que cuenta como ingreso. La
+// entrada y sus patas viajan; upsertBote reconstruye con las cuentas
+// que ya tenían y conserva incomeOff/historical.
+export function moveBote(st, fromDate, data) {
+  const entry = st.bote.find(b => b.date === fromDate);
+  if (!entry) throw new Error('Ese día no tiene bote.');
+  if (!isDateStr(data?.date)) throw new Error('Fecha no válida');
+  if (data.date !== fromDate && st.bote.some(b => b.date === data.date))
+    throw new Error('Ese día ya tiene bote: edítalo o bórralo antes de mover este.');
+  const historical = !!entry.historical;
+  if (data.date !== fromDate) {
+    entry.date = data.date;
+    restoreShiftAfterBote(st, fromDate);
+  }
+  return upsertBote(st, data, { historical });
 }
 export function ensureWorkedMark(st, date) {
   const sh = st.shifts.find(s => s.date === date);
@@ -882,6 +905,15 @@ export function recurringStartPeriod(rec, today = todayStr()) {
     if (offset) idx += every - offset;
   }
   return addPeriods(current, idx - periodIndex(current));
+}
+// «Mes en que empieza» anterior a la creación: esos meses nunca vencen
+// (recurringStartPeriod arranca en la creación). No se cambia ninguna
+// cifra sin que Adri lo pida; al menos deja de ignorarse en silencio.
+export function recurringAnchorWarning(rec, anchor, today = todayStr()) {
+  if (!isPeriodStr(anchor)) return null;
+  const created = isDateStr(rec?.createdAt) ? rec.createdAt.slice(0, 7) : today.slice(0, 7);
+  if (anchor >= created) return null;
+  return 'Guardado. Ojo: los meses anteriores a darlo de alta no se contarán como vencidos.';
 }
 export const isLastDayRecurring = rec =>
   rec?.lastDay === true || rec?.last_day === true ||

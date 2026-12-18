@@ -249,7 +249,7 @@ export function createSheetsDinero(ctx) {
             Object.keys(existing.paidPeriods || {}).length) {
           toast('Ya tiene meses apuntados: desapúntalos antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return;
         }
-        dispatch({ msg: 'Pago fijo guardado.', mutate: () => {
+        dispatch({ msg: M.recurringAnchorWarning(existing, anchor, today()) || 'Pago fijo guardado.', mutate: () => {
           const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
           if (existing) Object.assign(existing, data);
           else getState().recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });
