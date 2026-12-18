@@ -2,7 +2,7 @@
    Acento systemBlue; el relleno lleva texto blanco (--ios-fill), el texto/icono usa --accent. */
 :root{
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
-  --ios-fill:#0a84ff;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#5d5d63;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
+  --ios-fill:#0a84ff;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
   --hairline:rgba(255,255,255,.15);--border:transparent;
   --dim:#9a9aa0;--muted:#9a9aa0;

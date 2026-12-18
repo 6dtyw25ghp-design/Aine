@@ -52,8 +52,7 @@ test('config corrupta observa blocked, nunca legacy', async () => {
   const { ledgerRolloutStorageKey } = await import('../ledger-rollout-store.js');
   const { SUPABASE_URL } = await import('../sync.js');
   const projectRef = new URL(SUPABASE_URL).hostname.split('.')[0];
-  storage.setItem(ledgerRolloutStorageKey(
-    { projectRef, userId }), '{corrupto');
+  storage.setItem(ledgerRolloutStorageKey({ projectRef, userId }), '{corrupto');
   const result = await obs.observeNow();
   assert.equal(result.decision.mode, 'blocked');
   assert.match(obs.diagnosticText(), /bloqueada/i);

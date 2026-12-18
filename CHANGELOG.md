@@ -1,3 +1,9 @@
+## aine-v163 · contraste AA de chevrones
+
+- Hecho: `--chev` pasa de `#5d5d63` (3,21:1 sobre negro) a `#8e8e93`, gris de sistema, con contraste AA (≥4,5:1) sobre fondo y tarjeta; test de contraste primero en rojo. Trabajo directo en `main` autorizado por Adri, apuntando a producción.
+- Parcial: el blanco sobre `#0a84ff` sigue siendo el literal iOS de la referencia.
+- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v162 · auditoría externa
 
 - Hecho: v95–v100 ejecutándose desde tests/ (33/33, con expectativas desfasadas corregidas caso por caso: contraste con tokens cortos, trisquel de un path, «otro importe» en el menú, capturas en Relleno); raíz sin contenido duplicado (shims) y cache-version.json coherente; título del día sin cortar; filas de Hoy sin envolver; pie libre de la barra; Apuntar 44 px y pestañas 12 px; un chevron; textos de Añadir/Bienvenida; CSS muerto fuera.

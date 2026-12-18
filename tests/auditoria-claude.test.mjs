@@ -38,6 +38,17 @@ test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () 
 });
 
 test('auditoría · docs al día y sin afirmar tamaños que el CSS no cumple', () => {
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v162/m);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v163/m);
   assert.doesNotMatch(read('CAMBIOS.md').split('\n').slice(0, 3).join('\n'), /aine-alba/);
+});
+
+test('auditoría · chevrones y ⋯ con contraste AA sobre fondo y tarjeta', () => {
+  const hex = ios.match(/--chev:(#[0-9a-f]{6})/i)[1];
+  const lum = h => { const [r,g,b] = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255)
+    .map(c => c <= .03928 ? c/12.92 : ((c+.055)/1.055)**2.4);
+    return .2126*r + .7152*g + .0722*b; };
+  for (const bg of ['#000000', '#1c1c1e']) {
+    const ratio = (lum(hex)+.05)/(lum(bg)+.05);
+    assert.ok(ratio >= 4.5, `--chev ${hex} sobre ${bg}: ${ratio.toFixed(2)} < 4.5`);
+  }
 });

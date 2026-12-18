@@ -1,4 +1,7 @@
-# Cambios · aine-v162
+# Cambios · aine-v163
+
+## Contraste AA
+- Chevrones y «⋯» en gris de sistema `#8e8e93` (antes `#5d5d63`, 3,21:1): contraste AA sobre fondo y tarjeta.
 
 ## Auditoría externa: correcciones verificables
 - Tests v95–v100 dentro de `tests/` (33/33); la raíz solo lleva shims que importan de `tests/` y el `cache-version.json` de la raíz coincide con el válido.
