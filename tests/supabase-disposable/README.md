@@ -28,7 +28,7 @@ activating the ledger in the app.
 | `provisioning.sql` | Head-provisioning trigger on `auth.users` + locked backfill (from the harness rehearsal). |
 | `verify.sql` | Read-only post-install assertions: RLS, policies, grants, `SECURITY DEFINER` + pinned `search_path`, triggers, head honesty, `extensions.digest`. |
 | `integration.mjs` | End-to-end checks with two throwaway Auth users: legacy↔ledger coexistence, CAS conflicts, replay idempotency, reset/epoch fence, RLS isolation, anon/direct-table denial. Publishable key only. |
-| `pilot.mjs` | Authenticated Fase E pilot through the app's real sync client, E2E encryption, commit preparation and reconciliation coordinator: hash-verified backup before reset, offline window keeping the queued commit pending, reconnect, replay, legacy-conflict rebase with verified conflict backup, batch decryption, cross-user isolation and reset/epoch fence. Publishable key only. |
+| `pilot.mjs` | Authenticated Fase E pilot through the app's real sync client, E2E encryption, commit preparation and reconciliation coordinator: hash-verified backup before reset, offline window keeping the queued commit pending, reconnect, replay, legacy-conflict rebase with verified conflict backup, batch decryption, cross-user isolation, reset/epoch fence and derived account-rehearsal evidence (`*.evidence.json`, gates stay closed). `--cutover-probe` is a read-only anon direct-REST/RPC denial check. Publishable key only. |
 | `teardown.sql` | Removes all ledger objects, restores plain `schema.sql` behaviour. |
 
 Bundle order: `schema.sql` → empty-table guard → `ledger-schema.sql` →

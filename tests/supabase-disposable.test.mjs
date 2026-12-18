@@ -159,6 +159,8 @@ test('authenticated pilot: backup, offline, E2E, conflict, replay, reset', async
       return reply(200, { access_token: token, refresh_token: 'r',
         expires_in: 3600, user: { id: acct.id, email: body.email } });
     }
+    if (url.pathname === '/rest/v1/aine_sync_heads')
+      return reply(403, { code: '42501', message: 'permission denied' });
     const acct = byToken.get((opts.headers.Authorization || '').replace('Bearer ', ''));
     if (!acct) return reply(401, { message: 'no session' });
     if (url.pathname === '/rest/v1/aine_data' && opts.method === 'POST') {
@@ -244,6 +246,22 @@ test('authenticated pilot: backup, offline, E2E, conflict, replay, reset', async
   assert.ok(readFileSync(backupPath, 'utf8').includes('ledger-pilot-backup'));
   assert.ok(readFileSync(`${backupPath}.conflict.json`, 'utf8')
     .includes('ledger-pilot-backup'));
+  // Ensayo por cuenta con evidencia derivada del piloto desechable:
+  // listo para pedir autorización, sin abrir gates ni activar nada.
+  assert.equal(result.rehearsal.status, 'ready-for-authorization-request',
+    JSON.stringify(result.rehearsal));
+  assert.deepEqual(result.rehearsal.missing, []);
+  assert.deepEqual(result.rehearsal.gates, {
+    backupVerified: false, rollbackVerified: false,
+    legacyClientsCutOver: false });
+  assert.deepEqual(result.rehearsal.authorizationMissing,
+    ['pilotAuthorization', 'migrationAuthorization', 'grantsAuthorization']);
+  const evidence = JSON.parse(readFileSync(result.evidencePath, 'utf8'));
+  assert.equal(evidence.kind, 'ledger-account-rehearsal-evidence');
+  assert.equal(evidence.rehearsal.status, 'ready-for-authorization-request');
+  assert.equal(evidence.cutover.directRestDenialTestedDisposable, true);
+  assert.equal(evidence.pendingLedgerOps, 0);
+  assert.ok(!JSON.stringify(evidence).includes('password'));
 });
 
 test('pilot preflight is read-only and reports the signup window', async () => {
@@ -275,6 +293,29 @@ test('pilot preflight is read-only and reports the signup window', async () => {
 
   let requested = false;
   await assert.rejects(runPilotPreflight({
+    url: `https://${PRODUCTION_PROJECT_REF}.supabase.co`,
+    key: 'sb_publishable_test', confirmation: CONFIRMATION,
+    fetchFn: async () => { requested = true; } }), /Refusing production/);
+  assert.equal(requested, false);
+});
+
+test('cutover probe is read-only: anon direct REST and RPC denied', async () => {
+  const { runCutoverProbe } = await import('./supabase-disposable/pilot.mjs');
+  const calls = [];
+  const fetchFn = async (url, opts = {}) => {
+    calls.push({ url: String(url), method: opts.method || 'GET' });
+    return { ok: false, status: 401,
+      json: async () => ({ code: '42501' }) };
+  };
+  const probe = await runCutoverProbe({
+    url: 'https://abcdefghijklmnopqrst.supabase.co',
+    key: 'sb_publishable_test', confirmation: CONFIRMATION, fetchFn });
+  assert.equal(probe.directRestDenied, true);
+  assert.equal(probe.rpcDeniedAnon, true);
+  assert.ok(calls.every(c => c.method === 'GET' ||
+    c.url.includes('/rpc/aine_sync_capabilities')));
+  let requested = false;
+  await assert.rejects(runCutoverProbe({
     url: `https://${PRODUCTION_PROJECT_REF}.supabase.co`,
     key: 'sb_publishable_test', confirmation: CONFIRMATION,
     fetchFn: async () => { requested = true; } }), /Refusing production/);

@@ -191,9 +191,31 @@ se niega. Un ensayo completo devuelve
 `false` en observación) y no acepta autorizaciones por flags; piloto,
 migración y grants siguen necesitando autorización explícita separada.
 
+El piloto desechable ya emite esa evidencia derivada, no flags a mano:
+tras el conflicto/rebase escribe un backup final verificado por
+relectura, lo descifra de vuelta (restauración), reconstruye el
+snapshot con tombstones cuadrados contra los batches descodificados,
+cuenta cero pendientes, simula `rollback-hold` parando ambos caminos,
+comprueba que un cliente obsoleto en `pilot` sin gates queda bloqueado
+sin fallback legacy y que el REST directo (heads autenticado y
+`aine_data` anónimo) está denegado; con eso evalúa
+`evaluateAccountRehearsal` y guarda `*.evidence.json` junto al backup
+(sin contraseñas). Probado contra servidor falso con forma Supabase
+(ensayo `ready-for-authorization-request`, gates en `false`).
+Además, `pilot.mjs --cutover-probe` es una sonda de solo lectura
+(REST directo anónimo y RPC de capabilities denegados, sin escribir ni
+crear usuarios): ejecutada contra Aine pruebas el 2026-12-18 en verde,
+con el preflight en `NOT READY` (Confirm email reactivado, ventana
+cerrada). La pasada de evidencia real completa exige reabrir
+temporalmente esa ventana en Aine pruebas o suministrar dos usuarios
+desechables existentes por entorno; hasta entonces no se reclama
+evidencia real por cuenta ni se abre ningún gate.
+
 ## Bloqueos restantes
 
-- Ejecutar ese ensayo con la evidencia real de la cuenta que se vaya a
-  pilotar (la UI de copias, el piloto desechable y el evaluador del
-  ensayo están probados; falta la evidencia por cuenta real).
-- Cutover de clientes legacy y autorización explícita de migración/grants.
+- Ejecutar el piloto con emisión de evidencia contra Aine pruebas
+  (ventana temporal de Confirm email o usuarios desechables por
+  entorno) y, para una cuenta real, su inventario de clientes y
+  evidencia propios.
+- Cutover de clientes legacy y autorización explícita de
+  piloto/migración/grants.

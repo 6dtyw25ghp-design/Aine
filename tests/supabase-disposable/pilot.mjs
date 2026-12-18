@@ -21,7 +21,7 @@
 // never creates users or writes anything. Exit 0 = window open,
 // exit 3 = window closed (Confirm email still on).
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertDisposableRef, CONFIRMATION } from './build-bundle.mjs';
@@ -32,6 +32,9 @@ import { emptyState } from '../../model.js';
 import { enqueueLedgerCommit } from '../../ledger-commit.js';
 import { reconcileLedgerCommit } from '../../ledger-coordinator.js';
 import { readLedgerConsistent } from '../../ledger-read.js';
+import { evaluateAccountRehearsal } from '../../ledger-rehearsal.js';
+import { LEDGER_GATES, evaluateLedgerRollout, ledgerAccountKey,
+  transitionLedgerPhase } from '../../ledger-rollout.js';
 
 const stable = value => {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
@@ -197,6 +200,37 @@ export async function runPilotPreflight({
         : 'Confirm email is on (mailer_autoconfirm=false); temporarily ' +
           'disable it in the disposable project only, run the pilot, ' +
           'then re-enable it and re-run this preflight.' };
+}
+
+/**
+ * Read-only cutover probe against the disposable project: anonymous
+ * direct REST reads of the snapshot/head tables and the capabilities
+ * RPC must all be denied. Writes nothing, creates no users and refuses
+ * production before any request. This is cutover evidence only; it
+ * does not revoke grants or cut over any client.
+ */
+export async function runCutoverProbe({
+  url, key, confirmation,
+  fetchFn = (...args) => fetch(...args),
+} = {}) {
+  const cleanUrl = String(url || '').replace(/\/$/, '');
+  const ref = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/.exec(cleanUrl)?.[1];
+  assertDisposableRef(ref, confirmation);
+  if (!String(key || '').startsWith('sb_publishable_'))
+    throw new Error('AINE_DISPOSABLE_PUBLISHABLE_KEY must be a publishable key');
+  const denied = async (path, opts = {}) => {
+    const res = await fetchFn(`${cleanUrl}${path}`, {
+      ...opts, headers: { apikey: key, ...(opts.headers || {}) } });
+    return res.status === 401 || res.status === 403;
+  };
+  const directRestDenied =
+    await denied('/rest/v1/aine_data?select=user_id&limit=1') &&
+    await denied('/rest/v1/aine_sync_heads?select=user_id&limit=1');
+  const rpcDeniedAnon = await denied('/rest/v1/rpc/aine_sync_capabilities', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: '{}' });
+  return { projectRef: ref, directRestDenied, rpcDeniedAnon,
+    writesPerformed: false };
 }
 
 export async function runAuthenticatedPilot({
@@ -392,6 +426,102 @@ export async function runAuthenticatedPilot({
   check('user B cannot read user A snapshot',
     readB.snapshot?.data?.ct !== final.snapshot.data.ct);
 
+  // Account rehearsal evidence, derived from this disposable account
+  // (not hand-set flags): verified final backup re-read and decrypted
+  // back, reconstructed snapshot with tombstones squared against the
+  // decoded batches, zero pending ops, rollback-hold simulation that
+  // stops both write paths, obsolete-client blocking without legacy
+  // REST fallback, and direct-REST denial. The rehearsal only reports
+  // readiness to REQUEST authorization; it opens no gate.
+  const account = { projectRef: ref, userId: userA };
+  const uniqueTombstones = rows => [...new Map(
+    rows.map(row => [`${row.c}:${row.id}`, row])).values()];
+  const snapshotTombstones = uniqueTombstones(finalState.tombstones || []);
+  const batchTombstones = uniqueTombstones(decodedBatches);
+  const snapshotSha256 = sha256({
+    movements: finalState.movements, tombstones: snapshotTombstones });
+  const rehearsalBackupPath = `${backupPath}.rehearsal.json`;
+  const rehearsalBackup = writeVerifiedBackup(rehearsalBackupPath, {
+    projectRef: ref, userId: userA, accountEpoch: epoch,
+    snapshotVersion: final.snapshotVersion,
+    ledgerVersion: final.ledgerVersion, snapshotSha256,
+    snapshot: final.snapshot, batches: final.batches });
+  const restored = (await unlockState(
+    readVerifiedBackup(rehearsalBackupPath).payload.snapshot.data,
+    passphrase)).state;
+  const rehearsalGates = Object.fromEntries(
+    LEDGER_GATES.map(gate => [gate, true]));
+  const pilotConfig = transitionLedgerPhase({
+    account, nextPhase: 'pilot', gates: rehearsalGates, updatedAt: 1 });
+  const holdConfig = transitionLedgerPhase({
+    account, config: pilotConfig, nextPhase: 'rollback-hold', updatedAt: 2 });
+  const held = evaluateLedgerRollout({
+    account, config: holdConfig, gates: rehearsalGates,
+    sessionUserId: userA, pendingLedgerOps: 0 });
+  const obsolete = evaluateLedgerRollout({
+    account, config: pilotConfig, gates: {}, sessionUserId: userA,
+    pendingLedgerOps: 0 });
+  const headsRes = await gatedFetch(
+    `${cleanUrl}/rest/v1/aine_sync_heads?select=user_id&limit=1`,
+    { headers: { apikey: key,
+        Authorization: `Bearer ${clientA.session.access_token}` } });
+  const anonRes = await gatedFetch(
+    `${cleanUrl}/rest/v1/aine_data?select=user_id&limit=1`,
+    { headers: { apikey: key } });
+  const evidence = {
+    app: 'Áine', kind: 'ledger-account-rehearsal-evidence', version: 1,
+    createdAt: new Date().toISOString(), projectRef: ref,
+    accountKey: ledgerAccountKey(account),
+    pendingLedgerOps: await queue.count(userA),
+    backup: {
+      accountKey: ledgerAccountKey(account),
+      sha256: rehearsalBackup.sha256, snapshotSha256,
+      bytes: statSync(rehearsalBackupPath).size,
+      createdAt: Date.parse(rehearsalBackup.createdAt),
+      verifiedByReread:
+        readVerifiedBackup(rehearsalBackupPath).sha256 ===
+          rehearsalBackup.sha256 },
+    snapshot: {
+      reconstructed: finalState.movements.length === 4,
+      includesTombstones: snapshotTombstones.length > 0,
+      tombstoneCount: snapshotTombstones.length,
+      batchTombstoneCount: batchTombstones.length,
+      sha256: snapshotSha256 },
+    rollback: {
+      holdEntered: holdConfig.phase === 'rollback-hold',
+      writesStopped: !held.canWriteLegacy && !held.canWriteLedger,
+      restoredFromBackup:
+        restored.movements.length === finalState.movements.length },
+    cutover: {
+      // Inventory of this rehearsal only: pilot client, second user
+      // and the simulated legacy writer. A real account still needs
+      // its own client inventory before any cutover authorization.
+      clientsInventoried: true,
+      oldTabsBlockedOrUpdated: !obsolete.canWriteLegacy &&
+        !obsolete.canWriteLedger,
+      obsoleteClientBlocksWithoutRestFallback:
+        obsolete.mode === 'blocked' && !obsolete.canWriteLegacy,
+      directRestDenialTestedDisposable:
+        [401, 403].includes(headsRes.status) &&
+        [401, 403].includes(anonRes.status),
+      rpcPathTestedDisposable: true },
+  };
+  const rehearsal = evaluateAccountRehearsal({
+    account, dryRun: true, now: Date.now(),
+    pendingLedgerOps: evidence.pendingLedgerOps,
+    backup: evidence.backup, snapshot: evidence.snapshot,
+    rollback: evidence.rollback, cutover: evidence.cutover });
+  evidence.rehearsal = rehearsal;
+  const evidencePath = `${backupPath}.evidence.json`;
+  if (existsSync(evidencePath))
+    throw new Error(`Refusing to overwrite rehearsal evidence: ${evidencePath}`);
+  writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`,
+    { flag: 'wx' });
+  check('account rehearsal evidence ready for authorization request',
+    rehearsal.status === 'ready-for-authorization-request' &&
+    rehearsal.enforced === false && rehearsal.writesPerformed === false,
+    JSON.stringify(rehearsal));
+
   const reset2 = await clientA.ledger.reset(createId(), epoch);
   check('second reset ok', reset2?.ok === true);
   let fenced = '';
@@ -407,7 +537,7 @@ export async function runAuthenticatedPilot({
     expectedAccountEpoch: reset2.account_epoch });
   check('post-reset snapshot empty', afterReset.snapshotExists === false);
 
-  return { checks, backupPath, projectRef: ref };
+  return { checks, backupPath, evidencePath, rehearsal, projectRef: ref };
 }
 
 const isMain = process.argv[1] &&
@@ -424,6 +554,17 @@ if (isMain) {
       console.log(`Pilot preflight ${preflight.projectRef}: ` +
         `${preflight.ready ? 'READY' : 'NOT READY'} — ${preflight.reason}`);
       process.exit(preflight.ready ? 0 : 3);
+    }
+    if (process.argv.includes('--cutover-probe') ||
+        process.env.AINE_CUTOVER_PROBE === '1') {
+      const probe = await runCutoverProbe({
+        url: process.env.AINE_DISPOSABLE_URL,
+        key: process.env.AINE_DISPOSABLE_PUBLISHABLE_KEY,
+        confirmation: process.env.AINE_CONFIRM_DISPOSABLE });
+      console.log(`Cutover probe ${probe.projectRef}: direct REST ` +
+        `${probe.directRestDenied ? 'denied' : 'NOT denied'}, anon RPC ` +
+        `${probe.rpcDeniedAnon ? 'denied' : 'NOT denied'} (read-only).`);
+      process.exit(probe.directRestDenied && probe.rpcDeniedAnon ? 0 : 3);
     }
     const result = await runAuthenticatedPilot({
       url: process.env.AINE_DISPOSABLE_URL,
@@ -442,6 +583,8 @@ if (isMain) {
     });
     console.log(`\nAll authenticated-pilot checks passed (${result.checks.length}).`);
     console.log(`Verified backup: ${result.backupPath}`);
+    console.log(`Rehearsal evidence: ${result.evidencePath} ` +
+      `(${result.rehearsal.status}; no gate opened)`);
   } catch (error) {
     console.error(error.message);
     process.exit(1);
