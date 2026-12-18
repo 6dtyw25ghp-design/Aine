@@ -1,3 +1,9 @@
+## aine-v184 · burbuja de la barra dentro de la barra
+
+- Hecho: al deslizar el dedo hasta Hoy/Ajustes la burbuja ya no se sale de la barra inferior. La goma de 14px en los extremos se sustituye por un tope seco que cuenta el crecimiento de la lente (escala 1,24 en X): la burbuja entera queda dentro, también al formarse la lente tocando la primera/última pestaña. En el centro sigue 1:1 con el dedo. Test de comportamiento primero en rojo.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 ## aine-v183 · texto grande sin recortes
 
 - Hecho: el importe de los tiles de Hoy pasa de clamp con mínimo en rem (crecía con Dynamic Type y cortaba el € a raíz 23px) a min(1.0625rem,4.2vw); etiquetas de Ajustes y detalle de fila envuelven con overflow-wrap:anywhere en vez de cortarse. Sonda a 402px con raíz 20/23px en las cuatro pestañas. Test primero en rojo.

@@ -6,6 +6,17 @@
 // calendario avisa con onSwipeMonth, sin capturar estado.
 import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
 
+// La lente al arrastrar escala 1,24 en X (ios.css): el borde visual crece
+// pw·0,12 por lado. Limitar la posición contando ese crecimiento para que
+// la burbuja entera quede dentro de la barra al deslizar a los extremos.
+export const PILL_LENS_SCALE_X = 1.24;
+export function clampPillX(px, barWidth, pillWidth, scaleX = PILL_LENS_SCALE_X, inset = 2) {
+  const growth = pillWidth * Math.max(0, scaleX - 1) / 2;
+  const lo = inset + growth;
+  const hi = Math.max(lo, barWidth - inset - pillWidth - growth);
+  return Math.min(hi, Math.max(lo, px));
+}
+
 export function createGestures(ctx) {
   const {
     getTab, setTab, savePrefs, render, openAddMenu, vibrate,
@@ -108,6 +119,12 @@ export function createGestures(ctx) {
       dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
       bar.classList.add('dragging'); // la lente Liquid Glass se forma al tocar, como en iOS
       track.start(e.clientX, e.clientY);
+      // Al formarse la lente crece: si la pestaña activa es la primera o la
+      // última, recolocar dentro de la barra para que no asome por el borde.
+      if (!reducedMotion()) {
+        const clamped = clampPillX(currentTranslate(pill).x, bar.clientWidth, pillW());
+        pill.style.transform = `translate3d(${clamped}px,0,0)`;
+      }
       grabOffset = currentTranslate(pill).x - (e.clientX - bar.getBoundingClientRect().left);
       try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue funcionando sin captura */ }
     };
@@ -121,8 +138,11 @@ export function createGestures(ctx) {
       const w = tabW(), pw = pillW();
       const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
       pill.style.width = `${pw}px`;
-      const lo = 4 + (w - pw) / 2, hi = 4 + 4 * w + (w - pw) / 2;
-      const px = rubber(x + grabOffset, lo, hi, 14); // 1:1 con el dedo, goma en los extremos
+      // 1:1 con el dedo y tope seco dentro de la barra: la goma anterior
+      // (14px) más el crecimiento de la lente sacaban la burbuja por los
+      // extremos al deslizar hasta Hoy/Ajustes.
+      const px = clampPillX(x + grabOffset, bar.clientWidth, pw,
+        reducedMotion() ? 1 : PILL_LENS_SCALE_X);
       // La lente crece con la propiedad scale en CSS (73pt al mantener, como la nativa);
       // el transform solo lleva la posición 1:1 con el dedo.
       pill.style.transform = `translate3d(${px}px,0,0)`;

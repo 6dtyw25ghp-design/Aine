@@ -701,7 +701,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   assert.match(app, /visualPillX = oldPill \? currentTranslate\(oldPill\)\.x/);
   assert.match(app, /prevSegX/);
   assert.match(app, /const y = Math\.max\(0, currentTranslate\(sheet\)\.y\)/);
-  assert.match(app, /rubber\(x \+ grabOffset, lo, hi, 14\)/);
+  assert.match(app, /clampPillX\(x \+ grabOffset, bar\.clientWidth, pw/); // v184: burbuja dentro de la barra, sin goma que la saque
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/);
   assert.match(app, /rubber\(baseX \+ mx, -page, page, 28\)/); // 1:1 hasta el panel vecino
   assert.match(app, /vel \* 110/); // momento de la cápsula al soltar

@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v184
+
+## burbuja de la barra dentro de la barra
+
+- Hecho: al deslizar el dedo hasta Hoy/Ajustes la burbuja ya no se sale de la barra inferior. La goma de 14px en los extremos se sustituye por un tope seco que cuenta el crecimiento de la lente (escala 1,24 en X): la burbuja entera queda dentro, también al formarse la lente tocando la primera/última pestaña. En el centro sigue 1:1 con el dedo. Test de comportamiento primero en rojo.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v183
 
 ## texto grande sin recortes
@@ -87,11 +95,3 @@
 - Hecho: 3.1 `tests/reachability.test.mjs` recorre el grafo de imports desde app.js (+ boot/theme-boot/sw, sin JSDoc) y fija que todo .js/.css de la raíz o es runtime o está en la lista explícita de no-runtime (UI heredada demo/design/interactions/navigation/overview/profile/search/symbols + views/forms.css, ocho ledger experimentales y types.js solo-tipos); ASSETS y modulepreload cuadran con el grafo. 3.3 `scripts/build.mjs` (Node sin dependencias, sin bundler) calcula el runtime desde el grafo + hojas enlazadas + manifest/iconos, copia solo eso a `dist/` (42 archivos) e inyecta VERSION, ASSETS y huella en `build-manifest.json`; el workflow de Pages queda preparado en `docs/pages-workflow.yml` (la integración de GitHub devuelve 403 al escribir en `.github/workflows/`, así que crearlo ahí es paso manual de Adri al activarlo). 3.4 `CHANGELOG.md` única fuente: `CAMBIOS.md` se genera con `node scripts/build.mjs --cambios`, README sin «acento silver» ni `cd aine-plano`, con árbol de runtime generado y publicación documentada. Tests primero en rojo (5 de 6; el de lista explícita ya cuadraba).
 - Parcial: 3.1 los archivos muertos (225.585 bytes con inter.woff2/aine.svg) siguen en el repo: borrarlos exige una aprobación de GitHub por archivo; quedan fuera de ASSETS, modulepreload y dist, y la lista explícita impide que crezca en silencio. 3.3 el despliegue por GitHub Actions no está activado: Pages sigue publicando desde la rama main (fallback vigente) hasta que Adri cree `.github/workflows/pages.yml` desde `docs/pages-workflow.yml`, cambie Source a «GitHub Actions» y ponga la variable `AINE_PAGES_ACTIONS=true`; el job de despliegue además se salta sin fallar si la variable no está.
 - No hecho: 3.2 retirar/congelar el ledger del bundle sin OK de Adri (propuesta con diff y costes en `docs/fase3-ledger-bundle-propuesta.md`; los seis módulos de observación, 67.231 bytes, siguen en ASSETS/modulepreload y el ledger sigue sin activar, sin migración ni grants); cifras visibles; iPhone real.
-
-# Cambios · aine-v172
-
-## Fase 2 auditoría v170: almacenamiento y rendimiento
-
-- Hecho: 2.1 tope real de localStorage medido una vez con clave temporal y cacheado, `navigator.storage.estimate()` consultado y avisos al 60 % y 80 % en Ajustes > Datos. 2.3 guardado sin reparsear lo último guardado y contenido canónico de filas cacheado en WeakMap con validación profunda (una mutación no queda oculta). 2.4 tema en clave local `aine-theme` con migración desde el estado antiguo; ya no se sella ni se fusiona desde la nube. 2.5 Diagnóstico muestra recuento/tamaño de tombstones, test del comportamiento actual de categorías como una clave y propuesta sin aplicar en `docs/fase2-tombstones-presupuestos.md`. Tests primero en rojo (4 nuevos).
-- Parcial: objetivo de guardado <30 ms con 20.000 movimientos no afirmado sin medición en iPhone; la caché evita recalcular filas intactas pero serializar el estado sigue siendo O(n).
-- No hecho: 2.2 IndexedDB como almacén principal sin OK de Adri; purga de tombstones y fusión por categoría/presupuesto sin OK; iPhone real; ledger/SQL/grants/RLS de producción.
