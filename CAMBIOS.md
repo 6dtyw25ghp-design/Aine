@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v181
+
+## euros sin cortar en iPhone
+
+- Hecho: importe del calendario en px acotado por ancho (Dynamic Type ya no lo agranda hasta cortar el €) y sin espacio antes del € en la celda; «Cierre previsto» y demás tiles de Hoy con importe en px acotado. Hoja «Ir a un mes»: años a ancho completo centrados con chips simétricos y recuadro del mes sin apariencia nativa, redondeado igual por ambos lados. Vista relleno: hoy sin borde azul de celda, número en círculo azul como iOS. Test primero en rojo.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v180
 
 ## importe del calendario legible
@@ -86,12 +94,4 @@
 
 - Hecho: `moveBote` en el modelo mueve la entrada sin borrarla y recrearla (recrear devolvía las patas al Efectivo/Banco por defecto y convertía un bote incomeOff en histórico que cuenta como ingreso); la hoja de bote lo usa siempre al guardar un bote existente. `recurringAnchorWarning`: «Mes en que empieza» anterior a la creación avisa al guardar de que esos meses no vencen, sin cambiar ninguna cifra. Tests primero en rojo (6 nuevos).
 - Parcial: honrar de verdad un inicio pasado (que esos meses venzan) cambiaría cifras visibles y espera OK de Adri; segmentado 32px nativo y Dynamic Type pleno siguen pendientes.
-- No hecho: cambios visibles de dinero y downgrade E2E, que necesitan OK de Adri; iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v169
-
-## pulido seguro de la auditoría v168
-
-- Hecho: CSV rechaza importes con miles mal agrupados («12.34.56», «1.23,45») y decimales incompletos; un toast sin deshacer ya no vacía la pila y el «Deshacer» pendiente reaparece al caducar el aviso o tras una acción como «Actualizar». Tests primero en rojo.
-- Parcial: segmentado de 32px se mantiene como el nativo iOS de la referencia; Dynamic Type pleno y cluster muerto siguen pendientes.
 - No hecho: cambios visibles de dinero y downgrade E2E, que necesitan OK de Adri; iPhone real; ledger sin activar, sin migración ni grants.

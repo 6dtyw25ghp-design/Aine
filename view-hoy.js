@@ -342,7 +342,7 @@ export function createViewHoy(ctx) {
     // libre/vacaciones/festivo/baja, la etiqueta corta visible (v10:
     // el tipo no se distingue solo por color).
     const amount = bote
-      ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEUR(bote.amountCents)) : '';
+      ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEUR(bote.amountCents).replace(/\s€$/,'€')) : '';
     const meta = amount ? `<span class="meta amt">${esc(amount)}</span>`
       : hours ? `<span class="meta">${esc(hours)}</span>`
       : type ? `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>` : '';
