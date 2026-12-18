@@ -57,3 +57,14 @@ test('[texto] referencia iOS: Bienvenida completa sin barra y dÃ­a con navegaciÃ
   assert.match(dia, /nav: 'day'/);
   assert.doesNotMatch(dia, /class="day-nav"/);
 });
+
+test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde', () => {
+  const navigation = read('navigation.js');
+  const gestures = read('gestures.js');
+  assert.match(ajustes, /data-push="1"/);
+  assert.match(navigation, /pushFrom/);
+  assert.match(gestures, /push-out/);
+  assert.match(gestures, /translateX\(-30%\)/);
+  assert.match(gestures, /bindEdgeBack/);
+  assert.match(ios, /\.page\.push-in\{[^}]*box-shadow:-12px 0 32px/);
+});

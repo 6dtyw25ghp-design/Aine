@@ -45,7 +45,7 @@ const segInlineRow = (label, buttons, cls = '') =>
   `<div class="set-row set-seg-inline"><span class="set-label">${label}</span>` +
   `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div></div>`;
 const valueLink = (act, ico, color, title, value, scroll = '') =>
-  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>`;
+  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>`;
 const empty = text => `<p class="set-row set-empty">${text}</p>`;
 const hours = min => (min / 60).toString().replace('.', ',');
 

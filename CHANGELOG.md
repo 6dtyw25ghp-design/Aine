@@ -1,3 +1,10 @@
+## aine-v161 · push iOS desde Ajustes
+
+- Hecho: Cuentas/Presupuestos/Categorías entran con push desde la derecha (400 ms, curva de la referencia), la página anterior se mueve −30% en paralaje con sombra de borde, y el swipe desde el borde izquierdo sigue al dedo y vuelve a Ajustes por distancia o velocidad; con `prefers-reduced-motion` no hay desplazamiento. Solo transform/opacity; el clon saliente es visual y se retira al acabar.
+- Parcial: sigue conservándose el contenido avanzado bajo la composición de referencia al hacer scroll.
+- No hecho: verificación en el iPhone de Adri (gesto de borde real frente al de Safari, fluidez); Chromium/Linux no la sustituye.
+- Sin tocar producción, sin activar el ledger y sin merge: solo rama `diagnostico-sync-e2e`.
+
 ## aine-v160 · pantallas de referencia iOS de Adri
 
 - Hecho: Hoy sin la barrita/gráfico azul bajo «Puedes gastar»; trisquel exacto tintable en Añadir; captions de mes en Calendario y Finanzas; pagos justo tras el resumen del mes; Ajustes empieza Dinero → Turnos y bote → Apariencia → Datos; Añadir con orden fijo y sin detalles; Nuevo gasto/ingreso con Mover, importe grande, grupo Categoría/Cuenta/Fecha/Nota y teclado; día con Anterior/Siguiente en la cabecera; Bienvenida a pantalla completa sin barra y con el icono real; tokens y medidas de la referencia en oscuro (fondo negro, tarjetas #1c1c1e radio 20, barra flotante 66/radio 33, hojas radio 28 con detentes) y scroll conservado por pestaña.

@@ -538,3 +538,10 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .day-nav-head h2{font-size:15px}
 .home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px}
 .home-coming-row .title{line-height:20px}.home-coming-row .detail{line-height:18px}
+/* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
+   paralaje −30% (clon visual .push-out). Solo transform/opacity. */
+.page.push-in{position:relative;z-index:2;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.45);will-change:transform}
+.page.pop-in{position:relative;z-index:1;background:var(--bg);will-change:transform}
+.push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform}
+.push-out .page{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in{box-shadow:none}}

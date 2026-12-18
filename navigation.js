@@ -78,6 +78,10 @@ export function nativeActions(ctx) {
     'use-demo':()=>switchProfile('demo'),
     'goto':el=>{
       const {tab,scroll}=el.dataset;
+      // Push iOS desde Ajustes (Cuentas/Presupuestos/Categorías): la
+      // pantalla entra desde la derecha y el borde izquierdo vuelve.
+      if(el.dataset.push && getTab()==='ajustes' && tab!==getTab()){ nav.pushFrom=getTab(); nav.pushBack=getTab(); }
+      else if(!el.dataset.push){ nav.pushFrom=null; nav.pushBack=null; }
       if(tab==='finanzas'){ui.fin=({'fin-cuentas':'cuentas','fin-pagos':'pagos','fin-movimientos':'movimientos','fin-categorias':'categorias'})[scroll]||'resumen';}
       if(tab==='calendario'){ui.cal='mes';if(getTab()!==tab)nav.calMonth=today().slice(0,7)}
       if(tab==='hoy')ui.weekDay=null;

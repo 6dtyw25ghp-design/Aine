@@ -120,6 +120,7 @@ let finMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).s
 let chartSel = null;
 let prevTabIdx = null;
 const tabScroll = {};  // dirección de la transición entre pestañas
+let pushFrom = null, pushBack = null, popTo = null; // push iOS y vuelta por borde
 let monthSlide = 0;     // -1/1 al cambiar de mes deslizando o con flechas
 let dayRefreshPending = false;
 let skipTypedOnce = false; // importar/deshacer: no resucitar valores tecleados
@@ -164,7 +165,7 @@ const {
 // deslizables y swipe de calendario; de sheets solo usa el escudo y
 // bumpChainToken, inyectados. La pestaña se lee/escribe sin capturarla.
 const {
-  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe,
+  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush,
   repositionPill, resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
 } = createGestures({
   getTab: () => tab,
@@ -286,6 +287,7 @@ const appCtx = {
     get monthSlide() { return monthSlide; }, set monthSlide(v) { monthSlide = v; },
     get pendingScroll() { return pendingScroll; },
     set pendingScroll(v) { pendingScroll = v; },
+    get pushFrom() { return pushFrom; }, set pushFrom(v) { pushFrom = v; }, get pushBack() { return pushBack; }, set pushBack(v) { pushBack = v; },
   },
 };
 // Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
@@ -394,6 +396,9 @@ function renderInner() {
   prevTabIdx = tabIdx;
   const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
   monthSlide = 0;
+  // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
+  const pushAnim = (pushFrom || popTo) && tabDir && !reducedMotion() ? (popTo ? 'pop' : 'push') : null, outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
+  if (tab !== 'finanzas') pushBack = null;
   const cb = $('#compact-bar');
   if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[tab]}. Volver arriba">${TAB_TITLES[tab]}</button>${
     tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
@@ -403,6 +408,9 @@ function renderInner() {
     : tab === 'finanzas' ? renderFinanzas()
     : renderAjustes()}</div>`;
   if (tabDir) window.scrollTo(0, tabScroll[tab] || 0);
+  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
+  pushFrom = null; popTo = null;
+  if (pushBack && tab === 'finanzas') bindEdgeBack(app, () => { popTo = pushBack; pushBack = null; tab = popTo; savePrefs(); render(); });
   applyGeometry(app);
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
