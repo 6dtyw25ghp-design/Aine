@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v187
+
+## texto grande: barra y gráfico sin solapar
+
+- Hecho: sonda 320px/raíz 20px y 402px/raíz 23px en pestañas, hojas y subvistas. A 320 con texto grande «Calendario» y «Añadir» se solapaban en la barra inferior (el clamp de la etiqueta tenía mínimo en rem, que crece con Dynamic Type, y el span llevaba overflow:visible): etiqueta a min(.75rem,3.4vw) con elipsis de seguridad, sin cambio a 390-402px. «Mar»/«May»/«Ago»/«Nov» se cortaban en el gráfico anual (.625rem en columna de ~20px): min(.625rem,2.8vw). Test primero en rojo; sonda repetida sin recortes (solo paneles del carrusel fuera de pantalla).
+- Parcial: a 320px con texto grande «Calendario»/«Finanzas» se elipsan en la barra en vez de solaparse; falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v186
 
 ## texto grande: título de hoja sin elipsis
@@ -87,11 +95,3 @@
 - Hecho: adaptador IndexedDB como almacén principal confirmado por lectura, con migración desde aine-data-v1, marcador aine-data-idb-v1, espejo localStorage de arranque/fallback y sin borrar el original; si IndexedDB falla se sigue en local. Hoy separa «Incluye …» en línea secundaria sin cambiar cifras. Tests primero en rojo (2 nuevos).
 - Parcial: etapa segura de doble escritura; retirar el espejo local queda para una versión posterior tras verificar en iPhone.
 - No hecho: ledger sin activar; registro público de producción sin tocar; iPhone real.
-
-# Cambios · aine-v175
-
-## Fase 5 auditoría v170: iOS e interfaz
-
-- Hecho: 5.1 Dynamic Type: los font-size en px literales de styles.css/ios.css pasan a rem (mismo tamaño por defecto; suelo 16px en inputs y raíz) y hero/importe/etiquetas de barra acotados con min/clamp para no desbordar. 5.2 el interruptor de vibración ya solo se pinta si `'vibrate' in navigator` (inerte en iPhone), fijado con test. 5.5 festivos extraídos a `holidays.js` (datos puros, reexportados desde model.js sin cambio de API) y aviso en Diagnóstico desde el 1 de diciembre si falta la tabla oficial del año siguiente. Tests primero en rojo (3 nuevos).
-- Parcial: 5.3 barra de estado en tema claro sin verificar en iPhone real; háptica switch opcional no aplicada.
-- No hecho: 5.4 texto de Hoy sin OK de Adri; cifras visibles; iPhone real (Dynamic Type XXL, barra de estado, gestos); ledger sin activar, sin migración ni grants.
