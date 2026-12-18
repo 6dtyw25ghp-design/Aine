@@ -33,6 +33,11 @@ function errorToken(error) {
   return null;
 }
 
+const validTimestamp = value =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(value) &&
+  Number.isFinite(Date.parse(value));
+
 function assertCommitReceipt(receipt, operation) {
   // IDs correctos no bastan: las versiones del recibo son la base CAS
   // siguiente y deben ser exactamente las que la RPC garantiza.
@@ -40,8 +45,13 @@ function assertCommitReceipt(receipt, operation) {
       canonicalUuid(receipt.commit_id) !== canonicalUuid(operation.id) ||
       receipt.account_epoch !== operation.accountEpoch ||
       receipt.snapshot_version !== operation.expectedSnapshotVersion + 1 ||
-      !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0 ||
       !Array.isArray(operation.batches) ||
+      // ledger_version tras insertar es anterior+insertados: nunca
+      // puede ser menor que los batches que dice haber insertado, y
+      // snapshot_updated_at es la marca CAS legacy del snapshot.
+      !Number.isSafeInteger(receipt.ledger_version) ||
+      receipt.ledger_version < operation.batches.length ||
+      !validTimestamp(receipt.snapshot_updated_at) ||
       !Array.isArray(receipt.inserted_batch_ids) ||
       receipt.inserted_batch_ids.length !== operation.batches.length ||
       receipt.inserted_batch_ids.some((id, index) =>

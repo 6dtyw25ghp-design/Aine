@@ -93,7 +93,7 @@ async function harness({ remoteState = stateWith([movement('remote', -200, 20)])
       if (args.commitId === OP) throw conflict();
       return { ok: true, commit_id: args.commitId,
         account_epoch: args.expectedAccountEpoch, snapshot_version: remoteVersion + 1,
-        ledger_version: remoteBatches.length, inserted_batch_ids: args.batches.map(b => b.batch_id), replayed: false };
+        ledger_version: remoteBatches.length + args.batches.length, inserted_batch_ids: args.batches.map(b => b.batch_id), snapshot_updated_at: '2026-12-18T09:00:00.000Z', replayed: false };
     },
     async read(args) {
       calls.read.push({ ...args });
@@ -128,7 +128,7 @@ async function harness({ remoteState = stateWith([movement('remote', -200, 20)])
 test('receipt desconocido: replay exacto recupera recibo y no crea rebase', async () => {
   const h = await harness({ commitImpl: async args => ({
     ok: true, commit_id: args.commitId, account_epoch: 3,
-    snapshot_version: 9, ledger_version: 1, inserted_batch_ids: [uuid(900)], replayed: true }) });
+    snapshot_version: 9, ledger_version: 1, inserted_batch_ids: [uuid(900)], snapshot_updated_at: '2026-12-18T09:00:00.000Z', replayed: true }) });
   const result = await reconcileLedgerCommit(h.options);
   assert.equal(result.status, 'completed');
   assert.equal(result.replayed, true);
@@ -278,7 +278,7 @@ test('fallo de red tras persistir reemplazo: queda pending y reintento lo drena'
     if (args.commitId === OP) throw conflict();
     if (failReplacement) { failReplacement = false; throw new Error('timeout'); }
     return { ok: true, commit_id: args.commitId, account_epoch: 3,
-      snapshot_version: 10, ledger_version: 0, inserted_batch_ids: args.batches.map(b => b.batch_id), replayed: true };
+      snapshot_version: 10, ledger_version: args.batches.length, inserted_batch_ids: args.batches.map(b => b.batch_id), snapshot_updated_at: '2026-12-18T09:00:00.000Z', replayed: true };
   } });
   await assert.rejects(reconcileLedgerCommit(h.options),
     e => e.message === 'timeout' && typeof e.replacementId === 'string');
@@ -303,7 +303,7 @@ test('rebase que vuelve a conflictuar: cadena A→B→C y confirmación de ances
     // segunda pasada; solo C (tercer envío de reemplazo) entra.
     if (replacementCommits <= 2) throw conflict();
     return { ok: true, commit_id: args.commitId, account_epoch: 3,
-      snapshot_version: 10, ledger_version: 0, inserted_batch_ids: args.batches.map(b => b.batch_id), replayed: false };
+      snapshot_version: 10, ledger_version: args.batches.length, inserted_batch_ids: args.batches.map(b => b.batch_id), snapshot_updated_at: '2026-12-18T09:00:00.000Z', replayed: false };
   };
   const first = await reconcileLedgerCommit(h.options);
   assert.equal(first.status, 'rebased-conflict');
@@ -360,6 +360,21 @@ test('recibo sin los batches insertados no confirma la operación', async () => 
     const h = await harness({ commitImpl: async args => ({
       ok: true, commit_id: args.commitId, account_epoch: 3,
       snapshot_version: 9, ledger_version: 1, inserted_batch_ids, replayed: true }) });
+    await assert.rejects(reconcileLedgerCommit(h.options), /BAD_RECEIPT/);
+    assert.equal(h.rows.get(OP).state, 'pending');
+  }
+});
+
+test('recibo con ledger_version imposible o sin snapshot_updated_at no confirma', async () => {
+  for (const receipt of [
+    { ledger_version: 0, snapshot_updated_at: '2026-12-18T09:00:00.000Z' },
+    { ledger_version: 1 },
+    { ledger_version: 1, snapshot_updated_at: 'no-es-una-fecha' },
+  ]) {
+    const h = await harness({ commitImpl: async args => ({
+      ok: true, commit_id: args.commitId, account_epoch: 3,
+      snapshot_version: 9, inserted_batch_ids: args.batches.map(b => b.batch_id),
+      replayed: true, ...receipt }) });
     await assert.rejects(reconcileLedgerCommit(h.options), /BAD_RECEIPT/);
     assert.equal(h.rows.get(OP).state, 'pending');
   }

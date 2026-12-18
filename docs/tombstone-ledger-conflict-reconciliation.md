@@ -202,7 +202,10 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    confirma si `inserted_batch_ids` coincide exactamente, en orden y
    sin distinguir capitalización UUID, con los batches enviados:
    confirmar sin esa prueba podría dar por publicados tombstones que
-   la RPC no insertó.
+   la RPC no insertó. Tampoco confirma si `ledger_version` es menor
+   que los batches insertados (tras insertar es anterior+insertados)
+   o si falta un `snapshot_updated_at` válido, la marca CAS legacy
+   del snapshot publicado.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.
