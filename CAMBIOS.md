@@ -1,3 +1,9 @@
+# Cambios · aine-v165
+
+## Barra y hoja Añadir
+- El trisquel de la barra inferior va solo, sin fondo, borde ni sombra.
+- El título «¿Qué apuntas?» ya no muestra recuadro/borde de foco.
+
 # Cambios · aine-v164
 
 ## Salida de fila al apuntar

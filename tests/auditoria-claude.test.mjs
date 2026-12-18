@@ -38,7 +38,7 @@ test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () 
 });
 
 test('auditoría · docs al día y sin afirmar tamaños que el CSS no cumple', () => {
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v164/m);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v165/m);
   assert.doesNotMatch(read('CAMBIOS.md').split('\n').slice(0, 3).join('\n'), /aine-alba/);
 });
 
@@ -57,4 +57,9 @@ test('spec · fila de pago sale con fundido y colapso sin retrasar el dato', () 
   assert.match(read('sheets-dinero.js'), /pay-row-exit/);
   assert.match(ios, /\.pay-row-exit\{[^}]*position:fixed[^}]*pointer-events:none/);
   assert.match(ios, /@media \(prefers-reduced-motion:reduce\)\{[^}]*\.pay-row-exit\{display:none\}/s);
+});
+
+test('ui · trisquel sin fondo ni sombra y título de hoja sin recuadro de foco', () => {
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:transparent[^}]*box-shadow:none[^}]*border:0/);
+  assert.match(ios, /\.sheet-head h2:focus-visible\{outline:none\}/);
 });

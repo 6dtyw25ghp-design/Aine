@@ -1,3 +1,8 @@
+## aine-v165 · trisquel sin fondo y título sin recuadro
+
+- Hecho: el icono central de la barra inferior queda solo el trisquel, sin fondo, borde ni sombra heredada; el título de la hoja («¿Qué apuntas?») no muestra el recuadro de foco al abrirse. Test primero en rojo.
+- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v164 · salida animada de fila de pago
 
 - Hecho: al confirmar «Apuntar», la fila sale con fundido + colapso (clon visual `pay-row-exit`, 320 ms, `cubic-bezier(.32,.72,0,1)`); el dato se apunta y repinta antes de animar, así ninguna cifra espera ni se muestra falsa. `prefers-reduced-motion` lo desactiva. Test primero en rojo.

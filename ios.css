@@ -435,7 +435,7 @@ html[data-theme="light"] #tabbar{background:rgba(249,249,251,.78)}
 #tabbar .tabs{height:66px;padding:4px 6px}
 #tabbar .tab{grid-template-rows:30px auto;gap:1px;font-size:12px;font-weight:500;color:var(--dim);min-width:0}
 #tabbar .tab .ico{width:25px;height:25px;background:transparent;color:inherit;border-radius:0;transform:none}
-#tabbar .tab.add>.ico{background:transparent;color:inherit}
+#tabbar .tab.add>.ico{background:transparent;color:inherit;box-shadow:none;border:0}
 #tabbar .tab .svg-ico{width:25px;height:25px;stroke-width:1.7}
 #tabbar .tab.active{color:var(--accent);font-weight:500}
 #tabbar .tab.active .ico{transform:none}
@@ -552,3 +552,6 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 
 .pay-row-exit{position:fixed;z-index:40;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.pay-row-exit{display:none}}
+
+/* v165 · Solo el trisquel en la barra (sin fondo/sombra) y título de hoja sin recuadro de foco. */
+.sheet-head h2:focus-visible{outline:none}
