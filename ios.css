@@ -2,10 +2,10 @@
    Acento systemBlue; el relleno lleva texto blanco (--ios-fill), el texto/icono usa --accent. */
 :root{
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
-  --ios-fill:#0a6cf0;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
-  --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#bf5af2;--sys-gray:#8e8e93;
-  --hairline:rgba(84,84,88,.42);--border:transparent;
-  --dim:#a7a7ae;--muted:#a7a7ae;
+  --ios-fill:#0a84ff;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#5d5d63;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
+  --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
+  --hairline:rgba(255,255,255,.15);--border:transparent;
+  --dim:#9a9aa0;--muted:#9a9aa0;
   --radius:20px;--card-shadow:none;--shadow-card:none;
   /* v94 · Estados con los colores de sistema (antes pasteles de la paleta plata, que convivían con
      iconos de rojo y verde vivos). El texto rojo en oscuro es más claro que --sys-red: con el rojo
@@ -14,17 +14,17 @@
   --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
   --overdue-dot:var(--sys-red);
   /* Materiales: un solo desenfoque y una sola sombra para la barra compacta y la de pestañas. */
-  --material-blur:blur(24px) saturate(1.8);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
+  --material-blur:blur(24px);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
 }
 html[data-theme="light"]{
-  --bg:#f2f2f7;--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
+  --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#8e8e93;--hairline:rgba(60,60,67,.2);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
   --ios-fill:#005ec2;--bar-bg:rgba(249,249,251,.78);--switch-on:var(--sys-green);
   --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
   --hairline:rgba(60,60,67,.2);--dim:#5c5c62;--muted:#5c5c62;
   /* En claro los colores de sistema no llegan a AA como texto: versiones más oscuras del mismo tono. */
   --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;
   /* La barrita del festivo (--p-fest-d) pasa de 3,00 a 3,44:1 sobre --surface2 (tira semanal de Hoy). */
-  --p-fest-d:#917a38;
+  --p-fest-d:#917a38;--p-trab-d:#b06a5c;--p-libre-d:#5f8a6b;--p-vac-d:#5d7d9c;--p-baja-d:#7d6899;
   --ok-bg:rgba(52,199,89,.12);--danger-bg:rgba(255,59,48,.12);--amber-bg:rgba(255,149,0,.12);
   --bar-shadow:0 8px 30px rgba(20,20,40,.16);
 }
@@ -359,3 +359,182 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
    hoy, y al 55 % de acento (el término medio que usa el gráfico anual para «el mes de hoy sin
    seleccionar») quedaba apagada, junto a las barras grises. Aquí no hay selección: va entera. */
 .bars.weeks .bar.current{background:var(--accent)}
+
+/* Referencia iOS de Adri (390×844, oscuro): tokens y medidas literales. */
+body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:17px;line-height:1.25;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
+#app{padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
+input,select,textarea{font-size:16px}
+header.top{margin:0 0 16px;align-items:flex-start}
+header.top .date-line{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 0 2px}
+header.top h1,header.top h1.hoy-title{font-size:34px;line-height:41px;font-weight:700;letter-spacing:0}
+header.top .icon-btn,header.top .search-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
+html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
+.card{border-radius:20px;background:var(--surface);box-shadow:none;border:0}
+.section-title,.section-head h2{font-size:13px;font-weight:600;color:var(--dim);margin:20px 16px 6px;letter-spacing:0;text-transform:none}
+.section-head{display:flex;align-items:baseline;justify-content:space-between}
+.section-head .section-title{margin-left:16px}
+.overdue-summary{color:var(--danger);font-weight:600;font-size:15px;margin:20px 16px 6px 0}
+.chev,.more-btn{color:var(--chev);font-size:20px;font-weight:600}
+.tile-ico,.menu-item .ico,.set-tile{width:30px;height:30px;border-radius:8px}
+.tile-ico .svg-ico,.menu-item .ico .svg-ico{width:18px;height:18px}
+.tile-ico.cyan,.set-tile.cyan{background:var(--sys-cyan)}
+.pay-btn{min-height:32px;height:32px;padding:0 12px;border-radius:16px;background:rgba(10,132,255,.18);color:var(--accent);font-weight:600;font-size:15px}
+html[data-theme="light"] .pay-btn{color:var(--accent)}
+.btn{min-height:50px;border-radius:14px;font-size:17px;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
+.btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97);opacity:.85}
+.btn.secondary.tonal{background:rgba(10,132,255,.18);color:var(--accent)}
+/* Hoy */
+.spend-hero{padding:16px}
+.spend-hero .spend-kicker{font-size:15px;font-weight:600;color:var(--dim)}
+.spend-hero .spend-amount{font-size:44px;line-height:50px;font-weight:700;letter-spacing:0}
+.spend-hero .spend-sub{font-size:15px;color:var(--dim);margin-top:2px}
+.hero-calc{margin-top:10px;font-size:15px;font-weight:600;color:var(--dim)}
+.home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:12px 0 0}
+.home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none}
+.home-tile+.home-tile{border-left:.5px solid var(--hairline)}
+.home-tile span{font-size:13px;font-weight:600;color:var(--dim)}
+.home-tile strong{font-size:17px;font-weight:600}
+.home-coming-row,.pay-row{min-height:60px;padding:8px 16px;gap:12px}
+.row .detail,.pay-row .detail{font-size:15px;color:var(--dim)}
+.amount{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.detail-overdue{color:var(--danger)}.detail-today{color:var(--sys-orange)}
+/* Calendario */
+.month-nav{margin:0 0 8px;gap:4px}
+.month-nav .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent);font-size:24px}
+.month-nav .title{color:var(--accent);font-size:17px;font-weight:600;text-align:left;flex:1}
+.month-nav .today-btn{background:transparent;color:var(--accent);font-weight:600;min-height:44px}
+.weekdays{font-size:13px;font-weight:600;color:var(--dim)}
+.cal-cell,.day{min-height:58px}
+.cal-num,.day-num{width:30px;height:30px}
+.day.today .day-num,.cal-cell.today .cal-num{background:var(--ios-fill);color:var(--white);border-radius:50%}
+html:not([data-cal="relleno"]) .day .day-mark,html:not([data-cal="relleno"]) .cal-cell .cal-mark{
+  width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
+.cal-micro,.day-micro{font-size:10px;font-weight:600;line-height:12px}
+.legend{font-size:13px;gap:8px 14px;margin:10px 16px 14px}
+.legend .dot{width:6px;height:6px;border-radius:50%}
+.mini-stats .card{border-radius:20px;padding:16px}
+.mini-stats .label{font-size:13px;font-weight:600;color:var(--dim)}
+.mini-stats .value{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+/* Finanzas */
+.fin-summary{border-radius:20px;padding:16px}
+.fin-summary h3{font-size:17px;font-weight:600;color:var(--text)}
+.fin-flow{margin-top:10px}.fin-flow .flabel{font-size:17px;color:var(--text)}
+.fin-flow .fvalue{font-size:17px;font-weight:600}
+.fin-flow.entra .fvalue{color:var(--ok)}
+.fin-summary .queda-row{border-top:.5px solid var(--hairline);margin-top:12px;padding-top:12px}
+.fin-summary .queda-row .flabel{font-weight:600}.fin-summary .queda-row .fvalue{font-size:17px;font-weight:600}
+/* Ajustes */
+.set-row{min-height:52px;padding:8px 16px;gap:12px}
+.set-title{font-size:17px}.set-detail{font-size:15px;color:var(--dim)}
+.set-value{margin-left:auto;color:var(--dim);font-size:17px;font-variant-numeric:tabular-nums}
+.set-seg-inline .segmented{width:200px;flex:none;margin-left:auto}
+.segmented{background:var(--surface2);border-radius:10px;padding:2px}
+.segmented button{min-height:32px;font-size:15px;border-radius:8px}
+.segmented .seg-thumb{background:var(--seg-sel);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
+.set-foot{font-size:13px;color:var(--dim);margin:6px 16px 0}
+/* Barra inferior */
+#tabbar{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;border-radius:33px;
+  background:rgba(28,28,30,.72);border:.5px solid var(--hairline);box-shadow:none;
+  -webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
+html[data-theme="light"] #tabbar{background:rgba(249,249,251,.78)}
+#tabbar .tabs{height:66px;padding:4px 6px}
+#tabbar .tab{grid-template-rows:30px auto;gap:1px;font-size:10px;font-weight:500;color:var(--dim);min-width:0}
+#tabbar .tab .ico{width:25px;height:25px;background:transparent;color:inherit;border-radius:0;transform:none}
+#tabbar .tab.add>.ico{background:transparent;color:inherit}
+#tabbar .tab .svg-ico{width:25px;height:25px;stroke-width:1.7}
+#tabbar .tab.active{color:var(--accent);font-weight:500}
+#tabbar .tab.active .ico{transform:none}
+#tabbar .pill-bg{background:rgba(255,255,255,.08);border-radius:24px;box-shadow:none}
+html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.12)}
+body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
+/* Hojas */
+.scrim{background:rgba(0,0,0,.4)}
+.sheet{background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none;transition:transform .5s var(--ease-ref)}
+html[data-theme="light"] .sheet{background:var(--bg)}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
+.sheet.detent-medium{max-height:72dvh}
+.sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
+.sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:420px}
+body.sheet-medium #app{opacity:.28}
+body.sheet-tall #app{transform:scale(.94);border-radius:28px;transform-origin:top center;overflow:hidden}
+#app{transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
+.sheet-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;padding:0 16px}
+.sheet-nav h2{font-size:17px;font-weight:600;text-align:center;margin:0}
+.sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:17px;min-height:44px;padding:0;text-align:left}
+.sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
+.day-nav-head h2{font-size:17px}
+.menu-item{min-height:60px;padding:8px 16px;gap:12px;font-size:17px;background:var(--surface2);border-radius:0}
+.menu-item:active,.set-row:active,.row:active{background:var(--surface2);transition:background .25s var(--ease-ref)}
+html[data-theme="light"] .menu-item:active{background:var(--surface2)}
+.add-hero{min-height:50px;border-radius:14px;background:var(--ios-fill);color:var(--white);font-size:17px;font-weight:600;padding:0 16px}
+.add-hero .ico{background:transparent;width:auto;height:auto}
+.menu-context{font-size:13px;font-weight:600;color:var(--dim);margin:20px 16px 6px}
+.sheet-group{background:var(--surface2);border-radius:20px;overflow:hidden}
+html[data-theme="light"] .sheet-group{background:var(--white)}
+.sheet-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;font-size:17px}
+.sheet-row+.sheet-row{border-top:.5px solid var(--hairline);margin-left:16px;padding-left:0}
+.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:17px;text-align:right;min-height:44px;max-width:55%}
+.sheet-row input::placeholder{color:var(--dim)}
+.amount-display{padding:12px 0}
+.amount-display .amt{font-size:56px;line-height:64px;font-weight:700;letter-spacing:0}
+.amount-display .eur{font-size:56px;font-weight:700;color:var(--dim)}
+.keypad{gap:8px}.keypad button{min-height:52px;height:52px;border-radius:12px;background:var(--surface2);font-size:24px;transition:background .2s var(--ease-ref)}
+.keypad button:active{background:var(--key-active)}
+html[data-theme="light"] .keypad button{background:var(--white)}
+.day-block{background:var(--surface2);border-radius:20px;padding:16px;box-shadow:none}
+html[data-theme="light"] .day-block{background:var(--white)}
+.day-block .db-type{font-size:17px;font-weight:600}
+.day-block .db-detail{font-size:15px;color:var(--dim);opacity:1}
+/* Bienvenida */
+.welcome{min-height:calc(100dvh - 110px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px 24px;box-sizing:border-box}
+.welcome-logo{width:96px;height:96px;border-radius:24px;animation:welcome-in .5s var(--ease-ref) both}
+.welcome-caption{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:24px 0 6px}
+.welcome h1{font-size:32px;line-height:38px;font-weight:700;margin:0}
+.welcome-text{font-size:17px;color:var(--dim);margin:12px 0 0;max-width:320px}
+.welcome-actions{margin-top:auto;width:100%;display:grid;gap:12px}
+.welcome-link{background:none;border:0;color:var(--accent);font-size:17px;min-height:44px}
+.welcome-legal{font-size:12px;color:var(--dim);margin:4px 0 0}
+@keyframes welcome-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+/* Entrada y movimiento */
+.page.enter .card,.page.enter .section-head{animation:card-in .35s var(--ease-ref) both}
+.page.enter .card:nth-of-type(2){animation-delay:40ms}.page.enter .card:nth-of-type(3){animation-delay:80ms}
+@keyframes card-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.page.tab-in-right,.page.tab-in-left{animation:tab-in .2s var(--ease-ref) both}
+@keyframes tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page.month-in-right #cal-grid{animation:month-r .35s var(--ease-ref) both}
+.page.month-in-left #cal-grid{animation:month-l .35s var(--ease-ref) both}
+@keyframes month-r{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes month-l{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.day:active,.cal-cell:active{transform:scale(.9)}
+.context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.15s!important;transition-duration:.15s!important}
+  .welcome-logo,.page.enter .card{animation-name:fade-only}
+  body.sheet-tall #app{transform:none}
+  .btn:active,.pay-btn:active,.day:active{transform:none}
+}
+@keyframes fade-only{from{opacity:0}to{opacity:1}}
+#tabbar .tab.add .svg-ico{width:25px;height:25px;stroke-width:1.4}
+.spend-hero details.calc{margin-top:10px}
+.segmented{grid-auto-flow:column;grid-auto-columns:1fr}
+.movement-kind{grid-template-columns:repeat(3,1fr)}
+.sheet-nav{grid-template-columns:auto 1fr auto}
+.sheet-nav h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-nav-head .sheet-nav-btn{font-size:15px;white-space:nowrap}
+.mini-stats{grid-template-columns:1fr 1fr}
+html:not([data-cal="relleno"]) .day.previsto{border:0;background:transparent;box-shadow:none}
+.legend .dot{flex:none}
+.pay-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px}
+.pay-row .pay-main{grid-column:1}.pay-row .amount{grid-column:2}
+.pay-row .pay-btn{grid-column:2;justify-self:end}.pay-row .more-btn{grid-column:3;grid-row:1/3}
+.home-coming-row .pay-btn{justify-self:end}
+.pay-row{display:flex}
+.pay-row .pay-main{flex:1 1 auto;min-width:0}
+.home-coming-row .pay-btn{justify-self:auto}
+html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparent}
+.day-nav-head h2{font-size:15px}
+.home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px}
+.home-coming-row .title{line-height:20px}.home-coming-row .detail{line-height:18px}

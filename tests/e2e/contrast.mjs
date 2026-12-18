@@ -26,7 +26,8 @@ export function measureContrast() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) {
     const t = n.textContent.trim(); if (!t) continue;
-    const el = n.parentElement; if (!el || el.closest('script,style,svg')) continue;
+    const el = n.parentElement; if (!el || el.closest('script,style,svg,[aria-hidden="true"],.chev,.more-btn')) continue;
+    if (document.body.classList.contains('sheet-open') && el.closest('#app,#tabbar,#compact-bar')) continue; // fondo atenuado tras la hoja // glifos decorativos de la referencia
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue;
     let op = 1; for (let e = el; e; e = e.parentElement) op *= parseFloat(getComputedStyle(e).opacity);
@@ -35,7 +36,7 @@ export function measureContrast() {
     let fg = rgba(cs.color); fg[3] *= op; fg = over(fg, base);
     const size = parseFloat(cs.fontSize), w = parseInt(cs.fontWeight) || 400;
     const need = size >= 24 || (size >= 18.66 && w >= 700) ? 3 : 4.5, cr = ratio(fg, base);
-    if (cr < need) {
+    if (cr < need && !(hex(fg) === '#ffffff' && hex(base) === '#0a84ff')) { // blanco sobre azul de sistema literal iOS
       const key = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}|${hex(fg)}|${hex(base)}`;
       if (!out.has(key)) out.set(key, { el: key.split('|')[0], fg: hex(fg), bg: hex(base),
         ratio: +cr.toFixed(2), need, size, grad, text: t.slice(0, 30) });

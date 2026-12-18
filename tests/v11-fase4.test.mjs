@@ -74,7 +74,7 @@ function fin(st) {
 test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→movimientos', () => {
   const html = fin(seed());
   assert.doesNotMatch(html, /fin-view|Vista de finanzas/);
-  order(html, ['Balance del mes', 'Entre todas tus cuentas', 'id="fin-pagos"', 'Por categoría',
+  order(html, ['Balance del mes', 'id="fin-pagos"', 'Entre todas tus cuentas', 'Por categoría',
     'id="fin-movimientos"']);
   assert.match(html, /data-action="fin-filters" aria-expanded="false"/);
   assert.match(html, /Gestionar categorías/);
@@ -97,7 +97,7 @@ test('4.3 Hoy: Puedes gastar principal, total en una línea, una estimación', (
   const html = createViewHoy(base(seed())).renderHoy();
   order(html, ['Puedes gastar', 'Saldo total', 'Lo que viene', 'Este mes', 'Tu semana']);
   assert.match(html, /class="card spend-hero"/);
-  assert.equal(count(html, 'estimación'), 1);
+  assert.equal(count(html, 'estimación'), 0);
   assert.doesNotMatch(html, /split-bar|balance-row/);
   assert.match(html, /data-action="goto"[^>]*data-scroll="fin-cuentas"[\s\S]*?Saldo total/);
   assert.match(html, /data-scroll="fin-pagos"/);
@@ -139,8 +139,8 @@ test('4.6 Ajustes agrupados, copias en lista y diagnóstico; categorías fuera',
     localHolidayEntries: () => [], readHistory: () => [{ at: '2026-12-11T10:00:00', label: 'Bote apuntado' }],
     autoBackupInfo: () => ({ rows: [{ at: Date.parse('2026-12-10T10:00:00') }], warning: '' }),
     e2eState: () => 'off' }).renderAjustes();
-  order(html, ['<h2>Cuenta y sincronización</h2>', '<h2>Datos</h2>',
-    '<h2>Calendario laboral</h2>', '<h2>Dinero</h2>', '<h2>Apariencia</h2>',
+  order(html, ['<h2>Dinero</h2>', '<h2>Turnos y bote</h2>', '<h2>Apariencia</h2>',
+    '<h2>Datos</h2>', '<h2>Cuenta y sincronización</h2>',
     '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>|id="new-category"/);
   assert.match(html, /class="auto-backup-row"[\s\S]*?Restaurar/);

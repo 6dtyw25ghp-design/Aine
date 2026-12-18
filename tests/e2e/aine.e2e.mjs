@@ -71,7 +71,7 @@ export const scenarios = [
     await page.click('#tab-finanzas'); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() =>
       document.querySelectorAll('[data-action="fin-view"]').length), 0);
-    for (const t of ['Pagos del mes', 'Por categoría', 'Movimientos', 'Entre todas tus cuentas'])
+    for (const t of ['Vencidos', 'Por categoría', 'Movimientos', 'Entre todas tus cuentas'])
       assert.match(await appText(page), new RegExp(t), t);
     assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
     assert.deepEqual(errors, []);
@@ -83,7 +83,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+    await page.locator('#sheet-root [data-menu="shift"]').click();
     await page.waitForSelector('#s-types [data-type]');
     const labels = await page.evaluate(() =>
       [...document.querySelectorAll('#s-types [data-type]')]
@@ -105,7 +105,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Sale de una cuenta' }).click();
+    await page.locator('#sheet-root [data-menu="gasto"]').click();
     await page.waitForSelector('#sheet-root [data-key="1"]');
     await keypad(page, ['1', '2', ',', '5', '0']);
     assert.match(await sheetText(page), /12,50/);
@@ -430,7 +430,7 @@ export const scenarios = [
       if (width === 375) assert.ok(cal.cellW >= 41, `celda 375: ${cal.cellW}`);
       // Editor de turno: 7 chips misma fila.
       await page.click('#tab-anadir'); await waitText(page, '¿Qué apuntas?', '#sheet-root');
-      await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+      await page.locator('#sheet-root [data-menu="shift"]').click();
       await page.waitForSelector('#s-repeat-days .chip');
       const tops = await page.evaluate(() =>
         [...document.querySelectorAll('#s-repeat-days .chip')]
@@ -462,7 +462,7 @@ export const scenarios = [
     assert.equal(await sheetOpen(page), true, 'arrastre corto no cierra');
     // 3) Toque en fila sigue encadenando; la hoja encadenada (Bote)
     // también cierra tirando desde el cuerpo (importe), no solo con ✕.
-    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.locator('#sheet-root [data-menu="bote"]').click();
     await page.waitForSelector('#sheet-root [data-key="1"]');
     await page.waitForTimeout(450);
     c = await centerOf(page, '#sheet-root .amount-display');
@@ -483,7 +483,7 @@ export const scenarios = [
     // hacia abajo desplaza de vuelta, tampoco cierra de golpe.
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+    await page.locator('#sheet-root [data-menu="shift"]').click();
     await page.waitForSelector('#s-repeat-days .chip');
     await page.waitForTimeout(450);
     const tall = await page.evaluate(() => {
@@ -531,7 +531,7 @@ export const scenarios = [
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
     await page.waitForTimeout(450);
     // Teclado: encadenar a Bote, teclear y mantener borrar repite.
-    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.locator('#sheet-root [data-menu="bote"]').click();
     await page.waitForSelector('#sheet-root [data-key="1"]');
     await keypad(page, ['1', '2', '3']);
     assert.match(await sheetText(page), /123/);
@@ -605,7 +605,7 @@ export const scenarios = [
     // Segmentado de hoja + chips: selección y aria-pressed al tocar.
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.locator('#sheet-root [data-menu="bote"]').click();
     await page.waitForSelector('#sheet-root [data-method="tarjeta"]');
     await page.click('#sheet-root [data-method="tarjeta"]');
     await page.waitForTimeout(400);
@@ -660,7 +660,7 @@ export const scenarios = [
     const seed = seedState(); seed.onboarded = false; seed.movements = [];
     seed.accounts = seed.accounts.map(a => ({ ...a, openingDate: null, openingCents: 0 }));
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
-    await waitText(page, 'Hoy');
+    await waitText(page, 'Bienvenido a Áine');
     assert.doesNotMatch(await appText(page), /Puedes gastar/);
     assert.deepEqual(errors, []); await ctx.close();
   }],
@@ -1089,7 +1089,7 @@ export const scenarios = [
     const filas = await page.evaluate(() => [...document.querySelectorAll('.home-coming-row')].map(r => {
       const t = r.querySelector('.title'), d = r.querySelector('.detail'), ct = getComputedStyle(t), cd = getComputedStyle(d);
       return { w: +ct.fontWeight, distinto: ct.color !== cd.color, h: r.getBoundingClientRect().height,
-        apilado: d.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1 };
+        apilado: d.getBoundingClientRect().top > t.getBoundingClientRect().top };
     }));
     assert.ok(filas.length >= 2);
     for (const f of filas) { assert.ok(f.w >= 600 && f.distinto && f.apilado, JSON.stringify(f)); assert.ok(f.h <= 100, `alto ${f.h}`); }
@@ -1117,10 +1117,10 @@ export const scenarios = [
       await ctx.close();
     }
   }],
-  ['v75 hoja Añadir y Ajustes: descripción en línea propia y ayudas atenuadas', async (browser, baseURL) => {
+  ['v75 hoja Añadir y Ajustes: sin descripción en Cerrar el día y ayudas atenuadas', async (browser, baseURL) => {
     const { ctx, page } = await newPage(browser, baseURL, { width: 390 });
     await page.click('#tab-anadir'); await page.waitForTimeout(450);
-    assert.equal(await page.locator('.add-hero .menu-detail').evaluate(e => getComputedStyle(e).display), 'block');
+    assert.equal(await page.locator('.add-hero .menu-detail').count(), 0);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('#tab-ajustes')?.click()); await page.waitForTimeout(450);
     const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.set-foot')).color;
@@ -1463,6 +1463,7 @@ export const scenarios = [
       await page.waitForTimeout(600);
       assert.match(await page.locator('[data-action="sync-e2e"]').innerText(),
         /Desbloquear el cifrado/, 'frase errónea no desbloquea');
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#app')?.inert);
       await page.locator('[data-action="sync-e2e"]').click();
       await page.locator('#e2e-unlock').click();
       await page.waitForTimeout(600);

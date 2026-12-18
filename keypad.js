@@ -9,14 +9,15 @@ import { $, icon, reducedMotion } from './util.js';
 
 export function createAmountKeypad({ getState, vibrate }) {
   const centsToText = cents => cents ? (cents / 100).toFixed(2).replace('.', ',') : '';
-  function amountKeypadHTML(prefix, { label = '', compact = false } = {}) {
-    return `${label ? `<div class="field mb-0"><label>${label}</label></div>` : ''}
-      <div class="amount-display${compact ? ' compact' : ''}" role="status" aria-live="polite" aria-label="Importe: 0 euros"><span class="amt" id="${prefix}-display" aria-hidden="true">0</span><span class="eur" aria-hidden="true">€</span></div>
-      <div class="quick-amounts" id="${prefix}-quick" role="group" aria-label="Importes rápidos"></div>
-      <div class="keypad${compact ? ' compact' : ''}" id="${prefix}-keypad" role="group" aria-label="Teclado de importe">
+  function amountKeypadHTML(prefix, { label = '', compact = false, part = 'all', quick = true } = {}) {
+    const display = `<div class="amount-display${compact ? ' compact' : ''}" role="status" aria-live="polite" aria-label="Importe: 0 euros"><span class="amt" id="${prefix}-display" aria-hidden="true">0</span><span class="eur" aria-hidden="true">€</span></div>`;
+    const keys = `<div class="keypad${compact ? ' compact' : ''}" id="${prefix}-keypad" role="group" aria-label="Teclado de importe">
         ${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map(k =>
           `<button type="button" data-key="${k}" aria-label="${k === 'del' ? 'Borrar último dígito' : k === ',' ? 'Coma decimal' : `Dígito ${k}`}">${k === 'del' ? icon('backspace') : k}</button>`).join('')}
       </div>`;
+    if (part === 'display') return display;
+    if (part === 'keys') return keys;
+    return `${label ? `<div class="field mb-0"><label>${label}</label></div>` : ''}${display}${quick ? `<div class="quick-amounts" id="${prefix}-quick" role="group" aria-label="Importes rápidos"></div>` : ''}${keys}`;
   }
   function bindAmountKeypad(sheet, prefix, { initialCents = 0, source = 'bote', onChange = null } = {}) {
     let text = centsToText(initialCents);
@@ -37,15 +38,16 @@ export function createAmountKeypad({ getState, vibrate }) {
       if (onChange) onChange(M.parseEUR(text));
       display.parentElement.setAttribute('aria-label', `Importe: ${display.textContent} euros`);
       const cents = M.parseEUR(text);
-      quickBox.querySelectorAll('[data-quick]').forEach(b => {
+      quickBox?.querySelectorAll('[data-quick]').forEach(b => {
         const on = cents !== null && Number(b.dataset.quick) === cents;
         b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
       });
     };
     const paintQuick = () => {
+      if (!quickBox) { paint(); return; }
       quickBox.innerHTML = M.quickAmountsFor(getState(), quickSource).map(c =>
         `<button type="button" data-quick="${c}">${M.fmtEURCell(c)}</button>`).join('');
-      quickBox.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
+      quickBox?.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
         text = centsToText(Number(b.dataset.quick)); paint(); vibrate();
       });
       paint();

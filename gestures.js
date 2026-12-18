@@ -97,7 +97,6 @@ export function createGestures(ctx) {
         openAddMenu(); return; }
       if (target === getTab()) { scrollTopSmooth(); place(activeIdx); return; }
       setTab(target); savePrefs(); render();
-      window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     bar.onpointerdown = e => {

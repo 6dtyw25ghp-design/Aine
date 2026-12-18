@@ -88,23 +88,6 @@ export function createViewHoy(ctx) {
       <span class="critical-icon" aria-hidden="true">${icon('bolt')}</span>
       <span class="grow">${esc(a.text)}</span>${extra}${action}</section>`;
   }
-  function evolutionHtml(hm) {
-    const steps = hm.evolution; if (!steps.length) return '';
-    const vals = steps.map(s=>s.cents), max = Math.max(...vals), min = Math.min(...vals,0);
-    const span = Math.max(1, max-min);
-    const x = i => steps.length===1 ? 0 : i/(steps.length-1)*100;
-    const y = v => 42 - ((v-min)/span)*36;
-    let pts = `${x(0)},${y(steps[0].cents)}`;
-    steps.slice(1).forEach((s,i)=>{ pts += ` ${x(i+1)},${y(steps[i].cents)} ${x(i+1)},${y(s.cents)}`; });
-    const biggest = steps.slice(1).sort((a,b)=>Math.abs(b.deltaCents)-Math.abs(a.deltaCents))[0];
-    const alt = `Evolución del mes: de ${M.fmtEUR(steps[0].cents)} a ${M.fmtEUR(steps.at(-1).cents)}, ${steps.length-1} pagos, el mayor ${biggest?.label||''} ${M.fmtEUR(Math.abs(biggest?.deltaCents||0))}.`;
-    return `<button class="evolution" data-action="hero-detail" aria-label="${esc(alt)}">
-      <span class="evolution-title">Evolución del mes</span>
-      <svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <polyline points="${pts}" /></svg>
-      <span class="evolution-marks"><span>Hoy ${M.fmtEUR(steps[0].cents)}</span><span>${steps.at(-1).payday?'Tu próximo cobro':'Tras los pagos'} ${M.fmtEUR(steps.at(-1).cents)}</span></span>
-      <span class="visually-hidden">${esc(alt)}</span></button>`;
-  }
   function heroHtml(hm) {
     if (hm.hero.state==='setup') return `<section class="card spend-hero" aria-label="Fija el saldo de tus cuentas">
       <p class="spend-kicker">Puedes gastar</p><h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
@@ -127,7 +110,7 @@ export function createViewHoy(ctx) {
       <p class="spend-kicker">Puedes gastar</p>
       <button class="spend-amount selectable" data-action="hero-detail" aria-label="${esc(aria)}. Ver cómo se calcula">${M.fmtEUR(hm.hero.puedesGastar)}</button>
       <p class="spend-sub">≈ ${M.fmtEUR(hm.hero.perDay)}/día hasta el ${horizonLabel}${extra}</p>
-      ${stateLine}${evolutionHtml(hm)}
+      ${stateLine}
       <details class="calc" ${prefs.calcOpen?'open':''} id="calc-details">
         <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
         <p class="muted small calc-text">${M.excludedFromSpendable(getState()).length
@@ -146,11 +129,10 @@ export function createViewHoy(ctx) {
         <span>Saldo total</span><strong class="selectable">${M.fmtEUR(hm.tiles.total.cents)}</strong>
         ${hm.tiles.total.excludedCount?`<small>+${hm.tiles.total.excludedCount} fuera de «puedes gastar»</small>`:''}</button>
       <button class="home-tile" data-action="hero-detail">
-        <span>Cierre previsto <em class="estimate-tag">estimación</em></span>
+        <span>Cierre previsto</span>
         <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong></button>
       <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">
-        <span>Próximos 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong>
-        <small>no incluye vencidos</small></button></section>`;
+        <span>Próximos 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong></button></section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
   // «Vence hoy» ya dice cuándo; el resto sigue «cuándo · estado».
@@ -193,7 +175,7 @@ export function createViewHoy(ctx) {
     const c = hm.coming;
     return `<section class="card home-coming" aria-label="Lo que viene">
       <div class="pending-head"><h2>Lo que viene</h2>
-      ${c.overdueCount?`<span class="pill bad">${c.overdueCount} ${c.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(c.overdueCents)}</span>`
+      ${c.overdueCount?`<span class="overdue-summary">${c.overdueCount} ${c.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(c.overdueCents)}</span>`
         : `<span class="count">${c.total}</span>`}</div>
       ${c.empty ? `<p class="muted">Nada pendiente.${c.nextPayment?` Siguiente pago: ${esc(c.nextPayment.name)}, ${relDate(c.nextPayment.date,hm.today)}.`:' '}</p>`
         : c.visible.map(x=>comingRow(x,hm)).join('')}
@@ -253,7 +235,7 @@ export function createViewHoy(ctx) {
   function renderHoy() {
     const hm = model();
     const dateLine = capFirst(fmtDate(hm.today,{weekday:'long',day:'numeric',month:'long'}));
-    if (!getState().onboarded) return `${header('Hoy',{dateLine,hoy:true})}${alertHtml(hm)}${onboardingCard()}`;
+    if (!getState().onboarded) return onboardingCard();
     const parts = { alert:alertHtml(hm), header:header('Hoy',{dateLine,hoy:true}),
       hero:heroHtml(hm), tiles:tilesHtml(hm), coming:comingHtml(hm),
       month:monthHtml(hm), work:workHtml(hm), soft:softHtml(hm) };
@@ -261,17 +243,17 @@ export function createViewHoy(ctx) {
     return `<div class="home-layout${hm.work.elevated?' work-elevated':''}">${hm.sections.map(tagged).join('')}</div>`;
   }
   function onboardingCard() {
-    return `<section class="card welcome">
-      <div class="welcome-mark" aria-hidden="true">${icon('trisquel')}</div>
-      <p class="welcome-kicker">Finanzas y calendario laboral</p>
-      <h2>Bienvenido a Áine</h2>
-      <p class="muted">Tu dinero, tu bote, tus turnos y tu bolsa de horas. Empieza fijando
-      tu dinero real, importa una copia que ya tengas, o entra con tu
-      cuenta para recuperar tus datos de la nube.</p>
-      <div class="btn-row"><button class="btn" data-action="setup">Fijar mi dinero</button>
-      <button class="btn secondary" data-action="import">Importar copia</button></div>
-      ${syncClient.session ? '' : '<button class="btn secondary mt-10" data-action="sync-login">Entrar con mi cuenta</button>'}
-      <p class="muted small welcome-note">Privacidad en claro: sin cuenta, tus datos no salen de este aparato. Con cuenta se sincronizan en Supabase sin cifrado de extremo a extremo: quien administra el proyecto puede leerlos. Sin publicidad ni rastreadores.</p>
+    return `<section class="welcome" aria-label="Bienvenida">
+      <img class="welcome-logo" src="icon-512.png" alt="" width="96" height="96">
+      <p class="welcome-caption">Finanzas y calendario laboral</p>
+      <h1>Bienvenido a Áine</h1>
+      <p class="welcome-text">Tu dinero, tu bote, tus turnos y tu bolsa de horas. Empieza fijando tu dinero real.</p>
+      <div class="welcome-actions">
+        <button class="btn" data-action="setup">Fijar mi dinero</button>
+        <button class="btn secondary tonal" data-action="import">Importar copia</button>
+        ${syncClient.session ? '' : '<button class="welcome-link" data-action="sync-login">Entrar con mi cuenta</button>'}
+        <p class="welcome-legal">Privacidad en claro: sin cuenta, tus datos no salen de este aparato. Sin publicidad ni rastreadores.</p>
+      </div>
     </section>`;
   }
   function openSetup() {

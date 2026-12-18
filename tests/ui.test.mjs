@@ -94,7 +94,7 @@ test('[texto] teclado de importe con rápidos aprendidos en Bote, Movimiento y C
   assert.match(app, /function bindAmountKeypad/);
   assert.match(app, /quickAmountsFor\(getState\(\), quickSource\)/);
   assert.match(app, /amountKeypadHTML\('b'\)/);
-  assert.match(app, /amountKeypadHTML\('m', \{ compact: true \}\)/);
+  assert.match(app, /amountKeypadHTML\('m', \{ compact: true, part: 'display' \}\)/);
   assert.match(app, /amountKeypadHTML\('c', \{ label: 'Bote', compact: true \}\)/);
   assert.match(app, /amount\.setSource\(kind\)/); // rápidos por Gasto/Ingreso
   assert.doesNotMatch(app, /\[25, 40, 45, 50, 60, 75\]/); // ya no son fijos
@@ -691,7 +691,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // Cierre de hojas rápido: 190/160 ms, timer exacto, encadenado a 80 ms.
   assert.match(css, /\.sheet\.closing\{animation:sheet-out \.19s/);
   assert.match(css, /\.sheet\.context\.closing\{animation:context-out \.16s/);
-  assert.match(app, /const dur = context \? 160 : \(y > 24 \? 150 : 190\)/);
+  assert.match(app, /const dur = context \? 160 : sheet\.classList\.contains\('nav-sheet'\) \? 350/);
   assert.match(app, /sheetClosing = setTimeout\(finish, dur\)/);
   assert.match(app, /reducedMotion\(\) \? 0 : 80/);
   // Continuidad al interrumpir: posición visual actual en cápsula,

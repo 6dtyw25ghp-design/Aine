@@ -360,14 +360,10 @@ export function createSheetsDia(ctx) {
         <div class="db-type">${type ? TYPE_LABEL[type] : 'Sin apuntar'}${date === today() ? ' · hoy' : ''}</div>
         <div class="db-detail">${[
           sh?.start ? `${sh.start}${sh.end ? '–' + sh.end : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${sh.start2}${sh.end2 ? '–' + sh.end2 : ''}` : ''}${sh.breakMinutes ? ` · descanso ${sh.breakMinutes} min` : ''} · ${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : '',
-          sh?.type === 'trabajado' && sh.start ? `Bolsa ${M.fmtHours(impact)}` : '',
+          sh?.type === 'trabajado' && sh.start ? `Bolsa ${M.fmtHours(impact).replace(' h','')} h` : '',
           bote ? `Bote ${bote.status === 'pendiente' ? 'pendiente de cobrar' : `${M.fmtEUR(bote.amountCents)} · ${{efectivo:'Efectivo',tarjeta:'Tarjeta',mixto:'Mixto'}[bote.method || 'efectivo']}`}${bote.note ? ` · ${esc(bote.note)}` : ''}` : 'Sin bote',
           holidayName(date) ? `Festivo: ${esc(holidayName(date))}` : '',
-        ].filter(Boolean).join('<br>')}</div>
-      </div>
-      <div class="day-nav">
-        <button class="btn secondary" id="d-prev" aria-label="Día anterior">‹ Anterior</button>
-        <button class="btn secondary" id="d-next" aria-label="Día siguiente">Siguiente ›</button>
+        ].filter(Boolean).reduce((acc, x, i) => acc + (i === 1 ? ' · ' : i ? '<br>' : '') + x, '')}</div>
       </div>
       ${sh?.type === 'previsto' ? '<button class="btn mb-10" id="d-confirm">Confirmar turno trabajado</button>' : ''}
       <button class="menu-item" id="d-bote"><span class="ico">${icon('euro')}</span><span class="grow">${bote ? 'Editar bote' : 'Apuntar bote'}</span><span class="chev" aria-hidden="true">›</span></button>
@@ -377,14 +373,14 @@ export function createSheetsDia(ctx) {
       $('#d-bote', sheet).onclick = go(() => openBoteSheet(date));
       $('#d-shift', sheet).onclick = go(() => openShiftSheet(date));
       $('#d-close', sheet).onclick = go(() => openCloseDay(date));
-      $('#d-prev', sheet).onclick = go(() => openDaySheet(M.addDays(date, -1)));
-      $('#d-next', sheet).onclick = go(() => openDaySheet(M.addDays(date, 1)));
+      sheet.querySelector('[data-sheet-prev]').onclick = go(() => openDaySheet(M.addDays(date, -1)));
+      sheet.querySelector('[data-sheet-next]').onclick = go(() => openDaySheet(M.addDays(date, 1)));
       const confirm = $('#d-confirm', sheet);
       if (confirm) confirm.onclick = () => {
         dispatch({ msg: 'Turno confirmado.', mutate: () => M.confirmShift(getState(), date) });
         closeSheet();
       };
-    });
+    }, { nav: 'day', detent: 'day' });
   }
   function openContextMenu(title, items) {
     openSheet(`<div class="context-menu">

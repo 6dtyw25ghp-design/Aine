@@ -118,7 +118,8 @@ let finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false 
 let finShow = 120; // filas de Finanzas pintadas (Fase 5: DOM, no modelo)
 let finMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
 let chartSel = null;
-let prevTabIdx = null;  // dirección de la transición entre pestañas
+let prevTabIdx = null;
+const tabScroll = {};  // dirección de la transición entre pestañas
 let monthSlide = 0;     // -1/1 al cambiar de mes deslizando o con flechas
 let dayRefreshPending = false;
 let skipTypedOnce = false; // importar/deshacer: no resucitar valores tecleados
@@ -373,6 +374,7 @@ function renderInner() {
   if (skipTypedOnce) skipTypedOnce = false;
   else $('#app')?.querySelectorAll('input[id]:not([type="file"]),select[id],textarea[id]').forEach(el => { typed[el.id] = el.value; });
   applyTheme();
+  document.body.classList.toggle('welcome-open', !state.onboarded);
   const app = $('#app');
   const samePage = prevTabIdx === ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
   const prevSeg = samePage ? [...app.querySelectorAll('.segmented')].map(seg =>
@@ -387,6 +389,8 @@ function renderInner() {
   seenTabs.add(tab);
   const tabIdx = ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
   const tabDir = prevTabIdx === null || prevTabIdx === tabIdx ? '' : tabIdx > prevTabIdx ? ' tab-in-right' : ' tab-in-left';
+  if (prevTabIdx !== null && prevTabIdx !== tabIdx)
+    tabScroll[['hoy','calendario','anadir','finanzas','ajustes'][prevTabIdx]] = prevScrollY;
   prevTabIdx = tabIdx;
   const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
   monthSlide = 0;
@@ -398,6 +402,7 @@ function renderInner() {
     : tab === 'calendario' ? renderCalendario()
     : tab === 'finanzas' ? renderFinanzas()
     : renderAjustes()}</div>`;
+  if (tabDir) window.scrollTo(0, tabScroll[tab] || 0);
   applyGeometry(app);
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior

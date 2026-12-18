@@ -1,3 +1,10 @@
+## aine-v160 · pantallas de referencia iOS de Adri
+
+- Hecho: Hoy sin la barrita/gráfico azul bajo «Puedes gastar»; trisquel exacto tintable en Añadir; captions de mes en Calendario y Finanzas; pagos justo tras el resumen del mes; Ajustes empieza Dinero → Turnos y bote → Apariencia → Datos; Añadir con orden fijo y sin detalles; Nuevo gasto/ingreso con Mover, importe grande, grupo Categoría/Cuenta/Fecha/Nota y teclado; día con Anterior/Siguiente en la cabecera; Bienvenida a pantalla completa sin barra y con el icono real; tokens y medidas de la referencia en oscuro (fondo negro, tarjetas #1c1c1e radio 20, barra flotante 66/radio 33, hojas radio 28 con detentes) y scroll conservado por pestaña.
+- Parcial: el contenido avanzado existente (cuenta/sincronización, diagnósticos, gráficos, bolsa de horas, movimientos) se conserva debajo de la composición de referencia en vez de eliminarse, así que la pantalla completa no es idéntica a la referencia al hacer scroll. La navegación push desde Ajustes con gesto de borde no se ha implementado; las filas enlazan a su sección.
+- No hecho: verificación en el iPhone de Adri (fluidez, safe areas, SF Pro real); Chromium/Linux no la sustituye.
+- Sin tocar producción, sin activar el ledger y sin merge: solo rama `diagnostico-sync-e2e`.
+
 ## aine-v107 · actualización de caché
 
 - Se registra la huella del contenido actual y se incrementa la versión de caché para que los dispositivos reciban correctamente los cambios de la rama de pruebas.

@@ -170,7 +170,7 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   const html = finView(seed()).renderFinanzas();
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
-  order(html, ['Balance del mes', 'Entre todas tus cuentas', 'Pagos del mes',
+  order(html, ['Balance del mes', 'id="fin-pagos"', 'Entre todas tus cuentas',
     'Por categoría', 'id="fin-movimientos"']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);
@@ -240,9 +240,9 @@ test('2.4 Ajustes: orden de secciones y festivo apilado sin recorte', () => {
     getCatKind: () => 'gasto', localHolidayEntries: () => [], readHistory: () => [] })
     .renderAjustes();
   noUndefined(html);
-  order(html, ['<h2>Cuenta y sincronización</h2>', '<h2>Datos</h2>',
-    '<h2>Calendario laboral</h2>', 'Festivos locales', '<h2>Dinero</h2>',
-    '<h2>Apariencia</h2>', '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
+  order(html, ['<h2>Dinero</h2>', '<h2>Turnos y bote</h2>', '<h2>Apariencia</h2>',
+    '<h2>Datos</h2>', '<h2>Cuenta y sincronización</h2>', 'Festivos locales',
+    '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>/);
   const form = html.slice(html.indexOf('id="lh-date"') - 200, html.indexOf('add-local-holiday'));
   assert.match(form, /holiday-form/);

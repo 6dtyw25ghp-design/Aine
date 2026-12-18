@@ -110,16 +110,21 @@ export function createSheetsDinero(ctx) {
     if (existing?.link?.type === 'bote') { openBoteSheet(existing.date); return; }
     const m = existing || { date: today(), kind: presetKind, amountCents: 0, accountId: M.bankAccount(getState()).id, category: 'Otros', note: '' };
     let kind = m.kind;
-    openSheet(`<h2>${existing ? 'Editar movimiento' : 'Movimiento'}</h2>
-      <div class="segmented"><button type="button" data-kind="gasto" class="${kind === 'gasto' ? 'active' : ''}">Gasto</button>
-        <button type="button" data-kind="ingreso" class="${kind === 'ingreso' ? 'active' : ''}">Ingreso</button></div>
-      ${amountKeypadHTML('m', { compact: true })}
-      ${field('Concepto', `<input id="m-note" value="${esc(m.note)}" placeholder="Nómina, compra…">`)}
-      ${field('Fecha', `<input type="date" id="m-date" value="${m.date}">`)}
-      ${field('Cuenta', `<select id="m-account">${accountOptions(m.accountId)}</select>`)}
+    const title = existing ? 'Editar movimiento' : kind === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
+    openSheet(`<h2>${title}</h2>
+      <div class="segmented movement-kind"><button type="button" data-kind="gasto" class="${kind === 'gasto' ? 'active' : ''}">Gasto</button>
+        <button type="button" data-kind="ingreso" class="${kind === 'ingreso' ? 'active' : ''}">Ingreso</button>
+        ${existing ? '' : '<button type="button" data-kind="mover">Mover</button>'}</div>
+      ${amountKeypadHTML('m', { compact: true, part: 'display' })}
+      <div class="sheet-group movement-fields">
+        <label class="sheet-row"><span>Categoría</span><select id="m-category" aria-label="Categoría">${categoryOptions(m.category, kind)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Cuenta</span><select id="m-account" aria-label="Cuenta">${accountOptions(m.accountId)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Fecha</span><input type="date" id="m-date" value="${m.date}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Nota</span><input id="m-note" value="${esc(m.note)}" placeholder="Opcional" aria-label="Nota"></label>
+      </div>
       <p class="muted small" id="m-opening-warn" role="status" hidden></p>
-      ${field('Categoría', `<select id="m-category">${categoryOptions(m.category, kind)}</select>`)}
-      <button class="btn" id="m-save">Guardar</button>
+      ${amountKeypadHTML('m', { compact: true, part: 'keys' })}
+      <button class="btn" id="m-save">${existing ? 'Guardar' : kind === 'ingreso' ? 'Guardar ingreso' : 'Guardar gasto'}</button>
       ${existing ? '<button class="btn danger mt-10" id="m-delete">Borrar movimiento</button>' : ''}`, sheet => {
       // Aviso de saldo fijado (Fase 2.3): fecha anterior o igual al corte.
       let amount = null; // bindAmountKeypad avisa antes de devolver (importe vacío)
@@ -142,8 +147,15 @@ export function createSheetsDinero(ctx) {
       paintOpeningWarn();
       $('#m-date', sheet).addEventListener('change', () => paintOpeningWarn());
       $('#m-account', sheet).addEventListener('change', () => paintOpeningWarn());
+      const topSave = sheet.querySelector('[data-sheet-save]');
+      if (topSave) topSave.onclick = () => $('#m-save', sheet)?.click();
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
+        if (b.dataset.kind === 'mover') { openSheetAfterClose(() => openTransferSheet()); return; }
         kind = b.dataset.kind;
+        if (!existing) {
+          sheet.querySelector('.sheet-head h2').textContent = kind === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
+          $('#m-save', sheet).textContent = kind === 'ingreso' ? 'Guardar ingreso' : 'Guardar gasto';
+        }
         sheet.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('active', x === b));
         amount.setSource(kind); // rápidos aprendidos de ese tipo
         const catSel = $('#m-category', sheet);
@@ -186,7 +198,7 @@ export function createSheetsDinero(ctx) {
         } });
         closeSheet();
       };
-    });
+    }, { nav: 'cancel-save', detent: 'tall' });
   }
   function openRecurringSheet(existing = null) {
     const r = existing || { name: '', amountCents: 0, day: 1, kind: 'gasto', accountId: M.bankAccount(getState()).id, category: 'Otros', endDate: null, everyMonths: 1, anchorPeriod: getFinMonth() };
