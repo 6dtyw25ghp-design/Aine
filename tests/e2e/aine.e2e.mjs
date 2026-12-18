@@ -1355,6 +1355,12 @@ export const scenarios = [
     const { ctx, page, errors, supabaseCalls } = await newPage(browser,
       baseURL, { session, cloud: seedState() });
     const ajustes = async pg => {
+      await pg.waitForSelector('#sync-choose-cancel', { timeout: 3000 })
+        .catch(() => {});
+      const cancel = pg.locator('#sync-choose-cancel');
+      if (await cancel.count()) {
+        await cancel.click().catch(() => {}); await pg.waitForTimeout(400);
+      }
       for (let i = 0; i < 3; i++) {
         const c = pg.locator('[data-sheet-close]').first();
         if (!(await c.count())) break;
@@ -1364,20 +1370,35 @@ export const scenarios = [
         document.querySelector('#tab-ajustes')?.click());
       await pg.waitForTimeout(450);
     };
-    const esperaDiag = async (pg, texto) => {
-      try { await waitText(pg, texto); }
+    const esperaDiag = async (pg, texto, fase) => {
+      try {
+        // La observación puede terminar con una hoja abierta y su
+        // repintado se salta a propósito: re-entrar en Ajustes lo pinta.
+        for (let i = 0; i < 4; i++) {
+          try { await waitText(pg, texto); return; }
+          catch {
+            await pg.evaluate(() =>
+              document.querySelector('#tab-hoy')?.click());
+            await pg.waitForTimeout(300);
+            await pg.evaluate(() =>
+              document.querySelector('#tab-ajustes')?.click());
+            await pg.waitForTimeout(450);
+          }
+        }
+        await waitText(pg, texto);
+      }
       catch (e) {
         const diag = await pg.evaluate(() => ({
           app: (document.querySelector('#app')?.innerText || '').slice(-1500),
           sheet: (document.querySelector('#sheet-root')?.innerText || '').slice(0, 800),
         })).catch(() => ({}));
-        throw new Error(`sin «${texto}»: ${JSON.stringify(diag)} ` +
+        throw new Error(`sin «${texto}» en ${fase}: ${JSON.stringify(diag)} ` +
           `calls=${supabaseCalls.join(',')} errors=${errors.join('|')}`);
       }
     };
     await page.waitForTimeout(800);
     await ajustes(page);
-    await esperaDiag(page, 'observación legacy');
+    await esperaDiag(page, 'observación legacy', 'inicial');
     assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
       `observación sin RPC ledger: ${supabaseCalls.join(', ')}`);
     // Rollback por flag: tras recargar, observación desactivada.
@@ -1388,7 +1409,7 @@ export const scenarios = [
       document.querySelector('#app')?.innerText.trim().length > 0);
     await page.waitForTimeout(500);
     await ajustes(page);
-    await esperaDiag(page, 'observación desactivada (rollback)');
+    await esperaDiag(page, 'observación desactivada (rollback)', 'rollback');
     // Quitar el flag y cerrar/reabrir pestaña: vuelve a observar legacy.
     await page.evaluate(() =>
       localStorage.removeItem('aine-ledger-observe-v1'));
@@ -1401,7 +1422,7 @@ export const scenarios = [
       document.querySelector('#app')?.innerText.trim().length > 0);
     await page2.waitForTimeout(800);
     await ajustes(page2);
-    await esperaDiag(page2, 'observación legacy');
+    await esperaDiag(page2, 'observación legacy', 'reapertura');
     assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
       `sin RPC ledger tras reapertura: ${supabaseCalls.join(', ')}`);
     assert.deepEqual(errors, []);
