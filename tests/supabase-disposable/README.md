@@ -5,20 +5,55 @@ GoTrue Auth, real `authenticated`/`anon` roles, `SECURITY DEFINER`
 ownership, RLS and grants — **without touching production** and without
 activating the ledger in the app.
 
-## Which project is disposable? (status 2026-12-17)
+## Which project is disposable? (status 2026-12-18)
 
 - Production (`main`): `maektudgytoaygyetsoj`. The builder and the
-  integration script refuse this ref unconditionally.
-- This branch configures `goczmevlwvinnbhzgpyf` in `sync.js`/CSP. Nothing
-  in the repo proves it is throwaway; PR #2 flags it as unconfirmed. It is
-  therefore treated as **not disposable** until Adri explicitly identifies
-  it as such. Both scripts refuse it unless
-  `AINE_CONFIRM_GOCZ_DISPOSABLE` carries the confirmation phrase.
+  integration script refuse this ref unconditionally. Adri confirmed on
+  2026-12-18 that the dashboard project **Aine** is production and must
+  not be touched.
+- `goczmevlwvinnbhzgpyf` is the dashboard project **Aine pruebas**,
+  explicitly identified by Adri on 2026-12-18 as the disposable project
+  (the free plan already holds both projects, so no third one could be
+  created). `AINE_CONFIRM_GOCZ_DISPOSABLE` may now carry the confirmation
+  phrase for this ref. This branch already configures it in
+  `sync.js`/CSP, which still does **not** activate the ledger or connect
+  it to the UI.
 - No Supabase access token, database password or secret key is available
   in this environment, and none should be pasted into chat or the repo.
-  Creating a project and applying SQL remain dashboard actions for Adri
-  (or whoever owns the Supabase org). Everything below is prepared so
-  that part takes minutes.
+
+## Fase C run so far (2026-12-18)
+
+Done:
+
+1. Adri ran the full bundle in **Aine pruebas** → SQL Editor; it finished
+   with `Success. No rows returned` (the bundle ends in `verify.sql`, so
+   the post-install assertions passed; the empty-table guard did not
+   abort).
+2. Adri created two autoconfirmed throwaway Auth users in that project.
+   Their passwords are not in chat or the repo, by design.
+3. Unauthenticated checks from outside, publishable key only, all as
+   expected:
+   - GoTrue healthy; email sign-up enabled, `mailer_autoconfirm` off.
+   - `aine_sync_capabilities`, `aine_sync_read`, `aine_sync_commit`,
+     `aine_sync_reset` and `aine_delete_account` exist and deny `anon`
+     (`401`, SQLSTATE `42501` permission denied).
+   - Direct `anon` reads of `aine_data` and `aine_sync_heads` are denied
+     (`401`, `42501`).
+
+Still missing: the authenticated `integration.mjs` run (step 5 below).
+It needs the two test users' passwords, which must not travel through
+chat. Clean ways to unblock, either one:
+
+- Adri temporarily disables **Confirm email** in Aine pruebas
+  (Authentication → Providers → Email), so two fresh throwaway users can
+  be signed up programmatically with generated passwords that never
+  enter chat; re-enable it afterwards. Or:
+- Adri runs step 5 himself where he can type the passwords locally.
+
+Until that run passes, Fase C is **partial**: install + anon surface
+proven on managed Supabase, authenticated coexistence/RLS/replay/reset
+not yet proven there. No production change, no ledger activation, no UI
+connection, no merge.
 
 ## What is prepared
 
@@ -89,9 +124,8 @@ direct `aine_data` write permission (see `tests/postgres/README.md`).
 
 ## Exactly what is missing to finish Fase C
 
-1. A disposable project ref that Adri has identified as throwaway
-   (new project, or confirmation about `goczmevlwvinnbhzgpyf`).
-2. Someone with dashboard access to paste the bundle (step 3) and create
-   the two test users (step 4) — no credentials should be shared.
-3. The integration output from step 5, or the publishable key + test-user
-   credentials of the throwaway project if Adri prefers it run for him.
+1. ~~A disposable project ref identified as throwaway~~ — done
+   2026-12-18: `goczmevlwvinnbhzgpyf` (Aine pruebas).
+2. ~~Paste the bundle and create the two test users~~ — done 2026-12-18.
+3. The authenticated integration output from step 5, unblocked as
+   described in "Fase C run so far" without passwords in chat.
