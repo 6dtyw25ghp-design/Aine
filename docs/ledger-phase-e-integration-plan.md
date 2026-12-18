@@ -119,9 +119,16 @@ con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
    conflicto y reset ya probados en Supabase real (Fase C 19/19); la
    observación en UI tiene E2E de navegador (diagnóstico legacy sin RPC
    ledger, rollback por flag y cierre/reapertura de pestaña, con el
-   diagnóstico repintado al terminar la observación). Falta el piloto
-   autenticado completo contra Aine pruebas con backup de la cuenta y
-   offline; los gates de activación siguen incompletos.
+   diagnóstico repintado al terminar la observación). El piloto
+   autenticado completo ya tiene harness ejecutable
+   (`tests/supabase-disposable/pilot.mjs`, con tests contra servidor
+   falso: backup con hash verificado antes del reset, ventana offline
+   con el commit en cola pendiente, reconexión, replay, conflicto
+   legacy con rebase y copia de conflicto verificada, descifrado de
+   batches, aislamiento entre usuarios y fence de epoch). Falta
+   ejecutarlo contra Aine pruebas con dos usuarios desechables
+   utilizables suministrados por entorno (sin contraseñas en chat ni
+   repo); los gates de activación siguen incompletos.
 4. Piloto con una cuenta real solo tras autorización explícita separada.
 5. Ampliar por cuentas, nunca por porcentaje anónimo de dispositivos:
    cada cuenta cambia de fase de forma durable y auditable.

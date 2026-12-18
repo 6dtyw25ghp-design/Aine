@@ -5,66 +5,20 @@ GoTrue Auth, real `authenticated`/`anon` roles, `SECURITY DEFINER`
 ownership, RLS and grants — **without touching production** and without
 activating the ledger in the app.
 
-## Which project is disposable? (status 2026-12-18)
+## Which project is disposable? (status 2026-12-17)
 
 - Production (`main`): `maektudgytoaygyetsoj`. The builder and the
-  integration script refuse this ref unconditionally. Adri confirmed on
-  2026-12-18 that the dashboard project **Aine** is production and must
-  not be touched.
-- `goczmevlwvinnbhzgpyf` is the dashboard project **Aine pruebas**,
-  explicitly identified by Adri on 2026-12-18 as the disposable project
-  (the free plan already holds both projects, so no third one could be
-  created). `AINE_CONFIRM_GOCZ_DISPOSABLE` may now carry the confirmation
-  phrase for this ref. This branch already configures it in
-  `sync.js`/CSP, which still does **not** activate the ledger or connect
-  it to the UI.
+  integration script refuse this ref unconditionally.
+- This branch configures `goczmevlwvinnbhzgpyf` in `sync.js`/CSP. Nothing
+  in the repo proves it is throwaway; PR #2 flags it as unconfirmed. It is
+  therefore treated as **not disposable** until Adri explicitly identifies
+  it as such. Both scripts refuse it unless
+  `AINE_CONFIRM_GOCZ_DISPOSABLE` carries the confirmation phrase.
 - No Supabase access token, database password or secret key is available
   in this environment, and none should be pasted into chat or the repo.
-
-## Fase C run completed (2026-12-18)
-
-Done:
-
-1. Adri ran the full bundle in **Aine pruebas** → SQL Editor; it finished
-   with `Success. No rows returned` (the bundle ends in `verify.sql`, so
-   the post-install assertions passed; the empty-table guard did not
-   abort).
-2. Adri created two autoconfirmed throwaway Auth users in that project.
-   Their passwords are not in chat or the repo, by design.
-3. Unauthenticated checks from outside, publishable key only, all as
-   expected:
-   - GoTrue healthy; email sign-up enabled, `mailer_autoconfirm` off at
-     that point.
-   - `aine_sync_capabilities`, `aine_sync_read`, `aine_sync_commit`,
-     `aine_sync_reset` and `aine_delete_account` exist and deny `anon`
-     (`401`, SQLSTATE `42501` permission denied).
-   - Direct `anon` reads of `aine_data` and `aine_sync_heads` are denied
-     (`401`, `42501`).
-4. Adri temporarily disabled **Confirm email** in **Aine pruebas**
-   (Authentication → Providers → Email). Auth settings then reported
-   `mailer_autoconfirm: true`, and two fresh disposable users were signed
-   up programmatically with generated passwords held only in the test
-   process environment — never in chat or the repo.
-5. The authenticated `integration.mjs` run passed **19/19 checks** on
-   2026-12-18:
-   - two distinct users, both provisioned independently;
-   - reset, legacy INSERT, ledger read of the legacy snapshot, and a
-     stale ledger commit conflicting instead of overwriting;
-   - ledger commit and exact replay idempotency;
-   - legacy PATCH advancing the version and the next stale commit
-     conflicting;
-   - RLS hiding the other user's legacy row and RPC reads staying
-     own-account only;
-   - direct ledger-table access and anon RPC denied;
-   - second reset, reset replay idempotency, old-epoch commit fenced by
-     `AINE_EPOCH_CHANGED`, and an empty post-reset snapshot.
-   - Final line: `All disposable-Supabase integration checks passed.`
-
-Fase C is therefore **complete** for the disposable project: install,
-anon surface and authenticated coexistence/RLS/replay/reset are proven
-on managed Supabase. **Confirm email must be re-enabled in Aine
-pruebas now that the run is finished.** No production change, no ledger
-activation, no UI connection and no merge were made.
+  Creating a project and applying SQL remain dashboard actions for Adri
+  (or whoever owns the Supabase org). Everything below is prepared so
+  that part takes minutes.
 
 ## What is prepared
 
@@ -74,6 +28,7 @@ activation, no UI connection and no merge were made.
 | `provisioning.sql` | Head-provisioning trigger on `auth.users` + locked backfill (from the harness rehearsal). |
 | `verify.sql` | Read-only post-install assertions: RLS, policies, grants, `SECURITY DEFINER` + pinned `search_path`, triggers, head honesty, `extensions.digest`. |
 | `integration.mjs` | End-to-end checks with two throwaway Auth users: legacy↔ledger coexistence, CAS conflicts, replay idempotency, reset/epoch fence, RLS isolation, anon/direct-table denial. Publishable key only. |
+| `pilot.mjs` | Authenticated Fase E pilot through the app's real sync client, E2E encryption, commit preparation and reconciliation coordinator: hash-verified backup before reset, offline window keeping the queued commit pending, reconnect, replay, legacy-conflict rebase with verified conflict backup, batch decryption, cross-user isolation and reset/epoch fence. Publishable key only. |
 | `teardown.sql` | Removes all ledger objects, restores plain `schema.sql` behaviour. |
 
 Bundle order: `schema.sql` → empty-table guard → `ledger-schema.sql` →
@@ -133,12 +88,37 @@ needs its own reviewed migration, client coordination and explicit
 authorization. The epoch still cannot fence a legacy client that keeps
 direct `aine_data` write permission (see `tests/postgres/README.md`).
 
-## Fase C completion checklist
+## Exactly what is missing to finish Fase C
 
-1. ~~A disposable project ref identified as throwaway~~ — done
-   2026-12-18: `goczmevlwvinnbhzgpyf` (Aine pruebas).
-2. ~~Paste the bundle and create the two test users~~ — done 2026-12-18.
-3. ~~Authenticated integration output from step 5~~ — done 2026-12-18:
-   19/19 checks passed, without passwords in chat or the repo.
-4. Re-enable **Confirm email** in Aine pruebas after the temporary
-   sign-up window. This is cleanup, not a Fase C test gate.
+1. A disposable project ref that Adri has identified as throwaway
+   (new project, or confirmation about `goczmevlwvinnbhzgpyf`).
+2. Someone with dashboard access to paste the bundle (step 3) and create
+   the two test users (step 4) — no credentials should be shared.
+3. The integration output from step 5, or the publishable key + test-user
+   credentials of the throwaway project if Adri prefers it run for him.
+
+## Authenticated pilot (Fase E step 3)
+
+`pilot.mjs` is ready and covered by unit tests against a fake
+Supabase-shaped server (`tests/supabase-disposable.test.mjs`): backup
+hash verification and tamper refusal, offline pending, E2E commit,
+reconnect, coordinator and RPC replay, legacy-conflict rebase, merged
+state, batch decryption, isolation and reset fence. The real run
+against **Aine pruebas** still needs two usable throwaway users
+supplied through the environment (passwords never in chat or repo),
+or a disposable project that already autoconfirms fresh sign-ups:
+
+```sh
+AINE_DISPOSABLE_URL=https://goczmevlwvinnbhzgpyf.supabase.co \
+AINE_DISPOSABLE_PUBLISHABLE_KEY=sb_publishable_... \
+AINE_CONFIRM_DISPOSABLE=I-CONFIRM-THIS-IS-A-DISPOSABLE-SUPABASE-PROJECT \
+AINE_CONFIRM_GOCZ_DISPOSABLE=I-CONFIRM-THIS-IS-A-DISPOSABLE-SUPABASE-PROJECT \
+AINE_TEST_USER_A_EMAIL=... AINE_TEST_USER_A_PASSWORD=<redacted> \
+AINE_TEST_USER_B_EMAIL=... AINE_TEST_USER_B_PASSWORD=<redacted> \
+AINE_PILOT_BACKUP_PATH=/tmp/aine-pilot-backup.json \
+node tests/supabase-disposable/pilot.mjs
+```
+
+Until that authenticated run passes on the disposable project, the
+activation gates stay incomplete: no UI write path, no merge, no
+production change.
