@@ -228,7 +228,12 @@ cuenta, `buildAuthorizationRequest` prepara la petición exacta
 (scopes `pilot`/`migration`/`grants`, proyecto destino exacto,
 caducidad ≤7 días y texto de confirmación explícita), pero devuelve
 siempre `authorizationGranted: false` y `executionAllowed: false`:
-preparar no es autorizar, y nada se ejecuta desde ahí.
+preparar no es autorizar, y nada se ejecuta desde ahí. La evidencia
+caduca: el backup del ensayo debe tener ≤7 días (sin `now` válido no
+cuenta), ensayo e inventario llevan `evaluatedAt` y la petición los
+exige frescos (≤7 días, sin faltas ni bloqueos arrastrados aunque el
+`status` diga listo), y la caducidad pedida no puede sobrevivir a la
+evidencia más antigua.
 
 ## Bloqueos restantes
 

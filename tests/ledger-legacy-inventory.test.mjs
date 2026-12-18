@@ -75,7 +75,7 @@ test('inventario incompleto, duplicado, de otra cuenta o caducado no cuenta', ()
 
 const rehearsalReady = () => ({
   status: 'ready-for-authorization-request',
-  accountKey: ledgerAccountKey(account), missing: [],
+  accountKey: ledgerAccountKey(account), missing: [], evaluatedAt: NOW,
 });
 
 test('paquete de autorización exacto: prepara la petición, no autoriza ni ejecuta', () => {
@@ -105,6 +105,18 @@ test('paquete se niega con otra cuenta/proyecto, scopes extra o caducidad larga'
     i => { i.requestedScopes = ['pilot', 'migration', 'grants', 'merge']; },
     i => { i.expiresAt = NOW + 8 * 24 * 60 * 60 * 1000; },
     i => { i.expiresAt = NOW; },
+    // Evidencia que se declara lista pero arrastra faltas/bloqueos,
+    // o que ya caducó, no prepara petición alguna.
+    i => { i.rehearsal.missing = ['backup:sha256']; },
+    i => { i.inventory = { ...i.inventory, blockers: ['old-tab'] }; },
+    i => { i.rehearsal.evaluatedAt = NOW - 8 * 24 * 60 * 60 * 1000; },
+    i => { i.inventory = { ...i.inventory,
+      evaluatedAt: NOW - 8 * 24 * 60 * 60 * 1000 }; },
+    i => { i.rehearsal.evaluatedAt = NOW + 1; },
+    // La ventana pedida no puede sobrevivir a la evidencia: ensayo de
+    // hace 6 días + caducidad a 2 días = evidencia de 8 días al ejecutar.
+    i => { i.rehearsal.evaluatedAt = NOW - 6 * 24 * 60 * 60 * 1000;
+      i.expiresAt = NOW + 2 * 24 * 60 * 60 * 1000; },
   ]) {
     const input = {
       account, now: NOW, expiresAt: NOW + 60_000,

@@ -56,6 +56,8 @@ test('backup de otra cuenta, sin relectura o caducado no cuenta', () => {
     i => { i.backup.verifiedByReread = false; },
     i => { i.backup.sha256 = 'zz'; },
     i => { i.backup.createdAt = NOW + 1; },
+    i => { i.backup.createdAt = NOW - 8 * 24 * 60 * 60 * 1000; },
+    i => { i.now = undefined; },
     i => { i.backup.bytes = 0; },
   ]) {
     const input = complete(); mutate(input);

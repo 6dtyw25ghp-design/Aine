@@ -9,12 +9,14 @@ import { ledgerAccountKey } from './ledger-rollout.js';
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_CLIENT_AGE = 30 * DAY;
 const MAX_REQUEST_TTL = 7 * DAY;
+const MAX_EVIDENCE_AGE = 7 * DAY;
 const DISPOSITIONS = new Set(['updated', 'blocked', 'retired']);
 const SCOPES = Object.freeze(['pilot', 'migration', 'grants']);
 
-function inventoryResult(status, accountKey, missing, blockers, counts) {
+function inventoryResult(status, accountKey, missing, blockers, counts, now) {
   return Object.freeze({
     status, accountKey, enforced: false, writesPerformed: false,
+    evaluatedAt: Number.isSafeInteger(now) && now > 0 ? now : null,
     missing: Object.freeze([...missing]),
     blockers: Object.freeze([...blockers]),
     counts: Object.freeze({ ...counts }),
@@ -72,7 +74,7 @@ export function evaluateLegacyInventory(input) {
   }
   return inventoryResult(
     missing.length ? 'incomplete' : 'ready-for-authorization-request',
-    accountKey, missing, blockers, counts);
+    accountKey, missing, blockers, counts, input.now);
 }
 
 function requestResult(status, accountKey, missing, input) {
@@ -99,11 +101,24 @@ function requestResult(status, accountKey, missing, input) {
 export function buildAuthorizationRequest(input) {
   const accountKey = ledgerAccountKey(input.account);
   const missing = [];
+  // No basta el `status`: evidencia con faltas/bloqueos arrastrados o
+  // evaluada hace más de 7 días (o en el futuro) ya no describe la
+  // cuenta, aunque alguien la presente como lista.
+  const fresh = evidence =>
+    Array.isArray(evidence?.missing) && evidence.missing.length === 0 &&
+    Number.isSafeInteger(evidence?.evaluatedAt) &&
+    Number.isSafeInteger(input.now) &&
+    evidence.evaluatedAt <= input.now &&
+    input.now - evidence.evaluatedAt <= MAX_EVIDENCE_AGE;
   if (input.rehearsal?.status !== 'ready-for-authorization-request' ||
-      input.rehearsal?.accountKey?.toLowerCase?.() !== accountKey)
+      input.rehearsal?.accountKey?.toLowerCase?.() !== accountKey ||
+      !fresh(input.rehearsal))
     missing.push('rehearsal:not-ready');
   if (input.inventory?.status !== 'ready-for-authorization-request' ||
-      input.inventory?.accountKey?.toLowerCase?.() !== accountKey)
+      input.inventory?.accountKey?.toLowerCase?.() !== accountKey ||
+      !Array.isArray(input.inventory?.blockers) ||
+      input.inventory.blockers.length !== 0 ||
+      !fresh(input.inventory))
     missing.push('inventory:not-ready');
   if (input.targetProjectRef !== input.account.projectRef)
     missing.push('target-project:mismatch');
@@ -115,6 +130,14 @@ export function buildAuthorizationRequest(input) {
   if (!Number.isSafeInteger(input.now) || !Number.isSafeInteger(input.expiresAt) ||
       input.expiresAt <= input.now || input.expiresAt - input.now > MAX_REQUEST_TTL)
     missing.push('expiry:invalid');
+  // La ventana de autorización no puede sobrevivir a su evidencia: al
+  // caducar, ensayo e inventario deben seguir dentro de su frescura.
+  const evidenceAt = Math.min(
+    input.rehearsal?.evaluatedAt ?? NaN, input.inventory?.evaluatedAt ?? NaN);
+  if (Number.isSafeInteger(input.expiresAt) &&
+      (!Number.isSafeInteger(evidenceAt) ||
+       input.expiresAt - evidenceAt > MAX_EVIDENCE_AGE))
+    missing.push('expiry:beyond-evidence');
   return requestResult(missing.length ? 'incomplete' : 'ready-to-ask',
     accountKey, missing, input);
 }

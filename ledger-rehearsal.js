@@ -14,13 +14,15 @@ import {
 } from './ledger-rollout.js';
 
 const SHA256 = /^[0-9a-f]{64}$/i;
+const MAX_BACKUP_AGE = 7 * 24 * 60 * 60 * 1000;
 const AUTHORIZATION_MISSING = Object.freeze([
   'pilotAuthorization', 'migrationAuthorization', 'grantsAuthorization',
 ]);
 
-function result(status, accountKey, missing) {
+function result(status, accountKey, missing, now) {
   return Object.freeze({
     status, accountKey, enforced: false, writesPerformed: false,
+    evaluatedAt: Number.isSafeInteger(now) && now > 0 ? now : null,
     missing: Object.freeze([...missing]),
     authorizationMissing: AUTHORIZATION_MISSING,
     // El ensayo nunca abre gates: eso exige la cuenta real ensayada más
@@ -43,8 +45,12 @@ function backupMissing(backup, accountKey, now) {
     missing.push('backup:snapshot-sha256');
   if (!Number.isSafeInteger(backup.bytes) || backup.bytes <= 0)
     missing.push('backup:bytes');
-  if (!Number.isSafeInteger(backup.createdAt) || backup.createdAt <= 0 ||
-      (Number.isSafeInteger(now) && backup.createdAt > now))
+  // Sin `now` válido no hay forma de saber si el backup es actual, y
+  // un backup de más de 7 días ya no describe la cuenta que se
+  // pilotaría: la evidencia caduca como la petición que prepara.
+  if (!Number.isSafeInteger(now) || now <= 0 ||
+      !Number.isSafeInteger(backup.createdAt) || backup.createdAt <= 0 ||
+      backup.createdAt > now || now - backup.createdAt > MAX_BACKUP_AGE)
     missing.push('backup:created-at');
   if (backup.verifiedByReread !== true)
     missing.push('backup:verified-by-reread');
@@ -108,7 +114,7 @@ function rollbackSimulationOk(account, pendingLedgerOps) {
 export function evaluateAccountRehearsal(input) {
   const accountKey = ledgerAccountKey(input.account);
   if (input.dryRun !== true)
-    return result('refused', accountKey, ['dry-run-required']);
+    return result('refused', accountKey, ['dry-run-required'], input.now);
 
   const missing = [
     ...backupMissing(input.backup, accountKey, input.now),
@@ -125,5 +131,5 @@ export function evaluateAccountRehearsal(input) {
     if (input.cutover?.[key] !== true) missing.push(`cutover:${key}`);
 
   return result(missing.length ? 'incomplete' : 'ready-for-authorization-request',
-    accountKey, missing);
+    accountKey, missing, input.now);
 }
