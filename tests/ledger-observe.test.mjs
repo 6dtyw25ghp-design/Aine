@@ -68,3 +68,18 @@ test('cableado: sync-ui observa sin imponer, app expone diagnóstico, ASSETS com
     'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-capabilities.js'])
     assert.match(read('sw.js'), new RegExp(`'${asset}'`), asset);
 });
+
+test('piloto observación: avisa al terminar para repintar diagnóstico, sin romper si el aviso falla', async () => {
+  const seen = [];
+  const obs = createLedgerObservation({ syncClient: client([]),
+    storage: storageOf(), getE2EState: () => 'off',
+    countPending: async () => 0,
+    onObserved: result => { seen.push(result.decision.mode); } });
+  await obs.observeNow();
+  assert.deepEqual(seen, ['legacy']);
+  const broken = createLedgerObservation({ syncClient: client([]),
+    storage: storageOf(), getE2EState: () => 'off',
+    countPending: async () => 0,
+    onObserved: () => { throw new Error('render roto'); } });
+  assert.equal((await broken.observeNow()).decision.mode, 'legacy');
+});

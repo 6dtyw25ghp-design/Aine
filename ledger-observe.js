@@ -36,11 +36,12 @@ const projectRefOf = url => {
 /**
  * @param {{syncClient?:any, storage?:any, getE2EState?:()=>string,
  *   countPending?:(userId:string)=>Promise<number>,
- *   projectRef?:string}} options
+ *   onObserved?:(result:any)=>void, projectRef?:string}} options
  */
 export function createLedgerObservation({
   syncClient = null, storage = null, getE2EState = () => 'off',
-  countPending = async () => 0, projectRef = projectRefOf(SUPABASE_URL),
+  countPending = async () => 0, onObserved = null,
+  projectRef = projectRefOf(SUPABASE_URL),
 } = {}) {
   const store = createLedgerRolloutStore({ storage });
   let pending = 0;
@@ -81,6 +82,7 @@ export function createLedgerObservation({
       if (!enabled()) {
         last = Object.freeze({ enabled: false, enforced: false,
           action: 'disabled', decision: null, reasons: Object.freeze([]) });
+        try { onObserved?.(last); } catch { /* repintar nunca rompe */ }
         return last;
       }
       const userId = syncSession();
@@ -90,6 +92,9 @@ export function createLedgerObservation({
         if (syncClient?.session?.user?.id !== userId) syncSession();
       }
       last = await observer.observe();
+      // Avisar para repintar el diagnóstico: sin esto, Ajustes abierto
+      // antes de terminar la observación se queda en «pendiente».
+      try { onObserved?.(last); } catch { /* repintar nunca rompe */ }
       return last;
     },
     setEnabled(on) {

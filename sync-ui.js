@@ -42,6 +42,11 @@ export function createSyncUI(ctx) {
     getE2EState: () => !syncClient.session ? 'local'
       : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked',
     countPending: userId => createLedgerQueue().count(userId),
+    onObserved: () => {
+      const typing = getTab() === 'ajustes' &&
+        document.activeElement?.closest?.('#app input,#app select,#app textarea');
+      if (getTab() === 'ajustes' && !$('.sheet') && !typing) render();
+    },
   });
   const observeLedger = () => { ledgerObservation.observeNow().catch(() => {}); };
   let syncStatus = syncClient.session ? 'idle' : 'local';

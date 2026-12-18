@@ -115,7 +115,13 @@ con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
    calcular decisión, mostrar diagnóstico, seguir escribiendo legacy.~~
    Hecho (`ledger-observe.js`, flag de rollback).
 3. Piloto con una cuenta desechable y backup; verificar replay,
-   conflicto, reset, E2E, offline y cierre de pestaña.
+   conflicto, reset, E2E, offline y cierre de pestaña. Parcial: replay,
+   conflicto y reset ya probados en Supabase real (Fase C 19/19); la
+   observación en UI tiene E2E de navegador (diagnóstico legacy sin RPC
+   ledger, rollback por flag y cierre/reapertura de pestaña, con el
+   diagnóstico repintado al terminar la observación). Falta el piloto
+   autenticado completo contra Aine pruebas con backup de la cuenta y
+   offline; los gates de activación siguen incompletos.
 4. Piloto con una cuenta real solo tras autorización explícita separada.
 5. Ampliar por cuentas, nunca por porcentaje anónimo de dispositivos:
    cada cuenta cambia de fase de forma durable y auditable.

@@ -1344,5 +1344,51 @@ export const scenarios = [
     assert.deepEqual(durableCommit, prepared.operation, 'el commit cifrado completo sobrevive a recarga');
     assert.deepEqual(errors, []);
     await ctx.close();
-  }]
+  }],
+
+  ['piloto ledger en observación: diagnóstico legacy sin RPC, rollback y reapertura',
+  async (browser, baseURL) => {
+    const session = { access_token: 'e2e-access-token',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'a1000000-0000-4000-8000-000000000001',
+        email: 'piloto@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser,
+      baseURL, { session, cloud: seedState() });
+    const ajustes = async pg => {
+      await pg.evaluate(() =>
+        document.querySelector('#tab-ajustes')?.click());
+      await pg.waitForTimeout(450);
+    };
+    await page.waitForTimeout(800);
+    await ajustes(page);
+    await waitText(page, 'observación legacy');
+    assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
+      `observación sin RPC ledger: ${supabaseCalls.join(', ')}`);
+    // Rollback por flag: tras recargar, observación desactivada.
+    await page.evaluate(() =>
+      localStorage.setItem('aine-ledger-observe-v1', 'off'));
+    await page.reload();
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.trim().length > 0);
+    await page.waitForTimeout(500);
+    await ajustes(page);
+    await waitText(page, 'observación desactivada (rollback)');
+    // Quitar el flag y cerrar/reabrir pestaña: vuelve a observar legacy.
+    await page.evaluate(() =>
+      localStorage.removeItem('aine-ledger-observe-v1'));
+    await page.close();
+    const page2 = await ctx.newPage();
+    page2.setDefaultTimeout(10000);
+    page2.on('pageerror', e => errors.push(e.message));
+    await page2.goto(baseURL);
+    await page2.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.trim().length > 0);
+    await page2.waitForTimeout(800);
+    await ajustes(page2);
+    await waitText(page2, 'observación legacy');
+    assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
+      `sin RPC ledger tras reapertura: ${supabaseCalls.join(', ')}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
 ]
