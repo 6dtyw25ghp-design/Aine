@@ -171,10 +171,29 @@ una operación externa posterior y separada; el código de rollout no la
 infiere ni la ejecuta. Si no se puede verificar el snapshot, se corrige
 hacia delante con escrituras bloqueadas antes que sacrificar datos.
 
+## Ensayo por cuenta preparado (en seco)
+
+`ledger-rehearsal.js` evalúa, sin conectar a UI/sync y sin escribir
+nada, la evidencia de una cuenta concreta antes de pedir autorización:
+backup de esa cuenta con SHA-256 y verificación por relectura, snapshot
+compatible reconstruido con tombstones cuyo recuento cuadra con los
+batches y cuyo hash coincide con el del backup, cero operaciones
+ledger pendientes (contador ilegible = no ensayado), rollback con
+`rollback-hold`, escrituras paradas y restauración desde backup —más
+la simulación pilot -> rollback-hold -> legacy sobre una copia de
+configuración, donde el hold bloquea ambos caminos— y checklist de
+cutover (clientes inventariados, pestañas viejas actualizadas o
+bloqueadas, cliente obsoleto que bloquea sin fallback REST, denegación
+REST directa y camino RPC probados en desechable). Sin `dryRun: true`
+se niega. Un ensayo completo devuelve
+`ready-for-authorization-request`: no abre ningún gate
+(`backupVerified`/`rollbackVerified`/`legacyClientsCutOver` siguen en
+`false` en observación) y no acepta autorizaciones por flags; piloto,
+migración y grants siguen necesitando autorización explícita separada.
+
 ## Bloqueos restantes
 
-- Backup verificable y rollback ensayado de la cuenta real que se
-  vaya a pilotar (la UI de copias y el piloto desechable están
-  probados; falta el ensayo por cuenta con snapshot compatible y
-  cero operaciones ledger pendientes).
+- Ejecutar ese ensayo con la evidencia real de la cuenta que se vaya a
+  pilotar (la UI de copias, el piloto desechable y el evaluador del
+  ensayo están probados; falta la evidencia por cuenta real).
 - Cutover de clientes legacy y autorización explícita de migración/grants.
