@@ -201,6 +201,9 @@ test('rechaza snapshot sin marca CAS válida o marca sin snapshot', async () => 
     { exists: true, updated_at: 'no-es-una-fecha', data: { v: 1, ct: 'snapshot' } },
     { exists: true, updated_at: '2026-02-30T10:00:00Z', data: { v: 1, ct: 'snapshot' } },
     { exists: true, updated_at: '2026-12-17T10:00:00+16:00', data: { v: 1, ct: 'snapshot' } },
+    // timestamptz tiene precisión de microsegundos: PostgreSQL nunca
+    // emite fracción de más de 6 dígitos.
+    { exists: true, updated_at: '2026-12-17T10:00:00.1234567Z', data: { v: 1, ct: 'snapshot' } },
   ]) {
     await assert.rejects(readLedgerConsistent({
       syncClient: client([firstPage({ snapshot, batches: [batch(1), batch(2), batch(3)],

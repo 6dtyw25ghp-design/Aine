@@ -6,11 +6,12 @@ const canonicalUuid = value =>
 
 // Date.parse normaliza fechas imposibles (30 de febrero -> 2 de
 // marzo, 24:00 -> día siguiente) y acepta desplazamientos que
-// PostgreSQL rechaza (más allá de ±15:59): sin validar componentes,
+// PostgreSQL rechaza (más allá de ±15:59) y fracciones de más de
+// 6 dígitos (timestamptz es microsegundo): sin validar componentes,
 // una marca corrupta pasaría como la marca CAS legacy del snapshot.
 function validTimestamp(value) {
   if (typeof value !== 'string') return false;
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,6})?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
   if (!m || !Number.isFinite(Date.parse(value))) return false;
   const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
   if (hour > 23 || minute > 59 || second > 59) return false;

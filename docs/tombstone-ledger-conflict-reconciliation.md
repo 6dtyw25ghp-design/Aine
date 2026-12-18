@@ -208,7 +208,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    del snapshot publicado. Válido exige componentes reales:
    `Date.parse` normaliza el 30 de febrero o las 24:00 a otro día,
    y esa marca imposible no es la que devolvió PostgreSQL; tampoco
-   un desplazamiento más allá de ±15:59, que PostgreSQL rechaza.
+   un desplazamiento más allá de ±15:59, que PostgreSQL rechaza, ni
+   una fracción de más de 6 dígitos: `timestamptz` tiene precisión
+   de microsegundos y nunca la emite.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.

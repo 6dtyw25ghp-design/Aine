@@ -38,12 +38,13 @@ function errorToken(error) {
 // marca corrupta pasaría como la marca CAS de PostgreSQL.
 function validTimestamp(value) {
   if (typeof value !== 'string') return false;
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,6})?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
   if (!m || !Number.isFinite(Date.parse(value))) return false;
   const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
   if (hour > 23 || minute > 59 || second > 59) return false;
   // PostgreSQL rechaza desplazamientos más allá de ±15:59, aunque
-  // Date.parse acepte +23:59: esa marca no la devolvió la RPC.
+  // Date.parse acepte +23:59, y timestamptz nunca emite fracción
+  // de más de 6 dígitos: esa marca no la devolvió la RPC.
   if (m[8] !== 'Z') {
     const offset = m[8].replace(':', '');
     if (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(3, 5)) > 15 * 60 + 59)
