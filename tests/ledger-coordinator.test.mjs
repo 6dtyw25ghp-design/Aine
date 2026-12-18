@@ -490,3 +490,45 @@ test('snapshot remoto con filas que normalize descartaría: decisión, no error 
   assert.equal(h.rows.size, 1, 'sin reemplazo durable');
   assert.equal(h.rows.get(OP).state, 'pending');
 });
+
+test('estado local con filas que normalize descartaría: decisión con copias, no error en bucle', async () => {
+  const local = stateWith([movement('local', -100, 10),
+    { ...movement('bad', -300, 21), date: 'no-es-fecha' }]);
+  const h = await harness({ localState: local });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'local-state-invalid');
+  assert.equal(result.report.dropped.movements, 1);
+  assert.equal(result.localState.movements.length, 2, 'la copia local es el estado exacto capturado');
+  assert.equal(h.calls.backups.length, 1, 'copias local/remota antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto; no publica merge perdiendo la fila');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('estado local de schema futuro o no-objeto: decisión, no merge degradado ni vacío', async () => {
+  const future = stateWith([movement('local', -100, 10)]);
+  future.schemaVersion = 3;
+  future.version = 3;
+  future.futureCollection = [{ id: 'future-row' }];
+  const h = await harness({ localState: future });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'local-schema-newer');
+  assert.equal(result.localState.futureCollection[0].id, 'future-row');
+  assert.equal(h.calls.backups.length, 1);
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1);
+  assert.equal(h.rows.get(OP).state, 'pending');
+
+  const h2 = await harness();
+  h2.options.captureLocal = () => ({ state: null, revision: 1 });
+  const result2 = await reconcileLedgerCommit(h2.options);
+  assert.equal(result2.status, 'needs-decision');
+  assert.equal(result2.reason, 'local-state-invalid');
+  assert.equal(result2.localState, null);
+  assert.equal(h2.calls.backups.length, 1);
+  assert.equal(h2.calls.commit.length, 1, 'no publica el remoto como si local estuviera vacío');
+  assert.equal(h2.rows.size, 1);
+  assert.equal(h2.rows.get(OP).state, 'pending');
+});

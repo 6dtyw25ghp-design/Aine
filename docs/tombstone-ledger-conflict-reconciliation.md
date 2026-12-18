@@ -196,7 +196,14 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    tombstones de batches a los del snapshot antes de `mergeStates()`.
    Snapshot borrado tras una versión publicada → `needs-decision`
    (`snapshot-deleted`), nunca resurrección automática del local.
-   Snapshot remoto de un schema más nuevo que el soportado →
+   Estado local de un schema más nuevo que el soportado →
+   `needs-decision` (`local-schema-newer`), y estado local que no
+   normaliza sin descartar filas (o que no es un objeto) →
+   `needs-decision` (`local-state-invalid`) con el informe de
+   descartes: en ambos casos copias exactas de local y remoto antes
+   de pedir decisión, sin publicar un merge degradado/vacío ni lanzar
+   el mismo error en cada pasada. Snapshot remoto de un schema más
+   nuevo que el soportado →
    `needs-decision` (`remote-schema-newer`) con copias del remoto
    exacto: `normalizeState` lo devuelve tal cual y fusionarlo
    publicaría la degradación perdiendo colecciones nuevas. Snapshot

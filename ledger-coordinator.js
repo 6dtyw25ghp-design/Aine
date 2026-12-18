@@ -219,7 +219,7 @@ export async function reconcileLedgerCommit(options) {
   if (!capture || typeof capture !== 'object' || !('state' in capture) ||
       !('revision' in capture))
     throw new TypeError('captureLocal debe devolver {state, revision}.');
-  const localState = normalizeOrBlock(capture.state, 'local');
+  const rawLocalState = capture.state;
 
   let remote;
   try {
@@ -251,6 +251,40 @@ export async function reconcileLedgerCommit(options) {
       : null;
   };
 
+  const decoded = remote.snapshotExists
+    ? await decodeSnapshot(remote.snapshot.data)
+    : null;
+  assertSession(syncClient, userId);
+
+  // El estado local tampoco se fusiona a ciegas: normalizeState
+  // devuelve tal cual un schema futuro y descarta filas inválidas, y
+  // un no-objeto se convertiría en estado vacío. Publicar cualquiera
+  // de esos merges perdería datos locales; lanzar el mismo error en
+  // cada pasada tampoco deja salida. Decisión con copias exactas de
+  // ambos lados, revalidando que la captura siga vigente.
+  const localDecision = async (reason, extra = {}) => {
+    const stale = await staleLocal();
+    if (stale) return stale;
+    await persistBackups({ localState: rawLocalState, remoteState: decoded,
+      operationId, remote: remoteMeta });
+    return { status: 'needs-decision', reason, operationId,
+      localState: rawLocalState, remoteState: decoded, remote: remoteMeta, ...extra };
+  };
+  if (!rawLocalState || typeof rawLocalState !== 'object' || Array.isArray(rawLocalState))
+    return localDecision('local-state-invalid',
+      { report: { dropped: {}, oversized: [] } });
+  if (Number(rawLocalState.schemaVersion) > SCHEMA_VERSION ||
+      Number(rawLocalState.version) > SCHEMA_VERSION)
+    return localDecision('local-schema-newer');
+  let localState;
+  try {
+    localState = normalizeOrBlock(rawLocalState, 'local');
+  } catch (error) {
+    if (error?.code !== 'AINE_LEDGER_STATE_INVALID') throw error;
+    return localDecision('local-state-invalid',
+      { report: normalizeStateWithReport(rawLocalState).report });
+  }
+
   // Snapshot borrado tras una versión ya publicada (legacy DELETE en
   // el mismo epoch): resucitar el local sería una decisión, no un
   // merge. Solo el arranque (versión 0, sin batches) fusiona con vacío.
@@ -262,10 +296,6 @@ export async function reconcileLedgerCommit(options) {
       operationId, remote: remoteMeta };
   }
 
-  const decoded = remote.snapshotExists
-    ? await decodeSnapshot(remote.snapshot.data)
-    : emptyState();
-  assertSession(syncClient, userId);
   // Un snapshot remoto que esta versión no puede interpretar sin
   // perder datos no se fusiona: normalizeState devuelve tal cual el
   // estado de un schema futuro (mergeStates publicaría la degradación
@@ -287,12 +317,16 @@ export async function reconcileLedgerCommit(options) {
       Number(decoded?.version) > SCHEMA_VERSION)
     return remoteDecision('remote-schema-newer');
   let remoteState;
-  try {
-    remoteState = normalizeOrBlock(decoded, 'remoto');
-  } catch (error) {
-    if (error?.code !== 'AINE_LEDGER_STATE_INVALID') throw error;
-    return remoteDecision('remote-state-invalid',
-      { report: normalizeStateWithReport(decoded).report });
+  if (!remote.snapshotExists) {
+    remoteState = emptyState();
+  } else {
+    try {
+      remoteState = normalizeOrBlock(decoded, 'remoto');
+    } catch (error) {
+      if (error?.code !== 'AINE_LEDGER_STATE_INVALID') throw error;
+      return remoteDecision('remote-state-invalid',
+        { report: normalizeStateWithReport(decoded).report });
+    }
   }
 
   // Tombstones publicados en batches: se descifran con contexto
