@@ -138,3 +138,31 @@ test('aislamiento: inventario/autorización no se conectan a UI ni a sync', () =
     assert.ok(!src.includes('ledger-legacy-inventory'), file);
   }
 });
+
+test('sin cliente actualizado no hay piloto que autorizar', () => {
+  for (const clients of [
+    [client({ disposition: 'blocked', capabilities: {} })],
+    [client({ disposition: 'retired',
+      lastSeenAt: NOW - 90 * 24 * 60 * 60 * 1000, capabilities: {} })],
+  ]) {
+    const inventory = evaluateLegacyInventory({
+      account, now: NOW, declaredComplete: true,
+      inventorySource: 'manual-attestation', clients,
+    });
+    assert.equal(inventory.status, 'incomplete');
+    assert.ok(inventory.missing.includes('inventory:no-updated-client'));
+  }
+  // Ni siquiera si alguien presenta un inventario forjado como listo.
+  const forged = {
+    ...evaluateLegacyInventory(complete()),
+    counts: { total: 1, updated: 0, blocked: 1, retired: 0 },
+  };
+  const r = buildAuthorizationRequest({
+    account, now: NOW, expiresAt: NOW + 60_000,
+    targetProjectRef: account.projectRef,
+    rehearsal: rehearsalReady(), inventory: forged,
+    requestedScopes: ['pilot', 'migration', 'grants'],
+  });
+  assert.equal(r.status, 'incomplete');
+  assert.ok(r.missing.includes('inventory:not-ready'));
+});

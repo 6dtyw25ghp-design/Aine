@@ -233,7 +233,10 @@ caduca: el backup del ensayo debe tener ≤7 días (sin `now` válido no
 cuenta), ensayo e inventario llevan `evaluatedAt` y la petición los
 exige frescos (≤7 días, sin faltas ni bloqueos arrastrados aunque el
 `status` diga listo), y la caducidad pedida no puede sobrevivir a la
-evidencia más antigua.
+evidencia más antigua. Y sin al menos un cliente actualizado no hay
+piloto que autorizar: un inventario solo de bloqueados/retirados es
+incompleto, y la petición tampoco acepta un inventario presentado
+como listo con cero actualizados.
 
 ## Bloqueos restantes
 

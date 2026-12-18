@@ -72,6 +72,10 @@ export function evaluateLegacyInventory(input) {
     }
     if (blocked) blockers.push(id);
   }
+  // Bloqueados/retirados prueban que no queda legacy activo, pero sin
+  // al menos un cliente actualizado no hay cliente que pueda pilotar:
+  // preparar una autorización así sería pedir permiso para nada.
+  if (counts.updated === 0) missing.push('inventory:no-updated-client');
   return inventoryResult(
     missing.length ? 'incomplete' : 'ready-for-authorization-request',
     accountKey, missing, blockers, counts, input.now);
@@ -118,6 +122,8 @@ export function buildAuthorizationRequest(input) {
       input.inventory?.accountKey?.toLowerCase?.() !== accountKey ||
       !Array.isArray(input.inventory?.blockers) ||
       input.inventory.blockers.length !== 0 ||
+      !Number.isSafeInteger(input.inventory?.counts?.updated) ||
+      input.inventory.counts.updated < 1 ||
       !fresh(input.inventory))
     missing.push('inventory:not-ready');
   if (input.targetProjectRef !== input.account.projectRef)
