@@ -221,7 +221,7 @@ const centsFromNumber = value => {
     if (digits[point] >= '5') cents += 1n;
   }
   if (cents > BigInt(LIMITS.MAX_CENTS)) return null;
-  return Number(m[1] === '-' ? -cents : cents);
+  return cents === 0n ? 0 : Number(m[1] === '-' ? -cents : cents);
 };
 export const parseEUR = text => {
   if (typeof text === 'number') return centsFromNumber(text);
@@ -235,7 +235,7 @@ export const parseEUR = text => {
   if (!m) return null;
   const euros = Number(m[2].replace(/\./g, ''));
   const cents = euros * 100 + Number((m[3] || '0').padEnd(2, '0'));
-  const signed = m[1] === '-' ? -cents : cents;
+  const signed = cents === 0 ? 0 : m[1] === '-' ? -cents : cents; // «-0» es 0, no -0
   return Number.isSafeInteger(signed) && Math.abs(signed) <= LIMITS.MAX_CENTS ? signed : null;
 };
 // Número venga como número o como texto («2500», «1250,5», «1.250,50»):
@@ -807,8 +807,12 @@ function repeatShiftWeeksImpl(st, shift, weeks = 1) {
     const date = addDays(shift.date, i * 7);
     if (!isDateStr(date)) continue;
     if (st.shifts.some(s => s.date === date)) continue;
-    if (st.bote.some(b => b.date === date) && shift.type !== 'trabajado') continue;
-    const copy = { ...shift, id: uid(), date, auto: false, convertedFromPrevisto: false,
+    if (st.bote.some(b => b.date === date)) continue;
+    // Como copyWeek: lo trabajado pasa a previsto; repetir nunca
+    // confirma trabajo futuro ni mueve la bolsa de horas (v174).
+    const copy = { ...shift, id: uid(), date, auto: false,
+      type: shift.type === 'trabajado' ? 'previsto' : shift.type,
+      convertedFromPrevisto: false,
       confirmedFromPrevisto: false, previousType: null };
     st.shifts.push(copy); created.push(copy);
   }

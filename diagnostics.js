@@ -48,3 +48,26 @@ export const setGesturesEnabled = (storage, enabled) => {
     else storage?.setItem(GESTURES_KEY, 'off');
   } catch { /* si no se puede guardar, el gesto sigue como estaba */ }
 };
+
+// Aviso global de errores (v174): solo errores del propio origen,
+// deduplicados por mensaje y como máximo uno por minuto. El registro
+// en diagnóstico sigue completo; esto solo decide el toast.
+/** @param {{origin?: string, now?: () => number}} [opts] */
+export function createErrorNoticeGate({ origin = '', now = () => Date.now() } = {}) {
+  let lastAt = -Infinity;
+  const seen = new Map();
+  return {
+    /** @param {{message?: string, filename?: string}} [event] */
+    shouldNotify(event = {}) {
+      const filename = String(event.filename || '');
+      if (filename && origin && !filename.startsWith(origin)) return false;
+      const at = now();
+      const key = String(event.message || 'Error');
+      if (at - lastAt < 60000) return false;
+      if (seen.has(key) && at - seen.get(key) < 60000) return false;
+      seen.set(key, at);
+      lastAt = at;
+      return true;
+    },
+  };
+}

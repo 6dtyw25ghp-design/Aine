@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v174
+
+## Fase 4 auditoría v170: calidad del modelo y pruebas
+
+- Hecho: 4.1 fuzz con semilla fija en CI (`AINE_FUZZ_SEED` para explorar): 400 operaciones aleatorias (bote, cerrar día, mover, ingreso del bote, pagos fijos y con fecha, borrar, ajustar cuenta) con `assertInvariants` vacío tras cada paso; fusión idempotente, conmutativa sin conflicto y sin resucitar borrados sellados; ida y vuelta parseEUR/fmtEUR y fmtEURCell bajo 1.000 € (por encima es compacto con pérdida, «1,2 k €», fijado en el test). 4.4 `repeatShiftWeeks` crea previsto como `copyWeek` (antes copiaba trabajado y la bolsa subía sola: +240 min en el caso reproducido) y no pisa días con bote; `parseEUR('-0')` es 0; `scripts/unused-exports.mjs` lista 7 de 120 exports de model.js sin importadores. 4.5 aviso global de errores filtrado por mismo origen, deduplicado y máximo uno por minuto (`createErrorNoticeGate` en diagnostics.js); el registro en diagnóstico sigue completo. Tests primero en rojo (7 nuevos).
+- Parcial: 4.3 cobertura verificada en local (`node --test --experimental-test-coverage`) pero sin añadir a CI: la integración de GitHub sigue sin poder escribir en `.github/workflows/` (403, fase 3); comando y recuento de tests [texto] (108) en `docs/fase4-cobertura.md`, sin conversión en bloque.
+- No hecho: 4.2 campo `mode` para el bote sin OK de Adri (el fuzz no encontró combinaciones inválidas); cifras visibles; iPhone real; ledger sin activar, sin migración ni grants.
+
 # Cambios · aine-v173
 
 ## Fase 3 auditoría v170: estructura, ledger y despliegue
@@ -85,12 +93,3 @@
 - Hecho: `--chev` pasa de `#5d5d63` (3,21:1 sobre negro) a `#8e8e93`, gris de sistema, con contraste AA (≥4,5:1) sobre fondo y tarjeta; test de contraste primero en rojo. Trabajo directo en `main` autorizado por Adri, apuntando a producción.
 - Parcial: el blanco sobre `#0a84ff` sigue siendo el literal iOS de la referencia.
 - No hecho: iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v162
-
-## auditoría externa
-
-- Hecho: v95–v100 ejecutándose desde tests/ (33/33, con expectativas desfasadas corregidas caso por caso: contraste con tokens cortos, trisquel de un path, «otro importe» en el menú, capturas en Relleno); raíz sin contenido duplicado (shims) y cache-version.json coherente; título del día sin cortar; filas de Hoy sin envolver; pie libre de la barra; Apuntar 44 px y pestañas 12 px; un chevron; textos de Añadir/Bienvenida; CSS muerto fuera.
-- Parcial: los shims de la raíz siguen existiendo como archivos (borrarlos en GitHub exige una aprobación por archivo); el contenido ya no se duplica ni se desfasa.
-- No hecho: iPhone real; ledger ni activado ni congelado; model.js/migrations.js sin partir (riesgo sin beneficio claro hoy).
-- Hecho: `sync.js` y la CSP apuntan al proyecto de producción `maektudgytoaygyetsoj` con su clave publishable, para subir v162 a `main` con autorización de Adri; respaldo `aine-v102` sobre el main anterior. Ledger sin activar, sin migración ni grants.

@@ -465,7 +465,8 @@ test('auditoría 2: boteIncome apagado no destruye patas; previousType no se her
   repeatShiftWeeks(st2, st2.shifts[0], 1);
   upsertBote(st2, { date: '2026-12-19', amountCents: 1000 });
   deleteBote(st2, '2026-12-19');
-  assert.equal(st2.shifts.find(s => s.date === '2026-12-19').type, 'trabajado');
+  // v174: repetir crea previsto (no trabajado); sin bote vuelve a previsto.
+  assert.equal(st2.shifts.find(s => s.date === '2026-12-19').type, 'previsto');
   deleteBote(st2, '2026-12-12');
   assert.equal(st2.shifts.find(s => s.date === '2026-12-12').type, 'vacaciones');
   // previousType rancio en copia corrupta no resucita vacaciones.

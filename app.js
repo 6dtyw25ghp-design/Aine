@@ -16,7 +16,7 @@ import { createSheetsDinero } from './sheets-dinero.js';
 import { createSheetsMisc } from './sheets-misc.js';
 import { createActions } from './actions.js';
 import { VERSION } from './constants.js';
-import { createErrorLog, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
+import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
 
 // Almacén local (store.js): carga el estado y respalda el texto dañado
 // antes que nada, como antes. onLocalChange/notify enlazan tarde con
@@ -38,6 +38,7 @@ const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs,
 
 const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
+const errorNotice = createErrorNoticeGate({ origin: location.origin });
 const gesturesOff = () => !gesturesEnabled(localStorage);
 
 // Cuenta y sincronización (sync-ui.js): se crea en el mismo punto del
@@ -582,12 +583,12 @@ addEventListener('hashchange', openHashShortcut);
 addEventListener('error', e => {
   recordError(e.error || new Error(e.message || 'Error de arranque'), e.filename ? `${e.filename}:${e.lineno || ''}` : 'error');
   if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.error || new Error(e.message || 'Error de arranque'));
-  else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
+  else if (errorNotice.shouldNotify(e)) toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 addEventListener('unhandledrejection', e => {
   recordError(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')), 'unhandledrejection');
   if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')));
-  else toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
+  else if (errorNotice.shouldNotify({ message: e.reason?.message || String(e.reason || '') })) toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 // Otra pestaña de Áine guarda: esta se pone al día sin recargar.
 addEventListener('storage', e => {
