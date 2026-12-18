@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v156';
+const CACHE = 'aine-v157';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -11,6 +11,7 @@ const ASSETS = [
   // Módulos
   'app.js', 'demo.js', 'profile.js', 'model.js', 'design.js', 'interactions.js', 'navigation.js', 'overview.js', 'search.js', 'symbols.js', 'migrations.js', 'sync.js', 'util.js', 'keypad.js', 'toast.js',
   'sheets.js', 'gestures.js', 'store.js', 'sync-ui.js', 'dispatch.js',
+  'ledger-observe.js', 'ledger-sync-observer.js', 'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-capabilities.js',
   'view-hoy.js', 'home-model.js', 'import-csv.js', 'view-calendario.js', 'view-finanzas.js', 'view-ajustes.js',
   'sheets-dia.js', 'sheets-dinero.js', 'sheets-misc.js', 'constants.js', 'crypto.js', 'ledger-queue.js', 'ledger-queue-runner.js',
   'actions.js', 'types.js', 'diagnostics.js', 'boot.js',

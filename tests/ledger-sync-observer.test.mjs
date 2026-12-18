@@ -256,8 +256,9 @@ test('cambios durante capabilities descartan la decisión escribible obsoleta', 
   }
 });
 
-test('aislamiento: el observador no entra en UI, ASSETS ni modulepreload', () => {
+test('observación: ledger-sync-observer entra solo vía ledger-observe, sin escritura', () => {
   const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  for (const path of ['app.js', 'sync-ui.js', 'index.html', 'sw.js'])
-    assert.doesNotMatch(read(path), /ledger-sync-observer/, path);
+  assert.match(read('ledger-observe.js'), /ledger-sync-observer/);
+  assert.doesNotMatch(read('app.js'), /ledger-sync-observer/);
+  assert.match(read('sw.js'), /'ledger-sync-observer\.js'/);
 });

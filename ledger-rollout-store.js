@@ -1,6 +1,5 @@
-// Persistencia aislada del rollout ledger por cuenta (Fase E, sin
-// activar). No la importan app.js/sync-ui.js ni está en ASSETS: es la
-// pieza previa a conectar observación/diagnóstico tras cerrar Fase C.
+// Persistencia del rollout ledger por cuenta (Fase E, sin activar).
+// La lee ledger-observe.js en modo observación; nadie transiciona fases.
 //
 // Seguridad ante fallos:
 // - Una clave por (projectRef,userId): otra cuenta no hereda fase.

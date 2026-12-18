@@ -146,8 +146,9 @@ test('Auth: fallos de login/refresh cierran sesión y bloquean E2E', () => {
     ['signed-out', null, false]);
 });
 
-test('aislamiento: rollout no entra en UI, ASSETS ni modulepreload', () => {
+test('observación: ledger-rollout entra solo vía ledger-observe, sin escritura', () => {
   const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  for (const path of ['app.js', 'sync-ui.js', 'index.html', 'sw.js'])
-    assert.doesNotMatch(read(path), /ledger-rollout/, path);
+  assert.match(read('ledger-observe.js'), /ledger-rollout/);
+  assert.doesNotMatch(read('app.js'), /ledger-rollout/);
+  assert.match(read('sw.js'), /'ledger-rollout\.js'/);
 });

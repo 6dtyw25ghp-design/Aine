@@ -1,6 +1,5 @@
-// Negociación de capacidades ledger (Fase E, preparación). Aislado:
-// no lo importa la UI, no activa el ledger y no cambia la ruta de
-// escritura. Solo clasifica la respuesta de aine_sync_capabilities()
+// Negociación de capacidades ledger (Fase E). Lo usa ledger-observe.js
+// solo en observación; no activa el ledger ni cambia la ruta de escritura. Solo clasifica la respuesta de aine_sync_capabilities()
 // para que la integración futura nunca autodetecte compatibilidad a
 // partir de errores ni trate «sin provisioning» como legacy.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

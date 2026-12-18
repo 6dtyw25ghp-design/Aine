@@ -82,6 +82,7 @@
  * @property {(msg: string, before: string, opts?: object) => void} [pushUndo]
  * @property {() => string} [e2eState]
  * @property {() => string} [syncStatusText]
+ * @property {() => string} [ledgerObservationText]
  * @property {() => object} [syncAlertState]
  * @property {() => object} [autoBackupInfo]
  * @property {object} [corrupt] datos dañados detectados al cargar (store.corrupt)

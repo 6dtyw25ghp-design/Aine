@@ -1,9 +1,8 @@
 // Adaptador Auth/E2E de Fase E, aislado y apagado por defecto.
 //
-// No lo importan app.js ni sync-ui.js, no está en ASSETS/modulepreload y
-// no escribe en red, almacenamiento ni cola. Su único trabajo futuro será
-// observar la decisión de rollout de la cuenta autenticada antes de que
-// exista una integración autorizada; `enforced` es siempre false aquí.
+// Lo conecta ledger-observe.js en modo observación (sync-ui/app solo
+// muestran diagnóstico); no escribe en red, almacenamiento ni cola y
+// `enforced` es siempre false aquí.
 //
 // El ciclo Auth se alimenta con eventos explícitos y tokens de generación:
 // una respuesta tardía de login/refresh/E2E no puede resucitar una sesión

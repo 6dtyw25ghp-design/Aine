@@ -72,10 +72,11 @@ test('capabilities: errores de red se propagan sin inventar estado', async () =>
   }), /red interrumpida/);
 });
 
-test('capabilities: módulo aislado, fuera de UI, ASSETS y modulepreload', () => {
-  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-  for (const path of ['app.js', 'sync-ui.js', 'sw.js', 'index.html'])
-    assert.doesNotMatch(read(path), /ledger-capabilities/, path);
+test('observación: capabilities entra solo vía ledger-observe, sin escritura', () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  assert.match(read('ledger-observe.js'), /ledger-capabilities/);
+  assert.doesNotMatch(read('app.js'), /ledger-capabilities/);
+  assert.match(read('sw.js'), /'ledger-capabilities\.js'/);
 });
 
 test('capabilities: la misma cuenta UUID con distinta capitalización no es cambio de sesión', async () => {

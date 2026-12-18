@@ -1,16 +1,15 @@
 # Fase E: preparación de integración ledger (sin activar)
 
-Estado: preparación segura. `ledger-rollout.js` es puro y
-`ledger-rollout-store.js` persiste por cuenta de forma aislada y
-`ledger-sync-observer.js` adapta Auth/E2E en modo observación,
-`ledger-auth-lifecycle.js` prepara el ciclo de hojas/sesión y
-`ledger-capabilities.js` clasifica la negociación de protocolo; no los
-importan `app.js` ni `sync-ui.js`, no están en ASSETS/modulepreload y no
-cambian el comportamiento actual. La Fase E de conexión a UI sigue
-bloqueada hasta cerrar la Fase C real en un Supabase desechable
-confirmado, validar Auth/RLS gestionados y confirmar qué proyecto es
-producción. Nada de este documento autoriza migraciones, grants,
-merge ni activación.
+Estado: observación conectada tras Fase C real (19/19 en Aine pruebas,
+producción confirmada como el otro proyecto). `ledger-observe.js`
+conecta rollout/store/observer/capabilities desde `sync-ui.js` en cada
+sync, sin imponer la decisión ni escribir por ledger; `app.js`/
+`view-ajustes.js` muestran el diagnóstico. Rollback: flag
+`aine-ledger-observe-v1` = `off` desactiva la observación entera.
+Gates de activación incompletos a propósito (Auth/E2E en UI, cutover
+legacy, backup, rollback ensayado): ninguna cuenta se observa
+escribible. Nada de esto autoriza migraciones, grants, merge ni
+activación.
 
 ## Separación por cuenta
 
@@ -111,9 +110,10 @@ con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
 
 ## Integración gradual futura
 
-1. Cerrar Fase C real y registrar evidencia en el PR.
-2. Conectar lectura de configuración por cuenta en modo observación:
-   calcular decisión, mostrar diagnóstico, seguir escribiendo legacy.
+1. ~~Cerrar Fase C real y registrar evidencia en el PR.~~ Hecho.
+2. ~~Conectar lectura de configuración por cuenta en modo observación:
+   calcular decisión, mostrar diagnóstico, seguir escribiendo legacy.~~
+   Hecho (`ledger-observe.js`, flag de rollback).
 3. Piloto con una cuenta desechable y backup; verificar replay,
    conflicto, reset, E2E, offline y cierre de pestaña.
 4. Piloto con una cuenta real solo tras autorización explícita separada.
@@ -142,9 +142,7 @@ hacia delante con escrituras bloqueadas antes que sacrificar datos.
 
 ## Bloqueos restantes
 
-- Proyecto Supabase desechable confirmado y Fase C real ejecutada.
-- Confirmación del proyecto de producción frente al de la rama.
-- Conexión UI/Auth/E2E y pruebas E2E de navegador del ciclo completo
+- Pruebas E2E de navegador del ciclo Auth/E2E completo
   (persistencia y observador están probados en aislamiento; la
   persistencia además tiene E2E de dos pestañas y recarga).
 - Cutover de clientes legacy y autorización explícita de migración/grants.

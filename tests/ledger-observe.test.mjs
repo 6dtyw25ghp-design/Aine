@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createLedgerObservation, LEDGER_OBSERVE_FLAG }
+  from '../ledger-observe.js';
+
+const userId = 'a1000000-0000-4000-8000-000000000001';
+const storageOf = (initial = {}) => {
+  const map = new Map(Object.entries(initial));
+  return { map, getItem: k => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) };
+};
+const client = (calls) => ({
+  session: { user: { id: userId } },
+  ledger: { capabilities: async () => { calls.push('capabilities');
+    return { protocol: 1, provisioned: true, account_epoch: 1 }; } },
+});
+
+test('observación conectada: legacy sin red ni escrituras, diagnóstico visible', async () => {
+  const calls = [];
+  const obs = createLedgerObservation({ syncClient: client(calls),
+    storage: storageOf(), getE2EState: () => 'off',
+    countPending: async () => { calls.push('count'); return 0; } });
+  const result = await obs.observeNow();
+  assert.equal(result.action, 'observe-only');
+  assert.equal(result.enforced, false);
+  assert.equal(result.decision.mode, 'legacy');
+  assert.deepEqual(calls, ['count'], 'en legacy no se consulta capabilities');
+  assert.match(obs.diagnosticText(), /observación.*legacy/i);
+});
+
+test('rollback: flag off no lee sesión, config ni cola', async () => {
+  const calls = [];
+  const storage = storageOf({ [LEDGER_OBSERVE_FLAG]: 'off' });
+  const obs = createLedgerObservation({ syncClient: client(calls), storage,
+    getE2EState: () => 'off',
+    countPending: async () => { calls.push('count'); return 0; } });
+  assert.equal((await obs.observeNow()).action, 'disabled');
+  assert.deepEqual(calls, []);
+  assert.match(obs.diagnosticText(), /desactivada/i);
+  obs.setEnabled(true);
+  assert.equal(storage.map.has(LEDGER_OBSERVE_FLAG), false);
+  obs.setEnabled(false);
+  assert.equal(storage.map.get(LEDGER_OBSERVE_FLAG), 'off');
+});
+
+test('config corrupta observa blocked, nunca legacy', async () => {
+  const storage = storageOf();
+  const obs = createLedgerObservation({ syncClient: client([]), storage,
+    getE2EState: () => 'off', countPending: async () => 0 });
+  // Siembra un registro corrupto en la clave por cuenta del store.
+  const { ledgerRolloutStorageKey } = await import('../ledger-rollout-store.js');
+  storage.setItem(ledgerRolloutStorageKey(
+    { projectRef: 'goczmevlwvinnbhzgpyf', userId }), '{corrupto');
+  const result = await obs.observeNow();
+  assert.equal(result.decision.mode, 'blocked');
+  assert.match(obs.diagnosticText(), /bloqueada/i);
+});
+
+test('cableado: sync-ui observa sin imponer, app expone diagnóstico, ASSETS completo', () => {
+  const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  assert.match(read('sync-ui.js'), /createLedgerObservation/);
+  assert.match(read('sync-ui.js'), /observeNow\(\)\.catch/);
+  assert.doesNotMatch(read('sync-ui.js'), /ledger\.commit|ledger\.reset/);
+  assert.match(read('app.js'), /ledgerObservationText/);
+  assert.match(read('view-ajustes.js'), /ledgerObservationText/);
+  for (const asset of ['ledger-observe.js', 'ledger-sync-observer.js',
+    'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-capabilities.js'])
+    assert.match(read('sw.js'), new RegExp(`'${asset}'`), asset);
+});

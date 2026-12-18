@@ -13,6 +13,8 @@ import { createSyncClient, decideSync, hasData, stateHash, passwordProblem,
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode } from './crypto.js';
 import { $, esc, announce, icon } from './util.js';
+import { createLedgerObservation } from './ledger-observe.js';
+import { createLedgerQueue } from './ledger-queue.js';
 
 // Igual que en sheets-misc: tras descargar, un estado con problemas graves
 // no sobrescribe lo local. Solo se tolera un pago fijo apuntado fuera de
@@ -31,6 +33,17 @@ export function createSyncUI(ctx) {
   // Sin cuenta, Áine sigue siendo local como siempre. Con cuenta, cada
   // guardado sube con debounce; sin conexión queda en cola y reintenta.
   const syncClient = createSyncClient();
+  // Ledger en modo observación (Fase E): solo lee config/cola y, si la
+  // decisión sería escribible, capabilities. No impone nada ni escribe;
+  // legacy sigue siendo la única ruta. Rollback: flag en ledger-observe.
+  const ledgerObservation = createLedgerObservation({
+    syncClient,
+    storage: (() => { try { return localStorage; } catch { return null; } })(),
+    getE2EState: () => !syncClient.session ? 'local'
+      : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked',
+    countPending: userId => createLedgerQueue().count(userId),
+  });
+  const observeLedger = () => { ledgerObservation.observeNow().catch(() => {}); };
   let syncStatus = syncClient.session ? 'idle' : 'local';
   let syncAlertKind = ''; // cloud-deleted | conflict (aviso crítico de Hoy) // local|idle|syncing|pending|offline|error
   let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
@@ -57,6 +70,7 @@ export function createSyncUI(ctx) {
   const syncErrorText = e => syncErrorInfo(e).text;
   async function runSync(reason = 'auto') {
     if (!syncClient.session || isCorruptDecisionPending()) return;
+    observeLedger();
     if (syncRunning) { syncQueued = true; return; }
     const gen = syncGeneration;
     const startStamp = Number(syncMeta().localUpdatedAt) || 0;
@@ -673,5 +687,7 @@ export function createSyncUI(ctx) {
     getSyncStatus: () => syncStatus,
     syncAlertState: () => ({ status: syncStatus, e2e: e2eState(), cloudDeleted: syncAlertKind==='cloud-deleted', conflict: syncAlertKind==='conflict' }),
     setSyncStatus: next => { syncStatus = next; },
+    ledgerObservationText: () => ledgerObservation.diagnosticText(),
+    setLedgerObservationEnabled: on => ledgerObservation.setEnabled(on),
   };
 }
