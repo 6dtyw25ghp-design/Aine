@@ -265,7 +265,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    siempre (`snapshot-invalid`: no-objeto, `\u0000` o surrogados
    sueltos, anidamiento >100 o valores no JSON planos).
    Tombstones que el modelo conserva pero el contrato ledger rechaza
-   (p. ej. id >512), en local o en el snapshot remoto, piden decisión
+   (p. ej. id >512 o con `\u0000`/surrogados sueltos, que jsonb
+   rechaza en claro y TextEncoder alteraría al cifrar), en local o
+   en el snapshot remoto, piden decisión
    (`local-tombstones-invalid` / `remote-tombstones-invalid`) con
    copias persistidas: descartarlos resucitaría filas y lanzarlos
    en cada pasada no dejaría salida.

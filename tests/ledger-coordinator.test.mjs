@@ -701,16 +701,20 @@ test('tombstone inválido en snapshot remoto: decisión con copias, no error en 
 });
 
 test('tombstone inválido en estado local: decisión con copias, no error en bucle', async () => {
-  const local = stateWith([movement('local', -100, 10)],
-    [{ c: 'movements', id: 'x'.repeat(513), at: 50 }]);
-  const h = await harness({ localState: local });
-  const result = await reconcileLedgerCommit(h.options);
-  assert.equal(result.status, 'needs-decision');
-  assert.equal(result.reason, 'local-tombstones-invalid');
-  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
-  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
-  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
-  assert.equal(h.rows.get(OP).state, 'pending');
+  // Id sobre el límite del contrato y id que jsonb rechaza siempre
+  // (\u0000): ambos deben pedir decisión, no lanzar en cada pasada.
+  for (const id of ['x'.repeat(513), 'a\u0000b', 'a\ud800b']) {
+    const local = stateWith([movement('local', -100, 10)],
+      [{ c: 'movements', id, at: 50 }]);
+    const h = await harness({ localState: local });
+    const result = await reconcileLedgerCommit(h.options);
+    assert.equal(result.status, 'needs-decision');
+    assert.equal(result.reason, 'local-tombstones-invalid');
+    assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+    assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+    assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+    assert.equal(h.rows.get(OP).state, 'pending');
+  }
 });
 
 test('token RPC permanente en replay: decisión, no error en bucle', async () => {

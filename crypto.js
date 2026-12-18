@@ -113,6 +113,22 @@ const ledgerBatchContext = ({ userId, accountEpoch, batchId }) => {
     `aine-e2e-ledger-batch-v1:${userId.toLowerCase()}:${accountEpoch}:${batchId.toLowerCase()}:${LEDGER_BATCH_PURPOSE}`);
 };
 
+// PostgreSQL jsonb rechaza \u0000 y surrogados sueltos: un id así no
+// puede viajar en un batch en claro y al cifrarlo TextEncoder lo
+// alteraría (U+FFFD), dejando un tombstone que ya no nombra su fila.
+function jsonbTextRejected(value) {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0) return true;
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
 // Normalización determinista: una eliminación por (colección, id), con
 // la marca causal más reciente. No se inventan nombres de colección aquí;
 // la capa de modelo valida que c pertenezca a sus colecciones conocidas.
@@ -125,6 +141,7 @@ export function normalizeLedgerTombstones(tombstones) {
         Object.keys(item).sort().join(',') !== 'at,c,id' ||
         typeof item.c !== 'string' || !MERGE_COLLECTIONS.includes(item.c) ||
         typeof item.id !== 'string' || !item.id.trim() || item.id.length > 512 ||
+        jsonbTextRejected(item.id) ||
         !Number.isSafeInteger(item.at) || item.at <= 0)
       throw new Error('Tombstone inválido: se esperan exactamente c, id y at.');
     const key = JSON.stringify([item.c, item.id]);

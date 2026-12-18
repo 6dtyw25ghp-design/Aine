@@ -92,6 +92,11 @@ test('normalización rechaza tombstones malformados y campos desconocidos', () =
     { c: '', id: 'x', at: 1 },
     { c: 'unknown-collection', id: 'x', at: 1 },
     { c: 'movements', id: '', at: 1 },
+    // jsonb rechaza \u0000 y surrogados sueltos: aceptarlos dejaría
+    // un batch imposible en claro o un id alterado al cifrar.
+    { c: 'movements', id: 'a\u0000b', at: 1 },
+    { c: 'movements', id: 'a\ud800b', at: 1 },
+    { c: 'movements', id: 'a\udc00b', at: 1 },
     { c: 'movements', id: 'x', at: 1, extra: true },
     ['movements', 'x', 1],
   ]) {
