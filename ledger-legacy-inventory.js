@@ -114,17 +114,43 @@ export function buildAuthorizationRequest(input) {
     Number.isSafeInteger(input.now) &&
     evidence.evaluatedAt <= input.now &&
     input.now - evidence.evaluatedAt <= MAX_EVIDENCE_AGE;
+  // La evidencia válida es la del ensayo/inventario en seco: sin
+  // imponer, sin escribir y con todos los gates todavía cerrados. Si
+  // alguien presenta evidencia que ya dice haber activado algo, o que
+  // ya no necesita autorización, no es esa evidencia y no prepara nada.
+  const exactFalseGates = (gates, keys) =>
+    gates && typeof gates === 'object' && !Array.isArray(gates) &&
+    Object.keys(gates).length === keys.length &&
+    keys.every(key => gates[key] === false);
+  const rehearsalDryRun =
+    input.rehearsal?.enforced === false &&
+    input.rehearsal?.writesPerformed === false &&
+    Array.isArray(input.rehearsal?.authorizationMissing) &&
+    input.rehearsal.authorizationMissing.length === SCOPES.length &&
+    ['pilotAuthorization', 'migrationAuthorization', 'grantsAuthorization']
+      .every(key => input.rehearsal.authorizationMissing.includes(key)) &&
+    exactFalseGates(input.rehearsal?.gates, [
+      'backupVerified', 'rollbackVerified', 'legacyClientsCutOver',
+    ]);
   if (input.rehearsal?.status !== 'ready-for-authorization-request' ||
       input.rehearsal?.accountKey?.toLowerCase?.() !== accountKey ||
-      !fresh(input.rehearsal))
+      !rehearsalDryRun || !fresh(input.rehearsal))
     missing.push('rehearsal:not-ready');
+  const counts = input.inventory?.counts;
+  const countsCoherent = counts && typeof counts === 'object' &&
+    !Array.isArray(counts) && Object.keys(counts).length === 4 &&
+    ['total', 'updated', 'blocked', 'retired'].every(key =>
+      Number.isSafeInteger(counts[key]) && counts[key] >= 0) &&
+    counts.updated >= 1 &&
+    counts.total === counts.updated + counts.blocked + counts.retired;
   if (input.inventory?.status !== 'ready-for-authorization-request' ||
       input.inventory?.accountKey?.toLowerCase?.() !== accountKey ||
       !Array.isArray(input.inventory?.blockers) ||
       input.inventory.blockers.length !== 0 ||
-      !Number.isSafeInteger(input.inventory?.counts?.updated) ||
-      input.inventory.counts.updated < 1 ||
-      !fresh(input.inventory))
+      input.inventory?.enforced !== false ||
+      input.inventory?.writesPerformed !== false ||
+      !exactFalseGates(input.inventory?.gates, ['legacyClientsCutOver']) ||
+      !countsCoherent || !fresh(input.inventory))
     missing.push('inventory:not-ready');
   if (input.targetProjectRef !== input.account.projectRef)
     missing.push('target-project:mismatch');

@@ -76,6 +76,14 @@ test('inventario incompleto, duplicado, de otra cuenta o caducado no cuenta', ()
 const rehearsalReady = () => ({
   status: 'ready-for-authorization-request',
   accountKey: ledgerAccountKey(account), missing: [], evaluatedAt: NOW,
+  enforced: false, writesPerformed: false,
+  authorizationMissing: [
+    'pilotAuthorization', 'migrationAuthorization', 'grantsAuthorization',
+  ],
+  gates: {
+    backupVerified: false, rollbackVerified: false,
+    legacyClientsCutOver: false,
+  },
 });
 
 test('paquete de autorización exacto: prepara la petición, no autoriza ni ejecuta', () => {
@@ -117,6 +125,23 @@ test('paquete se niega con otra cuenta/proyecto, scopes extra o caducidad larga'
     // hace 6 días + caducidad a 2 días = evidencia de 8 días al ejecutar.
     i => { i.rehearsal.evaluatedAt = NOW - 6 * 24 * 60 * 60 * 1000;
       i.expiresAt = NOW + 2 * 24 * 60 * 60 * 1000; },
+    // Evidencia forjada que ya dice haber activado/escrito o que ya
+    // no necesita autorización no es el ensayo en seco preparado.
+    i => { i.rehearsal.enforced = true; },
+    i => { i.rehearsal.writesPerformed = true; },
+    i => { i.rehearsal.gates.backupVerified = true; },
+    i => { i.rehearsal.authorizationMissing = []; },
+    i => { i.inventory = { ...i.inventory, enforced: true }; },
+    i => { i.inventory = { ...i.inventory, writesPerformed: true }; },
+    i => { i.inventory = { ...i.inventory,
+      gates: { legacyClientsCutOver: true } }; },
+    // Recuentos imposibles tampoco describen un inventario real.
+    i => { i.inventory = { ...i.inventory,
+      counts: { total: 0, updated: 1, blocked: 0, retired: 0 } }; },
+    i => { i.inventory = { ...i.inventory,
+      counts: { total: 3, updated: 1, blocked: -1, retired: 3 } }; },
+    i => { i.inventory = { ...i.inventory,
+      counts: { total: 2, updated: 1, blocked: 1, retired: 1 } }; },
   ]) {
     const input = {
       account, now: NOW, expiresAt: NOW + 60_000,

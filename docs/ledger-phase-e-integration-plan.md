@@ -236,7 +236,12 @@ exige frescos (≤7 días, sin faltas ni bloqueos arrastrados aunque el
 evidencia más antigua. Y sin al menos un cliente actualizado no hay
 piloto que autorizar: un inventario solo de bloqueados/retirados es
 incompleto, y la petición tampoco acepta un inventario presentado
-como listo con cero actualizados.
+como listo con cero actualizados. Tampoco acepta evidencia forjada que
+ya diga haber impuesto/escrito, traiga algún gate abierto, declare que
+ya no falta autorización o presente recuentos de inventario imposibles
+(total distinto de actualizados + bloqueados + retirados): la única
+evidencia válida es la del ensayo/inventario en seco, con gates en
+`false`.
 
 ## Bloqueos restantes
 
