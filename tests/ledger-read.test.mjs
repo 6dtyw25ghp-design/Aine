@@ -190,3 +190,28 @@ test('rechaza página vacía que salta el cursor hasta through_seq', async () =>
     userId: USER,
   }), /AINE_LEDGER_READ_INVALID/);
 });
+
+test('rechaza snapshot sin marca CAS válida o marca sin snapshot', async () => {
+  // updated_at es la marca CAS legacy: sin ella (o imposible) la
+  // captura no describe el snapshot que la RPC dice haber leído, y
+  // aceptarla dejaría la integración sin marca que comparar.
+  for (const snapshot of [
+    { exists: true, data: { v: 1, ct: 'snapshot' } },
+    { exists: true, updated_at: null, data: { v: 1, ct: 'snapshot' } },
+    { exists: true, updated_at: 'no-es-una-fecha', data: { v: 1, ct: 'snapshot' } },
+    { exists: true, updated_at: '2026-02-30T10:00:00Z', data: { v: 1, ct: 'snapshot' } },
+    { exists: true, updated_at: '2026-12-17T10:00:00+16:00', data: { v: 1, ct: 'snapshot' } },
+  ]) {
+    await assert.rejects(readLedgerConsistent({
+      syncClient: client([firstPage({ snapshot, batches: [batch(1), batch(2), batch(3)],
+        next_after_seq: 3, has_more: false })]), userId: USER,
+    }), /AINE_LEDGER_READ_INVALID/);
+  }
+  await assert.rejects(readLedgerConsistent({
+    syncClient: client([firstPage({
+      snapshot_exists: false,
+      snapshot: { exists: false, updated_at: '2026-12-17T10:00:00Z', data: null },
+      batches: [batch(1), batch(2), batch(3)], next_after_seq: 3, has_more: false,
+    })]), userId: USER,
+  }), /AINE_LEDGER_READ_INVALID/);
+});

@@ -104,6 +104,7 @@ async function harness({ remoteState = stateWith([movement('remote', -200, 20)])
         ok: true, account_epoch: remoteEpoch, ledger_version: ledgerVersion,
         snapshot_version: remoteVersion, snapshot_exists: snapshotExists,
         snapshot: { exists: snapshotExists,
+          updated_at: snapshotExists ? '2026-12-18T08:00:00.000Z' : null,
           data: snapshotExists ? { state: structuredClone(remoteState) } : null },
         through_seq: ledgerVersion, epoch_base_seq: remoteLedgerVersion === null ? 0 : ledgerVersion, next_after_seq: ledgerVersion,
         has_more: false, batches: structuredClone(remoteBatches),
@@ -372,6 +373,7 @@ test('recibo con ledger_version imposible o sin snapshot_updated_at no confirma'
     { ledger_version: 1, snapshot_updated_at: 'no-es-una-fecha' },
     { ledger_version: 1, snapshot_updated_at: '2026-02-30T09:00:00.000Z' },
     { ledger_version: 1, snapshot_updated_at: '2026-12-18T24:00:00.000Z' },
+    { ledger_version: 1, snapshot_updated_at: '2026-12-18T09:00:00+16:00' },
   ]) {
     const h = await harness({ commitImpl: async args => ({
       ok: true, commit_id: args.commitId, account_epoch: 3,

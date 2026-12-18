@@ -207,7 +207,8 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    o si falta un `snapshot_updated_at` válido, la marca CAS legacy
    del snapshot publicado. Válido exige componentes reales:
    `Date.parse` normaliza el 30 de febrero o las 24:00 a otro día,
-   y esa marca imposible no es la que devolvió PostgreSQL.
+   y esa marca imposible no es la que devolvió PostgreSQL; tampoco
+   un desplazamiento más allá de ±15:59, que PostgreSQL rechaza.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.
@@ -216,6 +217,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    `needs-decision` con copia local persistida y sin captura remota
    parcial: reintentar con las mismas opciones lanzaría lo mismo
    siempre y fusionar una lectura incompleta perdería tombstones.
+   La lectura también exige la marca CAS legacy coherente con la
+   existencia del snapshot (`updated_at` válido si existe, `null`
+   si no): sin esa marca la captura no describe lo leído.
    Cursor cambiado, sesión y red se propagan como reintentables.
    Snapshot borrado tras una versión publicada → `needs-decision`
    (`snapshot-deleted`), nunca resurrección automática del local.

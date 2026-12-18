@@ -211,6 +211,11 @@ test('recibo commit con versiones imposibles no confirma la operación', async (
     { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
       inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
       snapshot_updated_at:'2026-12-18T24:00:00.000Z', replayed:false },
+    // PostgreSQL rechaza desplazamientos más allá de ±15:59: esa marca no
+    // la devolvió la RPC.
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
+      snapshot_updated_at:'2026-12-18T09:00:00+16:00', replayed:false },
   ]) {
     const h=harness();
     h.syncClient.ledger.commit=async()=>receipt;

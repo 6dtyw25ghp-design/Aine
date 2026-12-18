@@ -18,6 +18,13 @@ function validTimestamp(value) {
   if (!m || !Number.isFinite(Date.parse(value))) return false;
   const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
   if (hour > 23 || minute > 59 || second > 59) return false;
+  // PostgreSQL rechaza desplazamientos más allá de ±15:59, aunque
+  // Date.parse acepte +23:59: esa marca no la devolvió la RPC.
+  if (m[8] !== 'Z') {
+    const offset = m[8].replace(':', '');
+    if (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(3, 5)) > 15 * 60 + 59)
+      return false;
+  }
   const date = new Date(Date.UTC(2000, month - 1, day));
   date.setUTCFullYear(year);
   return date.getUTCFullYear() === year &&

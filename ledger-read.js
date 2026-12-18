@@ -4,6 +4,27 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const canonicalUuid = value =>
   typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null;
 
+// Date.parse normaliza fechas imposibles (30 de febrero -> 2 de
+// marzo, 24:00 -> día siguiente) y acepta desplazamientos que
+// PostgreSQL rechaza (más allá de ±15:59): sin validar componentes,
+// una marca corrupta pasaría como la marca CAS legacy del snapshot.
+function validTimestamp(value) {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
+  if (!m || !Number.isFinite(Date.parse(value))) return false;
+  const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  if (m[8] !== 'Z') {
+    const offset = m[8].replace(':', '');
+    if (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(3, 5)) > 15 * 60 + 59)
+      return false;
+  }
+  const date = new Date(Date.UTC(2000, month - 1, day));
+  date.setUTCFullYear(year);
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 function assertSession(syncClient, userId) {
   if (canonicalUuid(syncClient?.session?.user?.id) !== canonicalUuid(userId))
     throw new Error('AINE_QUEUE_SESSION_CHANGED: la sesión cambió durante la lectura ledger.');
@@ -89,8 +110,10 @@ export async function readLedgerConsistent(options) {
       !first.snapshot || typeof first.snapshot !== 'object' ||
       first.snapshot.exists !== first.snapshot_exists ||
       (first.snapshot_exists
-        ? (!first.snapshot.data || typeof first.snapshot.data !== 'object' || Array.isArray(first.snapshot.data))
-        : first.snapshot.data !== null))
+        ? (!first.snapshot.data || typeof first.snapshot.data !== 'object' ||
+           Array.isArray(first.snapshot.data) ||
+           !validTimestamp(first.snapshot.updated_at))
+        : first.snapshot.data !== null || first.snapshot.updated_at !== null))
     throw new Error('AINE_LEDGER_READ_INVALID: snapshot o versión inválidos.');
 
   const epoch = first.account_epoch;
