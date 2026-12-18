@@ -210,6 +210,11 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    remoto que no normaliza sin descartar filas (o que no es un objeto)
    → `needs-decision` (`remote-state-invalid`) con el informe de
    descartes, en vez de lanzar el mismo error en cada pasada.
+   Snapshot remoto indescifrable (sobre corrupto u otra frase) →
+   `needs-decision` (`remote-snapshot-undecodable`) con copias del
+   sobre exacto y del local capturado; batch remoto indescifrable → `needs-decision` (`remote-batch-undecodable`)
+   con el `batchId`, porque sin sus tombstones fusionar resucitaría
+   filas. En ambos casos el padre queda `pending`, sin reemplazo.
    Snapshot remoto en `MAX_SAFE_INTEGER` → `needs-decision`
    (`snapshot-version-overflow`) con copias persistidas: la RPC no
    puede incrementar esa versión y no se encola un rebase imposible.

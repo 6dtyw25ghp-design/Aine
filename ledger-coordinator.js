@@ -251,9 +251,24 @@ export async function reconcileLedgerCommit(options) {
       : null;
   };
 
-  const decoded = remote.snapshotExists
-    ? await decodeSnapshot(remote.snapshot.data)
-    : null;
+  let decoded = null;
+  if (remote.snapshotExists) {
+    try {
+      decoded = await decodeSnapshot(remote.snapshot.data);
+    } catch (error) {
+      // Snapshot corrupto o cifrado con otra frase: lanzar el mismo
+      // error en cada pasada no deja salida. Decisión con copias del
+      // sobre exacto y del local capturado, sin publicar nada.
+      assertSession(syncClient, userId);
+      const stale = await staleLocal();
+      if (stale) return stale;
+      await persistBackups({ localState: rawLocalState,
+        remoteState: remote.snapshot.data, operationId, remote: remoteMeta });
+      return { status: 'needs-decision', reason: 'remote-snapshot-undecodable',
+        operationId, localState: rawLocalState,
+        remoteState: remote.snapshot.data, remote: remoteMeta };
+    }
+  }
   assertSession(syncClient, userId);
 
   // El estado local tampoco se fusiona a ciegas: normalizeState
@@ -340,11 +355,25 @@ export async function reconcileLedgerCommit(options) {
     // cambio de modo con batches del otro formato bloquea, no degrada.
     if (e2eMode === 'off' && !Array.isArray(batch.payload))
       throw new Error('AINE_LEDGER_BATCH_MODE_MISMATCH: E2E desactivado exige payload en claro (array).');
-    const items = e2eMode === 'off'
-      ? normalizeLedgerTombstones(batch.payload)
-      : await decryptLedgerBatch(session, batch.payload, {
-          userId, accountEpoch: remote.accountEpoch, batchId: batch.batch_id,
-        });
+    let items;
+    try {
+      items = e2eMode === 'off'
+        ? normalizeLedgerTombstones(batch.payload)
+        : await decryptLedgerBatch(session, batch.payload, {
+            userId, accountEpoch: remote.accountEpoch, batchId: batch.batch_id,
+          });
+    } catch (error) {
+      // Batch corrupto o de otra frase: sin sus tombstones no
+      // se puede fusionar sin resucitar filas, y reintentar lanzaría
+      // lo mismo siempre. Decisión con copias, padre pending.
+      assertSession(syncClient, userId);
+      const stale = await staleLocal();
+      if (stale) return stale;
+      await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+      return { status: 'needs-decision', reason: 'remote-batch-undecodable',
+        operationId, batchId: canonicalUuid(batch.batch_id),
+        localState, remoteState, remote: remoteMeta };
+    }
     batchTombstones.push(...items);
   }
   assertSession(syncClient, userId);

@@ -532,3 +532,28 @@ test('estado local de schema futuro o no-objeto: decisión, no merge degradado n
   assert.equal(h2.rows.size, 1);
   assert.equal(h2.rows.get(OP).state, 'pending');
 });
+
+test('snapshot remoto indescifrable: decisión con copias, no error en bucle', async () => {
+  const h = await harness();
+  h.options.decodeSnapshot = () => { throw new Error('AINE_E2E_DECRYPT_FAILED'); };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-snapshot-undecodable');
+  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('batch remoto indescifrable: decisión con copias, no error en bucle', async () => {
+  const h = await harness({ remoteBatches: [{ batch_id: uuid(901), seq: 1,
+    payload: { v: 1, ct: 'corrupto' } }] });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-batch-undecodable');
+  assert.equal(result.batchId, uuid(901));
+  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
