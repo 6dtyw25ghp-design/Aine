@@ -8,10 +8,10 @@
 // hojas se enlazan tarde porque aún no existen cuando esto se crea, en
 // el mismo punto del arranque que antes. sync.js no se toca.
 import * as M from './model.js';
-import { createSyncClient, decideSync, hasData, stateHash, passwordProblem,
+import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eCloudProblem,
   syncRetryDelay, syncErrorInfo } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
-  encryptWithSession, generateRecoveryCode } from './crypto.js';
+  encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, MIN_PASSPHRASE } from './crypto.js';
 import { $, esc, announce, icon } from './util.js';
 import { createLedgerObservation } from './ledger-observe.js';
 import { createLedgerQueue } from './ledger-queue.js';
@@ -59,6 +59,8 @@ export function createSyncUI(ctx) {
   let suppressSyncMark = false;
   let syncChoiceOpen = false; // hoja de decisión sin base común en pantalla
   let syncChoiceDismissedFor = ''; // cancelada: no reabrir sola en auto
+  let e2eProblemDismissedFor = '';
+  let e2eProblemAcceptedFor = '';
   let syncGeneration = 0; // logout/borrado invalidan un sync en vuelo
   const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eSession = null; pendingEncryptUpload = false; };
   const syncMeta = () => syncClient.meta || {};
@@ -99,7 +101,7 @@ export function createSyncUI(ctx) {
       if (meta.userId && meta.userId !== userId) {
         // Otra cuenta en este aparato: lo local no se da por suyo y no hay
         // base común con su nube; si ambos tienen datos, decide la persona.
-        syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false, lastSyncedHash: '' });
+        syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2eSyncSeqMax: 0 });
         meta = syncMeta();
       }
       const cloudRaw = await syncClient.fetchCloud();
@@ -121,6 +123,8 @@ export function createSyncUI(ctx) {
         e2ePassphrase = unlocked.passphrase;
         e2eSession = unlocked.session || null; // clave derivada una vez
         cloud = { ...cloudRaw, data: unlocked.state };
+      } else if (e2eEnabled() && cloudRaw && !pendingEncryptUpload) {
+        // Nube en claro con E2E local: decisión abajo, nunca descarga silenciosa.
       } else if (e2eEnabled() && !e2ePassphrase && syncMeta().dirty) {
         // Cifrado activado pero bloqueado y cambios por subir: no se
         // sube en claro; queda en cola hasta desbloquear.
@@ -157,10 +161,13 @@ export function createSyncUI(ctx) {
         const pushedHash = stateHash(getState());
         let payload = getState();
         if (e2eEnabled()) {
+          const seq = (Number.isSafeInteger(syncMeta().e2eSyncSeqMax) ? syncMeta().e2eSyncSeqMax : 0) + 1;
+          syncClient.setMeta({ e2eSyncSeqMax: seq });
+          payload = { ...getState(), syncSeq: seq };
           if (!e2ePassphrase) throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
           if (!e2eSession || e2eSession.passphrase !== e2ePassphrase)
             e2eSession = await createE2ESession(e2ePassphrase, e2eEnvelope);
-          payload = await encryptWithSession(e2eSession, getState());
+          payload = await encryptWithSession(e2eSession, payload);
           e2eEnvelope = payload;
         }
         assertCurrentSync();
@@ -207,6 +214,74 @@ export function createSyncUI(ctx) {
         announce('Datos sincronizados desde tu cuenta.');
         render();
       };
+      const cloudSeq = cloud?.data && Number.isSafeInteger(cloud.data.syncSeq) ? cloud.data.syncSeq : null;
+      const e2eProblem = pendingEncryptUpload ? null : e2eCloudProblem({
+        e2e: e2eEnabled(), encrypted: !!(cloudRaw && isEncryptedData(cloudRaw.data)),
+        cloudExists: !!cloudRaw, seq: cloudSeq, maxSeq: syncMeta().e2eSyncSeqMax || 0 });
+      const e2eProblemKey = `${userId}:${e2eProblem}:${cloudRaw?.updatedAtRaw || cloudRaw?.updatedAt || ''}:${cloudSeq ?? ''}`;
+      if (!e2eProblem && cloudSeq && cloudSeq > (syncMeta().e2eSyncSeqMax || 0))
+        syncClient.setMeta({ e2eSyncSeqMax: cloudSeq });
+      if (e2eProblem && e2eProblemAcceptedFor !== e2eProblemKey) {
+        syncAlertKind = 'conflict'; syncStatus = 'pending';
+        if (syncChoiceOpen && !$('.sheet')) syncChoiceOpen = false;
+        if (!syncChoiceOpen && !(reason === 'auto' && e2eProblemDismissedFor === e2eProblemKey)) {
+          syncChoiceOpen = true;
+          const plain = e2eProblem === 'plain';
+          openSheet(`<h2>${plain ? 'Tu nube ha dejado de estar cifrada' : 'Tu nube parece una copia antigua'}</h2>
+            <p class="muted">${plain
+              ? 'En este aparato el cifrado está activado, pero tu cuenta ahora trae los datos en claro. ¿Lo hiciste tú desde otro aparato?'
+              : 'El sobre cifrado de tu cuenta es anterior al último que este aparato ya vio. No se aplicará sin que lo confirmes.'}
+            Antes de cualquier cambio se guardará una copia automática.</p>
+            <button class="btn" id="e2e-problem-accept">${plain ? 'Sí, desactivar el cifrado aquí' : 'Sí, aceptar esta copia'}</button>
+            <button class="btn secondary mt-10" id="e2e-problem-reencrypt">No, volver a cifrar y subir lo mío</button>
+            <button class="btn secondary mt-10" id="e2e-problem-cancel">Cancelar</button>`, sheet => {
+            const backupBoth = async () => {
+              await saveAutoBackup(M.exportBackup(getState()));
+              if (cloud?.data) await saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data)));
+            };
+            $('#e2e-problem-cancel', sheet).onclick = () => {
+              syncChoiceOpen = false; e2eProblemDismissedFor = e2eProblemKey; closeSheet();
+              toast('Sin cambios: no se ha aplicado la nube. «Sincronizar ahora» vuelve a preguntar.', null, { kind: 'info', duration: 7000 });
+            };
+            $('#e2e-problem-accept', sheet).onclick = async () => {
+              try {
+                await backupBoth(); assertCurrentSync();
+                if (plain) {
+                  syncClient.setMeta({ e2e: false, e2eSyncSeqMax: 0 });
+                  e2ePassphrase = ''; e2eSession = null; e2eEnvelope = null;
+                } else {
+                  e2eProblemAcceptedFor = e2eProblemKey;
+                  syncClient.setMeta({ e2eSyncSeqMax: cloudSeq || 0 });
+                }
+                syncChoiceOpen = false; closeSheet(); render(); scheduleSync(300);
+              } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
+            };
+            $('#e2e-problem-reencrypt', sheet).onclick = async () => {
+              const doUpload = async () => {
+                await backupBoth(); assertCurrentSync();
+                await applyUpload(false, 'Lo de este aparato se ha vuelto a cifrar y subir. Lo anterior quedó en la copia automática previa.');
+                syncChoiceOpen = false; syncStatus = 'idle'; closeSheet(); render();
+              };
+              try {
+                if (e2ePassphrase) await doUpload();
+                else openSheet(`<h2>Tu frase de cifrado</h2>
+                  <p class="muted">Ponla para volver a cifrar lo de este aparato y subirlo.</p>
+                  ${field('Frase de cifrado', '<input id="e2e-reencrypt-pass" type="password" autocomplete="off" placeholder="Tu frase">')}
+                  <button class="btn" id="e2e-reencrypt-go">Cifrar y subir lo mío</button>`, sheet2 => {
+                  $('#e2e-reencrypt-go', sheet2).onclick = async () => {
+                    const pass = $('#e2e-reencrypt-pass', sheet2).value.trim();
+                    if (!pass) return;
+                    e2ePassphrase = pass; e2eSession = null;
+                    try { await doUpload(); }
+                    catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
+                  };
+                });
+              } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
+            };
+          });
+        }
+        return;
+      }
       // Fusión por registro (Fase 3.2): solo en conflictos con base
       // común. Si se fusiona sin conflictos, resumen sin hoja; si la
       // misma fila se editó en ambos sin desempate, hoja de decisión.
@@ -637,12 +712,26 @@ export function createSyncUI(ctx) {
       pueden recuperar los datos de la nube</strong>, ni siquiera pidiéndolo.</p>
       ${field('Frase de cifrado', '<input id="e2e-pass" type="password" aria-describedby="e2e-error" autocomplete="new-password" placeholder="Una frase larga que recuerdes">')}
       ${field('Repítela', '<input id="e2e-pass2" type="password" autocomplete="new-password" placeholder="La misma otra vez">')}
+      <p class="muted small" id="e2e-strength" aria-live="polite">Mínimo 12 caracteres; mejor cinco palabras.</p>
+      <button class="btn secondary" id="e2e-generate">Generar frase</button>
       <p class="muted small auth-error" id="e2e-error" role="alert"></p>
-      <button class="btn" id="e2e-on-go">Activar el cifrado</button>`, sheet => {
+      <button class="btn mt-10" id="e2e-on-go">Activar el cifrado</button>`, sheet => {
+      const strengthText = () => {
+        const n = passphraseStrength($('#e2e-pass', sheet).value);
+        $('#e2e-strength', sheet).textContent = ['Muy débil','Débil','Aceptable','Fuerte','Muy fuerte'][n] + ' · mínimo 12 caracteres.';
+      };
+      $('#e2e-pass', sheet).addEventListener('input', strengthText);
+      $('#e2e-generate', sheet).onclick = () => {
+        const phrase = generatePassphrase();
+        $('#e2e-pass', sheet).value = phrase;
+        $('#e2e-pass2', sheet).value = phrase;
+        $('#e2e-pass', sheet).type = 'text';
+        strengthText();
+      };
       $('#e2e-on-go', sheet).onclick = async () => {
         const pass = $('#e2e-pass', sheet).value, pass2 = $('#e2e-pass2', sheet).value;
         const err = $('#e2e-error', sheet);
-        if (pass.trim().length < 8) { err.textContent = 'La frase necesita al menos 8 caracteres; mejor una frase larga.'; return; }
+        if (pass.trim().normalize('NFKC').length < MIN_PASSPHRASE) { err.textContent = 'La frase necesita al menos 12 caracteres; mejor cinco palabras.'; return; }
         if (pass !== pass2) { err.textContent = 'Las dos frases no coinciden.'; return; }
         const recovery = generateRecoveryCode();
         e2ePassphrase = pass.trim();

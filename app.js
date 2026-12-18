@@ -32,7 +32,7 @@ let state = store.getState();
 const setState = next => { state = store.setState(next); };
 const corrupt = store.corrupt;
 let storagePersisted = null; // resultado de navigator.storage.persist()
-const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup,
+const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup, hasLegacyCopy, deleteLegacyCopy,
   getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
 
 
@@ -252,7 +252,7 @@ const appCtx = {
   categorySummaryRows, renameCategoryEverywhere,
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
-  prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet,
+  prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet, hasLegacyCopy, deleteLegacyCopy,
   syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState, ledgerObservationText,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
@@ -316,7 +316,7 @@ Object.assign(extracted,
   createViewHoy(pickCtx('getState save render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText'.split(' '))),
+  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
   createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
@@ -513,7 +513,7 @@ const { actions, handleChange } = createActions(pickCtx((
   'confirmDeletePayment openPaySheet exportBackup exportCSV ' +
   'exportRawText importFromFile importCsvFromFile restoreAutoBackup openAuthSheet ' +
   'openDeleteCloudSheet openDeleteAccountSheet openE2ESheet runSync syncClient setSyncStatus ' +
-  'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff').split(' ')));
+  'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff deleteLegacyCopy').split(' ')));
 document.addEventListener('click', e => {
   const target = /** @type {Element} */ (e.target);
   if (isClickSuppressed() && target.closest('#cal-track,#week-track')) return;

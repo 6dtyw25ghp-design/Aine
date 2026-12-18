@@ -1,3 +1,9 @@
+## aine-v171 · Fase 1 auditoría v170: integridad y seguridad
+
+- Hecho: 1.1 nube en claro con E2E local o sobre con `syncSeq` menor que el mayor visto abre hoja de decisión (aceptar/desactivar, volver a cifrar y subir lo mío, cancelar), siempre con copia automática previa; cada subida cifrada lleva `syncSeq` monótono dentro del texto cifrado y el mayor visto vive en sync-meta. 1.2 mutadores del modelo atómicos sobre borrador y `dispatch` sin deshacer restaura y relanza si la mutación lanza. 1.3 guardar ya no borra `argent-data-v1`; borrado manual confirmado en Ajustes > Datos. 1.4 cerrar sesión usa `scope=local` y existe acción aparte global. 1.5 frase mínima 12, generador de 5 palabras, medidor y NFKC en sobres nuevos (`norm:1`) con apertura compatible de sobres antiguos NFC/NFD. Tests primero en rojo (5 nuevos).
+- Parcial: 1.6 verificado sin tocar producción: registro público abierto (`disable_signup:false`), confirmación por correo activa (`mailer_autoconfirm:false`); desactivarlo o exigir invitación/CAPTCHA necesita OK de Adri porque la app también es para otra persona con sus datos.
+- No hecho: cambios visibles de cifras, ledger/SQL/grants/RLS de producción, iPhone real.
+
 ## aine-v170 · mover bote sin perder patas y aviso de inicio pasado
 
 - Hecho: `moveBote` en el modelo mueve la entrada sin borrarla y recrearla (recrear devolvía las patas al Efectivo/Banco por defecto y convertía un bote incomeOff en histórico que cuenta como ingreso); la hoja de bote lo usa siempre al guardar un bote existente. `recurringAnchorWarning`: «Mes en que empieza» anterior a la creación avisa al guardar de que esos meses no vencen, sin cambiar ninguna cifra. Tests primero en rojo (6 nuevos).

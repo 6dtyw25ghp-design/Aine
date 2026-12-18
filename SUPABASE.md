@@ -348,3 +348,12 @@ nube**, ni siquiera quien administra el proyecto. Activar cifra la
 fila y desactivar la resube en claro; el tope de 5 MB mide el sobre
 cifrado. En el aparato los datos siguen en claro bajo `aine-data-v1`:
 el cifrado protege la nube, no el móvil desbloqueado.
+
+
+## Registro público (verificado 2026-12-18, aine-v171)
+
+El endpoint público de ajustes de Auth del proyecto de producción indica
+`disable_signup: false` (registro abierto) y `mailer_autoconfirm: false`
+(confirmación por correo activa). No se cambió nada: cerrar el registro,
+exigir invitación o CAPTCHA es decisión de Adri, porque Áine también puede
+usarla otra persona con sus propios datos.

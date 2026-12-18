@@ -270,6 +270,18 @@ export function emptyState() {
       budgets: { gasto: {}, ingreso: {} } },
   };
 }
+// Atomicidad (v171): los mutadores trabajan sobre un borrador; si algo
+// lanza, el estado recibido queda idéntico. Al confirmar se sustituye el
+// contenido conservando la identidad del objeto estado.
+const atomicMutator = impl => (st, ...args) => {
+  const draft = JSON.parse(JSON.stringify(st));
+  const result = impl(draft, ...args);
+  const report = Object.getOwnPropertyDescriptor(st, 'normalizeReport');
+  for (const k of Object.keys(st)) delete st[k];
+  Object.assign(st, draft);
+  if (report) Object.defineProperty(st, 'normalizeReport', report);
+  return result;
+};
 export const cashAccount = st => st.accounts.find(a => a.type === 'efectivo') || st.accounts[0];
 export const bankAccount = st => st.accounts.find(a => a.type === 'banco') || st.accounts.find(a => a.type === 'tarjeta') || st.accounts[1] || st.accounts[0];
 export const ACCOUNT_TYPES = { efectivo: 'Efectivo', banco: 'Banco', tarjeta: 'Tarjeta', otra: 'Otra' };
@@ -287,7 +299,7 @@ export function accountDeleteBlocker(st, accountId) {
   if (accountBalance(st, a) !== 0) return 'Tiene saldo: déjala a cero antes de borrarla, o ese dinero desaparece del total.';
   return null;
 }
-export function deleteAccount(st, accountId) {
+function deleteAccountImpl(st, accountId) {
   const blocker = accountDeleteBlocker(st, accountId);
   if (blocker) throw new Error(blocker);
   st.accounts = st.accounts.filter(a => a.id !== accountId);
@@ -380,7 +392,7 @@ export function normalizeBudgets(raw) {
 }
 export const budgetsFor = st => normalizeBudgets(st?.settings?.budgets);
 // Fija o quita (cents null/0) el techo de una categoría. Devuelve el techo.
-export function setBudget(st, kind, category, cents) {
+function setBudgetImpl(st, kind, category, cents) {
   const k = kind === 'ingreso' ? 'ingreso' : 'gasto';
   const cat = String(category || '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
   if (!cat) throw new Error('Categoría no válida');
@@ -451,7 +463,7 @@ export const spendableBalance = st => {
 export const excludedFromSpendable = st =>
   st.accounts.filter(a => a.excludeFromSpendable);
 
-export function adjustAccount(st, accountId, desiredCents, date = todayStr()) {
+function adjustAccountImpl(st, accountId, desiredCents, date = todayStr()) {
   const a = st.accounts.find(x => x.id === accountId);
   if (!a) throw new Error('Cuenta no encontrada');
   if (!Number.isInteger(desiredCents) || Math.abs(desiredCents) > LIMITS.MAX_CENTS) throw new Error('Importe no válido');
@@ -486,7 +498,7 @@ export function openingBalanceWarning(st, { accountId, date, kind, amountCents }
 
 // Al borrar movimientos, ninguna referencia de bote/pagos puede quedar
 // colgando: un enlace compartido (copia corrupta) no debe bloquear re-apuntar.
-export function scrubMovementRefs(st, removedIds) {
+function scrubMovementRefsImpl(st, removedIds) {
   const ids = new Set(removedIds);
   if (!ids.size) return;
   for (const b of st.bote) {
@@ -499,7 +511,7 @@ export function scrubMovementRefs(st, removedIds) {
 }
 
 // --- Bote: cobrado entra en Efectivo una sola vez; día con bote = trabajado ---
-export function upsertBote(st, { date, amountCents, status = 'cobrado', note = '', method = 'efectivo', cashCents = null, cardCents = null }, { historical = false } = {}) {
+function upsertBoteImpl(st, { date, amountCents, status = 'cobrado', note = '', method = 'efectivo', cashCents = null, cardCents = null }, { historical = false } = {}) {
   if (!isDateStr(date)) throw new Error('Fecha no válida');
   if (!Number.isInteger(amountCents) || amountCents < 0 || amountCents > LIMITS.MAX_CENTS) throw new Error('Importe no válido');
   if (!['cobrado','pendiente'].includes(status)) throw new Error('Estado del bote no válido');
@@ -532,7 +544,7 @@ export function upsertBote(st, { date, amountCents, status = 'cobrado', note = '
       (wasPending || (!entry.historical && !historical))));
   // Reconstruir los movimientos enlazados: editar método/importe nunca duplica.
   st.movements = st.movements.filter(m => !oldIds.includes(m.id));
-  scrubMovementRefs(st, oldIds);
+  scrubMovementRefsImpl(st, oldIds);
   entry.movementIds = []; entry.movementId = null;
   // Cobrado sin patas: queda marcado para que editarlo nunca cree dinero
   // fantasma al reactivar el ajuste. incomeOff distingue «sin patas porque
@@ -594,7 +606,7 @@ export function upsertBote(st, { date, amountCents, status = 'cobrado', note = '
     }
     entry.movementId = entry.movementIds[0] || null;
   }
-  ensureWorkedMark(st, date);
+  ensureWorkedMarkImpl(st, date);
   return entry;
 }
 // Al quitar el bote de un día, su marca de trabajado automática se va y
@@ -611,13 +623,13 @@ function restoreShiftAfterBote(st, date) {
     }
   }
 }
-export function deleteBote(st, date) {
+function deleteBoteImpl(st, date) {
   const entry = st.bote.find(b => b.date === date);
   if (!entry) return;
   const ids = new Set([...(entry.movementIds || []), ...(entry.movementId ? [entry.movementId] : [])]);
   st.movements = st.movements.filter(m => !ids.has(m.id));
   st.bote = st.bote.filter(b => b.date !== date);
-  scrubMovementRefs(st, ids);
+  scrubMovementRefsImpl(st, ids);
   restoreShiftAfterBote(st, date);
 }
 // Mover un bote a otro día sin borrarlo y recrearlo: recrear perdía la
@@ -625,7 +637,7 @@ export function deleteBote(st, date) {
 // convertía un incomeOff en histórico que cuenta como ingreso. La
 // entrada y sus patas viajan; upsertBote reconstruye con las cuentas
 // que ya tenían y conserva incomeOff/historical.
-export function moveBote(st, fromDate, data) {
+function moveBoteImpl(st, fromDate, data) {
   const entry = st.bote.find(b => b.date === fromDate);
   if (!entry) throw new Error('Ese día no tiene bote.');
   if (!isDateStr(data?.date)) throw new Error('Fecha no válida');
@@ -636,9 +648,9 @@ export function moveBote(st, fromDate, data) {
     entry.date = data.date;
     restoreShiftAfterBote(st, fromDate);
   }
-  return upsertBote(st, data, { historical });
+  return upsertBoteImpl(st, data, { historical });
 }
-export function ensureWorkedMark(st, date) {
+function ensureWorkedMarkImpl(st, date) {
   const sh = st.shifts.find(s => s.date === date);
   if (!sh) st.shifts.push({ id: uid(), date, type: 'trabajado', start: null, end: null, note: '', auto: true });
   else if (sh.type !== 'trabajado') {
@@ -655,7 +667,8 @@ export function ensureWorkedMark(st, date) {
 //  - al apagar, quita las patas de todo bote cobrado y lo marca incomeOff.
 // Nunca duplica: las patas se reconstruyen por upsertBote / se borran por id.
 // Devuelve { enabled, created, removed } para que la UI lo cuente.
-export function setBoteIncome(st, enabled, applyExisting = false) {
+function setBoteIncomeImpl(st, enabled, applyExisting = false) {
+  if (typeof enabled !== 'boolean') throw new Error('Ajuste de bote no válido');
   st.settings = st.settings || {};
   st.settings.boteIncome = !!enabled;
   let created = 0, removed = 0;
@@ -666,7 +679,7 @@ export function setBoteIncome(st, enabled, applyExisting = false) {
       const hasLegs = (b.movementIds?.length || b.movementId);
       if (hasLegs) { b.incomeOff = false; b.historical = false; continue; }
       b.historical = false; b.incomeOff = false; // que upsert cree las patas
-      upsertBote(st, { date: b.date, amountCents: b.amountCents, status: 'cobrado',
+      upsertBoteImpl(st, { date: b.date, amountCents: b.amountCents, status: 'cobrado',
         note: b.note || '', method: b.method || 'efectivo',
         cashCents: Number.isInteger(b.cashCents) ? b.cashCents : null,
         cardCents: Number.isInteger(b.cardCents) ? b.cardCents : null });
@@ -685,7 +698,7 @@ export function setBoteIncome(st, enabled, applyExisting = false) {
     if (removeIds.length) {
       const ids = new Set(removeIds);
       st.movements = st.movements.filter(m => !ids.has(m.id));
-      scrubMovementRefs(st, ids);
+      scrubMovementRefsImpl(st, ids);
     }
   }
   return { enabled: !!enabled, created, removed };
@@ -707,7 +720,7 @@ export const dayExpenseMovement = (st, date) =>
  * boteCents?: number|null, method?: string, cashCents?: number|null, cardCents?: number|null,
  * expenseCents?: number|null, expenseCategory?: string, expenseAccountId?: string|null,
  * clearExpense?: boolean}} [opts] */
-export function closeDay(st, { date, worked = true, start = null, end = null,
+function closeDayImpl(st, { date, worked = true, start = null, end = null,
     shiftMode = 'seguido', start2 = null, end2 = null, breakMinutes = 0,
     boteCents = null, method = 'efectivo', cashCents = null, cardCents = null,
     expenseCents = null, expenseCategory = 'Otros', expenseAccountId = null,
@@ -745,7 +758,7 @@ export function closeDay(st, { date, worked = true, start = null, end = null,
   let bote = null;
   if (boteCents !== null && boteCents !== undefined && boteCents >= 0) {
     const prev = st.bote.find(b => b.date === date);
-    bote = upsertBote(st, { date, amountCents: boteCents, status: 'cobrado', method,
+    bote = upsertBoteImpl(st, { date, amountCents: boteCents, status: 'cobrado', method,
       cashCents, cardCents, note: prev?.note || '' }, { historical: !!prev?.historical });
   }
   let expenseMovement = dayExpenseMovement(st, date);
@@ -787,7 +800,7 @@ export function shiftMinutes(sh) {
   const brk = Number.isFinite(sh.breakMinutes) ? Math.min(LIMITS.MAX_BREAK_MINUTES, Math.max(0, Math.round(sh.breakMinutes))) : 0;
   return Math.max(0, mins - brk);
 }
-export function repeatShiftWeeks(st, shift, weeks = 1) {
+function repeatShiftWeeksImpl(st, shift, weeks = 1) {
   const created = [];
   const n = Math.min(LIMITS.MAX_REPEAT_WEEKS, Math.max(0, Math.round(weeks) || 0));
   for (let i = 1; i <= n; i++) {
@@ -808,7 +821,7 @@ export function shiftImpact(st, sh) {
   if (!hasTime) return 0;
   return shiftMinutes(sh) - (st.settings.workdayMinutes || 480);
 }
-export function confirmShift(st, date) {
+function confirmShiftImpl(st, date) {
   const sh = st.shifts.find(s => s.date === date);
   if (!sh) return null;
   if (sh.type === 'previsto') { sh.type = 'trabajado'; sh.confirmedFromPrevisto = true; sh.previousType = null; sh.convertedFromPrevisto = false; }
@@ -944,7 +957,7 @@ export function recurringStatus(st, rec, period, today = todayStr()) {
 }
 // amountCentsOverride: apuntar ese mes con otro importe (la factura vino
 // distinta) sin cambiar el importe habitual del pago fijo.
-export function payRecurring(st, recId, period, amountCentsOverride = null) {
+function payRecurringImpl(st, recId, period, amountCentsOverride = null) {
   const rec = st.recurring.find(r => r.id === recId);
   if (!rec) throw new Error('Pago no encontrado');
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period.startsWith('0000')) throw new Error('Periodo no válido');
@@ -979,7 +992,7 @@ export function payRecurring(st, recId, period, amountCentsOverride = null) {
 // Omitir un mes (v11 Fase 2.4): ese periodo no vence ni descuenta de la
 // previsión, sin apagar el pago. Campo opcional skippedPeriods; el
 // deshacer de la UI restaura la foto anterior, como el resto.
-export function skipRecurring(st, recId, period) {
+function skipRecurringImpl(st, recId, period) {
   const rec = st.recurring.find(r => r.id === recId);
   if (!rec) throw new Error('Pago no encontrado');
   if (!isPeriodStr(period) || period.startsWith('0000')) throw new Error('Periodo no válido');
@@ -989,21 +1002,21 @@ export function skipRecurring(st, recId, period) {
     ? rec.skippedPeriods : []), period])].sort();
   return rec;
 }
-export function unskipRecurring(st, recId, period) {
+function unskipRecurringImpl(st, recId, period) {
   const rec = st.recurring.find(r => r.id === recId);
   if (!rec || !Array.isArray(rec.skippedPeriods)) return rec || null;
   rec.skippedPeriods = rec.skippedPeriods.filter(p => p !== period);
   return rec;
 }
-export function unpayRecurring(st, recId, period) {
+function unpayRecurringImpl(st, recId, period) {
   const rec = st.recurring.find(r => r.id === recId);
   const mid = rec?.paidPeriods?.[period];
   if (!mid) return;
   st.movements = st.movements.filter(m => m.id !== mid);
   delete rec.paidPeriods[period];
-  scrubMovementRefs(st, [mid]);
+  scrubMovementRefsImpl(st, [mid]);
 }
-export function payScheduled(st, id) {
+function payScheduledImpl(st, id) {
   const p = st.scheduled.find(x => x.id === id);
   if (!p) throw new Error('Pago no encontrado');
   if (p.paidMovementId) throw new Error('Este pago ya está apuntado.');
@@ -1019,13 +1032,13 @@ export function payScheduled(st, id) {
   p.paidMovementId = m.id;
   return m;
 }
-export function unpayScheduled(st, id) {
+function unpayScheduledImpl(st, id) {
   const p = st.scheduled.find(x => x.id === id);
   if (!p?.paidMovementId) return;
   const mid = p.paidMovementId;
   st.movements = st.movements.filter(m => m.id !== mid);
   p.paidMovementId = null;
-  scrubMovementRefs(st, [mid]);
+  scrubMovementRefsImpl(st, [mid]);
 }
 // Pagos pendientes con vencimiento <= una fecha (incluye vencidos y hoy).
 // pendingPayments es el caso «hasta fin de mes» de siempre; el horizonte
@@ -1301,7 +1314,7 @@ export function forecastBote(st, period, today = todayStr()) {
 // Copiar la semana que empieza en `base` a la siguiente (v11 Fase 5.1,
 // antes en app.js): lo trabajado pasa a previsto y un día con bote o
 // ya marcado no se pisa. Devuelve cuántos días se copiaron.
-export function copyWeek(st, base) {
+function copyWeekImpl(st, base) {
   if (!isDateStr(base)) return 0;
   let copied = 0;
   for (let i = 0; i < 7; i++) {
@@ -1343,7 +1356,7 @@ export function vacationRangePlan(st, from, to, { mode = 'naturales', holidayNam
   }
   return { span, marked, skippedBote, already, countable, weekendHoliday, countableByYear };
 }
-export function markVacationRange(st, from, to) {
+function markVacationRangeImpl(st, from, to) {
   const plan = vacationRangePlan(st, from, to);
   for (let i = 0; i < plan.span; i++) {
     const d = addDays(from, i);
@@ -1528,7 +1541,7 @@ function reassignCategoryRows(st, kind, fromName, toName) {
 }
 // Renombra en la lista y en movimientos/pagos de ese tipo. Si el nombre
 // nuevo ya existe, fusiona: las filas pasan a la categoría existente.
-export function renameCategory(st, kind, oldName, newName) {
+function renameCategoryImpl(st, kind, oldName, newName) {
   const k = kindKey(kind);
   const from = String(oldName ?? '').trim();
   const to = String(newName ?? '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
@@ -1558,7 +1571,7 @@ export function renameCategory(st, kind, oldName, newName) {
 }
 // Borra la categoría reasignando sus filas al destino (por defecto Otros /
 // Otros ingresos, que se crea si no está). Nunca deja filas huérfanas.
-export function deleteCategoryReassign(st, kind, name, target = null) {
+function deleteCategoryReassignImpl(st, kind, name, target = null) {
   const k = kindKey(kind);
   const from = String(name ?? '').trim();
   const to = String(target ?? (k === 'ingreso' ? 'Otros ingresos' : 'Otros')).trim()
@@ -2091,3 +2104,27 @@ export function stampStateChanges(prev, next, now = Date.now()) {
   else delete next.tombstones;
   return changed;
 }
+
+// Mutadores atómicos v171 (implementaciones arriba).
+export const deleteAccount = atomicMutator(deleteAccountImpl);
+export const setBudget = atomicMutator(setBudgetImpl);
+export const adjustAccount = atomicMutator(adjustAccountImpl);
+export const scrubMovementRefs = atomicMutator(scrubMovementRefsImpl);
+export const upsertBote = atomicMutator(upsertBoteImpl);
+export const deleteBote = atomicMutator(deleteBoteImpl);
+export const moveBote = atomicMutator(moveBoteImpl);
+export const ensureWorkedMark = atomicMutator(ensureWorkedMarkImpl);
+export const setBoteIncome = atomicMutator(setBoteIncomeImpl);
+export const closeDay = atomicMutator(closeDayImpl);
+export const repeatShiftWeeks = atomicMutator(repeatShiftWeeksImpl);
+export const confirmShift = atomicMutator(confirmShiftImpl);
+export const payRecurring = atomicMutator(payRecurringImpl);
+export const skipRecurring = atomicMutator(skipRecurringImpl);
+export const unskipRecurring = atomicMutator(unskipRecurringImpl);
+export const unpayRecurring = atomicMutator(unpayRecurringImpl);
+export const payScheduled = atomicMutator(payScheduledImpl);
+export const unpayScheduled = atomicMutator(unpayScheduledImpl);
+export const copyWeek = atomicMutator(copyWeekImpl);
+export const markVacationRange = atomicMutator(markVacationRangeImpl);
+export const renameCategory = atomicMutator(renameCategoryImpl);
+export const deleteCategoryReassign = atomicMutator(deleteCategoryReassignImpl);

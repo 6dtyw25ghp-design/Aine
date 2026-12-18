@@ -52,7 +52,7 @@ const hours = min => (min / 60).toString().replace('.', ',');
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
-    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText } = ctx;
+    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText, hasLegacyCopy } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
     const s = getState().settings;
@@ -77,6 +77,7 @@ export function createViewAjustes(ctx) {
         ${action('sync-now', 'Sincronizar ahora')}
         ${action('sync-e2e', e2e === 'locked' ? 'Desbloquear el cifrado' : e2e === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo')}
         ${action('sync-logout', 'Cerrar sesión', 'danger')}
+        ${action('sync-logout-global', 'Cerrar sesión en todos los aparatos', 'danger')}
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
           <summary>Opciones avanzadas<span class="chev" aria-hidden="true">›</span></summary>
           <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está «Borrar mi cuenta».</p>
@@ -104,7 +105,8 @@ export function createViewAjustes(ctx) {
         ${link('import-csv', 'upload', 'green', 'Importar CSV del banco', 'Revisas cada movimiento antes de guardar; lo que ya tienes no se repite.')}
         ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
         ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
-        ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}`,
+        ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}
+        ${hasLegacyCopy?.() ? action('delete-legacy-copy', 'Borrar copia antigua de Argent', 'danger') : ''}`,
     foot('El CSV abre en Excel o Numbers con fecha, categoría, cuenta e importe. La copia completa sigue siendo el JSON. Para importar el CSV de tu banco hacen falta fecha, concepto e importe.')
       + (backups.warning ? foot(esc(backups.warning)) : '')
       + foot('Calculando el espacio que usa Áine…', 'storage-usage'));

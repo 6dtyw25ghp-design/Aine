@@ -1,3 +1,11 @@
+# Cambios · aine-v171
+
+## Integridad y seguridad
+- Si tu nube deja de estar cifrada o parece una copia antigua, Áine pregunta antes de aplicar nada y guarda copia automática previa.
+- Guardar ya no borra la copia antigua de Argent; solo se borra desde Ajustes si tú lo confirmas.
+- Cerrar sesión ya no cierra los demás aparatos salvo que elijas la acción global.
+- Frase de cifrado: mínimo 12, generador de cinco palabras y acentos equivalentes entre teclados.
+
 # Cambios · aine-v170
 
 ## Pulido de la auditoría

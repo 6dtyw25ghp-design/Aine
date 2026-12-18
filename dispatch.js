@@ -23,8 +23,11 @@ export function createDispatch(ctx) {
     // Sin deshacer también hay red (v11 Fase 5.2): si guardar falla,
     // se restaura la foto previa en vez de rollback a mano por acción
     // (sin sitio: no se finge guardado).
-    const before = persist && snapshot ? snapshot() : null;
-    mutate();
+    const before = snapshot ? snapshot() : null;
+    try { mutate(); } catch (e) {
+      if (before !== null && setState) setState(JSON.parse(before));
+      throw e;
+    }
     const saved = persist ? save() : true;
     if (!saved && before !== null && setState) setState(JSON.parse(before));
     if (renderAfter) render();

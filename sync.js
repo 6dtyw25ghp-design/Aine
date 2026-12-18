@@ -37,6 +37,16 @@ export const stateBytes = state => {
   return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text).length : text.length;
 };
 export const SYNC_META_KEY = 'aine-sync-meta-v1';
+// v171: con E2E activo, nube en claro o sobre con seq menor que el mayor
+// visto exige decisión; nunca se aplica en silencio.
+/** @param {{e2e?: boolean, encrypted?: boolean, cloudExists?: boolean, seq?: number|null, maxSeq?: number}} [opts] */
+export function e2eCloudProblem({ e2e, encrypted, cloudExists = true, seq = null, maxSeq = 0 } = {}) {
+  if (!e2e || !cloudExists) return null;
+  if (!encrypted) return 'plain';
+  const max = Number.isSafeInteger(maxSeq) && maxSeq > 0 ? maxSeq : 0;
+  if (!max) return null;
+  return Number.isSafeInteger(seq) && seq >= max ? null : 'replay';
+}
 
 // ¿Hay datos de verdad? `onboarded` solo no cuenta: terminar la puesta
 // en marcha sin fijar nada no puede pisar la nube de otro aparato.
@@ -348,11 +358,12 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       await authed('/rest/v1/rpc/aine_delete_account', {
         method: 'POST', body: {}, headers: { Prefer: 'return=minimal' } });
     },
-    async signOut() {
+    async signOut(scope = 'local') {
       const t = session?.access_token;
       saveSession(null);
       if (t) {
-        try { await request('/auth/v1/logout', { method: 'POST', token: t }); }
+        const safeScope = scope === 'global' ? 'global' : 'local';
+        try { await request(`/auth/v1/logout?scope=${safeScope}`, { method: 'POST', token: t }); }
         catch { /* la sesión local ya está cerrada */ }
       }
     },

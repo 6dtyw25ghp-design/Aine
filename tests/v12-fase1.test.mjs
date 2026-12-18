@@ -191,7 +191,7 @@ test('1.10 sync cancela operaciones asíncronas al cambiar de cuenta', () => {
   assert.match(ui, /gen !== syncGeneration \|\| syncClient\.session\?\.user\?\.id !== userId/);
   assert.match(ui, /assertCurrentSync\(\);[\s\S]{0,500}const pushedHash/,
     'la subida comprueba la sesión tras las copias previas');
-  assert.match(ui, /await encryptWithSession\(e2eSession, getState\(\)\);[\s\S]{0,160}assertCurrentSync\(\);/,
+  assert.match(ui, /await encryptWithSession\(e2eSession, payload\);[\s\S]{0,160}assertCurrentSync\(\);/,
     'la subida vuelve a comprobar después del cifrado');
   assert.match(ui, /assertCurrentSync\(\);[\s\S]{0,120}const before = JSON\.stringify\(getState\(\)\)/,
     'la descarga no sustituye el estado tras cambiar de sesión');

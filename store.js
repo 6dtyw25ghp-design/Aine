@@ -119,7 +119,7 @@ export function createStore(ctx) {
       }
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORE_KEY, serialized);
-      localStorage.removeItem(LEGACY_STORE_KEY);
+      // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
       if (serialized !== lastSaved) { lastSaved = serialized; onLocalChange(); }
       return true;
     } catch {
@@ -311,6 +311,8 @@ export function createStore(ctx) {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
     corrupt, loadPrefs, save, savePrefs,
+    hasLegacyCopy: () => !!safeGet(LEGACY_STORE_KEY),
+    deleteLegacyCopy: () => { try { localStorage.removeItem(LEGACY_STORE_KEY); return !safeGet(LEGACY_STORE_KEY); } catch { return false; } },
     getState: () => state,
     setState: next => { state = next; return state; },
     // Otra pestaña guardó y este estado ya es lo guardado: la base de

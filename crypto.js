@@ -52,11 +52,33 @@ export function generateRecoveryCode() {
   const chars = [...bytes].map(b => alphabet[b % alphabet.length]).join('');
   return chars.match(/.{4}/g).join('-');
 }
-const normalizeSecret = secret => String(secret ?? '').trim();
+const normalizeSecret = (secret, norm = 1) => {
+  const text = String(secret ?? '').trim();
+  return norm === 1 ? text.normalize('NFKC') : text;
+};
+export const MIN_PASSPHRASE = 12;
+const PASSPHRASE_WORDS = ['alba','arena','barco','brisa','campo','cielo','cobre','coral','duna','faro','flor','fuente','gato','hierro','isla','jardin','lago','luna','marea','monte','nube','olivo','piedra','playa','puente','rio','roble','sal','sierra','sol','tierra','torre','valle','velero','viento','zumo','aceite','almendra','azahar','bosque','calma','canela','cedro','clavel','desierto','espejo','estrella','fragua','granada','huerto','limon','marfil','niebla','naranja','orilla','palmera','perla','pino','plaza','prado','romero','sendero','trigo','uva'];
+export function generatePassphrase(words = 5) {
+  const out = [];
+  while (out.length < words) {
+    const b = randomBytes(1)[0];
+    if (b < 192) out.push(PASSPHRASE_WORDS[b % PASSPHRASE_WORDS.length]);
+  }
+  return out.join(' ');
+}
+export function passphraseStrength(passphrase) {
+  const text = normalizeSecret(passphrase);
+  if (!text) return 0;
+  let score = text.length >= MIN_PASSPHRASE ? 1 : 0;
+  if (text.length >= 20) score++;
+  if (text.trim().split(/\s+/).length >= 4) score++;
+  if (/[^\p{L}\s]/u.test(text) || /\d/.test(text)) score++;
+  return Math.min(4, score);
+}
 
-async function deriveKey(secret, salt, iterations) {
+async function deriveKey(secret, salt, iterations, norm = 1) {
   const material = await subtle().importKey('raw',
-    new TextEncoder().encode(normalizeSecret(secret)), 'PBKDF2', false, ['deriveKey']);
+    new TextEncoder().encode(normalizeSecret(secret, norm)), 'PBKDF2', false, ['deriveKey']);
   return subtle().deriveKey(
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -67,17 +89,17 @@ async function deriveKey(secret, salt, iterations) {
 const aadFor = (v, iter) => new TextEncoder().encode(`aine-e2e-v${v}:${iter}`);
 async function encryptText(text, secret) {
   const salt = randomBytes(16), iv = randomBytes(12);
-  const key = await deriveKey(secret, salt, PBKDF2_ITERATIONS);
+  const key = await deriveKey(secret, salt, PBKDF2_ITERATIONS, 1);
   const ct = await subtle().encrypt(
     { name: 'AES-GCM', iv, additionalData: aadFor(1, PBKDF2_ITERATIONS) }, key,
     new TextEncoder().encode(text));
-  return { salt: b64(salt), iv: b64(iv), ct: b64(ct), iter: PBKDF2_ITERATIONS, aad: 1 };
+  return { salt: b64(salt), iv: b64(iv), ct: b64(ct), iter: PBKDF2_ITERATIONS, aad: 1, norm: 1 };
 }
 async function decryptText(box, secret) {
   const iterations = Number(box.iter) || PBKDF2_ITERATIONS;
   if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS)
     throw new Error('Sobre cifrado con iteraciones fuera de rango: no abre tus datos.');
-  const key = await deriveKey(secret, unb64(box.salt), iterations);
+  const key = await deriveKey(secret, unb64(box.salt), iterations, box.norm === 1 ? 1 : 0);
   const params = { name: 'AES-GCM', iv: unb64(box.iv) };
   if (box.aad) params.additionalData = aadFor(box.v || 1, iterations);
   const plain = await subtle().decrypt(params, key, unb64(box.ct));
@@ -94,9 +116,11 @@ export async function createE2ESession(passphrase, envelope = null) {
   const iter = envelope?.iter || PBKDF2_ITERATIONS;
   if (iter < MIN_ITERATIONS || iter > MAX_ITERATIONS)
     throw new Error('Sobre cifrado con iteraciones fuera de rango: no abre tus datos.');
-  const key = await deriveKey(passphrase, salt, iter);
-  return { key, salt: b64(salt), iter, passphrase: normalizeSecret(passphrase),
-    rec: envelope?.rec || null };
+  const key = await deriveKey(passphrase, salt, iter, 1);
+  const legacyKey = envelope?.norm !== 1 && normalizeSecret(passphrase, 0) !== normalizeSecret(passphrase, 1)
+    ? await deriveKey(passphrase, salt, iter, 0) : null;
+  return { key, legacyKey, salt: b64(salt), iter, norm: 1,
+    passphrase: normalizeSecret(passphrase), rec: envelope?.rec || null };
 }
 // Payloads de tombstones del ledger: contexto criptográfico separado
 // del snapshot. El sobre de snapshot y su AAD histórica no cambian.
@@ -188,7 +212,7 @@ export async function decryptLedgerBatch(session, envelope, context) {
   const plain = await subtle().decrypt({
     name: 'AES-GCM', iv: unb64(envelope.iv),
     additionalData: ledgerBatchContext(context),
-  }, session.key, unb64(envelope.ct));
+  }, session.legacyKey || session.key, unb64(envelope.ct));
   return normalizeLedgerTombstones(JSON.parse(new TextDecoder().decode(plain)));
 }
 
@@ -198,7 +222,7 @@ export async function encryptWithSession(session, state, recoveryCode = null) {
     { name: 'AES-GCM', iv, additionalData: aadFor(1, session.iter) }, session.key,
     new TextEncoder().encode(JSON.stringify(state)));
   const envelope = { v: 1, salt: session.salt, iv: b64(iv), ct: b64(ct),
-    iter: session.iter, aad: 1 };
+    iter: session.iter, aad: 1, norm: 1 };
   if (recoveryCode)
     envelope.rec = await encryptText(session.passphrase, recoveryCode);
   else if (session.rec) envelope.rec = session.rec;
@@ -228,15 +252,20 @@ export async function unlockState(envelope, secret) {
     throw new Error('Lo de la nube no es un sobre cifrado de Áine.');
   if (!normalizeSecret(secret))
     throw new Error('Pon tu frase de cifrado o tu código de recuperación.');
-  try {
-    const state = JSON.parse(await decryptText(envelope, secret));
-    return { state, passphrase: normalizeSecret(secret),
-      session: await createE2ESession(secret, envelope) };
-  } catch { /* puede ser el código de recuperación: sigue abajo */ }
+  for (const candidate of [...new Set([secret, normalizeSecret(secret)])]) {
+    try {
+      const state = JSON.parse(await decryptText(envelope, candidate));
+      return { state, passphrase: normalizeSecret(candidate),
+        session: await createE2ESession(candidate, envelope) };
+    } catch { /* prueba variante/código */ }
+  }
   if (envelope.rec) {
     try {
-      const passphrase = await decryptText(envelope.rec, secret);
-      const state = JSON.parse(await decryptText(envelope, passphrase));
+      const recovered = await decryptText(envelope.rec, secret);
+      let state;
+      try { state = JSON.parse(await decryptText(envelope, recovered)); }
+      catch { state = JSON.parse(await decryptText(envelope, normalizeSecret(recovered))); }
+      const passphrase = normalizeSecret(recovered);
       return { state, passphrase,
         session: await createE2ESession(passphrase, envelope) };
     } catch { /* ni frase ni código */ }

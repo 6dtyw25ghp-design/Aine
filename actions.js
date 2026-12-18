@@ -21,7 +21,7 @@ export function createActions(ctx) {
     confirmDeletePayment, openPaySheet, exportBackup, exportCSV,
     exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup, openAuthSheet,
     openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync, syncClient,
-    setSyncStatus, bumpSyncGeneration, field, clearHistory, exportErrorLog, clearErrorLog, gesturesOff, setGesturesOff } = ctx;
+    setSyncStatus, bumpSyncGeneration, field, clearHistory, exportErrorLog, clearErrorLog, gesturesOff, setGesturesOff, deleteLegacyCopy } = ctx;
   const actions = {
   search: openSearch,
   setup: openSetup,
@@ -244,9 +244,27 @@ export function createActions(ctx) {
   'sync-delete-cloud': el => openDeleteCloudSheet(),
   'sync-delete-account': el => openDeleteAccountSheet(),
   'sync-e2e': el => openE2ESheet(),
+  'delete-legacy-copy': () => openSheet(`<h2>Borrar copia antigua de Argent</h2>
+    <p class="muted">Se borra solo la copia previa a la migración guardada en este aparato. Tus datos actuales de Áine no se tocan.</p>
+    <button class="btn danger" id="legacy-del-yes">Sí, borrarla</button>
+    <button class="btn secondary mt-10" id="legacy-del-no">Cancelar</button>`, sheet => {
+    $('#legacy-del-no', sheet).onclick = () => closeSheet();
+    $('#legacy-del-yes', sheet).onclick = () => {
+      const ok = deleteLegacyCopy?.();
+      closeSheet(); render();
+      toast(ok ? 'Copia antigua de Argent borrada.' : 'No se pudo borrar la copia antigua.', null, { kind: ok ? 'ok' : 'error' });
+    };
+  }),
+  'sync-logout-global': async () => {
+    bumpSyncGeneration();
+    await syncClient.signOut('global');
+    setSyncStatus('local');
+    toast('Sesión cerrada en todos los aparatos. Tus datos siguen en este dispositivo.', null, { kind: 'ok' });
+    render();
+  },
   'sync-logout': async () => {
     bumpSyncGeneration(); // un sync en vuelo no aplica tras cerrar sesión
-    await syncClient.signOut();
+    await syncClient.signOut('local');
     setSyncStatus('local');
     toast('Sesión cerrada. Tus datos siguen en este dispositivo.', null, { kind: 'ok' });
     render();

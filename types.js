@@ -76,6 +76,8 @@
  * @property {() => number[]} [holidayYearsLoaded]
  * @property {() => Array<[string, string]>} [localHolidayEntries]
  * @property {(key: string) => string|null} [safeGet] localStorage sin lanzar
+ * @property {() => boolean} [hasLegacyCopy]
+ * @property {() => boolean} [deleteLegacyCopy]
  * @property {() => boolean} [gesturesOff]
  * @property {(off: boolean) => void} [setGesturesOff]
  * @property {() => string} [snapshot] estado serializado para deshacer
