@@ -403,7 +403,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
-.day .meta{font-size:10px;font-weight:600;line-height:12px}
+.day .meta{font-size:11px;font-weight:600;line-height:12px}
 .legend{font-size:13px;gap:8px 14px;margin:10px 16px 14px}
 .legend .dot{width:6px;height:6px;border-radius:50%}
 .mini-stats .card{border-radius:20px;padding:16px}
@@ -547,5 +547,4 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .home-coming-row .amount{grid-area:amount;white-space:nowrap;text-align:right}
 .home-coming-row .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end}
 .home-coming-row .more-btn{grid-area:more}
-.pay-row:not(.home-coming-row){flex-wrap:nowrap}
 .pay-row .amount{white-space:nowrap}
