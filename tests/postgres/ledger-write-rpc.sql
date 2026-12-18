@@ -271,6 +271,13 @@ begin
   from public.aine_sync_reset_receipts as r
   where r.user_id = v_user_id and r.reset_id = p_reset_id;
   if found then
+    -- A reset ID names one epoch transition. Reusing it for another
+    -- epoch is not a replay: returning the old receipt would report
+    -- ok without resetting the current epoch. Fail closed, as commit
+    -- does with AINE_COMMIT_ID_REUSED.
+    if v_receipt.from_epoch <> p_expected_account_epoch then
+      raise exception using errcode = 'P0001', message = 'AINE_RESET_ID_REUSED';
+    end if;
     return jsonb_build_object(
       'ok', true,
       'reset_id', p_reset_id,

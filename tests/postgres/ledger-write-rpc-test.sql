@@ -270,6 +270,23 @@ begin
     raise exception 'old reset replay mutated current head: %', v_read;
   end if;
 
+  -- Reusing a reset ID for a different epoch is not a replay: returning
+  -- the old receipt would report ok without resetting the current epoch,
+  -- exactly the silent success AINE_COMMIT_ID_REUSED prevents for commits.
+  begin
+    perform public.aine_sync_reset(
+      '43000000-0000-4000-8000-000000000001', 3
+    );
+    raise exception 'reset ID reused for another epoch unexpectedly accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'AINE_RESET_ID_REUSED' then raise; end if;
+  end;
+  v_read := public.aine_sync_read(3, 0, null, 10);
+  if v_read->>'account_epoch' <> '3' or v_read->>'ledger_version' <> '4'
+     or v_read->>'snapshot_version' <> '5' then
+    raise exception 'reused reset ID mutated current head: %', v_read;
+  end if;
+
   -- Reset deletes old commit receipts: replaying the old commit ID must
   -- fail on epoch, not return a stale success receipt.
   begin

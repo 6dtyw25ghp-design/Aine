@@ -163,7 +163,7 @@ Para eso, añadir `public.aine_sync_reset_receipts`, con PK `(user_id, reset_id)
 Transacción:
 1. Validar sesión, reset ID y `p_expected_account_epoch` positivo.
 2. Bloquear head `FOR UPDATE`.
-3. Buscar reset receipt por usuario y reset ID. Si existe, devolver el resultado original con `replayed=true`; no incrementar epoch otra vez. Esta comprobación precede al CAS para permitir reintentos tras una respuesta perdida.
+3. Buscar reset receipt por usuario y reset ID. Si existe y su `from_epoch` coincide con `p_expected_account_epoch`, devolver el resultado original con `replayed=true`; no incrementar epoch otra vez. Si el ID ya se usó para otra transición de epoch, devolver `AINE_RESET_ID_REUSED` sin tocar el head: devolver el recibo viejo reportaría ok sin resetear el epoch actual. Esta comprobación precede al CAS para permitir reintentos tras una respuesta perdida.
 4. Comparar `p_expected_account_epoch` con `head.account_epoch`; si difiere, devolver `AINE_EPOCH_CHANGED` sin borrar nada.
 5. Capturar epoch anterior; comprobar que no está en Number.MAX_SAFE_INTEGER (9007199254740991), porque los contadores viajan como números JSON y el cliente JavaScript debe conservar precisión exacta.
 6. Incrementar `account_epoch`.
@@ -226,7 +226,7 @@ Provisioning de usuarios existentes: migración administrativa en lotes, creando
 | `AINE_PROTOCOL_DISABLED` | RPC aún no activada | Mantener versión puente y no asumir fallo de datos |
 | `AINE_RESET_ID_REUSED` | Reset ID reutilizado con otra operación (si se incluye huella) | Error de integridad |
 
-Para reset, si el mismo reset ID solo representa la operación sin parámetros adicionales, la PK y el recibo bastan; no existe payload variable que pueda cambiar. No se requiere `AINE_RESET_ID_REUSED` salvo que se añadan parámetros al reset.
+Para reset, `p_expected_account_epoch` es parte de la identidad de la operación: un reset ID nombra una única transición de epoch. Reutilizarlo con otro epoch esperado es `AINE_RESET_ID_REUSED`, nunca un replay del recibo antiguo.
 
 ## 6. Condiciones antes de escribir SQL
 
