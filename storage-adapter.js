@@ -13,11 +13,19 @@ export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-
     }catch{backend='localStorage';}
     return backend;
   };
+  const read=async()=>{
+    try{
+      const text=await idb.get(key);
+      if(typeof text!=='string'||!text)return null;
+      backend='indexedDB';
+      return text;
+    }catch{backend='localStorage';return null;}
+  };
   const migrate=async()=>{
     let text=null;
     try{text=local.getItem(key);}catch{}
     if(!text)return backend;
     return write(text);
   };
-  return {write,migrate,backend:()=>backend};
+  return {write,read,migrate,backend:()=>backend};
 }

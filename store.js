@@ -53,6 +53,7 @@ export function createStore(ctx) {
     }
     return null;
   };
+  const hadStoredData = !!(safeGet(STORE_KEY) || safeGet(LEGACY_STORE_KEY));
   const loaded = M.normalizeStateWithReport(loadJSON([STORE_KEY, LEGACY_STORE_KEY]));
   let state = loaded.state;
   corrupt.report = loaded.report;
@@ -93,6 +94,8 @@ export function createStore(ctx) {
   ensureStateShape(state);
   let lastSaved = JSON.stringify(state); // arranque: guardar sin cambios no marca dirty (pisaba la nube nueva)
   let lastSavedState = JSON.parse(lastSaved);
+  const initialSaved = lastSaved;
+  let primaryReady = false, pendingPrimary = null, primaryRecovered = false, primaryBlocked = false;
   let prefs = {};
   const loadPrefs = () => {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
@@ -126,7 +129,7 @@ export function createStore(ctx) {
       }
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORE_KEY, serialized);
-      void primaryStorage?.write(serialized); // IDB principal confirmado; espejo local intacto
+      if (primaryReady && !primaryBlocked) void primaryStorage?.write(serialized); else pendingPrimary = serialized;
       // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
       if (serialized !== lastSaved) { lastSaved = serialized; lastSavedState = JSON.parse(serialized); onLocalChange(); }
       return true;
@@ -212,7 +215,31 @@ export function createStore(ctx) {
     if (autoInitPromise) return autoInitPromise;
     autoInitPromise = (async () => {
       try {
-        await primaryStorage.migrate();
+        let recovered = false;
+        if (!hadStoredData && !corrupt.decisionPending && (pendingPrimary === null || pendingPrimary === initialSaved)) {
+          const text = await primaryStorage.read();
+          if (text) {
+            try {
+              const parsed = JSON.parse(text);
+              const check = M.normalizeStateWithReport(parsed);
+              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+                  M.droppedTotal(check.report) > 0 || check.report.oversized?.length ||
+                  Number(parsed.version) > M.SCHEMA_VERSION || Number(parsed.schemaVersion) > M.SCHEMA_VERSION)
+                throw new Error('IndexedDB principal no válido');
+              state = ensureStateShape(check.state);
+              lastSaved = JSON.stringify(state);
+              lastSavedState = JSON.parse(lastSaved);
+              try { localStorage.setItem(STORE_KEY, lastSaved); } catch {}
+              primaryRecovered = true;
+              recovered = true;
+            } catch { primaryBlocked = true; }
+          }
+        }
+        if (!recovered && !primaryBlocked) await primaryStorage.migrate();
+        primaryReady = true;
+        if (!recovered && !primaryBlocked && pendingPrimary && pendingPrimary !== safeGet(STORE_KEY))
+          await primaryStorage.write(pendingPrimary);
+        pendingPrimary = null;
         const stored = await idbGet('slots');
         let rows = Array.isArray(stored)
           ? stored.filter(r => r && typeof r.text === 'string').slice(0, 3) : [];
@@ -238,6 +265,7 @@ export function createStore(ctx) {
         autoBackend = 'indexedDB';
         autoWarning = '';
       } catch {
+        primaryReady = true;
         autoBackend = 'localStorage';
         autoWarning = 'IndexedDB no está disponible en este aparato: las copias automáticas siguen en el almacenamiento local y ocupan sitio junto a tus datos.';
         autoCache = localAutoRows();
@@ -343,6 +371,7 @@ export function createStore(ctx) {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
     corrupt, loadPrefs, save, savePrefs,
+    consumePrimaryRecovery: () => { const r = primaryRecovered; primaryRecovered = false; return r; },
     hasLegacyCopy: () => !!safeGet(LEGACY_STORE_KEY),
     deleteLegacyCopy: () => { try { localStorage.removeItem(LEGACY_STORE_KEY); return !safeGet(LEGACY_STORE_KEY); } catch { return false; } },
     getState: () => state,

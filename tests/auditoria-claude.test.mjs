@@ -38,7 +38,7 @@ test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () 
 });
 
 test('auditoría · docs al día y sin afirmar tamaños que el CSS no cumple', () => {
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v166/m);
+  const version=read('constants.js').match(/VERSION = '(aine-v\d+)'/)[1]; assert.match(read('CAMBIOS.md'), new RegExp(`^# Cambios · ${version}$`,'m'));
   assert.doesNotMatch(read('CAMBIOS.md').split('\n').slice(0, 3).join('\n'), /aine-alba/);
 });
 

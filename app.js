@@ -569,7 +569,7 @@ if (!corrupt.decisionPending) save(); // con datos dañados, nada se sobrescribe
 render();
 // Copias automáticas: migrar a IndexedDB al abrir (confirmar y borrar
 // el origen); si Ajustes está a la vista, repintar con el resultado.
-initAutoBackups().then(() => { if (tab === 'ajustes') render(); }).catch(() => {});
+initAutoBackups().then(() => { if (store.consumePrimaryRecovery() || tab === 'ajustes') render(); }).catch(() => {});
 const openHashShortcut = () => {
   if (location.hash === '#cerrar-dia') openCloseDay(today());
   else if (location.hash === '#bote') openBoteSheet(today());

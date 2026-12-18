@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v178
+
+## recuperación desde IndexedDB
+
+- Hecho: si falta el espejo local al arrancar, Áine lee el dato principal confirmado en IndexedDB y lo recupera antes de escribir; el guardado de arranque ya no puede pisarlo con un estado vacío. Si el texto de IndexedDB no es válido, no se sobrescribe. Tests primero en rojo (2 nuevos).
+- Parcial: el espejo local sigue existiendo como arranque/fallback; retirarlo queda para tras verificar en iPhone.
+- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
+
 # Cambios · aine-v177
 
 ## barra de estado según tema
@@ -86,11 +94,4 @@
 
 - Hecho: cápsula de 64pt inset 16 radio 32 sin borde lateral (solo hairlines especulares arriba/abajo); indicador en reposo plano y oscuro de 56pt ocupando un tab casi entero; al tocar se forma la lente de 73pt (scale 1.24x1.30, sobresale 4,5pt) con laterales oscuros y arrastre 1:1. Geometría de pista actualizada (padding 4). Test primero en rojo.
 - Parcial: refracción/dispersión del cristal nativo no reproducibles en web; aproximación especular sin filtros por frame.
-- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v166
-
-## barra inferior Liquid Glass, sin sombras en iconos y arrastre entre pestañas
-
-- Hecho: Liquid Glass en barra y cápsula (gradiente especular + blur 24px saturate 1.8, solo transform/opacity al arrastrar); cápsula activa de 58px cubriendo icono+etiqueta (antes solo el icono, geometría heredada), sin sombra/borde/filtro en cápsula ni iconos y trazo activo 1.7 (antes 2.5 heredado); `touch-action:none` en barra y pestañas y `lostpointercapture` ya no cancela el arrastre, así mantener y deslizar selecciona al soltar. Test primero en rojo.
 - No hecho: iPhone real; ledger sin activar, sin migración ni grants.

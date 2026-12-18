@@ -1,3 +1,9 @@
+## aine-v178 · recuperación desde IndexedDB
+
+- Hecho: si falta el espejo local al arrancar, Áine lee el dato principal confirmado en IndexedDB y lo recupera antes de escribir; el guardado de arranque ya no puede pisarlo con un estado vacío. Si el texto de IndexedDB no es válido, no se sobrescribe. Tests primero en rojo (2 nuevos).
+- Parcial: el espejo local sigue existiendo como arranque/fallback; retirarlo queda para tras verificar en iPhone.
+- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
+
 ## aine-v177 · barra de estado según tema
 
 - Hecho: la barra de estado de iOS sigue el tema antes del primer pintado y al cambiarlo (`black-translucent` en oscuro, `default` en claro), para que hora y batería se lean también con tema claro. Test primero en rojo.
