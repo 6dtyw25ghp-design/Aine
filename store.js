@@ -10,6 +10,7 @@
 // después, como antes. getTab lee la navegación de app.js
 // sin capturarla.
 import * as M from './model.js';
+import { createStorageAdapter } from './storage-adapter.js';
 
 export function createStore(ctx) {
   const { onLocalChange, notify, getTab } = ctx;
@@ -125,6 +126,7 @@ export function createStore(ctx) {
       }
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORE_KEY, serialized);
+      void primaryStorage?.write(serialized); // IDB principal confirmado; espejo local intacto
       // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
       if (serialized !== lastSaved) { lastSaved = serialized; lastSavedState = JSON.parse(serialized); onLocalChange(); }
       return true;
@@ -198,6 +200,7 @@ export function createStore(ctx) {
     } finally { db.close?.(); }
   };
   const idbPut = (key, value) => idbWrite(key, value, 'put');
+  const primaryStorage = createStorageAdapter({ local: localStorage, idb: { get: idbGet, put: idbPut } });
   const idbDelete = key => idbWrite(key, null, 'delete');
   const writeIdbSlots = async rows => {
     await idbPut('slots', rows);
@@ -209,6 +212,7 @@ export function createStore(ctx) {
     if (autoInitPromise) return autoInitPromise;
     autoInitPromise = (async () => {
       try {
+        await primaryStorage.migrate();
         const stored = await idbGet('slots');
         let rows = Array.isArray(stored)
           ? stored.filter(r => r && typeof r.text === 'string').slice(0, 3) : [];
@@ -331,7 +335,7 @@ export function createStore(ctx) {
       ? autoCache.reduce((n, r) => n + (r.text?.length || 0) + (r.at?.length || 0), 0) : 0;
     let estimate=null;
     try { estimate = await navigator.storage?.estimate?.() || null; } catch {}
-    return { localChars, idbChars, backend: autoBackend, warning: autoWarning,
+    return { localChars, idbChars, backend: autoBackend, primaryBackend: primaryStorage.backend(), warning: autoWarning,
       localLimit: measureLocalStorageLimit(), estimate };
   };
   const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekOpen: !!prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', backupRemindAt: prefs.backupRemindAt || 0, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };

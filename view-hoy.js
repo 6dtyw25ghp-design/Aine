@@ -98,7 +98,7 @@ export function createViewHoy(ctx) {
       ? fmtDate(hm.hero.nextPayDate,{day:'numeric',month:'short'})
       : fmtDate(hm.hero.horizonDate,{day:'numeric',month:'short'});
     const extra = f.horizonExtra?.length
-      ? ` · incluye ${M.fmtEUR(f.horizonExtra.reduce((sum,p)=>sum+p.amountCents,0))} ${f.horizonExtra.length===1
+      ? `Incluye ${M.fmtEUR(f.horizonExtra.reduce((sum,p)=>sum+p.amountCents,0))} ${f.horizonExtra.length===1
         ? `del ${fmtDate(f.horizonExtra[0].date,{day:'numeric',month:'short'})}`
         : `en pagos hasta el ${fmtDate(f.horizonDate,{day:'numeric',month:'short'})}`}` : '';
     const stateLine = hm.hero.state==='zero'
@@ -109,7 +109,7 @@ export function createViewHoy(ctx) {
     return `<section class="card spend-hero" aria-label="${esc(aria)}">
       <p class="spend-kicker">Puedes gastar</p>
       <button class="spend-amount selectable" data-action="hero-detail" aria-label="${esc(aria)}. Ver cómo se calcula">${M.fmtEUR(hm.hero.puedesGastar)}</button>
-      <p class="spend-sub">≈ ${M.fmtEUR(hm.hero.perDay)}/día hasta el ${horizonLabel}${extra}</p>
+      <p class="spend-sub">≈ ${M.fmtEUR(hm.hero.perDay)}/día hasta el ${horizonLabel}</p>${extra?`<p class="spend-extra">${extra}</p>`:``}
       ${stateLine}
       <details class="calc" ${prefs.calcOpen?'open':''} id="calc-details">
         <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>

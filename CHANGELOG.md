@@ -1,3 +1,9 @@
+## aine-v176 · IndexedDB por etapas y Hoy
+
+- Hecho: adaptador IndexedDB como almacén principal confirmado por lectura, con migración desde aine-data-v1, marcador aine-data-idb-v1, espejo localStorage de arranque/fallback y sin borrar el original; si IndexedDB falla se sigue en local. Hoy separa «Incluye …» en línea secundaria sin cambiar cifras. Tests primero en rojo (2 nuevos).
+- Parcial: etapa segura de doble escritura; retirar el espejo local queda para una versión posterior tras verificar en iPhone.
+- No hecho: ledger sin activar; registro público de producción sin tocar; iPhone real.
+
 ## aine-v175 · Fase 5 auditoría v170: iOS e interfaz
 
 - Hecho: 5.1 Dynamic Type: los font-size en px literales de styles.css/ios.css pasan a rem (mismo tamaño por defecto; suelo 16px en inputs y raíz) y hero/importe/etiquetas de barra acotados con min/clamp para no desbordar. 5.2 el interruptor de vibración ya solo se pinta si `'vibrate' in navigator` (inerte en iPhone), fijado con test. 5.5 festivos extraídos a `holidays.js` (datos puros, reexportados desde model.js sin cambio de API) y aviso en Diagnóstico desde el 1 de diciembre si falta la tabla oficial del año siguiente. Tests primero en rojo (3 nuevos).

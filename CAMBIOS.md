@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v176
+
+## IndexedDB por etapas y Hoy
+
+- Hecho: adaptador IndexedDB como almacén principal confirmado por lectura, con migración desde aine-data-v1, marcador aine-data-idb-v1, espejo localStorage de arranque/fallback y sin borrar el original; si IndexedDB falla se sigue en local. Hoy separa «Incluye …» en línea secundaria sin cambiar cifras. Tests primero en rojo (2 nuevos).
+- Parcial: etapa segura de doble escritura; retirar el espejo local queda para una versión posterior tras verificar en iPhone.
+- No hecho: ledger sin activar; registro público de producción sin tocar; iPhone real.
+
 # Cambios · aine-v175
 
 ## Fase 5 auditoría v170: iOS e interfaz
@@ -84,12 +92,4 @@
 ## trisquel sin fondo y título sin recuadro
 
 - Hecho: el icono central de la barra inferior queda solo el trisquel, sin fondo, borde ni sombra heredada; el título de la hoja («¿Qué apuntas?») no muestra el recuadro de foco al abrirse. Test primero en rojo.
-- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v164
-
-## salida animada de fila de pago
-
-- Hecho: al confirmar «Apuntar», la fila sale con fundido + colapso (clon visual `pay-row-exit`, 320 ms, `cubic-bezier(.32,.72,0,1)`); el dato se apunta y repinta antes de animar, así ninguna cifra espera ni se muestra falsa. `prefers-reduced-motion` lo desactiva. Test primero en rojo.
-- Parcial: numeric-text por dígito sigue sin hacerse: las cifras aparecen finales, como pidió Adri.
 - No hecho: iPhone real; ledger sin activar, sin migración ni grants.

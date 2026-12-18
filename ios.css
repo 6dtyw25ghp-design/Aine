@@ -595,3 +595,5 @@ details.fold .fold-body{border-radius:0 0 20px 20px}
 @media (forced-colors:active){.card,#tabbar,.segmented,.sheet{border:1px solid ButtonText}}
 .sheet-foot{background:var(--sheet-bg,var(--surface))}
 html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
+
+.spend-hero .spend-extra{font-size:0.8125rem;color:var(--dim);margin-top:2px}
