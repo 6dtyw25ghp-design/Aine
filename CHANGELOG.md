@@ -1,3 +1,9 @@
+## aine-v185 · texto grande: «Este mes» y tabla oculta
+
+- Hecho: sonda a 402px con raíz 20/23px en pestañas y hojas Añadir/Gasto. A 23px el importe de Ingresos de «Este mes» («+1.508,60 €») se cortaba: rem + nowrap en columna estrecha; ahora acotado por ancho `min(1rem,4vw)`, como los tiles de v183. La tabla `visually-hidden` de Finanzas ignoraba `width:1px` y ensanchaba el body a 482px; contenida con `table-layout:fixed;max-width:1px` (sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes y body a 402px en las cuatro pestañas.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 ## aine-v184 · burbuja de la barra dentro de la barra
 
 - Hecho: al deslizar el dedo hasta Hoy/Ajustes la burbuja ya no se sale de la barra inferior. La goma de 14px en los extremos se sustituye por un tope seco que cuenta el crecimiento de la lente (escala 1,24 en X): la burbuja entera queda dentro, también al formarse la lente tocando la primera/última pestaña. En el centro sigue 1:1 con el dedo. Test de comportamiento primero en rojo.

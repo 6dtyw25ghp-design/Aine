@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v185
+
+## texto grande: «Este mes» y tabla oculta
+
+- Hecho: sonda a 402px con raíz 20/23px en pestañas y hojas Añadir/Gasto. A 23px el importe de Ingresos de «Este mes» («+1.508,60 €») se cortaba: rem + nowrap en columna estrecha; ahora acotado por ancho `min(1rem,4vw)`, como los tiles de v183. La tabla `visually-hidden` de Finanzas ignoraba `width:1px` y ensanchaba el body a 482px; contenida con `table-layout:fixed;max-width:1px` (sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes y body a 402px en las cuatro pestañas.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v184
 
 ## burbuja de la barra dentro de la barra
@@ -87,11 +95,3 @@
 - Hecho: 4.1 fuzz con semilla fija en CI (`AINE_FUZZ_SEED` para explorar): 400 operaciones aleatorias (bote, cerrar día, mover, ingreso del bote, pagos fijos y con fecha, borrar, ajustar cuenta) con `assertInvariants` vacío tras cada paso; fusión idempotente, conmutativa sin conflicto y sin resucitar borrados sellados; ida y vuelta parseEUR/fmtEUR y fmtEURCell bajo 1.000 € (por encima es compacto con pérdida, «1,2 k €», fijado en el test). 4.4 `repeatShiftWeeks` crea previsto como `copyWeek` (antes copiaba trabajado y la bolsa subía sola: +240 min en el caso reproducido) y no pisa días con bote; `parseEUR('-0')` es 0; `scripts/unused-exports.mjs` lista 7 de 120 exports de model.js sin importadores. 4.5 aviso global de errores filtrado por mismo origen, deduplicado y máximo uno por minuto (`createErrorNoticeGate` en diagnostics.js); el registro en diagnóstico sigue completo. Tests primero en rojo (7 nuevos).
 - Parcial: 4.3 cobertura verificada en local (`node --test --experimental-test-coverage`) pero sin añadir a CI: la integración de GitHub sigue sin poder escribir en `.github/workflows/` (403, fase 3); comando y recuento de tests [texto] (108) en `docs/fase4-cobertura.md`, sin conversión en bloque.
 - No hecho: 4.2 campo `mode` para el bote sin OK de Adri (el fuzz no encontró combinaciones inválidas); cifras visibles; iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v173
-
-## Fase 3 auditoría v170: estructura, ledger y despliegue
-
-- Hecho: 3.1 `tests/reachability.test.mjs` recorre el grafo de imports desde app.js (+ boot/theme-boot/sw, sin JSDoc) y fija que todo .js/.css de la raíz o es runtime o está en la lista explícita de no-runtime (UI heredada demo/design/interactions/navigation/overview/profile/search/symbols + views/forms.css, ocho ledger experimentales y types.js solo-tipos); ASSETS y modulepreload cuadran con el grafo. 3.3 `scripts/build.mjs` (Node sin dependencias, sin bundler) calcula el runtime desde el grafo + hojas enlazadas + manifest/iconos, copia solo eso a `dist/` (42 archivos) e inyecta VERSION, ASSETS y huella en `build-manifest.json`; el workflow de Pages queda preparado en `docs/pages-workflow.yml` (la integración de GitHub devuelve 403 al escribir en `.github/workflows/`, así que crearlo ahí es paso manual de Adri al activarlo). 3.4 `CHANGELOG.md` única fuente: `CAMBIOS.md` se genera con `node scripts/build.mjs --cambios`, README sin «acento silver» ni `cd aine-plano`, con árbol de runtime generado y publicación documentada. Tests primero en rojo (5 de 6; el de lista explícita ya cuadraba).
-- Parcial: 3.1 los archivos muertos (225.585 bytes con inter.woff2/aine.svg) siguen en el repo: borrarlos exige una aprobación de GitHub por archivo; quedan fuera de ASSETS, modulepreload y dist, y la lista explícita impide que crezca en silencio. 3.3 el despliegue por GitHub Actions no está activado: Pages sigue publicando desde la rama main (fallback vigente) hasta que Adri cree `.github/workflows/pages.yml` desde `docs/pages-workflow.yml`, cambie Source a «GitHub Actions» y ponga la variable `AINE_PAGES_ACTIONS=true`; el job de despliegue además se salta sin fallar si la variable no está.
-- No hecho: 3.2 retirar/congelar el ledger del bundle sin OK de Adri (propuesta con diff y costes en `docs/fase3-ledger-bundle-propuesta.md`; los seis módulos de observación, 67.231 bytes, siguen en ASSETS/modulepreload y el ledger sigue sin activar, sin migración ni grants); cifras visibles; iPhone real.

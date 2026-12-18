@@ -1195,6 +1195,7 @@ button:disabled{opacity:.45;pointer-events:none}
 
 /* v13 Hoy centrada en el dinero + bloques B-E */
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.visually-hidden{table-layout:fixed;max-width:1px}
 .home-layout{display:flex;flex-direction:column}
 .home-layout>*{min-width:0}
 .critical-alert{display:flex;align-items:center;gap:var(--space-2);min-height:52px;margin:0 0 12px;padding:8px 8px 8px 14px;border:1px solid var(--hairline);border-radius:var(--radius-md);background:var(--danger-bg);color:var(--text);font-size:var(--fs-body);font-weight:650}

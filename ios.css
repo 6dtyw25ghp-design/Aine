@@ -630,3 +630,6 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
 .row .detail,.home-coming-row .detail{overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
 .home-coming-row .title,.home-coming-row .detail{min-width:0}
+
+/* v185 · texto grande: importe de «Este mes» acotado por ancho, no se corta el € */
+.home-month-stats strong{font-size:min(1rem,4vw)}
