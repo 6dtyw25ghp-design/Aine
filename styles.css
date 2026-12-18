@@ -694,7 +694,7 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .sync-choice-copy{display:grid;gap:3px;min-width:0;flex:1}
 .sync-choice-copy strong{font-size:var(--fs-base);font-weight:700}
 .sync-choice-copy small{color:var(--dim);font-size:var(--fs-sm);line-height:1.35}
-.sync-choice-arrow{font-size:26px;line-height:1;color:var(--dim)}
+.sync-choice-arrow{font-size:1.625rem;line-height:1;color:var(--dim)}
 .sync-choice-safety{display:flex;align-items:flex-start;gap:9px;margin:0;color:var(--dim);font-size:var(--fs-sm);line-height:1.4}
 .sync-choice-safety .svg-ico{width:18px;height:18px;flex:none;color:var(--ok)}
 .sync-choice #sync-choose-cancel{width:100%}
@@ -1289,7 +1289,7 @@ button:disabled{opacity:.45;pointer-events:none}
 .card.card-bars{padding-left:12px;padding-right:12px}
 .card.card-bars :is(.chart-head,.chart-foot){padding-left:8px;padding-right:8px}
 .bars:not(.weeks){gap:2px}
-.bars:not(.weeks) .lab{font-size:max(10px,.62rem)}
+.bars:not(.weeks) .lab{font-size:.625rem}
 @media (max-width:340px){
   #tabbar{width:calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:6px 3px}
   #tabbar .tab>span:last-child{letter-spacing:-.04em;font-size:calc(var(--fs-xs) * .94)}

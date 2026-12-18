@@ -1,0 +1,15 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const css=readFileSync(new URL('../ios.css',import.meta.url),'utf8')+readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+test('Dynamic Type: sin font-size px literal salvo suelo inputs',()=>{
+ const bad=[...css.matchAll(/font-size:([^;}]+)/g)].map(m=>m[1]).filter(v=>/\dpx/.test(v)&&!v.includes('max(16px')&&v!=='16px');
+ assert.deepEqual(bad,[]);});
+test('festivos en holidays.js y aviso diciembre',async()=>{
+ const h=await import('../holidays.js'); const m=await import('../model.js');
+ assert.equal(m.HOLIDAYS_OFFICIAL,h.HOLIDAYS_OFFICIAL);
+ assert.equal(h.holidayTableWarning('2027-11-30'),null);
+ assert.match(h.holidayTableWarning('2027-12-01'),/2028/);
+ assert.equal(h.holidayTableWarning('2026-12-01'),null);});
+test('vibración oculta sin soporte',()=>{
+ const v=readFileSync(new URL('../view-ajustes.js',import.meta.url),'utf8');
+ assert.match(v,/'vibrate' in navigator/);});

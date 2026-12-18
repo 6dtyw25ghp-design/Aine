@@ -1,3 +1,9 @@
+## aine-v175 · Fase 5 auditoría v170: iOS e interfaz
+
+- Hecho: 5.1 Dynamic Type: los font-size en px literales de styles.css/ios.css pasan a rem (mismo tamaño por defecto; suelo 16px en inputs y raíz) y hero/importe/etiquetas de barra acotados con min/clamp para no desbordar. 5.2 el interruptor de vibración ya solo se pinta si `'vibrate' in navigator` (inerte en iPhone), fijado con test. 5.5 festivos extraídos a `holidays.js` (datos puros, reexportados desde model.js sin cambio de API) y aviso en Diagnóstico desde el 1 de diciembre si falta la tabla oficial del año siguiente. Tests primero en rojo (3 nuevos).
+- Parcial: 5.3 barra de estado en tema claro sin verificar en iPhone real; háptica switch opcional no aplicada.
+- No hecho: 5.4 texto de Hoy sin OK de Adri; cifras visibles; iPhone real (Dynamic Type XXL, barra de estado, gestos); ledger sin activar, sin migración ni grants.
+
 ## aine-v174 · Fase 4 auditoría v170: calidad del modelo y pruebas
 
 - Hecho: 4.1 fuzz con semilla fija en CI (`AINE_FUZZ_SEED` para explorar): 400 operaciones aleatorias (bote, cerrar día, mover, ingreso del bote, pagos fijos y con fecha, borrar, ajustar cuenta) con `assertInvariants` vacío tras cada paso; fusión idempotente, conmutativa sin conflicto y sin resucitar borrados sellados; ida y vuelta parseEUR/fmtEUR y fmtEURCell bajo 1.000 € (por encima es compacto con pérdida, «1,2 k €», fijado en el test). 4.4 `repeatShiftWeeks` crea previsto como `copyWeek` (antes copiaba trabajado y la bolsa subía sola: +240 min en el caso reproducido) y no pisa días con bote; `parseEUR('-0')` es 0; `scripts/unused-exports.mjs` lista 7 de 120 exports de model.js sin importadores. 4.5 aviso global de errores filtrado por mismo origen, deduplicado y máximo uno por minuto (`createErrorNoticeGate` en diagnostics.js); el registro en diagnóstico sigue completo. Tests primero en rojo (7 nuevos).

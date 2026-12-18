@@ -25,7 +25,7 @@ test('auditoría · título del día no se corta y filas de Hoy no envuelven imp
 test('auditoría · pie libre de la barra, Apuntar ≥44 y pestañas ≥12', () => {
   assert.match(ios, /#app\{padding:[^}]*calc\(118px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(ios, /\.pay-btn\{min-height:44px;height:44px/);
-  assert.match(ios, /#tabbar \.tab\{[^}]*font-size:12px/);
+  assert.match(ios, /#tabbar \.tab\{grid-template-rows:[^}]*font-size:clamp\(\.625rem,\.75rem,4vw\)/);
 });
 
 test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () => {

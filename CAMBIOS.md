@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v175
+
+## Fase 5 auditoría v170: iOS e interfaz
+
+- Hecho: 5.1 Dynamic Type: los font-size en px literales de styles.css/ios.css pasan a rem (mismo tamaño por defecto; suelo 16px en inputs y raíz) y hero/importe/etiquetas de barra acotados con min/clamp para no desbordar. 5.2 el interruptor de vibración ya solo se pinta si `'vibrate' in navigator` (inerte en iPhone), fijado con test. 5.5 festivos extraídos a `holidays.js` (datos puros, reexportados desde model.js sin cambio de API) y aviso en Diagnóstico desde el 1 de diciembre si falta la tabla oficial del año siguiente. Tests primero en rojo (3 nuevos).
+- Parcial: 5.3 barra de estado en tema claro sin verificar en iPhone real; háptica switch opcional no aplicada.
+- No hecho: 5.4 texto de Hoy sin OK de Adri; cifras visibles; iPhone real (Dynamic Type XXL, barra de estado, gestos); ledger sin activar, sin migración ni grants.
+
 # Cambios · aine-v174
 
 ## Fase 4 auditoría v170: calidad del modelo y pruebas
@@ -84,12 +92,4 @@
 
 - Hecho: al confirmar «Apuntar», la fila sale con fundido + colapso (clon visual `pay-row-exit`, 320 ms, `cubic-bezier(.32,.72,0,1)`); el dato se apunta y repinta antes de animar, así ninguna cifra espera ni se muestra falsa. `prefers-reduced-motion` lo desactiva. Test primero en rojo.
 - Parcial: numeric-text por dígito sigue sin hacerse: las cifras aparecen finales, como pidió Adri.
-- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v163
-
-## contraste AA de chevrones
-
-- Hecho: `--chev` pasa de `#5d5d63` (3,21:1 sobre negro) a `#8e8e93`, gris de sistema, con contraste AA (≥4,5:1) sobre fondo y tarjeta; test de contraste primero en rojo. Trabajo directo en `main` autorizado por Adri, apuntando a producción.
-- Parcial: el blanco sobre `#0a84ff` sigue siendo el literal iOS de la referencia.
 - No hecho: iPhone real; ledger sin activar, sin migración ni grants.
