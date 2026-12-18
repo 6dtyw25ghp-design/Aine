@@ -318,7 +318,7 @@ test('[texto] calendario igual a Argent: navegación fuera, sin días vecinos, c
   assert.doesNotMatch(app, /fin \? capFirst\(monthName\(period\)\) : monthName\(period\)/);
   // Celda de mes: un solo dato (bote si hay, si no horas), formateador único
   assert.match(app, /const meta = amount \?/);
-  assert.match(app, /fmtEURCell\(bote\.amountCents\)/);
+  assert.match(app, /fmtEUR\(bote\.amountCents\)/);
   // Celdas altas muy redondeadas, hoy doble anillo, previsto rayado discontinuo
   assert.match(css, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css, /\.day\.today\{box-shadow:inset 0 0 0 2px var\(--silver\),inset 0 0 0 4\.5px/);
@@ -363,7 +363,6 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /\.fin-summary\{border-radius:var\(--radius-[0-9a-f]+\);padding:20px\}/);
   assert.match(css, /\.fin-flow \.flabel\{color:var\(--dim\);font-size:var\(--fs-base\)\}/);
   assert.match(css, /\.fin-flow \.fvalue\{font-size:var\(--fs-2xl\);font-weight:700/);
-  assert.match(css, /\.fin-detail\{color:var\(--dim\);font-size:var\(--fs-body\)/);
   assert.match(css, /\.fin-summary \.queda-row\{[^}]*border-top:1px solid var\(--hairline\);margin-top:12px;padding-top:8px\}/);
   assert.match(css, /\.fin-summary \.queda-row \.flabel\{font-size:var\(--fs-base\);font-weight:500\}/);
   assert.match(css, /\.fin-summary \.queda-row \.fvalue\{font-size:var\(--fs-3xl\);font-weight:700/);

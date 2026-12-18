@@ -1073,6 +1073,10 @@ export const scenarios = [
         return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
           right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= m.left + 1 && row.scrollWidth <= row.clientWidth + 1 };
       }));
+      const calm = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')]
+        .filter(row => row.classList.contains('pay-calm'))
+        .map(row => ({ sinBoton: !row.querySelector('.pay-btn'), chev: row.querySelector('.more-btn')?.textContent.trim() })));
+      for (const f of calm) assert.ok(f.sinBoton && f.chev === '›', 'la fila tranquila no lleva «Apuntar»');
       assert.ok(filas.length >= 2, `filas de pago accionables a ${width}`);
       for (const f of filas) {
         assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);

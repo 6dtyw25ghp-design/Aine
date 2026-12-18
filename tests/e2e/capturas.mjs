@@ -50,6 +50,15 @@ for (const theme of ['dark', 'light']) {
         await page.screenshot({ path: `${out}/hoja-dia-390-${theme}.png` }); n++;
         await page.click('[data-sheet-close]').catch(()=>{}); await page.waitForTimeout(400);
       }
+      // «Relleno» desde el selector real de Ajustes, y vuelta a «Puntos».
+      await goTab(page, 'ajustes');
+      await page.click('[data-action="cal-style"][data-v="relleno"]'); await page.waitForTimeout(300);
+      for (const tab of ['hoy', 'calendario']) {
+        await goTab(page, tab);
+        await page.screenshot({ path: `${out}/${tab}-390-${theme}-relleno.png` }); n++;
+      }
+      await goTab(page, 'ajustes');
+      await page.click('[data-action="cal-style"][data-v="puntos"]'); await page.waitForTimeout(300);
       // Zoom 200 %: escala de página vía CDP.
       const cdp = await ctx.newCDPSession(page);
       await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });

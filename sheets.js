@@ -78,7 +78,7 @@ export function createSheets(ctx) {
       body = html.slice(m[0].length);
       head = opts.nav === 'close'
         ? `<div class="sheet-head sheet-nav"><span class="sheet-nav-side"></span><h2>${m[1]}</h2>
-          <button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="Cerrar">Cerrar</button></div>`
+          <button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="${esc(opts.closeLabel || 'Cerrar')}">${esc(opts.closeLabel || 'Cerrar')}</button></div>`
         : opts.nav === 'cancel-save'
         ? `<div class="sheet-head sheet-nav"><button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="Cancelar">Cancelar</button><h2>${m[1]}</h2>
           <button type="button" class="sheet-nav-btn sheet-nav-side strong" data-sheet-save aria-label="Guardar">Guardar</button></div>`

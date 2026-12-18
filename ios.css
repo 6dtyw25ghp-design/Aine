@@ -81,7 +81,6 @@ html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 .add-hero{background:var(--ios-fill);color:#fff;border-radius:16px}
 .add-hero .ico{background:rgba(255,255,255,.2);color:#fff}
 /* Detalle sobre azul de sistema: opacity alta para ≥4.5:1 (0.85 quedaba en 3.86). */
-.add-hero .menu-detail{color:rgba(255,255,255,.97);opacity:1}
 /* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
 .list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,
 .home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{
@@ -142,7 +141,6 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 .fin-chart-bar.out,.fin-chart-legend span:last-child::before{background-color:var(--danger)}
 .fin-chart-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .fin-chart-bars[hidden]{display:none}
-.evolution-marks{gap:8px;flex-wrap:wrap}
 @media (min-width:341px) and (max-width:400px){
   #app .home-tile{padding-left:10px;padding-right:10px}
   #app .home-tile strong{font-size:clamp(var(--fs-body),4.1vw,var(--fs-xl))}
@@ -216,7 +214,7 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
 .spend-sub,.alert-card p{text-wrap:pretty}
 /* 3) Cifras con ancho fijo también donde van dentro de una frase o de un detalle: así las filas
       con importes y fechas se leen alineadas al recorrer la lista. */
-.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.evolution-marks,.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg{
+.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg{
   font-variant-numeric:tabular-nums}
 /* v91 · Contraste AA en lo pintado (WebKit E2E): sin opacity residual de
    animaciones de pestaña (el medidor multiplica la cadena de opacidades).
@@ -265,7 +263,6 @@ details.fold .fold-body{opacity:1}
 /* v94 · Gráficos y avisos con los tokens de arriba. Los gráficos dejan los grises plateados
    (--chart*): la línea y las barras seleccionadas usan el acento; el resto, el gris de sistema.
    Todo son gráficos, no texto: se miden a 3:1 en tests/v94.test.mjs. */
-.evolution polyline{stroke:var(--accent)}
 
 .bar{background:var(--sys-gray)}
 .bar.current{background:color-mix(in srgb,var(--accent) 55%,transparent)}
@@ -300,7 +297,6 @@ html:not([data-cal="relleno"]) .legend .dot.dot-vac{background:var(--p-vac-d)}
 html:not([data-cal="relleno"]) .legend .dot.dot-baja{background:var(--p-baja-d)}
 html:not([data-cal="relleno"]) .legend .dot.dot-festivo{background:var(--p-fest-d)}
 html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;border:1.5px dashed var(--dim);box-shadow:none}
-html:not([data-cal="relleno"]) .legend .dot.today-dot{background:var(--ios-fill);box-shadow:none}
 /* v94 · Hoy. Las tres cifras clave son una sola tarjeta agrupada con separadores finos (mismo
    DOM y mismos botones que antes: solo cambia el pintado). «Evolución del mes» es un botón y
    ahora lo parece (›). En «Lo que viene» solo lo vencido y lo de hoy lleva «Apuntar»; lo que
@@ -309,7 +305,6 @@ html:not([data-cal="relleno"]) .legend .dot.today-dot{background:var(--ios-fill)
 .home-tile{background:transparent;border:0;border-radius:0;box-shadow:none}
 .home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline)}
 .home-tile:active{background:var(--surface2)}
-.evolution-title::after{content:" ›";color:var(--dim);font-weight:600}
 .home-coming-row.calm .amount{grid-column:3;grid-row:1/3;align-self:center}
 .home-coming-row.calm .more-btn{grid-column:4;grid-row:1/3;align-self:center;font-size:1.25rem;font-weight:600}
 @media (max-width:340px){
@@ -353,7 +348,6 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
    de fuera. El «›» de «Evolución del mes» es un indicio visual: con texto alternativo vacío, VoiceOver no
    lo lee (la declaración anterior es el respaldo para motores que no entienden la sintaxis). */
 .home-tile:focus-visible{outline-offset:-3px;border-radius:0}
-.evolution-title::after{content:" ›";content:" ›" / ""}
 
 /* v101 · Visto en las capturas reales de v100: en «El bote por semanas» solo se destaca la semana de
    hoy, y al 55 % de acento (el término medio que usa el gráfico anual para «el mes de hoy sin
@@ -363,24 +357,22 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
 /* Referencia iOS de Adri (390×844, oscuro): tokens y medidas literales. */
 body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:17px;line-height:1.25;-webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
-#app{padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#app{padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
 input,select,textarea{font-size:16px}
 header.top{margin:0 0 16px;align-items:flex-start}
 header.top .date-line{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 0 2px}
 header.top h1,header.top h1.hoy-title{font-size:34px;line-height:41px;font-weight:700;letter-spacing:0}
-header.top .icon-btn,header.top .search-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
+header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
 html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .card{border-radius:20px;background:var(--surface);box-shadow:none;border:0}
-.section-title,.section-head h2{font-size:13px;font-weight:600;color:var(--dim);margin:20px 16px 6px;letter-spacing:0;text-transform:none}
-.section-head{display:flex;align-items:baseline;justify-content:space-between}
-.section-head .section-title{margin-left:16px}
+.section-title{font-size:13px;font-weight:600;color:var(--dim);margin:20px 16px 6px;letter-spacing:0;text-transform:none}
 .overdue-summary{color:var(--danger);font-weight:600;font-size:15px;margin:20px 16px 6px 0}
 .chev,.more-btn{color:var(--chev);font-size:20px;font-weight:600}
-.tile-ico,.menu-item .ico,.set-tile{width:30px;height:30px;border-radius:8px}
+.tile-ico,.menu-item .ico{width:30px;height:30px;border-radius:8px}
 .tile-ico .svg-ico,.menu-item .ico .svg-ico{width:18px;height:18px}
-.tile-ico.cyan,.set-tile.cyan{background:var(--sys-cyan)}
-.pay-btn{min-height:32px;height:32px;padding:0 12px;border-radius:16px;background:rgba(10,132,255,.18);color:var(--accent);font-weight:600;font-size:15px}
+.tile-ico.cyan{background:var(--sys-cyan)}
+.pay-btn{min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:rgba(10,132,255,.18);color:var(--accent);font-weight:600;font-size:15px}
 html[data-theme="light"] .pay-btn{color:var(--accent)}
 .btn{min-height:50px;border-radius:14px;font-size:17px;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
 .btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97);opacity:.85}
@@ -390,7 +382,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .spend-hero .spend-kicker{font-size:15px;font-weight:600;color:var(--dim)}
 .spend-hero .spend-amount{font-size:44px;line-height:50px;font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:15px;color:var(--dim);margin-top:2px}
-.hero-calc{margin-top:10px;font-size:15px;font-weight:600;color:var(--dim)}
+.spend-hero details.calc summary{margin-top:10px;font-size:15px;font-weight:600;color:var(--dim)}
 .home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:12px 0 0}
 .home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none}
 .home-tile+.home-tile{border-left:.5px solid var(--hairline)}
@@ -399,19 +391,19 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .home-coming-row,.pay-row{min-height:60px;padding:8px 16px;gap:12px}
 .row .detail,.pay-row .detail{font-size:15px;color:var(--dim)}
 .amount{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.detail-overdue{color:var(--danger)}.detail-today{color:var(--sys-orange)}
+.home-coming-row .detail-overdue{color:var(--danger)}
 /* Calendario */
 .month-nav{margin:0 0 8px;gap:4px}
 .month-nav .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent);font-size:24px}
 .month-nav .title{color:var(--accent);font-size:17px;font-weight:600;text-align:left;flex:1}
 .month-nav .today-btn{background:transparent;color:var(--accent);font-weight:600;min-height:44px}
 .weekdays{font-size:13px;font-weight:600;color:var(--dim)}
-.cal-cell,.day{min-height:58px}
-.cal-num,.day-num{width:30px;height:30px}
-.day.today .day-num,.cal-cell.today .cal-num{background:var(--ios-fill);color:var(--white);border-radius:50%}
-html:not([data-cal="relleno"]) .day .day-mark,html:not([data-cal="relleno"]) .cal-cell .cal-mark{
+.day{min-height:58px}
+.day .num{width:30px;height:30px}
+.day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%}
+html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
-.cal-micro,.day-micro{font-size:10px;font-weight:600;line-height:12px}
+.day .meta{font-size:10px;font-weight:600;line-height:12px}
 .legend{font-size:13px;gap:8px 14px;margin:10px 16px 14px}
 .legend .dot{width:6px;height:6px;border-radius:50%}
 .mini-stats .card{border-radius:20px;padding:16px}
@@ -441,7 +433,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
   -webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
 html[data-theme="light"] #tabbar{background:rgba(249,249,251,.78)}
 #tabbar .tabs{height:66px;padding:4px 6px}
-#tabbar .tab{grid-template-rows:30px auto;gap:1px;font-size:10px;font-weight:500;color:var(--dim);min-width:0}
+#tabbar .tab{grid-template-rows:30px auto;gap:1px;font-size:12px;font-weight:500;color:var(--dim);min-width:0}
 #tabbar .tab .ico{width:25px;height:25px;background:transparent;color:inherit;border-radius:0;transform:none}
 #tabbar .tab.add>.ico{background:transparent;color:inherit}
 #tabbar .tab .svg-ico{width:25px;height:25px;stroke-width:1.7}
@@ -476,7 +468,7 @@ html[data-theme="light"] .menu-item:active{background:var(--surface2)}
 html[data-theme="light"] .sheet-group{background:var(--white)}
 .sheet-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;font-size:17px}
 .sheet-row+.sheet-row{border-top:.5px solid var(--hairline);margin-left:16px;padding-left:0}
-.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:17px;text-align:right;min-height:44px;max-width:55%}
+.sheet-row select{appearance:none;-webkit-appearance:none}.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:17px;text-align:right;min-height:44px;max-width:55%}
 .sheet-row input::placeholder{color:var(--dim)}
 .amount-display{padding:12px 0}
 .amount-display .amt{font-size:56px;line-height:64px;font-weight:700;letter-spacing:0}
@@ -499,7 +491,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .welcome-legal{font-size:12px;color:var(--dim);margin:4px 0 0}
 @keyframes welcome-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
 /* Entrada y movimiento */
-.page.enter .card,.page.enter .section-head{animation:card-in .35s var(--ease-ref) both}
+.page.enter .card{animation:card-in .35s var(--ease-ref) both}
 .page.enter .card:nth-of-type(2){animation-delay:40ms}.page.enter .card:nth-of-type(3){animation-delay:80ms}
 @keyframes card-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .page.tab-in-right,.page.tab-in-left{animation:tab-in .2s var(--ease-ref) both}
@@ -508,7 +500,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .page.month-in-left #cal-grid{animation:month-l .35s var(--ease-ref) both}
 @keyframes month-r{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes month-l{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
-.day:active,.cal-cell:active{transform:scale(.9)}
+.day:active{transform:scale(.9)}
 .context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.15s!important;transition-duration:.15s!important}
@@ -545,3 +537,15 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform}
 .push-out .page{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in{box-shadow:none}}
+/* Auditoría externa v162: título del día completo (envuelve, no se corta),
+   filas de Hoy en rejilla (importe y Apuntar nunca saltan de línea). */
+.day-nav-head h2{white-space:normal;overflow:visible;text-overflow:clip;line-height:20px;padding:6px 4px}
+.home-coming-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;
+  grid-template-areas:"ico grow amount more" "ico grow pay more";align-items:center;column-gap:12px}
+.home-coming-row .tile-ico{grid-area:ico}
+.home-coming-row .grow{grid-area:grow;min-width:0}
+.home-coming-row .amount{grid-area:amount;white-space:nowrap;text-align:right}
+.home-coming-row .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end}
+.home-coming-row .more-btn{grid-area:more}
+.pay-row:not(.home-coming-row){flex-wrap:nowrap}
+.pay-row .amount{white-space:nowrap}

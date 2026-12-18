@@ -59,7 +59,7 @@ export function createSheetsMisc(ctx) {
           hora: () => openHoraAdjust(),
         })[b.dataset.menu]());
       });
-    }, { nav: 'close', detent: 'medium' });
+    }, { nav: 'close', closeLabel: 'Cancelar', detent: 'medium' });
   }
   function openSearch() {
     openSheet(`<h2>Buscar</h2>

@@ -163,7 +163,7 @@ export function createViewHoy(ctx) {
     const inner = `<div class="pay-row home-coming-row${calm?' calm':''}" data-key="${esc(x.key)}">
       <span class="tile-ico ${tone}" aria-hidden="true">${icon(ic)}</span>
       <span class="grow"><span class="title lg">${esc(x.name)}</span>
-      <span class="detail lg">${comingDetail(x, hm, state)}</span></span>
+      <span class="detail lg${x.group==='vencido'?' detail-overdue':''}">${comingDetail(x, hm, state)}</span></span>
       <span class="amount selectable">${x.amountCents?`${x.kind==='ingreso'?'+':'−'}${M.fmtEUR(x.amountCents)}`:''}</span>
       ${primary}${more}</div>`;
     const swipeActions = x.action==='pay'
@@ -247,12 +247,12 @@ export function createViewHoy(ctx) {
       <img class="welcome-logo" src="icon-512.png" alt="" width="96" height="96">
       <p class="welcome-caption">Finanzas y calendario laboral</p>
       <h1>Bienvenido a Áine</h1>
-      <p class="welcome-text">Tu dinero, tu bote, tus turnos y tu bolsa de horas. Empieza fijando tu dinero real.</p>
+      <p class="welcome-text">Tu dinero, tu bote (las propinas que cobras), tus turnos y tu bolsa de horas (las horas de más o de menos). Empieza fijando tu dinero real.</p>
       <div class="welcome-actions">
         <button class="btn" data-action="setup">Fijar mi dinero</button>
         <button class="btn secondary tonal" data-action="import">Importar copia</button>
         ${syncClient.session ? '' : '<button class="welcome-link" data-action="sync-login">Entrar con mi cuenta</button>'}
-        <p class="welcome-legal">Privacidad en claro: sin cuenta, tus datos no salen de este aparato. Sin publicidad ni rastreadores.</p>
+        <p class="welcome-legal">Privacidad en claro: sin cuenta, tus datos no salen de este aparato; si entras con tu cuenta, tus datos se sincronizan con ella. Sin publicidad ni rastreadores.</p>
       </div>
     </section>`;
   }
@@ -342,7 +342,7 @@ export function createViewHoy(ctx) {
     // libre/vacaciones/festivo/baja, la etiqueta corta visible (v10:
     // el tipo no se distingue solo por color).
     const amount = bote
-      ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEURCell(bote.amountCents)) : '';
+      ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEUR(bote.amountCents)) : '';
     const meta = amount ? `<span class="meta amt">${esc(amount)}</span>`
       : hours ? `<span class="meta">${esc(hours)}</span>`
       : type ? `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>` : '';

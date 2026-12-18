@@ -1,3 +1,10 @@
+## aine-v162 · auditoría externa
+
+- Hecho: v95–v100 ejecutándose desde tests/ (33/33, con expectativas desfasadas corregidas caso por caso: contraste con tokens cortos, trisquel de un path, «otro importe» en el menú, capturas en Relleno); raíz sin contenido duplicado (shims) y cache-version.json coherente; título del día sin cortar; filas de Hoy sin envolver; pie libre de la barra; Apuntar 44 px y pestañas 12 px; un chevron; textos de Añadir/Bienvenida; CSS muerto fuera.
+- Parcial: los shims de la raíz siguen existiendo como archivos (borrarlos en GitHub exige una aprobación por archivo); el contenido ya no se duplica ni se desfasa.
+- No hecho: iPhone real; ledger ni activado ni congelado; model.js/migrations.js sin partir (riesgo sin beneficio claro hoy).
+- Sin tocar producción, sin activar el ledger y sin merge: solo rama `diagnostico-sync-e2e`.
+
 ## aine-v161 · push iOS desde Ajustes
 
 - Hecho: Cuentas/Presupuestos/Categorías entran con push desde la derecha (400 ms, curva de la referencia), la página anterior se mueve −30% en paralaje con sombra de borde, y el swipe desde el borde izquierdo sigue al dedo y vuelve a Ajustes por distancia o velocidad; con `prefers-reduced-motion` no hay desplazamiento. Solo transform/opacity; el clon saliente es visual y se retira al acabar.
