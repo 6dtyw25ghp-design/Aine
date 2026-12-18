@@ -196,6 +196,13 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    tombstones de batches a los del snapshot antes de `mergeStates()`.
    Snapshot borrado tras una versión publicada → `needs-decision`
    (`snapshot-deleted`), nunca resurrección automática del local.
+   Snapshot remoto de un schema más nuevo que el soportado →
+   `needs-decision` (`remote-schema-newer`) con copias del remoto
+   exacto: `normalizeState` lo devuelve tal cual y fusionarlo
+   publicaría la degradación perdiendo colecciones nuevas. Snapshot
+   remoto que no normaliza sin descartar filas (o que no es un objeto)
+   → `needs-decision` (`remote-state-invalid`) con el informe de
+   descartes, en vez de lanzar el mismo error en cada pasada.
    Snapshot remoto en `MAX_SAFE_INTEGER` → `needs-decision`
    (`snapshot-version-overflow`) con copias persistidas: la RPC no
    puede incrementar esa versión y no se encola un rebase imposible.

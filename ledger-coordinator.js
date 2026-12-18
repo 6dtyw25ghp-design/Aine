@@ -9,7 +9,8 @@ import { decryptLedgerBatch, normalizeLedgerTombstones } from './crypto.js';
 import { enqueueLedgerCommit } from './ledger-commit.js';
 import { readLedgerConsistent } from './ledger-read.js';
 import { drainLedgerQueue } from './ledger-queue-runner.js';
-import { assertInvariants, emptyState, mergeStates, normalizeStateWithReport } from './model.js';
+import { SCHEMA_VERSION, assertInvariants, emptyState, mergeStates,
+  normalizeStateWithReport } from './model.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const canonicalUuid = value =>
@@ -265,7 +266,34 @@ export async function reconcileLedgerCommit(options) {
     ? await decodeSnapshot(remote.snapshot.data)
     : emptyState();
   assertSession(syncClient, userId);
-  const remoteState = normalizeOrBlock(decoded, 'remoto');
+  // Un snapshot remoto que esta versión no puede interpretar sin
+  // perder datos no se fusiona: normalizeState devuelve tal cual el
+  // estado de un schema futuro (mergeStates publicaría la degradación
+  // perdiendo colecciones nuevas) y descarta filas inválidas. Ambos
+  // casos piden decisión con copias del remoto exacto, en vez de
+  // publicar degradado o lanzar el mismo error en cada pasada.
+  const remoteDecision = async (reason, extra = {}) => {
+    const stale = await staleLocal();
+    if (stale) return stale;
+    await persistBackups({ localState, remoteState: decoded, operationId, remote: remoteMeta });
+    return { status: 'needs-decision', reason, operationId,
+      localState, remoteState: decoded, remote: remoteMeta, ...extra };
+  };
+  if (remote.snapshotExists &&
+      (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)))
+    return remoteDecision('remote-state-invalid',
+      { report: { dropped: {}, oversized: [] } });
+  if (Number(decoded?.schemaVersion) > SCHEMA_VERSION ||
+      Number(decoded?.version) > SCHEMA_VERSION)
+    return remoteDecision('remote-schema-newer');
+  let remoteState;
+  try {
+    remoteState = normalizeOrBlock(decoded, 'remoto');
+  } catch (error) {
+    if (error?.code !== 'AINE_LEDGER_STATE_INVALID') throw error;
+    return remoteDecision('remote-state-invalid',
+      { report: normalizeStateWithReport(decoded).report });
+  }
 
   // Tombstones publicados en batches: se descifran con contexto
   // exacto y se unen a los del snapshot antes de fusionar. Así un

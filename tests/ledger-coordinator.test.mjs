@@ -460,3 +460,33 @@ test('edición local durante lectura con snapshot borrado: stale-local, no decis
   assert.equal(h.calls.backups.length, 0);
   assert.equal(h.rows.get(OP).state, 'pending');
 });
+
+test('snapshot remoto de schema futuro: decisión con copias, no publica degradado', async () => {
+  const remote = stateWith([movement('remote', -200, 20)]);
+  remote.schemaVersion = 3;
+  remote.version = 3;
+  remote.futureCollection = [{ id: 'future-row' }];
+  const h = await harness({ remoteState: remote });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-schema-newer');
+  assert.equal(result.remoteState.futureCollection[0].id, 'future-row');
+  assert.equal(h.calls.backups.length, 1, 'copias local/remota antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto; no publica el merge degradado');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('snapshot remoto con filas que normalize descartaría: decisión, no error en bucle', async () => {
+  const remote = stateWith([movement('remote', -200, 20),
+    { ...movement('bad', -300, 21), date: 'no-es-fecha' }]);
+  const h = await harness({ remoteState: remote });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-state-invalid');
+  assert.equal(result.report.dropped.movements, 1);
+  assert.equal(h.calls.backups.length, 1, 'copias local/remota antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
