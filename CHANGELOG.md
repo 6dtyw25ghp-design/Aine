@@ -1,3 +1,9 @@
+## aine-v186 · texto grande: título de hoja sin elipsis
+
+- Hecho: sonda a 402px con raíz 23px en hojas Añadir: «Nuevo gasto» y «Nuevo ingreso» salían «Nuevo …» entre Cancelar y Guardar (nowrap + ellipsis en `.sheet-nav h2`). El título ahora envuelve con `overflow-wrap:anywhere` y la rejilla de la cabecera acota la columna central (`minmax(0,1fr)`), sin tocar cifras. Test primero en rojo.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 ## aine-v185 · texto grande: «Este mes» y tabla oculta
 
 - Hecho: sonda a 402px con raíz 20/23px en pestañas y hojas Añadir/Gasto. A 23px el importe de Ingresos de «Este mes» («+1.508,60 €») se cortaba: rem + nowrap en columna estrecha; ahora acotado por ancho `min(1rem,4vw)`, como los tiles de v183. La tabla `visually-hidden` de Finanzas ignoraba `width:1px` y ensanchaba el body a 482px; contenida con `table-layout:fixed;max-width:1px` (sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes y body a 402px en las cuatro pestañas.

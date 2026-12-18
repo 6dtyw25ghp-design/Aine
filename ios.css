@@ -528,8 +528,8 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .spend-hero details.calc{margin-top:10px}
 .segmented{grid-auto-flow:column;grid-auto-columns:1fr}
 .movement-kind{grid-template-columns:repeat(3,1fr)}
-.sheet-nav{grid-template-columns:auto 1fr auto}
-.sheet-nav h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-nav{grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px}
+.sheet-nav h2{overflow-wrap:anywhere;text-wrap:balance}
 .day-nav-head .sheet-nav-btn{font-size:0.9375rem;white-space:nowrap}
 .mini-stats{grid-template-columns:1fr 1fr}
 html:not([data-cal="relleno"]) .day.previsto{border:0;background:transparent;box-shadow:none}
