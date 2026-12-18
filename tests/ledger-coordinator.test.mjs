@@ -633,3 +633,29 @@ test('lectura remota incoherente o sobre límite: decisión con copia local, no 
   assert.equal(h3.calls.backups.length, 0);
   assert.equal(h3.rows.get(OP).state, 'pending');
 });
+
+test('tombstone inválido en snapshot remoto: decisión con copias, no error en bucle', async () => {
+  const remote = stateWith([movement('remote', -200, 20)],
+    [{ c: 'movements', id: 'x'.repeat(513), at: 50 }]);
+  const h = await harness({ remoteState: remote });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-tombstones-invalid');
+  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('tombstone inválido en estado local: decisión con copias, no error en bucle', async () => {
+  const local = stateWith([movement('local', -100, 10)],
+    [{ c: 'movements', id: 'x'.repeat(513), at: 50 }]);
+  const h = await harness({ localState: local });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'local-tombstones-invalid');
+  assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});

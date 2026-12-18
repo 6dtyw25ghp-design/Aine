@@ -320,6 +320,11 @@ export async function reconcileLedgerCommit(options) {
     return localDecision('local-state-invalid',
       { report: normalizeStateWithReport(rawLocalState).report });
   }
+  // El modelo conserva tombstones que el contrato ledger rechaza
+  // (p. ej. id >512): fusionarlos lanzaría al preparar batches en
+  // cada pasada. Decisión con copias, sin descartarlos en silencio.
+  try { normalizeLedgerTombstones(localState.tombstones || []); }
+  catch { return localDecision('local-tombstones-invalid'); }
 
   // Snapshot borrado tras una versión ya publicada (legacy DELETE en
   // el mismo epoch): resucitar el local sería una decisión, no un
@@ -409,9 +414,21 @@ export async function reconcileLedgerCommit(options) {
     batchTombstones.push(...items);
   }
   assertSession(syncClient, userId);
-  const remoteTombstones = normalizeLedgerTombstones([
-    ...(remoteState.tombstones || []), ...batchTombstones,
-  ]);
+  // Igual en remoto: un tombstone del snapshot que el modelo conserva
+  // pero el ledger rechaza no debe lanzar en cada pasada ni
+  // descartarse (resucitaría la fila): decisión con copias.
+  let remoteTombstones;
+  try {
+    remoteTombstones = normalizeLedgerTombstones([
+      ...(remoteState.tombstones || []), ...batchTombstones,
+    ]);
+  } catch {
+    const stale = await staleLocal();
+    if (stale) return stale;
+    await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+    return { status: 'needs-decision', reason: 'remote-tombstones-invalid',
+      operationId, localState, remoteState, remote: remoteMeta };
+  }
   if (remoteTombstones.length) remoteState.tombstones = remoteTombstones;
   else delete remoteState.tombstones;
 

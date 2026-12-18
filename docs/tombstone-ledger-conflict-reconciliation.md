@@ -237,6 +237,11 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    (`batch-too-large`) también piden decisión con copias persistidas,
    sin encolar un reemplazo imposible ni lanzar el mismo error en
    cada pasada.
+   Tombstones que el modelo conserva pero el contrato ledger rechaza
+   (p. ej. id >512), en local o en el snapshot remoto, piden decisión
+   (`local-tombstones-invalid` / `remote-tombstones-invalid`) con
+   copias persistidas: descartarlos resucitaría filas y lanzarlos
+   en cada pasada no dejaría salida.
 4. Conflictos de merge u oversized → `needs-decision` con copias
    persistidas vía `persistBackups()`; el provisional no se publica.
    Revisión local cambiada durante lectura/merge/cifrado o durante
