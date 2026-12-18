@@ -207,10 +207,11 @@ con semana plegable y aviso suave de copia al final.
    Ajustes que la versión ha cambiado tras tocar «Actualizar»).
 2. «Settings» → «Pages» → Source: rama `main`, carpeta raíz. Es el
    modo vigente y el fallback: la raíz del repo es la app completa.
-   Pipeline nuevo listo pero sin activar (`.github/workflows/pages.yml`):
-   construye `dist/` con `scripts/build.mjs` tras los tests y solo
-   despliega con GitHub Actions si Adri cambia Source a «GitHub
-   Actions» y pone la variable `AINE_PAGES_ACTIONS=true`; para volver,
+   Pipeline nuevo listo pero sin activar (`docs/pages-workflow.yml`,
+   a crear como `.github/workflows/pages.yml`): construye `dist/` con
+   `scripts/build.mjs` tras los tests y solo despliega con GitHub
+   Actions si Adri cambia Source a «GitHub Actions» y pone la
+   variable `AINE_PAGES_ACTIONS=true`; para volver,
    Source otra vez a la rama `main` y borrar la variable.
 3. La URL será `https://tu-usuario.github.io/tu-repo/`.
 4. Para actualizar: vuelve a subir los archivos nuevos al mismo repositorio;

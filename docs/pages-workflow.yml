@@ -1,0 +1,50 @@
+# Despliegue a GitHub Pages (Fase 3, 3.3).
+#
+# Estado: pipeline listo pero SIN activar. Hoy Pages publica desde la
+# rama main (raíz) y eso sigue siendo el modo vigente/fallback.
+# Para activarlo, Adri (una sola vez, en GitHub):
+#   1. Settings → Pages → Source: «GitHub Actions».
+#   2. Settings → Secrets and variables → Actions → Variables:
+#      AINE_PAGES_ACTIONS = true
+# Hasta entonces el job de despliegue se salta (no falla) y este
+# workflow solo verifica que dist/ se construye y pasa los tests.
+# Para volver atrás: Source otra vez a la rama main y borrar la
+# variable; la raíz del repo sigue siendo la app completa.
+name: Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.mjs
+      - run: node tests/check-cache-version.mjs
+      - run: node scripts/build.mjs dist
+      - uses: actions/upload-pages-artifact@v3
+        if: vars.AINE_PAGES_ACTIONS == 'true'
+        with:
+          path: dist
+  deploy:
+    if: vars.AINE_PAGES_ACTIONS == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

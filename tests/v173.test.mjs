@@ -42,8 +42,13 @@ test('v173 · build: dist solo lleva runtime, sin muertos ni tests', async () =>
 });
 
 test('v173 · pipeline Pages listo pero sin activar sin Adri', () => {
-  assert.ok(existsSync(join(root, '.github/workflows/pages.yml')));
-  const wf = read('.github/workflows/pages.yml');
+  // La integración de GitHub no puede escribir en .github/workflows
+  // (403 al crear el árbol): el workflow vive preparado en docs/ y
+  // Adri lo crea en .github/workflows/pages.yml al activarlo. Si ya
+  // existe ahí, manda ese.
+  const wfPath = existsSync(join(root, '.github/workflows/pages.yml'))
+    ? '.github/workflows/pages.yml' : 'docs/pages-workflow.yml';
+  const wf = read(wfPath);
   assert.match(wf, /scripts\/build\.mjs/);
   assert.match(wf, /upload-pages-artifact/);
   assert.match(wf, /deploy-pages/);
