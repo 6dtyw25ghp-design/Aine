@@ -190,7 +190,15 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
 2. Si está `pending`, reenvía el cuerpo exacto. Recibo válido →
    `acknowledge`. `AINE_EPOCH_CHANGED` → `needs-decision`.
    `AINE_SNAPSHOT_CONFLICT` confirma que no hubo recibo aplicado y
-   abre lectura; cualquier otro error se propaga conservando la cola.
+   abre lectura. Tokens RPC permanentes (`AINE_COMMIT_ID_REUSED`,
+   `AINE_BATCH_ID_REUSED`, `AINE_BATCH_ALREADY_COMMITTED`,
+   `AINE_PAYLOAD_TOO_LARGE`, `AINE_INVALID_*`,
+   `AINE_SYNC_NOT_PROVISIONED`, `AINE_COUNTER_OVERFLOW`,
+   `AINE_SYNC_INVARIANT_BROKEN`) → `needs-decision` con el token y la
+   operación conservada `pending`, también al drenar un reemplazo:
+   reenviar el mismo cuerpo daría siempre el mismo rechazo y lanzar
+   en cada pasada no deja salida. Red, sesión y demás errores se
+   propagan como reintentables conservando la cola.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.

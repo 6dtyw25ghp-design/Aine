@@ -659,3 +659,45 @@ test('tombstone inválido en estado local: decisión con copias, no error en buc
   assert.equal(h.rows.size, 1, 'sin reemplazo durable');
   assert.equal(h.rows.get(OP).state, 'pending');
 });
+
+test('token RPC permanente en replay: decisión, no error en bucle', async () => {
+  for (const [token, reason] of [
+    ['AINE_COMMIT_ID_REUSED', 'commit-id-reused'],
+    ['AINE_BATCH_ID_REUSED', 'batch-id-reused'],
+    ['AINE_BATCH_ALREADY_COMMITTED', 'batch-already-committed'],
+    ['AINE_PAYLOAD_TOO_LARGE', 'payload-too-large'],
+    ['AINE_INVALID_COMMIT', 'invalid-operation'],
+    ['AINE_SYNC_NOT_PROVISIONED', 'not-provisioned'],
+    ['AINE_COUNTER_OVERFLOW', 'counter-overflow'],
+    ['AINE_SYNC_INVARIANT_BROKEN', 'sync-invariant-broken'],
+  ]) {
+    const h = await harness({ commitImpl: async () => {
+      throw Object.assign(new Error(token), { code: 'P0001' });
+    } });
+    const result = await reconcileLedgerCommit(h.options);
+    assert.equal(result.status, 'needs-decision', token);
+    assert.equal(result.reason, reason, token);
+    assert.equal(result.token, token);
+    assert.equal(h.calls.read.length, 0, token);
+    assert.equal(h.rows.size, 1, token);
+    assert.equal(h.rows.get(OP).state, 'pending', token);
+  }
+});
+
+test('token RPC permanente al drenar reemplazo: decisión con replacementId', async () => {
+  const h = await harness({ commitImpl: async (args, n) => {
+    if (n === 1) throw conflict();
+    throw Object.assign(new Error('AINE_PAYLOAD_TOO_LARGE'), { code: 'P0001' });
+  } });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'payload-too-large');
+  assert.ok(result.replacementId);
+  assert.equal(h.rows.get(OP).state, 'superseded');
+  assert.equal(h.rows.get(result.replacementId).state, 'pending');
+  // Siguiente pasada sigue la cadena y tampoco lanza en bucle.
+  const again = await reconcileLedgerCommit(h.options);
+  assert.equal(again.status, 'needs-decision');
+  assert.equal(again.reason, 'payload-too-large');
+  assert.equal(again.replacementId, result.replacementId);
+});

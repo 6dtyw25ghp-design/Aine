@@ -44,6 +44,31 @@ function assertCommitReceipt(receipt, operation) {
     throw new Error('AINE_QUEUE_BAD_RECEIPT: el recibo no corresponde al commit enviado.');
 }
 
+// Tokens RPC permanentes: reenviar la misma operación dará siempre
+// el mismo rechazo (ID reutilizado, payload sobre límite, cuenta sin
+// provisioning, contador agotado, invariante rota). Lanzarlos en cada
+// pasada deja la operación pending sin salida; piden decisión con la
+// operación conservada. Red, sesión y conflicto siguen reintentables.
+const PERMANENT_RPC_REASONS = {
+  AINE_COMMIT_ID_REUSED: 'commit-id-reused',
+  AINE_BATCH_ID_REUSED: 'batch-id-reused',
+  AINE_BATCH_ALREADY_COMMITTED: 'batch-already-committed',
+  AINE_PAYLOAD_TOO_LARGE: 'payload-too-large',
+  AINE_INVALID_COMMIT: 'invalid-operation',
+  AINE_INVALID_SNAPSHOT: 'invalid-operation',
+  AINE_INVALID_BATCHES: 'invalid-operation',
+  AINE_SYNC_NOT_PROVISIONED: 'not-provisioned',
+  AINE_COUNTER_OVERFLOW: 'counter-overflow',
+  AINE_SYNC_INVARIANT_BROKEN: 'sync-invariant-broken',
+};
+function permanentDecision(error, operationId, replacementId = null) {
+  const token = errorToken(error);
+  const reason = token ? PERMANENT_RPC_REASONS[token] : null;
+  if (!reason) return null;
+  return { status: 'needs-decision', reason, token, operationId,
+    ...(replacementId ? { replacementId } : {}) };
+}
+
 function droppedCount(report) {
   return Object.values(report?.dropped || {}).reduce((sum, n) => sum + (n || 0), 0);
 }
@@ -162,6 +187,9 @@ export async function reconcileLedgerCommit(options) {
       if (errorToken(error) === 'AINE_EPOCH_CHANGED')
         return { status: 'needs-decision', reason: 'epoch-changed',
           operationId, replacementId: canonicalUuid(cursor.operation.id), recovered: true };
+      const permanent = permanentDecision(error, operationId,
+        canonicalUuid(cursor.operation.id));
+      if (permanent) return { ...permanent, recovered: true };
       error.replacementId = canonicalUuid(cursor.operation.id);
       throw error;
     }
@@ -199,6 +227,8 @@ export async function reconcileLedgerCommit(options) {
     const token = errorToken(error);
     if (token === 'AINE_EPOCH_CHANGED')
       return { status: 'needs-decision', reason: 'epoch-changed', operationId };
+    const permanent = permanentDecision(error, operationId);
+    if (permanent) return permanent;
     if (token !== 'AINE_SNAPSHOT_CONFLICT') throw error;
     receipt = null;
   }
@@ -557,6 +587,8 @@ export async function reconcileLedgerCommit(options) {
     if (errorToken(error) === 'AINE_EPOCH_CHANGED')
       return { status: 'needs-decision', reason: 'epoch-changed',
         operationId, replacementId, remote: remoteMeta };
+    const permanent = permanentDecision(error, operationId, replacementId);
+    if (permanent) return { ...permanent, remote: remoteMeta };
     error.replacementId = replacementId;
     throw error;
   }
