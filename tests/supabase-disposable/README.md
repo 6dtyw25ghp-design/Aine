@@ -104,13 +104,9 @@ Supabase-shaped server (`tests/supabase-disposable.test.mjs`): backup
 hash verification and tamper refusal, offline pending, E2E commit,
 reconnect, coordinator and RPC replay, legacy-conflict rebase, merged
 state, batch decryption, isolation and reset fence. The real run
-against **Aine pruebas** still needs two usable throwaway users
-supplied through the environment (passwords never in chat or repo),
-or a disposable project that already autoconfirms fresh sign-ups.
-Checked 2026-12-18: **Aine pruebas** has Confirm email back on
-(`mailer_autoconfirm=false`, read-only preflight below), so fresh
-sign-ups are not autoconfirmed and the real pilot has not run yet.
-Safe alternative, in order: Adri temporarily disables **Confirm
+against **Aine pruebas** passed 19/19 on 2026-12-18 (evidence at the
+end of this section).
+Safe procedure used, in order: Adri temporarily disables **Confirm
 email** in **Aine pruebas only** (Authentication → Providers →
 Email), the preflight must print `READY`, the pilot runs with
 `AINE_PILOT_CREATE_USERS=1` (generated passwords stay in that
@@ -140,6 +136,16 @@ AINE_PILOT_BACKUP_PATH=/tmp/aine-pilot-backup.json \
 node tests/supabase-disposable/pilot.mjs
 ```
 
-Until that authenticated run passes on the disposable project, the
-activation gates stay incomplete: no UI write path, no merge, no
-production change.
+Real run executed 2026-12-18 against **Aine pruebas**: preflight
+printed `READY` after Adri temporarily disabled **Confirm email**
+there only, then the pilot ran with `AINE_PILOT_CREATE_USERS=1`
+(generated passwords stayed in that process) and passed **19/19
+checks**: autoconfirmed fresh users, verified backup before reset,
+legacy E2E snapshot read, durable queued commit, offline window
+pending, reconnect, coordinator and RPC replay, legacy-conflict
+rebase with verified conflict backup, merged state, snapshot and
+batch decryption, cross-user isolation, second reset, old-epoch
+fence and empty post-reset snapshot. Pending from Adri: re-enable
+**Confirm email** in **Aine pruebas** and confirm the preflight
+prints `NOT READY` again. Activation gates stay incomplete: no UI
+write path, no merge, no production change.

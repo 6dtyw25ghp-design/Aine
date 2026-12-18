@@ -125,17 +125,21 @@ con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
    falso: backup con hash verificado antes del reset, ventana offline
    con el commit en cola pendiente, reconexión, replay, conflicto
    legacy con rebase y copia de conflicto verificada, descifrado de
-   batches, aislamiento entre usuarios y fence de epoch). Falta
-   ejecutarlo contra Aine pruebas con dos usuarios desechables
-   utilizables suministrados por entorno (sin contraseñas en chat ni
-   repo). Comprobado el 2026-12-18 con el preflight de solo lectura
-   (`pilot.mjs --preflight`): Aine pruebas tiene Confirm email
-   reactivado (`mailer_autoconfirm=false`, NOT READY), así que el
-   piloto real aún no se ha ejecutado. Alternativa segura: ventana
-   temporal de Confirm email desactivado solo en Aine pruebas,
-   preflight READY, piloto con usuarios generados en proceso,
-   reactivar Confirm email y preflight NOT READY; los gates de
-   activación siguen incompletos.
+   batches, aislamiento entre usuarios y fence de epoch). Ejecutado
+   contra Aine pruebas el 2026-12-18: preflight READY tras desactivar
+   Adri temporalmente Confirm email solo en Aine pruebas, piloto con
+   `AINE_PILOT_CREATE_USERS=1` (contraseñas generadas solo en el
+   proceso) y **19/19 checks en verde**: usuarios autoconfirmados,
+   backup verificado antes del reset, snapshot legacy E2E, commit
+   encolado, ventana offline pendiente, reconexión, replay del
+   coordinador y de la RPC, conflicto legacy con rebase y copia
+   verificada, estado fusionado, descifrado de snapshot y batches,
+   aislamiento entre usuarios, segundo reset, fence de epoch y
+   snapshot vacío post-reset. Pendiente de Adri: reactivar Confirm
+   email en Aine pruebas y confirmar preflight NOT READY. Los gates
+   de activación siguen incompletos (Auth/E2E en UI, cutover legacy,
+   backup y rollback sin validar para activación); sin UI escribible,
+   sin merge y sin tocar producción.
 4. Piloto con una cuenta real solo tras autorización explícita separada.
 5. Ampliar por cuentas, nunca por porcentaje anónimo de dispositivos:
    cada cuenta cambia de fase de forma durable y auditable.
