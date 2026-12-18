@@ -14,10 +14,13 @@ function validTimestamp(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,6})?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
   if (!m || !Number.isFinite(Date.parse(value))) return false;
   const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
-  if (hour > 23 || minute > 59 || second > 59) return false;
+  // PostgreSQL no tiene año cero: 0000 no es una marca que emita.
+  if (year < 1 || hour > 23 || minute > 59 || second > 59) return false;
   if (m[8] !== 'Z') {
     const offset = m[8].replace(':', '');
-    if (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(3, 5)) > 15 * 60 + 59)
+    // Ni minutos de desplazamiento >59: +01:99 tampoco lo emite.
+    if (Number(offset.slice(3, 5)) > 59 ||
+        Number(offset.slice(1, 3)) * 60 + Number(offset.slice(3, 5)) > 15 * 60 + 59)
       return false;
   }
   const date = new Date(Date.UTC(2000, month - 1, day));

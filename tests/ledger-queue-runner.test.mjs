@@ -221,6 +221,14 @@ test('recibo commit con versiones imposibles no confirma la operación', async (
     { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
       inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
       snapshot_updated_at:'2026-12-18T09:00:00.1234567Z', replayed:false },
+    // Desplazamiento con minutos imposibles y año 0000: PostgreSQL
+    // nunca emite esa marca CAS.
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
+      snapshot_updated_at:'2026-12-18T09:00:00+01:99', replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
+      snapshot_updated_at:'0000-12-18T09:00:00Z', replayed:false },
   ]) {
     const h=harness();
     h.syncClient.ledger.commit=async()=>receipt;

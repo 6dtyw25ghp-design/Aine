@@ -210,7 +210,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    y esa marca imposible no es la que devolvió PostgreSQL; tampoco
    un desplazamiento más allá de ±15:59, que PostgreSQL rechaza, ni
    una fracción de más de 6 dígitos: `timestamptz` tiene precisión
-   de microsegundos y nunca la emite.
+   de microsegundos y nunca la emite. Tampoco un desplazamiento con
+   minutos >59 (`+01:99`) ni el año `0000`, que PostgreSQL no tiene:
+   ninguna de esas marcas la devolvió la RPC, en recibo ni en lectura.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.
