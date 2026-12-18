@@ -5,6 +5,7 @@
 // con service worker y la decisión de sincronización sin base común.
 import assert from 'node:assert/strict';
 import { measureContrast } from './contrast.mjs';
+import { encryptState } from '../../crypto.js';
 import { M, seedState, newPage, appText, sheetText, storedState,
   waitText, sweepUndefined } from './helpers.mjs';
 
@@ -1427,5 +1428,110 @@ export const scenarios = [
       `sin RPC ledger tras reapertura: ${supabaseCalls.join(', ')}`);
     assert.deepEqual(errors, []);
     await ctx.close();
+  }],
+
+  ['auth/E2E UI: frase errónea sigue bloqueada, la correcta desbloquea y logout olvida',
+  async (browser, baseURL) => {
+    const seed = seedState();
+    const envelope = await encryptState(seed, 'frase correcta de prueba');
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'a1000000-0000-4000-8000-000000000002',
+        email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser,
+      baseURL, { seed, session, cloud: envelope });
+    try {
+      await page.evaluate(() => localStorage.setItem('aine-sync-meta-v1',
+        JSON.stringify({ userId: 'a1000000-0000-4000-8000-000000000002',
+          e2e: true, dirty: false })));
+      await page.reload();
+      await page.waitForFunction(() =>
+        document.querySelector('#app')?.innerText.trim().length > 0);
+      await page.waitForTimeout(600);
+      await page.locator('#tab-ajustes').click();
+      const e2eBtn = page.locator('[data-action="sync-e2e"]');
+      await e2eBtn.waitFor({ state: 'visible' });
+      assert.match(await e2eBtn.innerText(), /Desbloquear el cifrado/);
+      await e2eBtn.click();
+      await page.locator('#e2e-unlock').click();
+      await page.locator('#e2e-secret').fill('frase equivocada de prueba');
+      await page.waitForTimeout(450);
+      await page.locator('#e2e-unlock-go').click();
+      // La frase errónea no debe contar como desbloqueo: Ajustes
+      // sigue ofreciendo desbloquear, no «Cifrado activado».
+      await waitText(page, 'no abre tus datos', '#toast-root');
+      await page.waitForTimeout(600);
+      assert.match(await page.locator('[data-action="sync-e2e"]').innerText(),
+        /Desbloquear el cifrado/, 'frase errónea no desbloquea');
+      await page.locator('[data-action="sync-e2e"]').click();
+      await page.locator('#e2e-unlock').click();
+      await page.waitForTimeout(600);
+      await page.locator('#e2e-secret').fill('frase correcta de prueba');
+      await page.waitForTimeout(450);
+      await page.locator('#e2e-unlock-go').click();
+      await page.waitForFunction(() =>
+        document.querySelector('[data-action="sync-e2e"]')
+          ?.textContent.includes('Cifrado activado'), undefined,
+        { timeout: 8000 });
+      assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
+        `sin RPC ledger: ${supabaseCalls.join(', ')}`);
+      const localBefore = await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1'));
+      const cancel = page.locator('#sync-choose-cancel');
+      if (await cancel.count()) { await cancel.click(); await page.waitForTimeout(450); }
+      await page.locator('[data-action="sync-logout"]').click();
+      await page.waitForFunction(() =>
+        localStorage.getItem('aine-supabase-session-v1') === null,
+        undefined, { timeout: 8000 });
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1')), localBefore,
+        'logout conserva los datos locales');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+  ['backup/rollback UI: exportar, importar la copia y restaurar la automática',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    try {
+      await page.locator('#tab-ajustes').click();
+      const downloadPromise = page.waitForEvent('download');
+      await page.locator('[data-action="export"]').click();
+      const download = await downloadPromise;
+      const path = await download.path();
+      const { readFile } = await import('node:fs/promises');
+      const exported = await readFile(path, 'utf8');
+      const parsed = JSON.parse(exported);
+      assert.ok(parsed.data?.movements?.length > 0,
+        'la copia exportada trae los movimientos');
+      // Mutar lo local y recargar: importar la copia debe revertirlo y
+      // dejar lo mutado en la copia automática (rollback).
+      await page.evaluate(() => {
+        const st = JSON.parse(localStorage.getItem('aine-data-v1'));
+        st.movements[0].note = 'MARCA-ROLLBACK';
+        localStorage.setItem('aine-data-v1', JSON.stringify(st));
+      });
+      await page.reload();
+      await page.waitForFunction(() =>
+        document.querySelector('#app')?.innerText.trim().length > 0);
+      await page.locator('#tab-ajustes').click();
+      await page.setInputFiles('#import-file',
+        { name: 'aine-copia.json', mimeType: 'application/json',
+          buffer: Buffer.from(exported, 'utf8') });
+      await page.locator('#imp-yes').waitFor({ state: 'visible' });
+      await page.locator('#imp-yes').click();
+      await page.waitForFunction(() =>
+        !localStorage.getItem('aine-data-v1').includes('MARCA-ROLLBACK'),
+        undefined, { timeout: 8000 });
+      // Rollback: la copia automática previa trae lo mutado de vuelta.
+      await page.locator('[data-action="restore-auto"]').first()
+        .waitFor({ state: 'visible', timeout: 8000 });
+      await page.locator('[data-action="restore-auto"]').first().click();
+      await page.locator('#imp-yes').waitFor({ state: 'visible' });
+      await page.locator('#imp-yes').click();
+      await page.waitForFunction(() =>
+        localStorage.getItem('aine-data-v1').includes('MARCA-ROLLBACK'),
+        undefined, { timeout: 8000 });
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
   }],
 ]

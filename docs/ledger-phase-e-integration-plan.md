@@ -6,9 +6,15 @@ conecta rollout/store/observer/capabilities desde `sync-ui.js` en cada
 sync, sin imponer la decisión ni escribir por ledger; `app.js`/
 `view-ajustes.js` muestran el diagnóstico. Rollback: flag
 `aine-ledger-observe-v1` = `off` desactiva la observación entera.
-Gates de activación incompletos a propósito (Auth/E2E en UI, cutover
-legacy, backup, rollback ensayado): ninguna cuenta se observa
-escribible. Nada de esto autoriza migraciones, grants, merge ni
+Gates de activación incompletos a propósito (cutover legacy y, por
+cuenta real, backup verificable y rollback ensayado con snapshot
+compatible): ninguna cuenta se observa escribible. El ciclo Auth/E2E
+en UI y el backup/rollback de la interfaz ya tienen E2E de navegador
+(frase errónea sigue bloqueada y no cuenta como desbloqueo, la
+correcta desbloquea, logout conserva lo local; exportar copia,
+importarla revirtiendo una mutación y restaurar la copia automática
+previa), pero eso valida la interfaz, no el backup de una cuenta
+concreta ni el rollback ledger: los gates siguen en `false`. Nada de esto autoriza migraciones, grants, merge ni
 activación.
 
 ## Separación por cuenta
@@ -135,10 +141,11 @@ con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
    coordinador y de la RPC, conflicto legacy con rebase y copia
    verificada, estado fusionado, descifrado de snapshot y batches,
    aislamiento entre usuarios, segundo reset, fence de epoch y
-   snapshot vacío post-reset. Pendiente de Adri: reactivar Confirm
-   email en Aine pruebas y confirmar preflight NOT READY. Los gates
-   de activación siguen incompletos (Auth/E2E en UI, cutover legacy,
-   backup y rollback sin validar para activación); sin UI escribible,
+   snapshot vacío post-reset. Adri reactivó Confirm email en Aine
+   pruebas y el preflight de solo lectura volvió a `NOT READY`
+   (`mailer_autoconfirm=false`), ventana cerrada. Los gates de
+   activación siguen incompletos (cutover legacy y backup/rollback
+   por cuenta real sin validar para activación); sin UI escribible,
    sin merge y sin tocar producción.
 4. Piloto con una cuenta real solo tras autorización explícita separada.
 5. Ampliar por cuentas, nunca por porcentaje anónimo de dispositivos:
@@ -166,7 +173,8 @@ hacia delante con escrituras bloqueadas antes que sacrificar datos.
 
 ## Bloqueos restantes
 
-- Pruebas E2E de navegador del ciclo Auth/E2E completo
-  (persistencia y observador están probados en aislamiento; la
-  persistencia además tiene E2E de dos pestañas y recarga).
+- Backup verificable y rollback ensayado de la cuenta real que se
+  vaya a pilotar (la UI de copias y el piloto desechable están
+  probados; falta el ensayo por cuenta con snapshot compatible y
+  cero operaciones ledger pendientes).
 - Cutover de clientes legacy y autorización explícita de migración/grants.

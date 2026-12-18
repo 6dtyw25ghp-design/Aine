@@ -145,7 +145,8 @@ legacy E2E snapshot read, durable queued commit, offline window
 pending, reconnect, coordinator and RPC replay, legacy-conflict
 rebase with verified conflict backup, merged state, snapshot and
 batch decryption, cross-user isolation, second reset, old-epoch
-fence and empty post-reset snapshot. Pending from Adri: re-enable
-**Confirm email** in **Aine pruebas** and confirm the preflight
-prints `NOT READY` again. Activation gates stay incomplete: no UI
-write path, no merge, no production change.
+fence and empty post-reset snapshot. Adri re-enabled **Confirm
+email** in **Aine pruebas** afterwards and the read-only preflight
+printed `NOT READY` again (`mailer_autoconfirm=false`): window
+closed. Activation gates stay incomplete: no UI write path, no
+merge, no production change.

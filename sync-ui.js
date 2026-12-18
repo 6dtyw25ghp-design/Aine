@@ -389,6 +389,10 @@ export function createSyncUI(ctx) {
       const info = syncErrorInfo(e);
       syncStatus = /no abre tus datos|cifrado bloqueado/i.test(e?.message || '') ? 'locked'
         : info.kind === 'offline' ? 'offline' : 'error';
+      // Una frase que no abre no es un desbloqueo: olvidarla para que
+      // el estado siga «locked» (diagnóstico y hoja E2E incluidos) y
+      // la siguiente pasada vuelva a pedirla, no reintente con ella.
+      if (syncStatus === 'locked') { e2ePassphrase = ''; e2eSession = null; }
       if (reason === 'manual' || reason === 'auth') toast(info.text, null, { kind: 'error', duration: 7000 });
       if (syncStatus === 'locked' && (reason === 'manual' || reason === 'auth') && !$('.sheet'))
         openUnlockSheet();
@@ -399,7 +403,11 @@ export function createSyncUI(ctx) {
       syncRunning = false;
       if (syncStatus === 'syncing')
         syncStatus = syncClient.session ? (syncMeta().dirty ? 'pending' : 'idle') : 'local';
-      if (getTab() === 'ajustes' && !$('.sheet') && !typingInSettings) render();
+      // Bloqueado también repinta con la hoja cerrándose: si no, Ajustes
+      // se queda con el botón anterior («Cifrado activado») tras una
+      // frase errónea.
+      if (getTab() === 'ajustes' && (!$('.sheet') || syncStatus === 'locked')
+        && !typingInSettings) render();
       if (syncQueued) { syncQueued = false; scheduleSync(300); }
     }
   }
