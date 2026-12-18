@@ -573,6 +573,27 @@ test('snapshot fusionado sobre límite RPC: decisión con copias, no error en bu
   assert.equal(h.rows.get(OP).state, 'pending');
 });
 
+test('snapshot codificado que jsonb rechaza: decisión con copias, no error en bucle', async () => {
+  for (const encodeSnapshot of [
+    () => ({ blob: 'a\u0000b' }),
+    () => ({ blob: 'a\ud800b' }),
+    () => 'no-es-objeto',
+    () => { let deep = {}; let cursor = deep;
+      for (let i = 0; i < 150; i++) { cursor.next = {}; cursor = cursor.next; }
+      return deep; },
+  ]) {
+    const h = await harness();
+    h.options.encodeSnapshot = encodeSnapshot;
+    const result = await reconcileLedgerCommit(h.options);
+    assert.equal(result.status, 'needs-decision');
+    assert.equal(result.reason, 'snapshot-invalid');
+    assert.equal(h.calls.backups.length, 1, 'copias antes de pedir decisión');
+    assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+    assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');
+    assert.equal(h.rows.get(OP).state, 'pending');
+  }
+});
+
 test('batches fusionados sobre límite RPC: decisión con copias, no error en bucle', async () => {
   const local = stateWith([movement('local', -100, 10)],
     [{ c: 'movements', id: 'new-delete', at: 60 }]);

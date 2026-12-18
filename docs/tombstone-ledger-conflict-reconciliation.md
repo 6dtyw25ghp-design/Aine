@@ -244,7 +244,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    (`snapshot-too-large`) o batches que no caben en los límites RPC
    (`batch-too-large`) también piden decisión con copias persistidas,
    sin encolar un reemplazo imposible ni lanzar el mismo error en
-   cada pasada.
+   cada pasada. Igual un snapshot codificado que jsonb rechazaría
+   siempre (`snapshot-invalid`: no-objeto, `\u0000` o surrogados
+   sueltos, anidamiento >100 o valores no JSON planos).
    Tombstones que el modelo conserva pero el contrato ledger rechaza
    (p. ej. id >512), en local o en el snapshot remoto, piden decisión
    (`local-tombstones-invalid` / `remote-tombstones-invalid`) con

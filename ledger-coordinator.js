@@ -69,6 +69,32 @@ function permanentDecision(error, operationId, replacementId = null) {
     ...(replacementId ? { replacementId } : {}) };
 }
 
+// PostgreSQL jsonb rechaza \u0000 y surrogados sueltos en claves y
+// valores: la cola durable ya los rechaza antes de persistir, así
+// que un snapshot codificado con ese texto (nota local con E2E off,
+// sobre corrupto) lanzaría el mismo error en cada pasada.
+function jsonbTextRejected(value, depth = 0) {
+  if (depth > 100) return true;
+  if (typeof value === 'string') {
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i);
+      if (code === 0) return true;
+      if (code >= 0xd800 && code <= 0xdbff) {
+        const next = value.charCodeAt(i + 1);
+        if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+        i++;
+      } else if (code >= 0xdc00 && code <= 0xdfff) return true;
+    }
+    return false;
+  }
+  if (Array.isArray(value))
+    return value.some(item => jsonbTextRejected(item, depth + 1));
+  if (value && typeof value === 'object')
+    return Object.entries(value).some(([key, item]) =>
+      jsonbTextRejected(key, depth + 1) || jsonbTextRejected(item, depth + 1));
+  return false;
+}
+
 function droppedCount(report) {
   return Object.values(report?.dropped || {}).reduce((sum, n) => sum + (n || 0), 0);
 }
@@ -513,8 +539,20 @@ export async function reconcileLedgerCommit(options) {
   // jsonb::text: encolarlo dejaría un reemplazo imposible (o, con un
   // adaptador permisivo, publicaría algo que la RPC no acepta). Las
   // copias ya están persistidas; decisión explícita, padre pending.
-  if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) &&
-      postgresJsonbTextBytes(snapshot) > 5 * 1024 * 1024)
+  let snapshotBytes = null;
+  try {
+    if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) &&
+        !jsonbTextRejected(snapshot))
+      snapshotBytes = postgresJsonbTextBytes(snapshot);
+  } catch { snapshotBytes = null; }
+  if (snapshotBytes === null || snapshotBytes > 5 * 1024 * 1024) {
+    const stale = await staleLocal();
+    if (stale) return stale;
+  }
+  if (snapshotBytes === null)
+    return { status: 'needs-decision', reason: 'snapshot-invalid',
+      operationId, localState, remoteState, remote: remoteMeta };
+  if (snapshotBytes > 5 * 1024 * 1024)
     return { status: 'needs-decision', reason: 'snapshot-too-large',
       operationId, localState, remoteState, remote: remoteMeta };
 
