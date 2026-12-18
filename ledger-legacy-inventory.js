@@ -1,0 +1,120 @@
+// Inventario legacy por cuenta y preparación de la petición de
+// autorización (Fase E). Puro y aislado: no lee red/almacenamiento, no
+// escribe, no abre gates y no concede autorización. Solo clasifica la
+// evidencia declarada de clientes y, si ensayo + inventario están
+// completos para la misma cuenta/proyecto, prepara el texto exacto que
+// Adri tendría que confirmar explícitamente por separado.
+import { ledgerAccountKey } from './ledger-rollout.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_CLIENT_AGE = 30 * DAY;
+const MAX_REQUEST_TTL = 7 * DAY;
+const DISPOSITIONS = new Set(['updated', 'blocked', 'retired']);
+const SCOPES = Object.freeze(['pilot', 'migration', 'grants']);
+
+function inventoryResult(status, accountKey, missing, blockers, counts) {
+  return Object.freeze({
+    status, accountKey, enforced: false, writesPerformed: false,
+    missing: Object.freeze([...missing]),
+    blockers: Object.freeze([...blockers]),
+    counts: Object.freeze({ ...counts }),
+    gates: Object.freeze({ legacyClientsCutOver: false }),
+  });
+}
+
+/**
+ * @param {{account:any, now?:number, declaredComplete?:boolean,
+ *   inventorySource?:string, clients?:any[]}} input
+ */
+export function evaluateLegacyInventory(input) {
+  const accountKey = ledgerAccountKey(input.account);
+  const missing = [];
+  const blockers = [];
+  const counts = { total: 0, updated: 0, blocked: 0, retired: 0 };
+  if (input.declaredComplete !== true) missing.push('inventory:not-declared-complete');
+  if (typeof input.inventorySource !== 'string' || !input.inventorySource.trim())
+    missing.push('inventory:source');
+  if (!Number.isSafeInteger(input.now) || input.now <= 0)
+    missing.push('inventory:now');
+  const clients = Array.isArray(input.clients) ? input.clients : [];
+  if (!clients.length) missing.push('inventory:empty');
+  const seen = new Set();
+  for (const client of clients) {
+    counts.total += 1;
+    const id = typeof client?.id === 'string' && client.id.trim()
+      ? client.id.trim() : null;
+    if (!id) { missing.push('client:id'); continue; }
+    if (seen.has(id)) { missing.push(`client:duplicate:${id}`); blockers.push(id); continue; }
+    seen.add(id);
+    let blocked = false;
+    if (typeof client.accountKey !== 'string' ||
+        client.accountKey.toLowerCase() !== accountKey) {
+      missing.push(`client:account-mismatch:${id}`); blocked = true;
+    }
+    if (!DISPOSITIONS.has(client.disposition)) {
+      missing.push(`client:disposition:${id}`); blocked = true;
+    } else counts[client.disposition] += 1;
+    // Un cliente retirado puede llevar tiempo sin verse; uno actualizado
+    // o bloqueado debe constar recientemente para que el inventario sea
+    // evidencia actual, no una foto antigua.
+    if (client.disposition !== 'retired' &&
+        (!Number.isSafeInteger(client.lastSeenAt) ||
+         client.lastSeenAt > input.now ||
+         input.now - client.lastSeenAt > MAX_CLIENT_AGE)) {
+      missing.push(`client:last-seen:${id}`); blocked = true;
+    }
+    if (client.disposition === 'updated' &&
+        (client.capabilities?.ledgerObserve !== true ||
+         client.capabilities?.blocksWithoutRestFallback !== true)) {
+      missing.push(`client:capabilities:${id}`); blocked = true;
+    }
+    if (blocked) blockers.push(id);
+  }
+  return inventoryResult(
+    missing.length ? 'incomplete' : 'ready-for-authorization-request',
+    accountKey, missing, blockers, counts);
+}
+
+function requestResult(status, accountKey, missing, input) {
+  return Object.freeze({
+    status, accountKey,
+    targetProjectRef: typeof input.targetProjectRef === 'string'
+      ? input.targetProjectRef : null,
+    requestedScopes: Object.freeze([...SCOPES]),
+    expiresAt: Number.isSafeInteger(input.expiresAt) ? input.expiresAt : null,
+    missing: Object.freeze([...missing]),
+    authorizationGranted: false, executionAllowed: false,
+    writesPerformed: false, enforced: false,
+    requiredExplicitConfirmation:
+      'Autorizo explícitamente el piloto, la migración y los grants ' +
+      'para esta cuenta y proyecto, dentro de la caducidad indicada.',
+  });
+}
+
+/**
+ * Prepara la petición; nunca la concede. Exige ensayo e inventario
+ * completos de la misma cuenta, proyecto destino exacto, scopes exactos
+ * y caducidad corta.
+ */
+export function buildAuthorizationRequest(input) {
+  const accountKey = ledgerAccountKey(input.account);
+  const missing = [];
+  if (input.rehearsal?.status !== 'ready-for-authorization-request' ||
+      input.rehearsal?.accountKey?.toLowerCase?.() !== accountKey)
+    missing.push('rehearsal:not-ready');
+  if (input.inventory?.status !== 'ready-for-authorization-request' ||
+      input.inventory?.accountKey?.toLowerCase?.() !== accountKey)
+    missing.push('inventory:not-ready');
+  if (input.targetProjectRef !== input.account.projectRef)
+    missing.push('target-project:mismatch');
+  const scopes = Array.isArray(input.requestedScopes)
+    ? input.requestedScopes : [];
+  if (scopes.length !== SCOPES.length ||
+      SCOPES.some(scope => !scopes.includes(scope)))
+    missing.push('scopes:not-exact');
+  if (!Number.isSafeInteger(input.now) || !Number.isSafeInteger(input.expiresAt) ||
+      input.expiresAt <= input.now || input.expiresAt - input.now > MAX_REQUEST_TTL)
+    missing.push('expiry:invalid');
+  return requestResult(missing.length ? 'incomplete' : 'ready-to-ask',
+    accountKey, missing, input);
+}

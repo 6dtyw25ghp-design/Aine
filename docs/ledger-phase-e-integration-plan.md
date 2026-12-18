@@ -215,9 +215,24 @@ pendientes y gates en `false`. Adri debe reactivar **Confirm
 email** en Aine pruebas enseguida y el preflight debe volver a
 `NOT READY`. Ningún gate se abre con esto.
 
+## Inventario legacy y petición de autorización preparados
+
+`ledger-legacy-inventory.js` clasifica, puro y aislado, el inventario
+declarado de clientes de una cuenta: exige declaración de completitud
+con fuente, IDs únicos de esa cuenta, constancia reciente (≤30 días)
+de clientes actualizados/bloqueados, y que todo cliente actualizado
+observe el ledger y bloquee sin fallback REST; un cliente
+`active-legacy` o desconocido bloquea. No abre
+`legacyClientsCutOver`. Con ensayo e inventario completos de la misma
+cuenta, `buildAuthorizationRequest` prepara la petición exacta
+(scopes `pilot`/`migration`/`grants`, proyecto destino exacto,
+caducidad ≤7 días y texto de confirmación explícita), pero devuelve
+siempre `authorizationGranted: false` y `executionAllowed: false`:
+preparar no es autorizar, y nada se ejecuta desde ahí.
+
 ## Bloqueos restantes
 
 - Para una cuenta real, su inventario de clientes y evidencia
-  propios.
+  propios (declarados con la forma anterior).
 - Cutover de clientes legacy y autorización explícita de
   piloto/migración/grants.
