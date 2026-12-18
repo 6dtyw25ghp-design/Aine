@@ -207,7 +207,7 @@ export function createViewCalendario(ctx) {
         return `<button class="chip${period === getCalMonth() ? ' active' : ''}" data-period="${period}"
           aria-pressed="${period === getCalMonth()}" aria-label="${esc(capFirst(monthName(period)))}">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(new Date(period + '-15T12:00:00')).replace('.', ''))}</button>`;
       }).join('')}</div>
-      <div class="chips mt-14" role="group" aria-label="Cambiar de año">${[y - 1, y, y + 1].map(yy =>
+      <div class="chips month-years mt-14" role="group" aria-label="Cambiar de año">${[y - 1, y, y + 1].map(yy =>
         `<button class="chip${yy === y ? ' active' : ''}" data-year="${yy}" aria-pressed="${yy === y}">${yy}</button>`).join('')}</div>`, sheet => {
       $('#mj-go', sheet).onclick = () => {
         const v = $('#mj-month', sheet).value;

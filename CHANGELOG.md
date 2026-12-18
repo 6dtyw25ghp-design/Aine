@@ -1,3 +1,9 @@
+## aine-v180 · importe del calendario legible
+
+- Hecho: el importe de cada día del calendario sube a 12px sin el tracking negativo heredado que aplastaba el € contra el borde de la celda (captura de Adri); la tarjeta del calendario cede padding lateral (12→8px) y la celda el suyo para que «41,20 €» quepa con aire. A ≤360px se mantiene 11px para no desbordar. Test primero en rojo. Hoja «Ir a un mes»: años centrados y recuadro del mes entero, redondeado igual a izquierda y derecha. Vista relleno: hoy con un solo borde azul sobre el pastel, sin círculo azul ni doble anillo; importe a plena opacidad y previsto sólido sin rayas.
+- Parcial: a 320px el importe sigue a 11px por ancho de celda.
+- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
+
 ## aine-v179 · escrituras IndexedDB en orden
 
 - Hecho: las escrituras del almacén principal se serializan; dos guardados seguidos ya no pueden terminar desordenados en IndexedDB ni resucitar el texto antiguo al recuperar sin espejo local. La lectura espera a que acabe la cola. Test primero en rojo y espera determinista en el test de Deshacer que fallaba por carga en la suite completa.

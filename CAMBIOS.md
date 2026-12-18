@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v180
+
+## importe del calendario legible
+
+- Hecho: el importe de cada día del calendario sube a 12px sin el tracking negativo heredado que aplastaba el € contra el borde de la celda (captura de Adri); la tarjeta del calendario cede padding lateral (12→8px) y la celda el suyo para que «41,20 €» quepa con aire. A ≤360px se mantiene 11px para no desbordar. Test primero en rojo. Hoja «Ir a un mes»: años centrados y recuadro del mes entero, redondeado igual a izquierda y derecha. Vista relleno: hoy con un solo borde azul sobre el pastel, sin círculo azul ni doble anillo; importe a plena opacidad y previsto sólido sin rayas.
+- Parcial: a 320px el importe sigue a 11px por ancho de celda.
+- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
+
 # Cambios · aine-v179
 
 ## escrituras IndexedDB en orden
@@ -87,11 +95,3 @@
 - Hecho: CSV rechaza importes con miles mal agrupados («12.34.56», «1.23,45») y decimales incompletos; un toast sin deshacer ya no vacía la pila y el «Deshacer» pendiente reaparece al caducar el aviso o tras una acción como «Actualizar». Tests primero en rojo.
 - Parcial: segmentado de 32px se mantiene como el nativo iOS de la referencia; Dynamic Type pleno y cluster muerto siguen pendientes.
 - No hecho: cambios visibles de dinero y downgrade E2E, que necesitan OK de Adri; iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v168
-
-## auditoría exhaustiva (seguridad, dinero, UI, código)
-
-- Hecho: Hoy con separación uniforme 14px (tiles pegados a «Lo que viene» y hueco 26px arriba); fila de Hoy a 320px sin solape; grupos de hoja Añadir/día redondeados 20px con separador; chevron del mes con aire; fold sin radio de píldora. Merge entre aparatos poda patas enlazadas no referenciadas por la fila ganadora: mismo bote en dos aparatos ya no suma (50+60=110) y desapuntar en uno no reabre el pago. tsc --checkJs limpio (7 errores del clon de fila v164). Formateadores Intl cacheados (util/model). Chevron AA en claro y blanco sobre azul en «Cerrar el día»; prefers-contrast/reduced-transparency/forced-colors redeclardos en la capa iOS que los anulaba; 75KB de módulos muertos fuera de modulepreload y de la caché SW (siguen en el repo).
-- Parcial: downgrade E2E (nube en claro con cifrado activado local) y replay de sobre antiguo quedan documentados sin corregir: bloquearlos puede dejar fuera a quien desactive el cifrado en otro aparato; necesita decisión de Adri. Módulos muertos heredados (design/navigation/overview/forms/views) siguen en el repo sin ejecutarse.
-- No hecho: iPhone real; ledger sin activar, sin migración ni grants.

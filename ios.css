@@ -597,3 +597,23 @@ details.fold .fold-body{border-radius:0 0 20px 20px}
 html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
 
 .spend-hero .spend-extra{font-size:0.8125rem;color:var(--dim);margin-top:2px}
+
+/* v180 · importe del calendario legible (captura de Adri: el € se veía
+   mal): 12px sin el tracking negativo heredado que lo aplastaba contra
+   el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
+.cal-card{padding:8px}
+.day{padding-left:0;padding-right:0}
+.day .meta.amt{font-size:0.75rem;font-weight:600;letter-spacing:0}
+@media (max-width:360px){.day .meta.amt{font-size:0.6875rem}}
+/* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
+   redondeado igual a izquierda y derecha (el control nativo de mes
+   desbordaba por su ancho intrínseco en iOS). */
+.month-years{justify-content:center}
+#mj-month{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;border-radius:14px}
+/* v180 · vista relleno: hoy se marca con un solo borde azul sobre el
+   pastel, sin el círculo azul ni el doble anillo heredado que lo
+   ensuciaban; importe a plena opacidad y previsto sólido, sin rayas. */
+html[data-cal="relleno"] #app .day.today{box-shadow:inset 0 0 0 2px var(--ios-fill)}
+html[data-cal="relleno"] #app .day.today .num{background:transparent;color:inherit;box-shadow:none}
+html[data-cal="relleno"] #app .day .meta.amt{opacity:1;color:inherit}
+html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(--p-prev-t);border:1.5px dashed var(--dim)}
