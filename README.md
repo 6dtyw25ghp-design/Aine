@@ -10,7 +10,7 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
 - `index.html` — entrada de la app.
 - `theme-boot.js` — aplica el tema guardado antes del primer pintado.
 - `boot.js` — watchdog de arranque y pantalla de rescate si algo falla.
-- `styles.css` — diseño premium iOS, oscuro principal y claro opcional, acento silver.
+- `styles.css` — diseño premium iOS, oscuro principal y claro opcional, azul iOS.
   Variables con nombre de uso (`--overdue-dot`, `--tabbar-shadow`) o de
   escala (`--radius-16`, `--fs-34`): nada de nombres hash. Un test impide
   variables sin definir o sin usar y fija el contraste AA de los pares de
@@ -91,13 +91,68 @@ en la nube vía Supabase, con una fila por persona protegida por RLS.
 - `schema.sql` — SQL real del proyecto Supabase, en la raíz (no en una
   carpeta `supabase/`) para que la subida plana desde el iPhone no dependa
   de carpetas; es el que se pega en SQL Editor.
-- `CHANGELOG.md` — la v11 por fases: qué se ha hecho, qué está parcial y qué
-  no, con motivos. El histórico anterior vive en `CHANGELOG-archive.md`.
+- `CHANGELOG.md` — única fuente de cambios: qué se ha hecho, qué está
+  parcial y qué no, con motivos. `CAMBIOS.md` se genera desde él con
+  `node scripts/build.mjs --cambios` (no editar a mano) y el histórico
+  anterior vive en `CHANGELOG-archive.md`.
+- `scripts/build.mjs` — build de despliegue sin dependencias: calcula
+  los archivos de runtime desde el grafo de imports, copia solo eso a
+  `dist/` e inyecta VERSION/ASSETS/huella. Sin bundler ni minificación.
+  El árbol de runtime de abajo sale de `node scripts/build.mjs
+  --readme-tree`; `tests/reachability.test.mjs` fija que ningún módulo
+  muerto entra en ASSETS, modulepreload ni dist.
+
+### Archivos de runtime (generado por scripts/build.mjs)
+
+- `actions.js`
+- `app.js`
+- `boot.js`
+- `constants.js`
+- `crypto.js`
+- `diagnostics.js`
+- `dispatch.js`
+- `gestures.js`
+- `home-model.js`
+- `icon-180.png`
+- `icon-192.png`
+- `icon-512.png`
+- `icon-maskable-512.png`
+- `import-csv.js`
+- `index.html`
+- `ios.css`
+- `keypad.js`
+- `ledger-capabilities.js`
+- `ledger-observe.js`
+- `ledger-queue.js`
+- `ledger-rollout-store.js`
+- `ledger-rollout.js`
+- `ledger-sync-observer.js`
+- `manifest.webmanifest`
+- `migrations.js`
+- `model.js`
+- `sheets-dia.js`
+- `sheets-dinero.js`
+- `sheets-misc.js`
+- `sheets.js`
+- `store.js`
+- `styles.css`
+- `sw.js`
+- `sync-ui.js`
+- `sync.js`
+- `theme-boot.js`
+- `toast.js`
+- `util.js`
+- `view-ajustes.js`
+- `view-calendario.js`
+- `view-finanzas.js`
+- `view-hoy.js`
+
+Todo lo demás del repo (tests, docs, ledger experimental apagado y
+UI heredada sin enlazar) no es runtime y queda fuera de `dist/`.
 
 ## Probar en local
 
 ```bash
-cd aine-plano
 python3 -m http.server 8080
 # abre http://localhost:8080
 ```
@@ -150,7 +205,13 @@ con semana plegable y aviso suave de copia al final.
    un solo módulo JS, la caché atómica no activa la versión nueva y la
    anterior sigue sirviendo (fallo seguro, pero silencioso: comprueba en
    Ajustes que la versión ha cambiado tras tocar «Actualizar»).
-2. «Settings» → «Pages» → Source: rama `main`, carpeta raíz.
+2. «Settings» → «Pages» → Source: rama `main`, carpeta raíz. Es el
+   modo vigente y el fallback: la raíz del repo es la app completa.
+   Pipeline nuevo listo pero sin activar (`.github/workflows/pages.yml`):
+   construye `dist/` con `scripts/build.mjs` tras los tests y solo
+   despliega con GitHub Actions si Adri cambia Source a «GitHub
+   Actions» y pone la variable `AINE_PAGES_ACTIONS=true`; para volver,
+   Source otra vez a la rama `main` y borrar la variable.
 3. La URL será `https://tu-usuario.github.io/tu-repo/`.
 4. Para actualizar: vuelve a subir los archivos nuevos al mismo repositorio;
    la URL no cambia y los datos de cada persona se quedan en su dispositivo.
