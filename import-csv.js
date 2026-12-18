@@ -111,6 +111,13 @@ export function parseAmountCents(raw) {
   const lastDot = t.lastIndexOf('.'), lastComma = t.lastIndexOf(',');
   const sepAt = Math.max(lastDot, lastComma);
   let whole = t, frac = '';
+  // Miles bien agrupados: primer grupo 1-3 dígitos, resto exactamente 3.
+  // Sin esto «12.34.56» se leía como 123.456 € en silencio.
+  const grouped = (text, sep) => {
+    const parts = text.split(sep);
+    return parts.length > 1 && /^\d{1,3}$/.test(parts[0]) &&
+      parts.slice(1).every(part => /^\d{3}$/.test(part));
+  };
   if (sepAt !== -1) {
     const ch = t[sepAt];
     const after = t.slice(sepAt + 1);
@@ -120,10 +127,18 @@ export function parseAmountCents(raw) {
     // y no son exactamente tres dígitos detrás («1.234» son mil doscientos).
     const decimal = both || (sameCount === 1 && after.length !== 3);
     if (decimal) {
-      if (after.length > 2) return null; // 3 decimales o más: no es un importe en €
+      if (after.length < 1 || after.length > 2) return null;
       whole = t.slice(0, sepAt); frac = after;
+      const other = ch === '.' ? ',' : '.';
+      if (whole.includes(ch)) return null;
+      if (whole.includes(other)) {
+        if (!grouped(whole, other)) return null;
+        whole = whole.split(other).join('');
+      } else if (!/^\d+$/.test(whole)) return null;
+    } else {
+      if (!grouped(t, ch)) return null;
+      whole = t.split(ch).join('');
     }
-    whole = whole.replace(/[.,]/g, '');
   }
   whole = whole.replace(/^0+(?=\d)/, '') || '0';
   if (whole.length > 11) return null;

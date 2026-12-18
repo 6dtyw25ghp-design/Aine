@@ -23,7 +23,7 @@ test('importes: formatos españoles y anglosajones a céntimos enteros', () => {
     ['999.999.999,99', 99999999999],
   ];
   for (const [text, cents] of cases) assert.equal(I.parseAmountCents(text), cents, text);
-  for (const bad of ['', '  ', 'abc', '12,3456', '1.234,567', '--5', '12,5x', '1.000.000.000,00', null, undefined])
+  for (const bad of ['', '  ', 'abc', '12,3456', '1.234,567', '--5', '12,5x', '12.34.56', '1.23,45', '12,34.56', '1234.567', '.5', '12.', '1.000.000.000,00', null, undefined])
     assert.equal(I.parseAmountCents(bad), null, String(bad));
   assert.ok(Object.is(I.parseAmountCents('-0,00'), 0), 'sin cero negativo');
 });

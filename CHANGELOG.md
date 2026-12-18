@@ -1,3 +1,9 @@
+## aine-v169 · pulido seguro de la auditoría v168
+
+- Hecho: CSV rechaza importes con miles mal agrupados («12.34.56», «1.23,45») y decimales incompletos; un toast sin deshacer ya no vacía la pila y el «Deshacer» pendiente reaparece al caducar el aviso o tras una acción como «Actualizar». Tests primero en rojo.
+- Parcial: segmentado de 32px se mantiene como el nativo iOS de la referencia; Dynamic Type pleno y cluster muerto siguen pendientes.
+- No hecho: cambios visibles de dinero y downgrade E2E, que necesitan OK de Adri; iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v168 · auditoría exhaustiva (seguridad, dinero, UI, código)
 
 - Hecho: Hoy con separación uniforme 14px (tiles pegados a «Lo que viene» y hueco 26px arriba); fila de Hoy a 320px sin solape; grupos de hoja Añadir/día redondeados 20px con separador; chevron del mes con aire; fold sin radio de píldora. Merge entre aparatos poda patas enlazadas no referenciadas por la fila ganadora: mismo bote en dos aparatos ya no suma (50+60=110) y desapuntar en uno no reabre el pago. tsc --checkJs limpio (7 errores del clon de fila v164). Formateadores Intl cacheados (util/model). Chevron AA en claro y blanco sobre azul en «Cerrar el día»; prefers-contrast/reduced-transparency/forced-colors redeclardos en la capa iOS que los anulaba; 75KB de módulos muertos fuera de modulepreload y de la caché SW (siguen en el repo).

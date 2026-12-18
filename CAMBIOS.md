@@ -1,3 +1,9 @@
+# Cambios · aine-v169
+
+## Pulido de la auditoría
+- Importar CSV: un importe mal agrupado como «12.34.56» ya se rechaza en vez de leerse como 123.456 €.
+- Deshacer: un aviso posterior ya no lo borra; al caducar el aviso, «Deshacer» reaparece.
+
 # Cambios · aine-v168
 
 ## Auditoría exhaustiva

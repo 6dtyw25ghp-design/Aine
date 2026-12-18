@@ -24,9 +24,9 @@ export function createToast(ctx) {
     if (undo) $('#toast-undo').onclick = () => {
       bumpChain();
       if ($('.sheet') && !opts.keepSheet) closeSheet(false, true);
-      if (!undo()) { root.innerHTML = ''; if (!opts.noRender) render(); }
+      if (!undo()) { root.innerHTML = ''; if (undoStack.length) showUndo(); else if (!opts.noRender) render(); }
     };
-    else if (!opts.keepUndo) undoStack = [];
+    // Un aviso sin deshacer no borra el pendiente: al caducar reaparece.
     // 8 s con deshacer, pausable al tocar/mantener el dedo o con el foco dentro.
     let remaining = opts.duration ?? (undo ? 7000 : kind === 'error' ? 5200 : 3600);
     let timer = null, startedAt = 0, paused = false;
@@ -44,7 +44,11 @@ export function createToast(ctx) {
            { transform: 'translate3d(0,10px,0) scale(.98)', opacity: 0 }],
           { duration: 190, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
       }
-      setTimeout(() => { if (root.firstChild === node) root.innerHTML = ''; }, reducedMotion() ? 0 : 190);
+      setTimeout(() => {
+        if (root.firstChild !== node) return;
+        root.innerHTML = '';
+        if (!undo && undoStack.length) showUndo();
+      }, reducedMotion() ? 0 : 190);
     };
     const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); /** @type {{unref?: () => void}} */ (/** @type {unknown} */ (timer))?.unref?.(); };
     const pause = () => {

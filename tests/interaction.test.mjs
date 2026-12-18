@@ -47,7 +47,7 @@ function harness(initial) {
   const { dispatch } = createDispatch(
     { withUndo: toastApi.withUndo, save, render, toast: toastApi.toast });
   return {
-    dispatch,
+    dispatch, toast: toastApi.toast,
     get state() { return state; },
     counts: () => ({ saves, renders }),
     undo: () => undoButton.onclick(),
@@ -58,6 +58,18 @@ const bank = st => M.accountBalance(st, M.bankAccount(st));
 const inv = st => assert.deepEqual(M.assertInvariants(st), []);
 
 // ---------- Flujos de interacción (modelo + dispatch/toast) ----------
+
+test('un aviso sin deshacer no borra el deshacer pendiente: reaparece al caducar', async () => {
+  const h = harness(M.emptyState());
+  h.dispatch({ msg: 'Gasto apuntado.', mutate: () => { h.state.movements.push({ id: 'x', date: '2026-12-18', kind: 'gasto', amountCents: 100, accountId: M.cashAccount(h.state).id, category: 'Otros', note: '', link: null }); } });
+  h.toast('Ajuste guardado.', null, { duration: 1 });
+  assert.match(toastRoot.innerHTML, /Ajuste guardado/);
+  await new Promise(r => setTimeout(r, 30));
+  assert.match(toastRoot.innerHTML, /Gasto apuntado/);
+  assert.match(toastRoot.innerHTML, /id="toast-undo"/);
+  h.undo();
+  assert.equal(h.state.movements.length, 0);
+});
 
 test('cerrar día: turno trabajado + bote cobrado en Efectivo + gasto, y Deshacer lo revierte', () => {
   const st = M.emptyState();
