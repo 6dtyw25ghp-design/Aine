@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v183
+
+## texto grande sin recortes
+
+- Hecho: el importe de los tiles de Hoy pasa de clamp con mínimo en rem (crecía con Dynamic Type y cortaba el € a raíz 23px) a min(1.0625rem,4.2vw); etiquetas de Ajustes y detalle de fila envuelven con overflow-wrap:anywhere en vez de cortarse. Sonda a 402px con raíz 20/23px en las cuatro pestañas. Test primero en rojo.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v182
 
 ## barra inferior como WhatsApp
@@ -87,11 +95,3 @@
 - Hecho: 2.1 tope real de localStorage medido una vez con clave temporal y cacheado, `navigator.storage.estimate()` consultado y avisos al 60 % y 80 % en Ajustes > Datos. 2.3 guardado sin reparsear lo último guardado y contenido canónico de filas cacheado en WeakMap con validación profunda (una mutación no queda oculta). 2.4 tema en clave local `aine-theme` con migración desde el estado antiguo; ya no se sella ni se fusiona desde la nube. 2.5 Diagnóstico muestra recuento/tamaño de tombstones, test del comportamiento actual de categorías como una clave y propuesta sin aplicar en `docs/fase2-tombstones-presupuestos.md`. Tests primero en rojo (4 nuevos).
 - Parcial: objetivo de guardado <30 ms con 20.000 movimientos no afirmado sin medición en iPhone; la caché evita recalcular filas intactas pero serializar el estado sigue siendo O(n).
 - No hecho: 2.2 IndexedDB como almacén principal sin OK de Adri; purga de tombstones y fusión por categoría/presupuesto sin OK; iPhone real; ledger/SQL/grants/RLS de producción.
-
-# Cambios · aine-v171
-
-## Fase 1 auditoría v170: integridad y seguridad
-
-- Hecho: 1.1 nube en claro con E2E local o sobre con `syncSeq` menor que el mayor visto abre hoja de decisión (aceptar/desactivar, volver a cifrar y subir lo mío, cancelar), siempre con copia automática previa; cada subida cifrada lleva `syncSeq` monótono dentro del texto cifrado y el mayor visto vive en sync-meta. 1.2 mutadores del modelo atómicos sobre borrador y `dispatch` sin deshacer restaura y relanza si la mutación lanza. 1.3 guardar ya no borra `argent-data-v1`; borrado manual confirmado en Ajustes > Datos. 1.4 cerrar sesión usa `scope=local` y existe acción aparte global. 1.5 frase mínima 12, generador de 5 palabras, medidor y NFKC en sobres nuevos (`norm:1`) con apertura compatible de sobres antiguos NFC/NFD. Tests primero en rojo (5 nuevos).
-- Parcial: 1.6 verificado sin tocar producción: registro público abierto (`disable_signup:false`), confirmación por correo activa (`mailer_autoconfirm:false`); desactivarlo o exigir invitación/CAPTCHA necesita OK de Adri porque la app también es para otra persona con sus datos.
-- No hecho: cambios visibles de cifras, ledger/SQL/grants/RLS de producción, iPhone real.
