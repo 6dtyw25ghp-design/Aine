@@ -1914,10 +1914,18 @@ const stable = v => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
     ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined)
         .map(k => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`
     : (JSON.stringify(v) ?? 'null');
+const rowContentCache = new WeakMap();
+const sameJSONValue = (a,b) => a===b || (a && b && typeof a==='object' && typeof b==='object' &&
+  Array.isArray(a)===Array.isArray(b) && Object.keys(a).length===Object.keys(b).length &&
+  Object.keys(a).every(k=>sameJSONValue(a[k],b[k])));
 const rowContent = row => {
   if (!row || typeof row !== 'object') return '';
   const { updatedAt, ...rest } = row;
-  return stable(rest);
+  const cached=rowContentCache.get(row);
+  if(cached && sameJSONValue(cached.snapshot,rest)) return cached.text;
+  const text=stable(rest);
+  rowContentCache.set(row,{snapshot:JSON.parse(JSON.stringify(rest)),text});
+  return text;
 };
 const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
 export function mergeStates(local, cloud, now = Date.now()) {
@@ -1979,6 +1987,7 @@ export function mergeStates(local, cloud, now = Date.now()) {
   out.settingsUpdatedAt = { ...lAt };
   const settingKeys = new Set([...Object.keys(L.settings || {}),
     ...Object.keys(C.settings || {}), 'categories']);
+  settingKeys.delete('theme'); // v172: tema local de cada aparato, no sync
   for (const k of settingKeys) {
     const lv = k === 'categories' ? L.categories : L.settings?.[k];
     const cv = k === 'categories' ? C.categories : C.settings?.[k];
@@ -2093,6 +2102,7 @@ export function stampStateChanges(prev, next, now = Date.now()) {
   const prevSettings = { ...(prev.settings || {}), categories: prev.categories };
   const nextSettings = { ...(next.settings || {}), categories: next.categories };
   for (const k of new Set([...Object.keys(prevSettings), ...Object.keys(nextSettings)])) {
+    if(k==='theme') continue; // v172: preferencia local
     if (stable(prevSettings[k]) === stable(nextSettings[k])) continue;
     next.settingsUpdatedAt = next.settingsUpdatedAt || {};
     next.settingsUpdatedAt[k] = now;

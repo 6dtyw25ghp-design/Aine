@@ -191,8 +191,9 @@ export function createActions(ctx) {
       : getState().scheduled.find(p => p.id === el.dataset.id);
     if (pay) confirmDeletePayment(el.dataset.type, pay.id, pay.name);
   },
-  theme: el => dispatch({ undo: false,
-    mutate: () => { getState().settings.theme = el.dataset.v; } }),
+  theme: el => dispatch({ undo: false, persist: false, mutate: () => {
+    prefs.theme = ['dark','light','system'].includes(el.dataset.v) ? el.dataset.v : 'dark';
+    savePrefs(); } }),
   'cal-style': el => dispatch({ undo: false, persist: false, mutate: () => {
     prefs.calStyle = el.dataset.v === 'relleno' ? 'relleno' : 'puntos'; savePrefs();
     document.documentElement.dataset.cal = prefs.calStyle; } }),

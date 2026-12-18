@@ -141,7 +141,7 @@ const fmtSignedEUR = (cents, sign) => cents ? `${sign}${M.fmtEUR(Math.abs(cents)
 const dias = n => `${n} ${n === 1 ? 'día' : 'días'}`;
 
 function applyTheme() {
-  const pref = state.settings.theme || 'dark';
+  const pref = prefs.theme || state.settings.theme || 'dark';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
@@ -481,21 +481,20 @@ function renderInner() {
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const usage = $('#storage-usage', app);
   if (usage) {
-    // Medidor honesto (v11 Fase 1): localStorage frente a su tope
-    // práctico y copias automáticas en IndexedDB aparte, sin mezclar
-    // la caché de la app. Y si el sistema protege el almacenamiento.
+    // Medidor honesto: tope real medido y copias IndexedDB aparte.
     const LIMIT = 5_000_000;
     Promise.all([storageUsage(),
       Promise.resolve(navigator.storage?.persisted?.()).catch(() => null)])
       .then(([u, persisted]) => {
         if (!usage.isConnected) return;
-        const pct = Math.round(u.localChars / LIMIT * 100);
+        const pct = Math.round(u.localChars / (u.localLimit > 0 ? u.localLimit : LIMIT) * 100);
         const protegido = persisted === true || storagePersisted === true;
         // La medida sigue siendo en caracteres; a la persona le basta el porcentaje.
         usage.innerHTML = `Tus datos ocupan ${pct < 1 ? 'menos del 1' : 'un ' + pct} % del espacio práctico de este aparato.`
           + (u.idbChars ? ' Las copias automáticas se guardan aparte.' : '')
           + ` Protegidos contra el borrado automático: ${protegido ? 'sí' : 'no'}.`
-          + (pct >= 70 ? ' <strong class="text-amber">Ojo: pasa del 70 %; exporta una copia y libera espacio si puedes.</strong>' : '');
+          + (pct >= 80 ? ' <strong class="text-amber">Ojo: pasa del 80 %; exporta una copia y libera espacio cuanto antes.</strong>'
+            : pct >= 60 ? ' <strong class="text-amber">Ojo: pasa del 60 %; conviene exportar una copia.</strong>' : '');
       }).catch(() => {});
   }
 }

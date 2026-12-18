@@ -143,7 +143,7 @@ test('3.2 guardar sella updatedAt, crea tombstones y la copia los conserva', () 
     assert.ok(st.movements[0].updatedAt >= stamp);
     st.settings.theme = 'light';
     store.save();
-    assert.ok(st.settingsUpdatedAt.theme > 0);
+    assert.equal(st.settingsUpdatedAt?.theme, undefined); // v172 tema local
     st.movements = [];
     store.save();
     assert.equal(st.tombstones.length, 1);
@@ -154,7 +154,7 @@ test('3.2 guardar sella updatedAt, crea tombstones y la copia los conserva', () 
     const round = M.importBackup(M.exportBackup(st));
     assert.equal(round.movements[0].updatedAt, 123456);
     assert.equal(round.tombstones.length, 1);
-    assert.ok(round.settingsUpdatedAt.theme > 0);
+    assert.equal(round.settingsUpdatedAt?.theme, undefined);
     assert.equal(hasData({ tombstones: [{ c: 'movements', id: 'a', at: 1 }] }), true);
   } finally { delete globalThis.localStorage; }
 });

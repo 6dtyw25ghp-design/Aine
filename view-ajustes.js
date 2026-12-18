@@ -173,7 +173,7 @@ export function createViewAjustes(ctx) {
     // ----- Apariencia -----
     const apariencia = group('Apariencia', `
         ${segInlineRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
-          `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join(''), 'seg-3')}
+          `<button data-action="theme" data-v="${v}" class="${(prefs?.theme || s.theme) === v ? 'active' : ''}">${l}</button>`).join(''), 'seg-3')}
         ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
           `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}">${l}</button>`).join(''))}
         ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
@@ -201,6 +201,7 @@ export function createViewAjustes(ctx) {
     const diagnostico = group('Diagnóstico', `
         ${row('pulse', 'gray', `Versión ${VERSION}`,
           `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
+        ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length} caracteres (sin purga)`)}
         ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
         ${switchRow('sliders', 'blue', 'Gestos avanzados',
           'Cerrar hojas desde el cuerpo y deslizar filas. Si en tu iPhone fallan, apágalos y quedan el asa, la cabecera y el botón ⋯.',

@@ -1,3 +1,11 @@
+# Cambios · aine-v172
+
+## Almacenamiento y rendimiento
+- Áine mide el espacio real de este aparato y avisa al 60 % y al 80 %.
+- Guardar recalcula menos: las filas intactas no se vuelven a procesar.
+- El tema es de cada aparato: cambiarlo en el iPhone ya no lo cambia en otro.
+- Diagnóstico muestra cuántos tombstones hay y cuánto ocupan.
+
 # Cambios · aine-v171
 
 ## Integridad y seguridad

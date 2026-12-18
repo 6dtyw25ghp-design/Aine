@@ -88,12 +88,12 @@ test('1.4 copys: copia dos estados, tipo de cuenta, Dinero huérfano, vibración
   assert.match(app, /Importar copia/);
 });
 
-test('1.4 medidor de almacenamiento: claves Áine en caracteres frente a 5M, aviso 70 %', () => {
-  assert.doesNotMatch(app, /navigator\.storage\?\.estimate/);
+test('1.4 medidor de almacenamiento: claves Áine, tope medido y avisos 60/80 %', () => {
+  assert.match(app, /navigator\.storage\?\.estimate/);
   assert.match(app, /5_000_000|5000000/);
   assert.match(app, /startsWith\('aine-'\)|startsWith\("aine-"\)/);
   assert.match(app, /caracteres/);
-  assert.match(app, />= 70/);
+  assert.match(app, />= 60/); assert.match(app, />= 80/);
 });
 
 test('1.5 colores de gráfica ≥3:1 frente a tarjeta y pista, distintos, oscuro y claro', () => {

@@ -91,6 +91,7 @@ export function createStore(ctx) {
   };
   ensureStateShape(state);
   let lastSaved = JSON.stringify(state); // arranque: guardar sin cambios no marca dirty (pisaba la nube nueva)
+  let lastSavedState = JSON.parse(lastSaved);
   let prefs = {};
   const loadPrefs = () => {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
@@ -102,6 +103,11 @@ export function createStore(ctx) {
     prefs.weekOpen = !!prefs.weekOpen; prefs.calcOpen = !!prefs.calcOpen;
     // v94: aspecto del calendario, pref de este aparato (no dato ni sync): 'puntos' o 'relleno'.
     prefs.calStyle = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
+    const localTheme = safeGet('aine-theme');
+    prefs.theme = ['dark','light','system'].includes(localTheme) ? localTheme
+      : ['dark','light','system'].includes(prefs.theme) ? prefs.theme
+      : ['dark','light','system'].includes(state.settings?.theme) ? state.settings.theme : 'dark';
+    try { localStorage.setItem('aine-theme', prefs.theme); } catch {}
     return prefs;
   };
   // save({stamp:false}) para aplicar lo descargado de la nube tal cual:
@@ -115,12 +121,12 @@ export function createStore(ctx) {
     }
     try {
       if (stamp && lastSaved) {
-        try { M.stampStateChanges(JSON.parse(lastSaved), state); } catch { /* sellar nunca bloquea guardar */ }
+        try { M.stampStateChanges(lastSavedState, state); } catch { /* sellar nunca bloquea guardar */ }
       }
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORE_KEY, serialized);
       // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
-      if (serialized !== lastSaved) { lastSaved = serialized; onLocalChange(); }
+      if (serialized !== lastSaved) { lastSaved = serialized; lastSavedState = JSON.parse(serialized); onLocalChange(); }
       return true;
     } catch {
       // Avisar siempre: si un guardado anterior falló y otro salió bien, un
@@ -292,6 +298,25 @@ export function createStore(ctx) {
   };
   const autoBackupInfo = () => ({ backend: autoBackend, warning: autoWarning,
     rows: autoCache.map(r => ({ at: r.at || '' })) });
+  const measureLocalStorageLimit = () => {
+    const cached = Number(safeGet('aine-storage-limit-v1'));
+    if (Number.isFinite(cached) && cached > 0) return cached;
+    const key='aine-storage-probe-v1'; let lo=0, hi=8_000_000;
+    try {
+      // Búsqueda binaria con una sola clave temporal; siempre se borra.
+      while (hi-lo > 65536) {
+        const mid=Math.floor((lo+hi)/2);
+        try { localStorage.setItem(key,'x'.repeat(mid)); lo=mid; }
+        catch { hi=mid; }
+        try { localStorage.removeItem(key); } catch {}
+      }
+    } finally { try { localStorage.removeItem(key); } catch {} }
+    let used=0;
+    try { for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k) used+=k.length+(localStorage.getItem(k)||'').length;} } catch {}
+    const limit=Math.max(lo+used, used);
+    if(limit>0) try{localStorage.setItem('aine-storage-limit-v1',String(limit));}catch{}
+    return limit;
+  };
   const storageUsage = async () => {
     await initAutoBackups();
     let localChars = 0;
@@ -304,9 +329,12 @@ export function createStore(ctx) {
     } catch { /* sin acceso */ }
     const idbChars = autoBackend === 'indexedDB'
       ? autoCache.reduce((n, r) => n + (r.text?.length || 0) + (r.at?.length || 0), 0) : 0;
-    return { localChars, idbChars, backend: autoBackend, warning: autoWarning };
+    let estimate=null;
+    try { estimate = await navigator.storage?.estimate?.() || null; } catch {}
+    return { localChars, idbChars, backend: autoBackend, warning: autoWarning,
+      localLimit: measureLocalStorageLimit(), estimate };
   };
-  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekOpen: !!prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', backupRemindAt: prefs.backupRemindAt || 0 })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
+  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekOpen: !!prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', backupRemindAt: prefs.backupRemindAt || 0, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
@@ -317,6 +345,6 @@ export function createStore(ctx) {
     setState: next => { state = next; return state; },
     // Otra pestaña guardó y este estado ya es lo guardado: la base de
     // comparación se pone al día para no re-sellar sus filas como nuevas.
-    adoptBaseline: () => { lastSaved = JSON.stringify(state); },
+    adoptBaseline: () => { lastSaved = JSON.stringify(state); lastSavedState = JSON.parse(lastSaved); },
   };
 }
