@@ -17,6 +17,8 @@ try {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) /** @type {HTMLMetaElement} */ (meta).content = dark ? '#000000' : '#f2f2f7';
+  var status = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (status) /** @type {HTMLMetaElement} */ (status).content = dark ? 'black-translucent' : 'default';
 } catch (e) {}
 (function () {
   var cal = 'puntos';

@@ -51,32 +51,32 @@ test('[texto] v100 · sin variables CSS muertas de la escala --fs-* tras retirar
 import vm from 'node:vm';
 const boot = read('theme-boot.js');
 function arranque({ data = null, prefs = null, oscuro = true, localStorageRoto = false } = {}) {
-  const meta = { content: '' };
+  const meta = { content: '' }; const statusMeta = { content: '' };
   const html = { dataset: {} };
   const almacen = { 'aine-data-v1': data, 'aine-prefs-v1': prefs };
   const ctx = {
     localStorage: { getItem: k => { if (localStorageRoto) throw new Error('bloqueado'); return almacen[k] ?? null; } },
     matchMedia: () => ({ matches: oscuro }),
-    document: { documentElement: html, querySelector: () => meta },
+    document: { documentElement: html, querySelector: sel => sel.includes('status-bar') ? statusMeta : meta },
   };
   vm.runInNewContext(boot, ctx);
-  return { ...html.dataset, themeColor: meta.content };
+  return { ...html.dataset, themeColor: meta.content, statusBar: statusMeta.content };
 }
 
 test('v100 · theme-boot: sin datos ni preferencias arranca en oscuro con el calendario en «Puntos»', () => {
-  assert.deepEqual(arranque(), { theme: 'dark', cal: 'puntos', themeColor: '#000000' });
+  assert.deepEqual(arranque(), { theme: 'dark', cal: 'puntos', themeColor: '#000000', statusBar: 'black-translucent' });
 });
 
 test('v100 · theme-boot: la preferencia «Relleno» y el tema claro se aplican a la vez, cada uno por su lado', () => {
   const r = arranque({ data: JSON.stringify({ settings: { theme: 'light' } }), prefs: JSON.stringify({ calStyle: 'relleno' }) });
-  assert.deepEqual(r, { theme: 'light', cal: 'relleno', themeColor: '#f2f2f7' });
+  assert.deepEqual(r, { theme: 'light', cal: 'relleno', themeColor: '#f2f2f7', statusBar: 'default' });
   const sistema = arranque({ data: JSON.stringify({ settings: { theme: 'system' } }), oscuro: false });
   assert.equal(sistema.theme, 'light');
 });
 
 test('v100 · theme-boot: datos o preferencias dañados no impiden aplicar lo demás', () => {
   assert.deepEqual(arranque({ data: '{roto', prefs: JSON.stringify({ calStyle: 'relleno' }) }),
-    { theme: 'dark', cal: 'relleno', themeColor: '#000000' });
+    { theme: 'dark', cal: 'relleno', themeColor: '#000000', statusBar: 'black-translucent' });
   assert.equal(arranque({ prefs: '{roto' }).cal, 'puntos');
   assert.equal(arranque({ prefs: JSON.stringify({ calStyle: 'otra-cosa' }) }).cal, 'puntos');
   // Sin acceso al almacén también se escribe el valor por defecto, no se deja el atributo sin fijar.

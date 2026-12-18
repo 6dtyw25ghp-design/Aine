@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v177
+
+## barra de estado según tema
+
+- Hecho: la barra de estado de iOS sigue el tema antes del primer pintado y al cambiarlo (`black-translucent` en oscuro, `default` en claro), para que hora y batería se lean también con tema claro. Test primero en rojo.
+- Parcial: iOS puede aplicar el estilo solo al arrancar la PWA; queda verificarlo en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas.
+
 # Cambios · aine-v176
 
 ## IndexedDB por etapas y Hoy
@@ -85,11 +93,4 @@
 ## barra inferior Liquid Glass, sin sombras en iconos y arrastre entre pestañas
 
 - Hecho: Liquid Glass en barra y cápsula (gradiente especular + blur 24px saturate 1.8, solo transform/opacity al arrastrar); cápsula activa de 58px cubriendo icono+etiqueta (antes solo el icono, geometría heredada), sin sombra/borde/filtro en cápsula ni iconos y trazo activo 1.7 (antes 2.5 heredado); `touch-action:none` en barra y pestañas y `lostpointercapture` ya no cancela el arrastre, así mantener y deslizar selecciona al soltar. Test primero en rojo.
-- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
-
-# Cambios · aine-v165
-
-## trisquel sin fondo y título sin recuadro
-
-- Hecho: el icono central de la barra inferior queda solo el trisquel, sin fondo, borde ni sombra heredada; el título de la hoja («¿Qué apuntas?») no muestra el recuadro de foco al abrirse. Test primero en rojo.
 - No hecho: iPhone real; ledger sin activar, sin migración ni grants.
