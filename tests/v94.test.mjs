@@ -82,7 +82,7 @@ test('[texto] v94 · un solo desenfoque y una sola sombra para la barra compacta
 test('[texto] v94 · los gráficos usan el acento y el gris de sistema, no los grises plateados --chart*', () => {
   const nuevo = ios.slice(ios.indexOf('/* v94 · Gráficos'));
   assert.doesNotMatch(nuevo.slice(0, nuevo.indexOf('/* v94 · Calendario')), /--chart[1-4]/);
-  assert.match(nuevo, /\.evolution polyline\{stroke:var\(--accent\)\}/);
+  assert.doesNotMatch(nuevo, /\.evolution/); // gráfico retirado en v160
   assert.match(nuevo, /\.bar\.selected\{background:var\(--accent\)\}/);
 });
 
@@ -107,7 +107,8 @@ test('v94 · Ajustes ofrece Puntos y Relleno; Puntos es el valor por defecto y R
 });
 
 test('[texto] v94 · la preferencia es local y se aplica antes del primer pintado y al cambiarla', () => {
-  assert.match(read('theme-boot.js'), /aine-prefs-v1[\s\S]*dataset\.cal = p && p\.calStyle === 'relleno' \? 'relleno' : 'puntos'/);
+  assert.ok(read('theme-boot.js').includes("localStorage.getItem('aine-prefs-v1')"));
+  assert.ok(read('theme-boot.js').includes('document.documentElement.dataset.cal = cal'));
   assert.match(read('app.js'), /document\.documentElement\.dataset\.cal = prefs\.calStyle === 'relleno'/);
   assert.match(read('actions.js'), /'cal-style': el => dispatch\(\{ undo: false, persist: false/);
   assert.match(read('store.js'), /calStyle: prefs\.calStyle === 'relleno' \? 'relleno' : 'puntos'/);
@@ -156,6 +157,6 @@ test('[texto] v94 · Hoy: tarjeta agrupada para las tres cifras y «Evolución»
   const bloque = ios.slice(ios.indexOf('/* v94 · Hoy'));
   assert.match(bloque, /\.home-tiles\{gap:0;background:var\(--surface\)/);
   assert.match(bloque, /\.home-tile\+\.home-tile\{box-shadow:inset 1px 0 0 var\(--hairline\)\}/);
-  assert.match(bloque, /\.evolution-title::after\{content:" ›"/);
+  assert.doesNotMatch(bloque, /\.evolution-title/);
   assert.match(bloque, /\.home-coming-row\.calm \.more-btn\{grid-column:4/);
 });

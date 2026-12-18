@@ -204,12 +204,15 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       // Otra pestaña pudo refrescar ya: adoptar su sesión en vez de
       // gastar el refresh token viejo (rotación) y borrar la buena.
       const stored = readJSON(SESSION_KEY);
-      if (stored?.access_token && stored?.user?.id &&
-          stored.refresh_token && stored.refresh_token !== session?.refresh_token) {
+      if (stored?.access_token && stored?.user?.id && stored.refresh_token &&
+          stored.refresh_token !== session?.refresh_token) {
+        if (stored.user.id !== session?.user?.id)
+          throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
         session = stored;
         if (session.expires_at - now() >= 60000) return session;
       }
       if (!session?.refresh_token) throw new Error('Sesión caducada: vuelve a entrar.');
+      const sessionBefore = session;
       const usedRefresh = session.refresh_token;
       try {
         const data = await request('/auth/v1/token?grant_type=refresh_token', {
@@ -217,32 +220,69 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         });
         const s = sessionFrom(data);
         if (!s?.user?.id) throw new Error('Sesión caducada: vuelve a entrar.');
-        s.user.email ||= session.user.email;
+        // El refresh puede terminar después de cerrar sesión o de entrar
+        // con otra cuenta. Nunca resucitar ni reemplazar esa sesión nueva.
+        const current = readJSON(SESSION_KEY);
+        if (session !== sessionBefore)
+          throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
+        if (current?.access_token && current?.user?.id &&
+            current.refresh_token && current.refresh_token !== usedRefresh) {
+          if (current.user.id !== sessionBefore.user?.id)
+            throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
+          session = current;
+          return session;
+        }
+        if (!session || session.user?.id !== sessionBefore.user?.id ||
+            session.refresh_token !== usedRefresh) {
+          throw new Error('La sesión cambió durante la renovación. Vuelve a entrar.');
+        }
+        s.user.email ||= sessionBefore.user.email;
         saveSession(s);
         return s;
       } catch (e) {
         if (e.status === 400 || e.status === 401) {
           const cur = readJSON(SESSION_KEY);
           if (!cur || cur.refresh_token === usedRefresh) saveSession(null);
-          else if (cur.access_token && cur.user?.id) { session = cur; return session; }
+          else if (cur.access_token && cur.user?.id === session?.user?.id) { session = cur; return session; }
         }
         throw e;
       }
     })().finally(() => { refreshInFlight = null; });
     return refreshInFlight;
   }
-  async function token() {
-    if (!session) throw new Error('Sin sesión.');
-    if (session.expires_at - now() < 60_000) await refresh();
-    return session.access_token;
+  async function token(expectedSession = session) {
+    if (!expectedSession || session !== expectedSession)
+      throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+    if (expectedSession.expires_at - now() < 60_000) {
+      const refreshed = await refresh();
+      if (session !== refreshed)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      return refreshed;
+    }
+    return expectedSession;
   }
-  // Petición autenticada con un reintento tras refrescar si da 401.
+  // Cada petición queda ligada a la sesión que la inició: nunca reintentar
+  // una operación antigua con el token de una cuenta que acaba de entrar.
   async function authed(path, opts = {}) {
-    try { return await request(path, { ...opts, token: await token() }); }
-    catch (e) {
-      if (e.status !== 401 || !session?.refresh_token) throw e;
-      await refresh();
-      return request(path, { ...opts, token: session.access_token });
+    const startedWith = session;
+    if (!startedWith?.user?.id) throw new Error('Sin sesión.');
+    let active = await token(startedWith);
+    try {
+      const result = await request(path, { ...opts, token: active.access_token });
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      return result;
+    } catch (e) {
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      if (e.status !== 401 || !active.refresh_token) throw e;
+      active = await refresh();
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      const result = await request(path, { ...opts, token: active.access_token });
+      if (session !== active)
+        throw new Error('La sesión cambió durante la petición. Vuelve a intentarlo.');
+      return result;
     }
   }
 
@@ -315,6 +355,52 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
         try { await request('/auth/v1/logout', { method: 'POST', token: t }); }
         catch { /* la sesión local ya está cerrada */ }
       }
+    },
+    // Adaptador de protocolo ledger preparado para la transición.
+    // No se conecta al flujo sync actual hasta superar los gates de rollout:
+    // mientras existan clientes antiguos, la escritura REST no se sustituye.
+    ledger: {
+      async capabilities() {
+        return authed('/rest/v1/rpc/aine_sync_capabilities', {
+          method: 'POST', body: {},
+        });
+      },
+      async read({ expectedAccountEpoch = null, afterSeq = 0,
+        throughSeq = null, limit = 100 } = {}) {
+        return authed('/rest/v1/rpc/aine_sync_read', {
+          method: 'POST',
+          body: {
+            p_expected_account_epoch: expectedAccountEpoch,
+            p_after_seq: afterSeq,
+            p_through_seq: throughSeq,
+            p_limit: limit,
+          },
+        });
+      },
+      /** @param {{commitId: string, expectedAccountEpoch: number,
+       * expectedSnapshotVersion: number, snapshot: Record<string, unknown>,
+       * batches?: Array<{batch_id: string, payload: Record<string, unknown> | unknown[]}>}} args */
+      async commit({ commitId, expectedAccountEpoch,
+        expectedSnapshotVersion, snapshot, batches = [] }) {
+        return authed('/rest/v1/rpc/aine_sync_commit', {
+          method: 'POST',
+          body: {
+            p_commit_id: commitId,
+            p_expected_account_epoch: expectedAccountEpoch,
+            p_expected_snapshot_version: expectedSnapshotVersion,
+            p_snapshot: snapshot,
+            p_batches: batches,
+          },
+        });
+      },
+      async reset(resetId, expectedAccountEpoch) {
+        return authed('/rest/v1/rpc/aine_sync_reset', {
+          method: 'POST', body: {
+            p_reset_id: resetId,
+            p_expected_account_epoch: expectedAccountEpoch,
+          },
+        });
+      },
     },
     async fetchCloud() {
       if (!session?.user?.id) throw new Error('Sin sesión.');

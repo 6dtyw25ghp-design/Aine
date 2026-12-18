@@ -30,8 +30,8 @@ const link = (act, ico, color, title, detail) =>
 const action = (act, label, cls = '') =>
   `<button class="set-row set-action${cls ? ' ' + cls : ''}" data-action="${act}">${label}</button>`;
 // Campo en línea: etiqueta a la izquierda, valor a la derecha, ayuda debajo.
-const inputRow = (label, id, attrs, suffix = '', hint = '', wide = false, type = '') =>
-  `<div class="set-item"><label class="set-row" for="${id}"><span class="set-label">${label}</span>` +
+const inputRow = (label, id, attrs, suffix = '', hint = '', wide = false, type = '', ico = '', color = '') =>
+  `<div class="set-item"><label class="set-row" for="${id}">${ico ? tile(ico, color) : ''}<span class="set-label">${label}</span>` +
   `<input class="set-input${wide ? ' wide' : ''}"${type ? ` type="${type}"` : ''} id="${id}" ${attrs}>${suffix ? `<span class="set-suffix">${suffix}</span>` : ''}</label>` +
   `${hint ? `<p class="set-hint">${hint}</p>` : ''}</div>`;
 const segRow = (label, buttons, hint = '', cls = '') =>
@@ -41,13 +41,18 @@ const segRow = (label, buttons, hint = '', cls = '') =>
 const switchRow = (ico, color, title, detail, act, on, label) =>
   row(ico, color, title, detail,
     `<button class="switch${on ? ' on' : ''}" data-action="${act}" role="switch" aria-label="${label}" aria-checked="${!!on}"></button>`);
+const segInlineRow = (label, buttons, cls = '') =>
+  `<div class="set-row set-seg-inline"><span class="set-label">${label}</span>` +
+  `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div></div>`;
+const valueLink = (act, ico, color, title, value, scroll = '') =>
+  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>`;
 const empty = text => `<p class="set-row set-empty">${text}</p>`;
 const hours = min => (min / 60).toString().replace('.', ',');
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
-    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState } = ctx;
+    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
     const s = getState().settings;
@@ -78,7 +83,7 @@ export function createViewAjustes(ctx) {
           ${action('sync-delete-cloud', 'Borrar mis datos de la nube', 'danger')}
           ${action('sync-delete-account', 'Borrar mi cuenta', 'danger')}
         </details></div>`,
-      foot('Tus cambios se suben solos a Supabase; si entras en otro aparato con la misma cuenta, se descargan allí. Las demás cuentas no pueden verlos.'))
+      foot('Los cambios se sincronizan automáticamente cuando hay conexión. Si el estado indica «pendientes» o «sin conexión», espera a que aparezca «Sincronizado» antes de dar por terminada la copia en la nube. Tus datos locales se conservan aunque cierres sesión. Las demás cuentas no pueden verlos.'))
       : group('Cuenta y sincronización', `
         ${row('user', 'gray', 'Sin cuenta', 'Tus datos no salen de este aparato')}
         ${action('sync-login', 'Entrar')}
@@ -94,8 +99,8 @@ export function createViewAjustes(ctx) {
         ? `Tu última copia es del ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} días. Exporta una nueva y guárdala donde quieras.`
         : `Última copia exportada el ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} ${exportDays === 1 ? 'día' : 'días'}.`;
     const datos = group('Datos', `
-        ${link('export', 'download', 'blue', 'Exportar copia', exportMsg)}
-        ${link('import', 'upload', 'orange', 'Importar copia', 'Antes de importar se guarda una copia automática de lo que hay.')}
+        ${link('export', 'download', 'blue', 'Exportar copia', '')}
+        ${link('import', 'upload', 'orange', 'Importar copia', '')}
         ${link('import-csv', 'upload', 'green', 'Importar CSV del banco', 'Revisas cada movimiento antes de guardar; lo que ya tienes no se repite.')}
         ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
         ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
@@ -110,9 +115,10 @@ export function createViewAjustes(ctx) {
 
     // ----- Calendario laboral y festivos -----
     const region = M.holidayRegion(s);
-    const calendario = group('Calendario laboral', `
-        ${inputRow('Jornada de referencia', 'set-work', `inputmode="decimal" value="${hours(s.workdayMinutes)}"`, 'h/día')}
-        ${inputRow('Vacaciones al año', 'set-vac', `inputmode="numeric" value="${s.vacationDays}"`, 'días')}
+    const calendario = group('Turnos y bote', `
+        ${inputRow('Jornada de referencia', 'set-work', `inputmode="decimal" value="${hours(s.workdayMinutes)}"`, 'h', '', false, '', 'clock', 'blue')}
+        ${inputRow('Municipio', 'set-municipality', `value="${esc(s.municipality || '')}" placeholder="Tu municipio"`, '', '', true, '', 'pin', 'red')}
+        ${inputRow('Vacaciones', 'set-vac', `inputmode="numeric" value="${s.vacationDays}"`, 'días', '', false, '', 'plane', 'cyan')}
         ${inputRow('Contrato semanal', 'set-weekly-contract',
           `inputmode="decimal" value="${s.weeklyContractMinutes ? hours(s.weeklyContractMinutes) : ''}" placeholder="Ninguno"`, 'h/semana',
           'Si lo pones, Calendario compara tus horas de la semana con tu contrato. Vacío = solo jornada diaria.')}
@@ -133,7 +139,6 @@ export function createViewAjustes(ctx) {
       `<div class="set-row">${lines(esc(n), capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })))}
           <button class="chip-del" data-action="del-local-holiday" data-date="${esc(d)}" aria-label="Quitar ${esc(n)}">${icon('trash')}</button></div>`).join('');
     const festivos = group('Festivos locales', `
-        ${inputRow('Municipio', 'set-municipality', `value="${esc(s.municipality || '')}" placeholder="Tu municipio"`, '', '', true)}
         ${locales || empty('Sin festivos locales añadidos.')}
         <div class="holiday-form">
           ${inputRow('Fecha', 'lh-date', `value="${today()}"`, '', '', false, 'date')}
@@ -143,6 +148,12 @@ export function createViewAjustes(ctx) {
     foot('Los de tu municipio, además de los de referencia.'));
 
     // ----- Dinero -----
+    const dineroRef = group('Dinero', `
+        ${valueLink('goto', 'euro', 'green', 'Cuentas', getState().accounts.length, 'fin-cuentas')}
+        ${valueLink('goto', 'chart', 'orange', 'Presupuestos', Object.keys(s.budgets?.gasto || {}).length + Object.keys(s.budgets?.ingreso || {}).length, 'fin-categorias')}
+        ${valueLink('goto', 'tag', 'purple', 'Categorías', '', 'fin-categorias')}`);
+    const turnosRef = calendario;
+    const datosRef = datos;
     const dinero = group('Dinero', `
         ${inputRow('Salario (opcional)', 'set-salary',
           `inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"`, '€/mes',
@@ -159,11 +170,10 @@ export function createViewAjustes(ctx) {
 
     // ----- Apariencia -----
     const apariencia = group('Apariencia', `
-        ${segRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
-          `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join(''), '', 'seg-3')}
-        ${segRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
-          `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}">${l}</button>`).join(''),
-          'Puntos: casillas sin fondo y una barrita del color del tipo de día. Relleno: casillas de color, como antes. Solo en este aparato.')}
+        ${segInlineRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
+          `<button data-action="theme" data-v="${v}" class="${s.theme === v ? 'active' : ''}">${l}</button>`).join(''), 'seg-3')}
+        ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
+          `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}">${l}</button>`).join(''))}
         ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
     foot('Oscuro es el modo principal de Áine; el claro queda a un toque.'));
 
@@ -189,6 +199,7 @@ export function createViewAjustes(ctx) {
     const diagnostico = group('Diagnóstico', `
         ${row('pulse', 'gray', `Versión ${VERSION}`,
           `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
+        ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
         ${switchRow('sliders', 'blue', 'Gestos avanzados',
           'Cerrar hojas desde el cuerpo y deslizar filas. Si en tu iPhone fallan, apágalos y quedan el asa, la cabecera y el botón ⋯.',
           'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`);
@@ -208,7 +219,7 @@ export function createViewAjustes(ctx) {
 
     return `
     ${header('Ajustes', { search: false })}
-    ${cuenta}${datos}${copias}${calendario}${festivos}${dinero}${apariencia}${privacidad}${diagnostico}${registro}${acciones}
+    ${dineroRef}${turnosRef}${apariencia}${datosRef}${dinero}${cuenta}${copias}${festivos}${privacidad}${diagnostico}${registro}${acciones}
     <p class="footer-counts">${session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
   }
   return { renderAjustes };

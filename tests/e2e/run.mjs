@@ -8,8 +8,13 @@
 //   (arrastres táctiles) solo existen en Chromium y se saltan con aviso.
 // (o AINE_E2E_EXECUTABLE=/ruta/a/chromium npm test con un Chromium ya
 // presente; AINE_E2E_ROUTE=1 sirve por interceptación sin red local.)
-import { scenarios } from './aine.e2e.mjs';
+import { scenarios as appScenarios } from './aine.e2e.mjs';
+import { ledgerQueueScenarios } from './ledger-queue.e2e.mjs';
+import { ledgerRolloutScenarios } from './ledger-rollout.e2e.mjs';
+const scenarios = [...appScenarios, ...ledgerQueueScenarios, ...ledgerRolloutScenarios];
 import { startServer } from './helpers.mjs';
+import { formatE2EResults, githubErrorAnnotation } from './results.mjs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 
 const engineName = process.env.AINE_E2E_BROWSER || 'chromium';
 let engine = null;
@@ -37,20 +42,38 @@ try {
   process.exit(0);
 }
 
-let pass = 0, fail = 0, skipped = 0;
+const results = [];
 for (const [name, fn] of scenarios) {
   try {
     const note = await fn(browser, baseURL);
     if (typeof note === 'string' && note.startsWith('saltado')) {
-      skipped++; console.log(`- ${name}: ${note}`);
-    } else { pass++; console.log(`✔ ${name}`); }
+      results.push({ name, status: 'skip', message: note.replace(/^saltado:?\s*/, '') });
+      console.log(`- ${name}: ${note}`);
+    } else {
+      results.push({ name, status: 'pass' });
+      console.log(`✔ ${name}`);
+    }
   } catch (e) {
-    if (e.name === 'Skip') { skipped++; console.log(`- ${name}: saltado (${e.message})`); continue; }
-    fail++; console.log(`✖ ${name}\n  ${e.message.split('\n').join('\n  ')}`);
+    if (e.name === 'Skip') {
+      results.push({ name, status: 'skip', message: e.message });
+      console.log(`- ${name}: saltado (${e.message})`);
+      continue;
+    }
+    results.push({ name, status: 'fail', message: e.stack || e.message });
+    console.log(`✖ ${name}\n  ${e.message.split('\n').join('\n  ')}`);
+    // Anotación con escenario y causa: sin esto, un fallo en CI solo
+    // se ve como «exit code 1» si no hay acceso a los logs del job.
+    if (process.env.GITHUB_ACTIONS) console.log(githubErrorAnnotation(engineName, name, e));
   }
 }
 await browser.close();
 close();
-console.log(`E2E: ${pass} en verde, ${fail} en rojo, ${skipped} saltados ` +
-  `de ${scenarios.length}.`);
-process.exit(fail ? 1 : 0);
+const summary = formatE2EResults(engineName, results);
+try {
+  writeFileSync(new URL(`./e2e-results-${engineName}.txt`, import.meta.url), summary);
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+      `\n## E2E ${engineName}\n\n\`\`\`\n${summary}\`\`\`\n`);
+} catch { /* el diagnóstico nunca debe tapar el resultado real */ }
+console.log(summary.trimEnd().split('\n').at(-1));
+process.exit(results.some(r => r.status === 'fail') ? 1 : 0);

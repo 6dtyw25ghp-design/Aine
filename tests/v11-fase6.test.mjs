@@ -50,9 +50,9 @@ test('6.3 instalación nueva no precarga 49 y existentes intactos', () => {
   assert.match(src, /Pon tus días de vacaciones/);
 });
 
-test('6.4 apuntar con otro importe visible en pagos fijos', () => {
+test('6.4 apuntar con otro importe en el menú del pago fijo', () => {
   const src = readSources();
   assert.match(src, /Apuntar con otro importe/);
-  assert.match(src, /data-action="pay-other"/);
+  assert.match(src, /label: type === 'recurring' \? 'Apuntar con otro importe'/);
   assert.match(src, /'pay-other': el => openPaySheet/);
 });

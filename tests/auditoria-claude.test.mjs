@@ -1,0 +1,43 @@
+// Auditoría externa (Claude) sobre aine-v161: puntos verificables.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => readFileSync(join(root, f), 'utf8');
+const ios = read('ios.css');
+
+test('auditoría · v95–v100 se ejecutan desde tests/ y la raíz no duplica contenido', () => {
+  for (const v of [95, 96, 97, 98, 99, 100]) assert.ok(existsSync(join(root, `tests/v${v}.test.mjs`)), `tests/v${v}`);
+  for (const f of readdirSync(root).filter(f => f.endsWith('.test.mjs')))
+    assert.match(read(f), new RegExp(`^import '\\./tests/${f.replaceAll('.', '\\.')}';`), `${f} es shim`);
+  assert.equal(read('cache-version.json'), read('tests/cache-version.json'));
+});
+
+test('auditoría · título del día no se corta y filas de Hoy no envuelven importe/Apuntar', () => {
+  assert.match(ios, /\.day-nav-head h2\{[^}]*white-space:normal/);
+  assert.match(ios, /\.home-coming-row\{[^}]*display:grid/);
+  assert.match(ios, /\.home-coming-row \.amount\{[^}]*white-space:nowrap/);
+  assert.match(ios, /\.home-coming-row \.pay-btn\{[^}]*white-space:nowrap/);
+});
+
+test('auditoría · pie libre de la barra, Apuntar ≥44 y pestañas ≥12', () => {
+  assert.match(ios, /#app\{padding:[^}]*calc\(118px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(ios, /\.pay-btn\{min-height:44px;height:44px/);
+  assert.match(ios, /#tabbar \.tab\{[^}]*font-size:12px/);
+});
+
+test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () => {
+  assert.match(ios, /\.sheet-row select\{[^}]*appearance:none/);
+  assert.match(read('view-hoy.js'), /bote \(las propinas que cobras\)/);
+  assert.match(read('view-hoy.js'), /bolsa de horas \(las horas de más o de menos\)/);
+  assert.match(read('view-hoy.js'), /si entras con tu cuenta, tus datos se sincronizan/);
+  assert.match(read('sheets-misc.js'), /closeLabel: 'Cancelar'/);
+  assert.match(read('view-hoy.js'), /M\.fmtEUR\(bote\.amountCents\)/);
+});
+
+test('auditoría · docs al día y sin afirmar tamaños que el CSS no cumple', () => {
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v162/m);
+  assert.doesNotMatch(read('CAMBIOS.md').split('\n').slice(0, 3).join('\n'), /aine-alba/);
+});

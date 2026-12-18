@@ -29,26 +29,22 @@ export function createSheetsMisc(ctx) {
     openRecurringSheet, openScheduledSheet } = ctx;
   // ---------- Hojas de acción ----------
   function openAddMenu() {
-    const item = (action, ico, label, detail) => `<button class="menu-item" data-menu="${action}">
-      <span class="ico">${icon(ico)}</span><span class="grow">${label}<span class="menu-detail">${detail}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+    const item = (action, ico, label) => `<button class="menu-item" data-menu="${action}">
+      <span class="ico">${icon(ico)}</span><span class="grow">${label}</span><span class="chev" aria-hidden="true">›</span></button>`;
     const all = {
-      bote: item('bote', 'coins', 'Bote de hoy', 'Entra en Efectivo'),
-      shift: item('shift', 'calendarClock', 'Turno', 'Trabajado, libre, vacaciones…'),
-      gasto: item('gasto', 'arrowUpRight', 'Gasto', 'Sale de una cuenta'),
-      ingreso: item('ingreso', 'arrowDownLeft', 'Ingreso', 'Entra en una cuenta'),
-      transfer: item('transfer', 'arrowLeftRight', 'Transferencia', 'Mover entre tus cuentas'),
-      hora: item('hora', 'clock', 'Ajuste de bolsa', 'Horas a favor o que debes'),
+      bote: item('bote', 'coins', 'Bote de hoy'),
+      shift: item('shift', 'calendarClock', 'Turno'),
+      gasto: item('gasto', 'arrowUpRight', 'Gasto'),
+      ingreso: item('ingreso', 'arrowDownLeft', 'Ingreso'),
+      transfer: item('transfer', 'arrowLeftRight', 'Transferencia'),
+      hora: item('hora', 'clock', 'Ajuste de bolsa'),
     };
-    const order = getTab() === 'finanzas' ? ['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora']
-      : getTab() === 'calendario' ? ['shift', 'bote', 'hora', 'gasto', 'ingreso', 'transfer']
-      : ['bote', 'shift', 'gasto', 'ingreso', 'transfer', 'hora'];
-    const contextLabel = getTab() === 'finanzas' ? 'Lo frecuente en Finanzas, primero'
-      : getTab() === 'calendario' ? 'Lo frecuente en Calendario, primero' : 'Lo de cada día, primero';
+    const order = ['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora'];
     openSheet(`<h2>¿Qué apuntas?</h2>
       <button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
-        <span class="grow">Cerrar el día<span class="menu-detail">Turno, bote y gasto en un paso</span></span>
+        <span class="grow">Cerrar el día</span>
         <span class="chev text-inherit" aria-hidden="true">›</span></button>
-      <p class="menu-context">${contextLabel}</p>
+      <p class="menu-context">Lo frecuente</p>
       ${order.slice(0, 4).map(k => all[k]).join('')}
       <p class="menu-context secondary">También puedes</p>
       ${order.slice(4).map(k => all[k]).join('')}`, sheet => {
@@ -63,7 +59,7 @@ export function createSheetsMisc(ctx) {
           hora: () => openHoraAdjust(),
         })[b.dataset.menu]());
       });
-    });
+    }, { nav: 'close', closeLabel: 'Cancelar', detent: 'medium' });
   }
   function openSearch() {
     openSheet(`<h2>Buscar</h2>

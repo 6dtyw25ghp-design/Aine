@@ -97,7 +97,6 @@ export function createGestures(ctx) {
         openAddMenu(); return; }
       if (target === getTab()) { scrollTopSmooth(); place(activeIdx); return; }
       setTab(target); savePrefs(); render();
-      window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     bar.onpointerdown = e => {
@@ -411,6 +410,61 @@ export function createGestures(ctx) {
     const calTrack = $('#cal-track', root);
     if (calTrack) bindSwipe(calTrack, onSwipeMonth);
   }
+  // Swipe desde el borde izquierdo para volver del push (como iOS):
+  // la página sigue al dedo y al soltar decide por distancia/velocidad.
+  function bindEdgeBack(root, onBack) {
+    if (gesturesOff() || reducedMotion()) return;
+    root.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || e.clientX > 24 || $('.sheet')) return;
+      const page = root.firstElementChild;
+      if (!page) return;
+      const track = tracker(); track.start(e.clientX, e.clientY);
+      let dx = 0, active = false;
+      const move = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        track.move(ev.clientX, ev.clientY);
+        dx = Math.max(0, ev.clientX - e.clientX);
+        if (!active && dx > 8 && dx > Math.abs(ev.clientY - e.clientY)) active = true;
+        if (active) { page.style.transition = 'none'; page.style.transform = `translate3d(${dx}px,0,0)`; }
+      };
+      const end = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        removeEventListener('pointermove', move); removeEventListener('pointerup', end);
+        removeEventListener('pointercancel', end);
+        if (!active) return;
+        suppressClickUntil = Date.now() + 350;
+        if (dx > 80 || track.vel() > .45) { page.style.transition = ''; page.style.transform = ''; onBack(); }
+        else {
+          page.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
+          page.style.transform = 'translate3d(0,0,0)';
+          setTimeout(() => { page.style.transition = ''; page.style.transform = ''; }, 320);
+        }
+      };
+      addEventListener('pointermove', move, { passive: true });
+      addEventListener('pointerup', end, { passive: true });
+      addEventListener('pointercancel', end, { passive: true });
+    }, { passive: true });
+  }
+  // Push/pop iOS: entrante desde la derecha con sombra de borde y
+  // saliente (clon visual) en paralaje −30%; pop lo invierte.
+  function animatePush(page, outgoing, kind) {
+    const wrap = document.createElement('div');
+    wrap.className = 'push-out'; wrap.setAttribute('aria-hidden', 'true');
+    outgoing.removeAttribute('id');
+    wrap.append(outgoing); document.body.append(wrap);
+    page.classList.add(kind === 'push' ? 'push-in' : 'pop-in');
+    const ease = 'cubic-bezier(.32,.72,0,1)';
+    page.animate(kind === 'push'
+      ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }]
+      : [{ transform: 'translateX(-30%)', opacity: .6 }, { transform: 'translateX(0)', opacity: 1 }],
+      { duration: 400, easing: ease });
+    const out = wrap.animate(kind === 'push'
+      ? [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-30%)', opacity: .6 }]
+      : [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }],
+      { duration: 400, easing: ease });
+    const done = () => { wrap.remove(); page.classList.remove('push-in', 'pop-in'); };
+    out.finished.then(done, done); setTimeout(done, 500);
+  }
   const resetOpenSwipe = () => { openSwipeWrap = null; };
   const isClickSuppressed = () => Date.now() < suppressClickUntil;
   // Tocar fuera de una fila abierta la cierra, como en Mail.
@@ -426,7 +480,7 @@ export function createGestures(ctx) {
     }
   };
   return {
-    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe,
+    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush,
     repositionPill: () => repositionPill?.(),
     resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
   };

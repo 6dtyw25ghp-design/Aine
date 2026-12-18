@@ -5,6 +5,7 @@
 // con service worker y la decisión de sincronización sin base común.
 import assert from 'node:assert/strict';
 import { measureContrast } from './contrast.mjs';
+import { encryptState } from '../../crypto.js';
 import { M, seedState, newPage, appText, sheetText, storedState,
   waitText, sweepUndefined } from './helpers.mjs';
 
@@ -70,7 +71,7 @@ export const scenarios = [
     await page.click('#tab-finanzas'); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() =>
       document.querySelectorAll('[data-action="fin-view"]').length), 0);
-    for (const t of ['Pagos del mes', 'Por categoría', 'Movimientos', 'Entre todas tus cuentas'])
+    for (const t of ['Vencidos', 'Por categoría', 'Movimientos', 'Entre todas tus cuentas'])
       assert.match(await appText(page), new RegExp(t), t);
     assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
     assert.deepEqual(errors, []);
@@ -82,7 +83,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+    await page.locator('#sheet-root [data-menu="shift"]').click();
     await page.waitForSelector('#s-types [data-type]');
     const labels = await page.evaluate(() =>
       [...document.querySelectorAll('#s-types [data-type]')]
@@ -104,7 +105,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Sale de una cuenta' }).click();
+    await page.locator('#sheet-root [data-menu="gasto"]').click();
     await page.waitForSelector('#sheet-root [data-key="1"]');
     await keypad(page, ['1', '2', ',', '5', '0']);
     assert.match(await sheetText(page), /12,50/);
@@ -188,7 +189,7 @@ export const scenarios = [
           });
         }
       });
-      const keys = await caches.keys();
+      const keys = await page.evaluate(() => caches.keys());
       if (!keys.length) throw new Error('No SW cache found before going offline');
       await ctx.setOffline(true);
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -237,6 +238,12 @@ export const scenarios = [
 
   ['decisión sync: datos en ambos lados sin base común preguntan y Cancelar no pisa nada',
   async (browser, baseURL) => {
+    const seed = seedState();
+    // La prueba exige datos independientes en ambos lados: el seed base
+    // representa un aparato nuevo y hasData() lo considera vacío.
+    seed.movements.push({ id: 'device-1', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 500,
+      note: 'Solo en este aparato', link: null });
     const cloud = seedState();
     cloud.movements.push({ id: 'cloud-1', date: today, kind: 'gasto',
       category: 'Ocio', accountId: 'banco', amountCents: 999,
@@ -244,11 +251,38 @@ export const scenarios = [
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000,
       user: { id: 'e2e-user', email: 'e2e@example.com' } };
-    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
-      { session, cloud });
-    await waitText(page, '¿Qué datos mandan?', '#sheet-root');
-    assert.match(await sheetText(page), /Usar la nube/);
-    assert.match(await sheetText(page), /Usar este aparato/);
+    const { ctx, page, errors, supabaseCalls, supabaseRequests, failedRequests } = await newPage(browser, baseURL,
+      { seed, session, cloud });
+    // app.js ejecuta runSync('start') al arrancar si ya hay sesión.
+    // La decisión puede abrirse antes de que Ajustes sea interactivo:
+    // esperar el flujo real de inicio en vez de intentar navegar detrás
+    // de la hoja modal (que correctamente vuelve inerte el fondo).
+    try {
+      await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+      // Evidencia explícita: la petición salió del navegador, pasó CSP y
+      // alcanzó el mock de PostgREST; no basta con que aparezca la hoja.
+      assert.ok(supabaseRequests.some(url => url.includes('/rest/v1/aine_data')),
+        `el navegador no emitió GET a Supabase: ${JSON.stringify(supabaseRequests)}`);
+      assert.ok(supabaseCalls.some(call => call.startsWith('GET /rest/v1/aine_data')),
+        `el GET no llegó al mock: ${JSON.stringify(supabaseCalls)}`);
+      assert.deepEqual(failedRequests, [], `peticiones fallidas: ${JSON.stringify(failedRequests)}`);
+    } catch (err) {
+      const diag = await page.evaluate(() => ({
+        app: (document.querySelector('#app')?.innerText || '').slice(0, 1200),
+        sheet: (document.querySelector('#sheet-root')?.innerText || '').slice(0, 1200),
+        local: localStorage.getItem('aine-data-v1'),
+        session: localStorage.getItem('aine-supabase-session-v1'),
+        meta: localStorage.getItem('aine-sync-meta-v1'),
+        body: (document.body?.innerText || '').slice(-1800),
+      })).catch(e => ({ diagError: String(e) }));
+      throw new Error(`No apareció la decisión de sync.\nSupabase interceptado: ${JSON.stringify(supabaseCalls)}\nPeticiones Supabase del navegador: ${JSON.stringify(supabaseRequests)}\nPeticiones fallidas: ${JSON.stringify(failedRequests)}\nErrores: ${JSON.stringify(errors)}\nDiagnóstico: ${JSON.stringify(diag)}\nOriginal: ${err.message}`);
+    }
+    const choiceText = await sheetText(page);
+    assert.match(choiceText, /Usar la nube/);
+    assert.match(choiceText, /Reemplaza los datos de este aparato por los de tu cuenta/);
+    assert.match(choiceText, /Usar este aparato/);
+    assert.match(choiceText, /Sube estos datos y reemplaza la copia de tu cuenta/);
+    assert.match(choiceText, /copia automática de lo que se reemplace/);
     await page.click('#sync-choose-cancel');
     await page.waitForTimeout(500);
     const st = await storedState(page);
@@ -258,6 +292,73 @@ export const scenarios = [
       `cancelar no sube nada (${supabaseCalls.join(', ')})`);
     assert.deepEqual(errors, []);
     await ctx.close();
+  }],
+
+  ['decisión sync: elegir la nube sustituye el estado local tras conservarlo',
+  async (browser, baseURL) => {
+    const seed = seedState();
+    seed.movements.push({ id: 'device-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 500,
+      note: 'Solo en este aparato', link: null });
+    const cloud = seedState();
+    cloud.movements.push({ id: 'cloud-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 999,
+      note: 'Solo en la nube', link: null });
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
+      { seed, session, cloud });
+    try {
+      await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+      await page.click('#sync-choose-cloud');
+      await page.waitForFunction(() => {
+        const raw = localStorage.getItem('aine-data-v1');
+        if (!raw) return false;
+        const state = JSON.parse(raw);
+        return state.movements?.some(m => m.id === 'cloud-choice') &&
+          !state.movements?.some(m => m.id === 'device-choice');
+      });
+      const state = await storedState(page);
+      assert.ok(state.movements.some(m => m.id === 'cloud-choice'),
+        'la elección de nube incorpora los datos de la cuenta');
+      assert.ok(!state.movements.some(m => m.id === 'device-choice'),
+        'la elección de nube sustituye el estado local anterior');
+      assert.ok(!supabaseCalls.some(c => c.startsWith('PATCH') || c.startsWith('POST')),
+        'usar la nube no escribe en Supabase');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+
+  ['decisión sync: elegir este aparato sube el estado local tras guardar la nube',
+  async (browser, baseURL) => {
+    const seed = seedState();
+    seed.movements.push({ id: 'device-local-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 500,
+      note: 'Solo en este aparato', link: null });
+    const cloud = seedState();
+    cloud.movements.push({ id: 'cloud-local-choice', date: today, kind: 'gasto',
+      category: 'Ocio', accountId: 'banco', amountCents: 999,
+      note: 'Solo en la nube', link: null });
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'e2e-user', email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser, baseURL,
+      { seed, session, cloud });
+    try {
+      await waitText(page, '¿Qué datos mandan?', '#sheet-root');
+      await page.click('#sync-choose-device');
+      await page.waitForFunction(() =>
+        JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}').dirty === false);
+      const state = await storedState(page);
+      assert.ok(state.movements.some(m => m.id === 'device-local-choice'),
+        'la elección de este aparato conserva los datos locales');
+      assert.ok(!state.movements.some(m => m.id === 'cloud-local-choice'),
+        'la elección de este aparato no incorpora el estado remoto');
+      assert.ok(supabaseCalls.some(c => c.startsWith('PATCH /rest/v1/aine_data')),
+        'la elección de este aparato sube el estado local a la nube');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
   }],
 
   ['v10 punto 1: marcar Ahorro fuera de «puedes gastar» actualiza Hoy', async (browser, baseURL) => {
@@ -329,7 +430,7 @@ export const scenarios = [
       if (width === 375) assert.ok(cal.cellW >= 41, `celda 375: ${cal.cellW}`);
       // Editor de turno: 7 chips misma fila.
       await page.click('#tab-anadir'); await waitText(page, '¿Qué apuntas?', '#sheet-root');
-      await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+      await page.locator('#sheet-root [data-menu="shift"]').click();
       await page.waitForSelector('#s-repeat-days .chip');
       const tops = await page.evaluate(() =>
         [...document.querySelectorAll('#s-repeat-days .chip')]
@@ -361,7 +462,7 @@ export const scenarios = [
     assert.equal(await sheetOpen(page), true, 'arrastre corto no cierra');
     // 3) Toque en fila sigue encadenando; la hoja encadenada (Bote)
     // también cierra tirando desde el cuerpo (importe), no solo con ✕.
-    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.locator('#sheet-root [data-menu="bote"]').click();
     await page.waitForSelector('#sheet-root [data-key="1"]');
     await page.waitForTimeout(450);
     c = await centerOf(page, '#sheet-root .amount-display');
@@ -382,7 +483,7 @@ export const scenarios = [
     // hacia abajo desplaza de vuelta, tampoco cierra de golpe.
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Trabajado, libre' }).click();
+    await page.locator('#sheet-root [data-menu="shift"]').click();
     await page.waitForSelector('#s-repeat-days .chip');
     await page.waitForTimeout(450);
     const tall = await page.evaluate(() => {
@@ -430,7 +531,7 @@ export const scenarios = [
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
     await page.waitForTimeout(450);
     // Teclado: encadenar a Bote, teclear y mantener borrar repite.
-    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.locator('#sheet-root [data-menu="bote"]').click();
     await page.waitForSelector('#sheet-root [data-key="1"]');
     await keypad(page, ['1', '2', '3']);
     assert.match(await sheetText(page), /123/);
@@ -504,7 +605,7 @@ export const scenarios = [
     // Segmentado de hoja + chips: selección y aria-pressed al tocar.
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
-    await page.locator('#sheet-root button', { hasText: 'Entra en Efectivo' }).click();
+    await page.locator('#sheet-root [data-menu="bote"]').click();
     await page.waitForSelector('#sheet-root [data-method="tarjeta"]');
     await page.click('#sheet-root [data-method="tarjeta"]');
     await page.waitForTimeout(400);
@@ -559,16 +660,25 @@ export const scenarios = [
     const seed = seedState(); seed.onboarded = false; seed.movements = [];
     seed.accounts = seed.accounts.map(a => ({ ...a, openingDate: null, openingCents: 0 }));
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
-    await waitText(page, 'Hoy');
+    await waitText(page, 'Bienvenido a Áine');
     assert.doesNotMatch(await appText(page), /Puedes gastar/);
     assert.deepEqual(errors, []); await ctx.close();
   }],
   ['v13 Hoy: franja elevada tras el turno y cerrar el día desde ella', async (browser, baseURL) => {
     const seed = seedState();
     seed.shifts = seed.shifts.filter(s => s.date !== today);
-    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: '00:00', end: '00:01' });
+    seed.shifts.push({ id: 'e2e-turno', date: today, type: 'previsto', start: '23:00', end: '23:01' });
     seed.bote = seed.bote.filter(b => b.date !== today);
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
+    // El caso debe ser independiente de la hora real de ejecución de CI.
+    await page.addInitScript(iso => {
+      const NativeDate = Date, fixed = new NativeDate(iso).getTime();
+      globalThis.Date = class extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [fixed])); }
+        static now() { return fixed; }
+      };
+    }, `${today}T23:59:00`);
+    await page.reload();
     await waitText(page, 'Cerrar el día');
     const order = await page.evaluate(() => [...document.querySelectorAll('[data-home-section]')]
       .map(el => el.dataset.homeSection));
@@ -608,37 +718,366 @@ export const scenarios = [
     assert.ok(!detalles.some(d => /Hoy · Vence hoy/.test(d)), `sin repetir: ${detalles}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
+  ['v76 cuenta: valida correo, contraseña y recuperación antes de enviar', async (browser, baseURL) => {
+    let { ctx, page, errors } = await newPage(browser, baseURL);
+    await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('[data-action="sync-login"]').click();
+    await page.waitForSelector('#auth-go');
+    await page.locator('#auth-email').fill('persona@example.com');
+    assert.equal(await page.locator('#auth-email').inputValue(), 'persona@example.com');
+    await page.locator('#auth-go').click();
+    // La validación es síncrona y local: comprobar el resultado directamente.
+    assert.match(await page.locator('#auth-error').innerText(), /Pon tu contraseña/,
+      'el acceso sin contraseña debe rechazarse antes de llamar a Supabase');
+
+    // Cada validación parte de una hoja nueva: evita que estado de foco,
+    // controles nativos o una petición anterior contaminen el siguiente caso.
+    await ctx.close();
+    ({ ctx, page, errors } = await newPage(browser, baseURL));
+    await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('[data-action="sync-login"]').click();
+    await page.waitForSelector('#auth-go');
+    // Aislamos la validación propia de Áine de la validación nativa type=email.
+    await page.locator('#auth-email').evaluate(el => { el.type = 'text'; });
+    await page.locator('#auth-pass').fill('12345678');
+    assert.equal(await page.locator('#auth-pass').inputValue(), '12345678',
+      'la contraseña válida debe quedar en el control antes de validar el correo');
+    await page.locator('#auth-email').fill('correo-no-valido');
+    await page.locator('#auth-go').click();
+    const invalidEmail = await page.locator('#auth-email').inputValue();
+    const invalidEmailError = await page.locator('#auth-error').innerText();
+    assert.match(invalidEmailError, /Pon un correo válido/,
+      `el correo inválido debe rechazarse antes de Supabase (valor=${JSON.stringify(invalidEmail)}, error=${JSON.stringify(invalidEmailError)})`);
+    await page.locator('#auth-toggle').click();
+    await page.waitForSelector('#auth-e2e');
+    assert.equal(await page.locator('#auth-e2e').isChecked(), true, 'el cifrado se ofrece activado por defecto');
+    await page.locator('#auth-email').fill('persona@example.com');
+    await page.locator('#auth-pass').fill('1234567');
+    await page.locator('#auth-go').click();
+    assert.match(await page.locator('#auth-error').innerText(), /al menos 8 caracteres/);
+    await page.locator('#auth-toggle').click();
+    await page.waitForSelector('#auth-recover');
+    await page.locator('#auth-recover').click();
+    assert.match(await page.locator('#auth-error').innerText(), /Pon tu correo/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+  ['auth: inicio de sesión renueva el token caducado antes de sincronizar', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [], dataRequests = [];
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer',
+      'Access-Control-Expose-Headers': 'content-range, x-total-count',
+    };
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\//, async route => {
+      const req = route.request(), url = new URL(req.url());
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      authRequests.push({ method: req.method(), path: url.pathname,
+        query: url.search, body: req.method() === 'GET' ? null : req.postDataJSON() });
+      if (req.method() === 'POST' && url.pathname === '/auth/v1/token' &&
+          url.searchParams.get('grant_type') === 'password')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ access_token: 'login-expired',
+            refresh_token: 'login-refresh',
+            expires_at: Math.floor(Date.now() / 1000) - 60, token_type: 'bearer',
+            user: { id: 'login-user', email: 'persona@example.com' } }) });
+      if (req.method() === 'POST' && url.pathname === '/auth/v1/token' &&
+          url.searchParams.get('grant_type') === 'refresh_token') {
+        assert.equal(req.postDataJSON().refresh_token, 'login-refresh',
+          'la renovación usa el refresh token entregado al iniciar sesión');
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ access_token: 'refreshed-access',
+            refresh_token: 'rotated-refresh', expires_in: 3600, token_type: 'bearer',
+            user: { id: 'login-user', email: 'persona@example.com' } }) });
+      }
+      return route.fulfill({ status: 404, headers: cors,
+        contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected auth request' }) });
+    });
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/rest\/v1\//, async route => {
+      const req = route.request(), url = new URL(req.url());
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      dataRequests.push({ method: req.method(), path: url.pathname,
+        authorization: req.headers().authorization || '',
+        body: req.method() === 'GET' ? null : req.postDataJSON() });
+      if (req.method() === 'GET' && url.pathname === '/rest/v1/aine_data')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json', body: '[]' });
+      if (req.method() === 'POST' && url.pathname === '/rest/v1/aine_data')
+        return route.fulfill({ status: 201, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify([{ updated_at: new Date().toISOString() }]) });
+      return route.fulfill({ status: 404, headers: cors,
+        contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected data request' }) });
+    });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="sync-login"]').click();
+      await page.locator('#auth-go').waitFor({ state: 'visible' });
+      await page.locator('#auth-email').fill('persona@example.com');
+      await page.locator('#auth-pass').fill('contraseña-correcta-123');
+      await page.locator('#auth-go').click();
+      await page.waitForFunction(() => {
+        const session = JSON.parse(localStorage.getItem('aine-supabase-session-v1') || 'null');
+        const meta = JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}');
+        return session?.access_token === 'refreshed-access' &&
+          session?.refresh_token === 'rotated-refresh' &&
+          session?.user?.id === 'login-user' && meta.userId === 'login-user' &&
+          Number(meta.lastSyncedAt) > 0;
+      }, undefined, { timeout: 8000 });
+      assert.deepEqual(authRequests.map(x => [x.method, x.path, x.query]), [
+        ['POST', '/auth/v1/token', '?grant_type=password'],
+        ['POST', '/auth/v1/token', '?grant_type=refresh_token'],
+      ], 'el token caducado se renueva una sola vez antes de sincronizar');
+      assert.equal(authRequests[0].body.email, 'persona@example.com');
+      assert.equal(authRequests[0].body.password, 'contraseña-correcta-123');
+      assert.ok(dataRequests.some(x => x.method === 'GET' &&
+        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer refreshed-access'),
+        'la lectura de la nube usa el token renovado');
+      assert.ok(dataRequests.some(x => x.method === 'POST' &&
+        x.path === '/rest/v1/aine_data' && x.authorization === 'Bearer refreshed-access' &&
+        x.body.user_id === 'login-user'),
+        'la primera subida queda asociada al usuario autenticado');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+  ['auth: cerrar sesión elimina la sesión y conserva los datos locales', async (browser, baseURL) => {
+    const seed = seedState();
+    const session = { access_token: 'logout-access', refresh_token: 'logout-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'logout-user', email: 'persona@example.com' } };
+    const { ctx, page, errors, supabaseCalls } =
+      await newPage(browser, baseURL, { seed, session, cloud: seed });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-logout"]').waitFor({ state: 'visible' });
+      const localBefore = await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1'));
+      const logoutResponsePromise = page.waitForResponse(res =>
+        res.url().includes('/auth/v1/logout') && res.request().method() === 'POST');
+      await page.locator('[data-action="sync-logout"]').click();
+      const logoutResponse = await logoutResponsePromise;
+      assert.equal(logoutResponse.request().headers().authorization, 'Bearer logout-access',
+        'el cierre remoto usa el token de la sesión que se está cerrando');
+      await page.waitForFunction(() =>
+        localStorage.getItem('aine-supabase-session-v1') === null,
+        undefined, { timeout: 8000 });
+      assert.ok(supabaseCalls.includes('POST /auth/v1/logout'),
+        'se envía la petición de cierre de sesión a Supabase');
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1')), localBefore,
+        'cerrar sesión no borra ni modifica los datos de este aparato');
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+  ['auth: registro con confirmación conserva la oferta de cifrado E2E', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [];
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\/signup(?:\?.*)?$/, async route => {
+      const req = route.request();
+      authRequests.push({ method: req.method(), body: req.postDataJSON() });
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'apikey, authorization, content-type',
+      };
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      return route.fulfill({ status: 200, headers: cors,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'signup-user', email: 'alta@example.com',
+          user: { id: 'signup-user', email: 'alta@example.com' } }) });
+    });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="sync-login"]').click();
+      await page.locator('#auth-toggle').click();
+      await page.locator('#auth-e2e').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#auth-e2e').isChecked(), true);
+      await page.locator('#auth-email').fill('alta@example.com');
+      await page.locator('#auth-pass').fill('contraseña-segura-123');
+      await page.locator('#auth-go').click();
+      await waitText(page, 'Cuenta creada: confirma el correo', '#toast-root');
+      assert.equal(authRequests.length, 1, 'se envía una sola solicitud de registro');
+      assert.equal(authRequests[0].method, 'POST');
+      assert.equal(authRequests[0].body.email, 'alta@example.com');
+      assert.equal(authRequests[0].body.password, 'contraseña-segura-123');
+      const meta = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('aine-sync-meta-v1') || '{}'));
+      assert.equal(meta.e2eOfferPending, true,
+        'la preferencia E2E queda pendiente hasta que confirme el correo');
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-supabase-session-v1')), null,
+        'no se inventa una sesión antes de confirmar el correo');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+  ['auth: recuperación completa desde solicitud hasta contraseña nueva', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [];
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\//, async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+        'Access-Control-Allow-Headers': 'apikey, authorization, content-type',
+      };
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      authRequests.push({ method: req.method(), path: url.pathname,
+        body: req.method() === 'GET' ? null : req.postDataJSON() });
+      if (url.pathname === '/auth/v1/user' && req.method() === 'GET')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: 'recovery-user', email: 'persona@example.com' }) });
+      if (url.pathname === '/auth/v1/user' && req.method() === 'PUT')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: 'recovery-user', email: 'persona@example.com' }) });
+      if (url.pathname === '/auth/v1/recover' && req.method() === 'POST')
+        return route.fulfill({ status: 200, headers: cors,
+          contentType: 'application/json', body: '{}' });
+      return route.fulfill({ status: 404, headers: cors,
+        contentType: 'application/json', body: JSON.stringify({ message: 'Unexpected auth request' }) });
+    });
+    try {
+      await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="sync-login"]').click();
+      await page.locator('#auth-email').fill('persona@example.com');
+      await page.locator('#auth-recover').click();
+      await waitText(page, 'Te hemos enviado un correo', '#toast-root');
+      assert.ok(authRequests.some(x => x.method === 'POST' &&
+        x.path === '/auth/v1/recover' && x.body.email === 'persona@example.com'),
+        'la solicitud de recuperación debe enviar el correo a Supabase');
+
+      // Simula el enlace recibido por correo. El token solo se usa para
+      // adoptar la sesión temporal y la URL debe limpiarse inmediatamente.
+      await page.goto(baseURL + '?recovery-e2e=1#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery');
+      await page.locator('#np-pass').waitFor({ state: 'visible' });
+      const recoveryUrl = page.url();
+      assert.ok(!new URL(recoveryUrl).hash.includes('access_token='),
+        `el token debe retirarse de la URL antes de mostrar el formulario: ${recoveryUrl}`);
+      await page.locator('#np-pass').fill('contraseña-nueva-segura');
+      await page.locator('#np-pass2').fill('no-coincide');
+      await page.locator('#np-go').click();
+      assert.match(await page.locator('#np-error').innerText(), /no coinciden/,
+        'no debe aceptar contraseñas distintas');
+      await page.locator('#np-pass2').fill('contraseña-nueva-segura');
+      const recoveryPasswords = await page.evaluate(() => ({
+        first: document.querySelector('#np-pass')?.value,
+        second: document.querySelector('#np-pass2')?.value,
+      }));
+      assert.equal(recoveryPasswords.first, recoveryPasswords.second,
+        `los dos campos deben coincidir antes de guardar: ${JSON.stringify(recoveryPasswords)}`);
+      assert.equal(await page.locator('#np-error').innerText(), '',
+        'al corregir los campos debe desaparecer el error anterior');
+      assert.equal(await page.locator('#np-go').getAttribute('data-busy'), null,
+        'editar la contraseña debe permitir reintentar sin esperar el bloqueo anti doble toque');
+      await page.locator('#np-go').click();
+      // El toast de éxito puede ser sustituido enseguida por el estado
+      // de sincronización; la señal estable es que se cierre la hoja tras
+      // completar el PUT autenticado.
+      await page.locator('#np-pass').waitFor({ state: 'detached', timeout: 8000 });
+      assert.ok(authRequests.some(x => x.method === 'PUT' &&
+        x.path === '/auth/v1/user' &&
+        x.body.password === 'contraseña-nueva-segura'),
+        `la contraseña nueva debe enviarse autenticada: ${JSON.stringify(authRequests)}`);
+      assert.ok(authRequests.some(x => x.method === 'GET' &&
+        x.path === '/auth/v1/user'),
+        'el token de recuperación debe validarse consultando el usuario');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+  ['auth: enlace de recuperación caducado no crea sesión ni abre el formulario', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const authRequests = [];
+    await ctx.route(/^https:\/\/[^/]+\.supabase\.co\/auth\/v1\/user(?:\?.*)?$/, async route => {
+      const req = route.request();
+      authRequests.push({ method: req.method(), authorization: req.headers().authorization || '' });
+      return route.fulfill({ status: 401,
+        headers: { 'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, OPTIONS',
+          'Access-Control-Allow-Headers': 'apikey, authorization, content-type' },
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Invalid JWT', code: 'bad_jwt' }) });
+    });
+    try {
+      await page.goto(baseURL + '?recovery-expired-e2e=1#access_token=expired-access&refresh_token=expired-refresh&expires_in=3600&type=recovery');
+      await waitText(page, 'Tu sesión ha caducado', '#toast-root');
+      assert.ok(!new URL(page.url()).hash.includes('access_token='),
+        'el token caducado debe retirarse de la URL');
+      assert.equal(await page.locator('#np-pass').count(), 0,
+        'un token inválido no debe abrir el formulario de contraseña');
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-supabase-session-v1')), null,
+        'un token inválido no debe persistirse como sesión');
+      assert.deepEqual(authRequests.map(x => x.method), ['GET'],
+        'solo se valida el token; no se intenta cambiar la contraseña');
+      assert.equal(authRequests[0].authorization, 'Bearer expired-access');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
   ['v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir', async (browser, baseURL) => {
     const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
       expires_at: Date.now() + 3600_000, user: { id: 'e2e-user', email: 'e2e@example.com' } };
-    const cloud = seedState(); // mismo contenido: sin decisión de sincronización
-    const { ctx, page } = await newPage(browser, baseURL, { session, cloud });
-    await page.waitForTimeout(800);
+    // Este escenario comprueba la presentación de Ajustes, no la sincronización remota.
+    const { ctx, page } = await newPage(browser, baseURL, { session });
+    // La sesión se carga al arrancar, pero el bloque de cuenta solo se
+    // renderiza al entrar en Ajustes (la pestaña inicial puede ser Hoy).
+    await page.locator('#tab-ajustes').click();
+    await page.getByText('Sesión iniciada', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
     for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
-      if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(350); }
-    await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
-    await page.waitForTimeout(450);
+      if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
+    await page.locator('#tab-ajustes').click();
+    await page.locator('details.adv-fold').waitFor({ state: 'attached', timeout: 8000 });
     const fold = page.locator('details.adv-fold');
     assert.equal(await fold.count(), 1);
-    assert.equal(await fold.evaluate(d => d.open), false);
-    assert.equal(await page.locator('[data-action="sync-delete-account"]').isVisible(), false);
+    assert.equal(await fold.evaluate(d => d.open), false,
+      'las opciones avanzadas empiezan plegadas');
+    assert.equal(await fold.locator('[data-action="sync-delete-account"]').count(), 1,
+      'la acción de borrar cuenta está dentro del bloque avanzado');
     assert.match(await page.locator('.enc-line').innerText(), /cifrado de extremo a extremo/i);
-    await fold.locator('summary').click(); await page.waitForTimeout(250);
-    assert.equal(await page.locator('[data-action="sync-delete-cloud"]').isVisible(), true);
-    assert.equal(await page.locator('[data-action="sync-delete-account"]').isVisible(), true);
+    const accountCopy = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).innerText();
+    assert.match(accountCopy, /se sincronizan automáticamente cuando hay conexión/i);
+    assert.match(accountCopy, /pendientes|sin conexión/i);
+    assert.match(accountCopy, /Sincronizado/i);
+    assert.match(accountCopy, /datos locales se conservan aunque cierres sesión/i);
+    await fold.locator('summary').click();
+    await page.waitForFunction(() => document.querySelector('details.adv-fold')?.open === true,
+      undefined, { timeout: 8000 });
+    assert.equal(await fold.locator('[data-action="sync-delete-cloud"]').isVisible(), true,
+      'al abrir el bloque aparece la acción de borrar los datos de la nube');
+    assert.equal(await fold.locator('[data-action="sync-delete-account"]').isVisible(), true,
+      'al abrir el bloque aparece la acción de borrar la cuenta');
     await ctx.close();
   }],
   ['v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)', async (browser, baseURL) => {
     for (const width of [320, 390]) {
       const { ctx, page, errors } = await newPage(browser, baseURL, { width });
       await page.evaluate(() => document.querySelector('#tab-finanzas')?.click()); await page.waitForTimeout(450);
-      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main')).map(row => {
+      const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main') && row.querySelector('.pay-btn') && row.querySelector('.more-btn')).map(row => {
         const q = s => row.querySelector(s)?.getBoundingClientRect();
         const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), r = row.getBoundingClientRect();
         return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
           right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= m.left + 1 && row.scrollWidth <= row.clientWidth + 1 };
       }));
-      assert.ok(filas.length >= 3, `filas de pago a ${width}`);
+      const calm = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')]
+        .filter(row => row.classList.contains('pay-calm'))
+        .map(row => ({ sinBoton: !row.querySelector('.pay-btn'), chev: row.querySelector('.more-btn')?.textContent.trim() })));
+      for (const f of calm) assert.ok(f.sinBoton && f.chev === '›', 'la fila tranquila no lleva «Apuntar»');
+      assert.ok(filas.length >= 2, `filas de pago accionables a ${width}`);
       for (const f of filas) {
         assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);
         assert.ok(f.dy <= 3, `«⋯» en la misma línea que el botón a ${width}: ${f.dy}px`);
@@ -654,7 +1093,7 @@ export const scenarios = [
     const filas = await page.evaluate(() => [...document.querySelectorAll('.home-coming-row')].map(r => {
       const t = r.querySelector('.title'), d = r.querySelector('.detail'), ct = getComputedStyle(t), cd = getComputedStyle(d);
       return { w: +ct.fontWeight, distinto: ct.color !== cd.color, h: r.getBoundingClientRect().height,
-        apilado: d.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1 };
+        apilado: d.getBoundingClientRect().top > t.getBoundingClientRect().top };
     }));
     assert.ok(filas.length >= 2);
     for (const f of filas) { assert.ok(f.w >= 600 && f.distinto && f.apilado, JSON.stringify(f)); assert.ok(f.h <= 100, `alto ${f.h}`); }
@@ -682,10 +1121,10 @@ export const scenarios = [
       await ctx.close();
     }
   }],
-  ['v75 hoja Añadir y Ajustes: descripción en línea propia y ayudas atenuadas', async (browser, baseURL) => {
+  ['v75 hoja Añadir y Ajustes: sin descripción en Cerrar el día y ayudas atenuadas', async (browser, baseURL) => {
     const { ctx, page } = await newPage(browser, baseURL, { width: 390 });
     await page.click('#tab-anadir'); await page.waitForTimeout(450);
-    assert.equal(await page.locator('.add-hero .menu-detail').evaluate(e => getComputedStyle(e).display), 'block');
+    assert.equal(await page.locator('.add-hero .menu-detail').count(), 0);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('#tab-ajustes')?.click()); await page.waitForTimeout(450);
     const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.set-foot')).color;
@@ -745,5 +1184,359 @@ export const scenarios = [
     assert.equal(M.accountBalance(undone, undone.accounts.find(a => a.id === 'banco')), bal0);
     assert.deepEqual(errors, []);
     await ctx.close();
+  }],
+  ['ledger: cola IndexedDB durable, idempotente y recuperable tras recarga', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    const setup = await page.evaluate(async () => {
+      const dbName = 'aine-ledger-queue-e2e';
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onsuccess = resolve; req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('DB E2E bloqueada'));
+      });
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName });
+      const operation = {
+        kind: 'commit',
+        id: '73000000-0000-4000-8000-000000000001',
+        userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000000,
+        expectedSnapshotVersion: 8,
+        snapshot: { v: 1, purpose: 'snapshot', ct: 'opaque-snapshot-ciphertext' },
+        batches: [{
+          batch_id: '74000000-0000-4000-8000-000000000001',
+          payload: { v: 1, purpose: 'aine-ledger-batch-v1', ct: 'opaque-batch-ciphertext', iv: 'fixed-iv' },
+        }],
+      };
+      const invalid = [];
+      for (const bad of [
+        { ...operation, snapshot: 'not-an-object' },
+        { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000002', payload: null }] },
+        { ...operation, snapshot: { blob: 'x'.repeat(5 * 1024 * 1024 + 1) } },
+        { ...operation, batches: Array.from({ length: 9 }, (_, i) => ({
+          batch_id: '74000000-0000-4000-8000-' + String(i + 10).padStart(12, '0'),
+          payload: { blob: 'x'.repeat(250 * 1024) },
+        })) },
+        { ...operation, batches: [{ batch_id: '74000000-0000-4000-8000-000000000004',
+          payload: { blob: 'x'.repeat(256 * 1024 + 1) } }] },
+        { ...operation, snapshot: { value: Number.NaN } },
+      ]) {
+        try { await queue.enqueue(bad); invalid.push('accepted'); }
+        catch (e) { invalid.push(e.message); }
+      }
+      const first = await queue.enqueue(operation);
+      const replay = await queue.enqueue(operation);
+      let collision = '';
+      try { await queue.enqueue({ ...operation, snapshot: { ct: 'different' } }); }
+      catch (e) { collision = e.message; }
+      return { first, replay, collision, invalid, original: operation,
+        beforeReload: await queue.list('71000000-0000-4000-8000-000000000001'), count: await queue.count('71000000-0000-4000-8000-000000000001') };
+    });
+    assert.equal(setup.invalid.length, 6);
+    assert.ok(setup.invalid.every(x => x !== 'accepted'));
+    assert.equal(setup.first.replay, false);
+    assert.equal(setup.replay.replay, true);
+    assert.match(setup.collision, /AINE_QUEUE_ID_REUSED/);
+    assert.equal(setup.count, 1);
+    assert.deepEqual(setup.beforeReload, [setup.original]);
+
+    await page.reload();
+    const afterReload = await page.evaluate(async () => {
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
+      const userId = '71000000-0000-4000-8000-000000000001';
+      const rows = await queue.list(userId);
+      const exact = await queue.get('73000000-0000-4000-8000-000000000001', userId);
+      const wrongAccount = await queue.get('73000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000002');
+      const wrongAck = await queue.acknowledge('73000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000002');
+      const acknowledged = await queue.acknowledge('73000000-0000-4000-8000-000000000001', userId);
+      return { rows, exact, wrongAccount, wrongAck, acknowledged, count: await queue.count(userId),
+        missingAfterAck: await queue.get('73000000-0000-4000-8000-000000000001', userId) };
+    });
+    assert.deepEqual(afterReload.rows, [setup.original], 'la petición exacta sobrevive a recarga');
+    assert.deepEqual(afterReload.exact, setup.original);
+    assert.equal(afterReload.wrongAccount, null);
+    assert.equal(afterReload.wrongAck, false);
+    assert.equal(afterReload.acknowledged, true);
+    assert.equal(afterReload.count, 0);
+    assert.deepEqual(afterReload.missingAfterAck, setup.original,
+      'el acknowledge conserva el cuerpo confirmado para auditoría durable');
+
+    const reset = await page.evaluate(async () => {
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
+      const op = { kind: 'reset', id: '75000000-0000-4000-8000-000000000001',
+        userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000001 };
+      await queue.enqueue(op);
+      return queue.list('71000000-0000-4000-8000-000000000001');
+    });
+    assert.deepEqual(reset, [{ kind: 'reset',
+      id: '75000000-0000-4000-8000-000000000001',
+      userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000001 }]);
+
+    const races = await page.evaluate(async () => {
+      const dbName = 'aine-ledger-queue-race-e2e';
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onsuccess = resolve; req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('DB race E2E bloqueada'));
+      });
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const a = createLedgerQueue({ dbName }), b = createLedgerQueue({ dbName });
+      const same = { kind: 'reset', id: '76000000-0000-4000-8000-000000000001',
+        userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000002 };
+      const sameResults = await Promise.all([a.enqueue(same), b.enqueue(same)]);
+      const conflictId = '77000000-0000-4000-8000-000000000001';
+      const left = { ...same, id: conflictId, createdAt: 1797500000003 };
+      const right = { ...left, accountEpoch: 4 };
+      const conflictResults = await Promise.allSettled([a.enqueue(left), b.enqueue(right)]);
+      let unavailable = '';
+      try { createLedgerQueue({ indexedDBImpl: null }); }
+      catch (e) { unavailable = e.message; }
+      return { sameResults, conflictResults: conflictResults.map(x =>
+        x.status === 'fulfilled' ? { status: x.status, value: x.value }
+          : { status: x.status, message: x.reason.message }),
+        count: await a.count('71000000-0000-4000-8000-000000000001'), rows: await a.list('71000000-0000-4000-8000-000000000001'), unavailable };
+    });
+    assert.deepEqual(races.sameResults.map(x => x.replay).sort(), [false, true]);
+    assert.equal(races.conflictResults.filter(x => x.status === 'fulfilled').length, 1);
+    assert.equal(races.conflictResults.filter(x => x.status === 'rejected' &&
+      /AINE_QUEUE_ID_REUSED/.test(x.message)).length, 1);
+    assert.equal(races.count, 2, 'una carrera con ID colisionado no debe crear una segunda operación');
+    assert.match(races.unavailable, /IndexedDB no está disponible/);
+    assert.deepEqual(races.rows.map(x => x.id).sort(), [
+      '76000000-0000-4000-8000-000000000001',
+      '77000000-0000-4000-8000-000000000001',
+    ]);
+
+    // Ciclo real de preparación E2E -> cifrado -> IndexedDB -> recarga.
+    const prepared = await page.evaluate(async () => {
+      const { createE2ESession, encryptWithSession, decryptLedgerBatch } = await import('/crypto.js');
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { enqueueLedgerCommit } = await import('/ledger-commit.js');
+      const userId = '71000000-0000-4000-8000-000000000001';
+      const session = await createE2ESession('browser durable commit integration passphrase');
+      const snapshot = await encryptWithSession(session, { v: 1, movements: [], tombstones: [] });
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-commit-e2e' });
+      const result = await enqueueLedgerCommit({
+        queue, session, userId, activeUserId: userId, accountEpoch: 6,
+        expectedSnapshotVersion: 14, snapshot,
+        remoteTombstones: [{ c: 'movements', id: 'already-remote', at: 10 }],
+        mergedTombstones: [
+          { c: 'movements', id: 'already-remote', at: 10 },
+          { c: 'accounts', id: 'deleted-account', at: 20 },
+        ],
+        createId: () => crypto.randomUUID(), createdAt: 1797500000004,
+      });
+      const operation = await queue.get(result.id, userId);
+      const decoded = await Promise.all(operation.batches.map(batch =>
+        decryptLedgerBatch(session, batch.payload, {
+          userId, accountEpoch: 6, batchId: batch.batch_id,
+        })));
+      return { result, operation, decoded };
+    });
+    assert.equal(prepared.result.stored, true);
+    assert.equal(prepared.result.batchCount, 1);
+    assert.equal(prepared.result.tombstoneCount, 1);
+    assert.equal(prepared.operation.kind, 'commit');
+    assert.equal(prepared.operation.expectedSnapshotVersion, 14);
+    assert.deepEqual(prepared.decoded, [[{ c: 'accounts', id: 'deleted-account', at: 20 }]]);
+    await page.reload();
+    const durableCommit = await page.evaluate(async id => {
+      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const queue = createLedgerQueue({ dbName: 'aine-ledger-commit-e2e' });
+      return queue.get(id, '71000000-0000-4000-8000-000000000001');
+    }, prepared.result.id);
+    assert.deepEqual(durableCommit, prepared.operation, 'el commit cifrado completo sobrevive a recarga');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['piloto ledger en observación: diagnóstico legacy sin RPC, rollback y reapertura',
+  async (browser, baseURL) => {
+    const session = { access_token: 'e2e-access-token',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'a1000000-0000-4000-8000-000000000001',
+        email: 'piloto@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser,
+      baseURL, { session, cloud: seedState() });
+    const ajustes = async pg => {
+      await pg.waitForSelector('#sync-choose-cancel', { timeout: 3000 })
+        .catch(() => {});
+      const cancel = pg.locator('#sync-choose-cancel');
+      if (await cancel.count()) {
+        await cancel.click().catch(() => {}); await pg.waitForTimeout(400);
+      }
+      for (let i = 0; i < 3; i++) {
+        const c = pg.locator('[data-sheet-close]').first();
+        if (!(await c.count())) break;
+        await c.click().catch(() => {}); await pg.waitForTimeout(350);
+      }
+      await pg.evaluate(() =>
+        document.querySelector('#tab-ajustes')?.click());
+      await pg.waitForTimeout(450);
+    };
+    const esperaDiag = async (pg, texto, fase) => {
+      try {
+        // La observación puede terminar con una hoja abierta y su
+        // repintado se salta a propósito: re-entrar en Ajustes lo pinta.
+        for (let i = 0; i < 4; i++) {
+          try { await waitText(pg, texto); return; }
+          catch {
+            await pg.evaluate(() =>
+              document.querySelector('#tab-hoy')?.click());
+            await pg.waitForTimeout(300);
+            await pg.evaluate(() =>
+              document.querySelector('#tab-ajustes')?.click());
+            await pg.waitForTimeout(450);
+          }
+        }
+        await waitText(pg, texto);
+      }
+      catch (e) {
+        const diag = await pg.evaluate(() => ({
+          app: (document.querySelector('#app')?.innerText || '').slice(-1500),
+          sheet: (document.querySelector('#sheet-root')?.innerText || '').slice(0, 800),
+        })).catch(() => ({}));
+        throw new Error(`sin «${texto}» en ${fase}: ${JSON.stringify(diag)} ` +
+          `calls=${supabaseCalls.join(',')} errors=${errors.join('|')}`);
+      }
+    };
+    await page.waitForTimeout(800);
+    await ajustes(page);
+    await esperaDiag(page, 'observación legacy', 'inicial');
+    assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
+      `observación sin RPC ledger: ${supabaseCalls.join(', ')}`);
+    // Rollback por flag: tras recargar, observación desactivada.
+    await page.evaluate(() =>
+      localStorage.setItem('aine-ledger-observe-v1', 'off'));
+    await page.reload();
+    await page.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.trim().length > 0);
+    await page.waitForTimeout(500);
+    await ajustes(page);
+    await esperaDiag(page, 'observación desactivada (rollback)', 'rollback');
+    // Quitar el flag y cerrar/reabrir pestaña: vuelve a observar legacy.
+    await page.evaluate(() =>
+      localStorage.removeItem('aine-ledger-observe-v1'));
+    await page.close();
+    const page2 = await ctx.newPage();
+    page2.setDefaultTimeout(10000);
+    page2.on('pageerror', e => errors.push(e.message));
+    await page2.goto(baseURL);
+    await page2.waitForFunction(() =>
+      document.querySelector('#app')?.innerText.trim().length > 0);
+    await page2.waitForTimeout(800);
+    await ajustes(page2);
+    await esperaDiag(page2, 'observación legacy', 'reapertura');
+    assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
+      `sin RPC ledger tras reapertura: ${supabaseCalls.join(', ')}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }],
+
+  ['auth/E2E UI: frase errónea sigue bloqueada, la correcta desbloquea y logout olvida',
+  async (browser, baseURL) => {
+    const seed = seedState();
+    const envelope = await encryptState(seed, 'frase correcta de prueba');
+    const session = { access_token: 'e2e-token', refresh_token: 'e2e-refresh',
+      expires_at: Date.now() + 3600_000,
+      user: { id: 'a1000000-0000-4000-8000-000000000002',
+        email: 'e2e@example.com' } };
+    const { ctx, page, errors, supabaseCalls } = await newPage(browser,
+      baseURL, { seed, session, cloud: envelope });
+    try {
+      await page.evaluate(() => localStorage.setItem('aine-sync-meta-v1',
+        JSON.stringify({ userId: 'a1000000-0000-4000-8000-000000000002',
+          e2e: true, dirty: false })));
+      await page.reload();
+      await page.waitForFunction(() =>
+        document.querySelector('#app')?.innerText.trim().length > 0);
+      await page.waitForTimeout(600);
+      await page.locator('#tab-ajustes').click();
+      const e2eBtn = page.locator('[data-action="sync-e2e"]');
+      await e2eBtn.waitFor({ state: 'visible' });
+      assert.match(await e2eBtn.innerText(), /Desbloquear el cifrado/);
+      await e2eBtn.click();
+      await page.locator('#e2e-unlock').click();
+      await page.locator('#e2e-secret').fill('frase equivocada de prueba');
+      await page.waitForTimeout(450);
+      await page.locator('#e2e-unlock-go').click();
+      // La frase errónea no debe contar como desbloqueo: Ajustes
+      // sigue ofreciendo desbloquear, no «Cifrado activado».
+      await waitText(page, 'no abre tus datos', '#toast-root');
+      await page.waitForTimeout(600);
+      assert.match(await page.locator('[data-action="sync-e2e"]').innerText(),
+        /Desbloquear el cifrado/, 'frase errónea no desbloquea');
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#app')?.inert);
+      await page.locator('[data-action="sync-e2e"]').click();
+      await page.locator('#e2e-unlock').click();
+      await page.waitForTimeout(600);
+      await page.locator('#e2e-secret').fill('frase correcta de prueba');
+      await page.waitForTimeout(450);
+      await page.locator('#e2e-unlock-go').click();
+      await page.waitForFunction(() =>
+        document.querySelector('[data-action="sync-e2e"]')
+          ?.textContent.includes('Cifrado activado'), undefined,
+        { timeout: 8000 });
+      assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
+        `sin RPC ledger: ${supabaseCalls.join(', ')}`);
+      const localBefore = await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1'));
+      const cancel = page.locator('#sync-choose-cancel');
+      if (await cancel.count()) { await cancel.click(); await page.waitForTimeout(450); }
+      await page.locator('[data-action="sync-logout"]').click();
+      await page.waitForFunction(() =>
+        localStorage.getItem('aine-supabase-session-v1') === null,
+        undefined, { timeout: 8000 });
+      assert.equal(await page.evaluate(() =>
+        localStorage.getItem('aine-data-v1')), localBefore,
+        'logout conserva los datos locales');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }],
+  ['backup/rollback UI: exportar, importar la copia y restaurar la automática',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    try {
+      await page.locator('#tab-ajustes').click();
+      const downloadPromise = page.waitForEvent('download');
+      await page.locator('[data-action="export"]').click();
+      const download = await downloadPromise;
+      const path = await download.path();
+      const { readFile } = await import('node:fs/promises');
+      const exported = await readFile(path, 'utf8');
+      const parsed = JSON.parse(exported);
+      assert.ok(parsed.data?.movements?.length > 0,
+        'la copia exportada trae los movimientos');
+      // Mutar lo local y recargar: importar la copia debe revertirlo y
+      // dejar lo mutado en la copia automática (rollback).
+      await page.evaluate(() => {
+        const st = JSON.parse(localStorage.getItem('aine-data-v1'));
+        st.movements[0].note = 'MARCA-ROLLBACK';
+        localStorage.setItem('aine-data-v1', JSON.stringify(st));
+      });
+      await page.reload();
+      await page.waitForFunction(() =>
+        document.querySelector('#app')?.innerText.trim().length > 0);
+      await page.locator('#tab-ajustes').click();
+      await page.setInputFiles('#import-file',
+        { name: 'aine-copia.json', mimeType: 'application/json',
+          buffer: Buffer.from(exported, 'utf8') });
+      await page.locator('#imp-yes').waitFor({ state: 'visible' });
+      await page.locator('#imp-yes').click();
+      await page.waitForFunction(() =>
+        !localStorage.getItem('aine-data-v1').includes('MARCA-ROLLBACK'),
+        undefined, { timeout: 8000 });
+      // Rollback: la copia automática previa trae lo mutado de vuelta.
+      await page.locator('[data-action="restore-auto"]').first()
+        .waitFor({ state: 'visible', timeout: 8000 });
+      await page.locator('[data-action="restore-auto"]').first().click();
+      await page.locator('#imp-yes').waitFor({ state: 'visible' });
+      await page.locator('#imp-yes').click();
+      await page.waitForFunction(() =>
+        localStorage.getItem('aine-data-v1').includes('MARCA-ROLLBACK'),
+        undefined, { timeout: 8000 });
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
   }],
 ]

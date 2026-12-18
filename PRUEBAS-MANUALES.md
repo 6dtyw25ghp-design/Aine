@@ -36,3 +36,27 @@ Realizar en un perfil de navegador de prueba; no importar aquí datos privados.
 - [ ] Verificar que la configuración de nube continúa vacía y que no se usa ningún dato personal real.
 
 Estas pruebas manuales complementan `npm test`; no certificar conformidad normativa ni sustituyen una prueba en dispositivos reales.
+
+## Cuenta, sincronización y cifrado (requiere proyecto Supabase de prueba)
+
+Estas comprobaciones no quedan certificadas por los tests automatizados. Ejecutarlas
+solo con cuentas y datos ficticios. Antes, pegar y ejecutar el SQL actualizado de
+`schema.sql` en el proyecto de prueba; comprobar que la función
+`aine_delete_account()` existe. No usar la cuenta ni los datos personales reales.
+
+- [ ] Crear una cuenta de prueba, confirmar el correo si está habilitado y entrar.
+- [ ] Guardar un cambio y comprobar que aparece en un segundo dispositivo al sincronizar.
+- [ ] Editar registros distintos en dos dispositivos sin conexión; reconectar y comprobar que se fusionan ambos cambios.
+- [ ] Editar el mismo registro en ambos dispositivos; comprobar que se ofrece resolver el conflicto y que se conserva una copia previa.
+- [ ] En un dispositivo, borrar la fila de la nube desde el panel; en el otro, comprobar que Áine pregunta y no la resube silenciosamente.
+- [ ] Activar el cifrado E2E, guardar el código de recuperación fuera del dispositivo y comprobar que la fila de Supabase contiene un sobre cifrado, no el estado legible.
+- [ ] Recargar la app, desbloquear con la frase y sincronizar; repetir el desbloqueo con el código de recuperación en un perfil/dispositivo de prueba.
+- [ ] Desactivar el cifrado con la frase disponible y comprobar que la siguiente subida vuelve a ser legible en el proyecto de prueba.
+- [ ] Borrar solo los datos de la nube; comprobar que la cuenta sigue existiendo y los datos locales permanecen.
+- [ ] Con otra cuenta de prueba, usar «Borrar mi cuenta»; comprobar que la cuenta desaparece de Auth y su fila de `aine_data` se elimina, mientras los datos locales de ese dispositivo permanecen.
+- [ ] Repetir el borrado de cuenta sin haber desplegado la función SQL y comprobar que la app muestra el error sin cerrar la sesión ni borrar datos locales.
+
+No marcar estas casillas por el mero hecho de que CI esté en verde: requieren
+un proyecto Supabase configurado y, para los escenarios entre dispositivos,
+dos perfiles/dispositivos independientes.
+

@@ -1143,7 +1143,12 @@ export const isBoteMovement = m =>
   !!(m && (m.boteId || m.boteEntryId || m.link?.type === 'bote'));
 const csvCell = v => {
   let t = String(v ?? '');
-  if (/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; // anti-fórmulas; -170,00 numérico no
+  // Las hojas de cálculo pueden ignorar espacios iniciales antes de
+  // interpretar una fórmula. Examinar el primer carácter significativo
+  // y anteponer apóstrofo sin quitar el texto original.
+  const significant = t.replace(/^[\u0000-\u0020]+/, '');
+  if (/^[=+@]/.test(significant) || /^-(?!\d)/.test(significant))
+    t = "'" + t; // anti-fórmulas; -170,00 numérico no
   return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 };
 const csvEUR = cents => (cents / 100).toFixed(2).replace('.', ',');
@@ -1768,7 +1773,7 @@ export function migrateState(raw) {
 // lo válido, y devuelve además el informe de lo descartado/reparado
 // (v11 Fase 1): ninguna ruta de carga pierde filas en silencio.
 const emptyReport = () => ({ dropped: { accounts: 0, movements: 0, bote: 0,
-  shifts: 0, recurring: 0, scheduled: 0, hora: 0 }, repaired: [] });
+  shifts: 0, recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [], oversized: [] });
 export function droppedTotal(report) {
   return report ? Object.values(report.dropped || {}).reduce((a, b) => a + (b || 0), 0) : 0;
 }
@@ -1792,9 +1797,13 @@ export function normalizeStateWithReport(raw) {
                    'turnos', 'days', 'dias', 'recurring', 'recurring_payments',
                    'recurringPayments', 'pagos_fijos', 'scheduled', 'scheduled_payments',
                    'scheduledPayments', 'pagos_programados', 'hora', 'hora_movements',
-                   'horaMovements', 'bolsa', 'horas'])
-    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION)
-      return done(raw, emptyReport());
+                   'horaMovements', 'bolsa', 'horas', 'tombstones']) {
+    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION) {
+      const report = emptyReport();
+      report.oversized.push(k);
+      return done(raw, report);
+    }
+  }
   try {
     const st = migrateState(raw);
     st.onboarded = raw.onboarded === true;
@@ -1807,9 +1816,10 @@ export function normalizeStateWithReport(raw) {
       const salvaged = { ...raw };
       const report = emptyReport();
       const canon = { cuentas: 'accounts', movimientos: 'movements', turnos: 'shifts',
-        pagos_fijos: 'recurring', pagos_programados: 'scheduled', horas: 'hora' };
+        pagos_fijos: 'recurring', pagos_programados: 'scheduled', horas: 'hora',
+        tombstones: 'tombstones' };
       for (const k of Object.keys(salvaged))
-        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora',
+        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora', 'tombstones',
              'cuentas', 'movimientos', 'turnos', 'pagos_fijos', 'pagos_programados', 'horas']
             .includes(k) && !Array.isArray(salvaged[k])) {
           report.dropped[canon[k] || k] += 1;
@@ -1953,7 +1963,11 @@ export function mergeStates(local, cloud, now = Date.now()) {
   // normalización de siempre, conservando marcas y tombstones.
   const normalized = normalizeState(out);
   normalized.onboarded = out.onboarded;
-  return { state: normalized, conflicts, changed };
+  // La unión de dos aparatos puede superar el límite aunque cada lado
+  // sea válido por separado. Exponerlo para que sync-ui no aplique ni
+  // suba una fusión que luego no se pueda cargar/importar con seguridad.
+  const oversized = normalized.normalizeReport?.oversized || [];
+  return { state: normalized, conflicts, changed, oversized };
 }
 
 // Sella lo que cambió entre lo último guardado y el estado nuevo:

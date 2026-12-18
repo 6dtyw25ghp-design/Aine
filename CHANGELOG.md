@@ -1,3 +1,57 @@
+## aine-v162 · auditoría externa
+
+- Hecho: v95–v100 ejecutándose desde tests/ (33/33, con expectativas desfasadas corregidas caso por caso: contraste con tokens cortos, trisquel de un path, «otro importe» en el menú, capturas en Relleno); raíz sin contenido duplicado (shims) y cache-version.json coherente; título del día sin cortar; filas de Hoy sin envolver; pie libre de la barra; Apuntar 44 px y pestañas 12 px; un chevron; textos de Añadir/Bienvenida; CSS muerto fuera.
+- Parcial: los shims de la raíz siguen existiendo como archivos (borrarlos en GitHub exige una aprobación por archivo); el contenido ya no se duplica ni se desfasa.
+- No hecho: iPhone real; ledger ni activado ni congelado; model.js/migrations.js sin partir (riesgo sin beneficio claro hoy).
+- Hecho: `sync.js` y la CSP apuntan al proyecto de producción `maektudgytoaygyetsoj` con su clave publishable, para subir v162 a `main` con autorización de Adri; respaldo `aine-v102` sobre el main anterior. Ledger sin activar, sin migración ni grants.
+
+## aine-v161 · push iOS desde Ajustes
+
+- Hecho: Cuentas/Presupuestos/Categorías entran con push desde la derecha (400 ms, curva de la referencia), la página anterior se mueve −30% en paralaje con sombra de borde, y el swipe desde el borde izquierdo sigue al dedo y vuelve a Ajustes por distancia o velocidad; con `prefers-reduced-motion` no hay desplazamiento. Solo transform/opacity; el clon saliente es visual y se retira al acabar.
+- Parcial: sigue conservándose el contenido avanzado bajo la composición de referencia al hacer scroll.
+- No hecho: verificación en el iPhone de Adri (gesto de borde real frente al de Safari, fluidez); Chromium/Linux no la sustituye.
+- Sin tocar producción, sin activar el ledger y sin merge: solo rama `diagnostico-sync-e2e`.
+
+## aine-v160 · pantallas de referencia iOS de Adri
+
+- Hecho: Hoy sin la barrita/gráfico azul bajo «Puedes gastar»; trisquel exacto tintable en Añadir; captions de mes en Calendario y Finanzas; pagos justo tras el resumen del mes; Ajustes empieza Dinero → Turnos y bote → Apariencia → Datos; Añadir con orden fijo y sin detalles; Nuevo gasto/ingreso con Mover, importe grande, grupo Categoría/Cuenta/Fecha/Nota y teclado; día con Anterior/Siguiente en la cabecera; Bienvenida a pantalla completa sin barra y con el icono real; tokens y medidas de la referencia en oscuro (fondo negro, tarjetas #1c1c1e radio 20, barra flotante 66/radio 33, hojas radio 28 con detentes) y scroll conservado por pestaña.
+- Parcial: el contenido avanzado existente (cuenta/sincronización, diagnósticos, gráficos, bolsa de horas, movimientos) se conserva debajo de la composición de referencia en vez de eliminarse, así que la pantalla completa no es idéntica a la referencia al hacer scroll. La navegación push desde Ajustes con gesto de borde no se ha implementado; las filas enlazan a su sección.
+- No hecho: verificación en el iPhone de Adri (fluidez, safe areas, SF Pro real); Chromium/Linux no la sustituye.
+- Sin tocar producción, sin activar el ledger y sin merge: solo rama `diagnostico-sync-e2e`.
+
+## aine-v107 · actualización de caché
+
+- Se registra la huella del contenido actual y se incrementa la versión de caché para que los dispositivos reciban correctamente los cambios de la rama de pruebas.
+
+## aine-v106 · aislamiento de sesiones durante sincronización
+
+- Las peticiones autenticadas quedan vinculadas a la cuenta que las inició; no se reintentan ni adoptan credenciales de otra cuenta durante un refresh.
+- Añadidas pruebas de cambio de cuenta durante una respuesta 401 y durante una renovación entre pestañas.
+
+## aine-v105 · protección frente a renovaciones de sesión tardías
+
+- Una renovación de token que termina después de cerrar sesión o iniciar sesión con otra cuenta ya no puede restaurar ni sustituir la sesión actual.
+- Las peticiones que cruzan un cambio de sesión se cancelan antes de continuar con la cuenta nueva.
+- Añadidas dos pruebas de regresión: cierre de sesión y cambio de cuenta durante una renovación.
+
+## aine-v104 · aislamiento de sincronizaciones entre cuentas
+
+- Las subidas, descargas y fusiones comprueban que la sesión y la generación siguen siendo las mismas después de operaciones asíncronas (copias automáticas y cifrado), antes de modificar datos o escribir en Supabase.
+- Una sincronización invalidada por cambio de cuenta se cancela sin reintentar ni mostrar un error engañoso; también vuelve a comprobar la sesión tras descifrar y tras recibir la respuesta de una subida.
+- Añadida una prueba de regresión para proteger las comprobaciones de sesión.
+
+## aine-v103 · confirmación de transacciones IndexedDB
+
+- Las escrituras de copias automáticas solo se consideran guardadas cuando termina correctamente la transacción IndexedDB, no solo cuando responde la petición.
+- Añadida una prueba de regresión para verificar el fallback cuando la transacción se aborta.
+
+## aine-v103 (2026-12-16) — Validación E2E y documentación de cuenta
+
+- CI completo validado: pruebas de Node, TypeScript, E2E Chromium y E2E WebKit en verde.
+- Corregida en README la ruta de borrado de cuenta: ahora refleja la acción «Borrar mi cuenta» disponible en Ajustes y aclara que los datos locales permanecen en el dispositivo. Recomienda exportar antes porque el borrado remoto es irreversible.
+- Sin cambios en el modelo de datos ni en el esquema de Supabase.
+- Corregida la documentación de sincronización: los tombstones no se purgan a los 90 días, porque se conservan para impedir que dispositivos que vuelven tras meses sin conexión resuciten registros borrados.
+
 # Áine — cambios
 
 ## aine-v102 (2026-12-16) — Correcciones de importación y diagnóstico
@@ -1301,3 +1355,14 @@ y del zip de la app). Todo lo medido en Chromium/Node queda
   modo avión, entrar en un segundo aparato con onboarding vacío (debe
   preguntar, no subir), chips de repetir (punto 2) y bolsa de horas
   (punto 3) a mano.
+
+## aine-v103 · protección del borrado de cuenta
+
+- La confirmación de «Borrar mi cuenta» recuerda exportar una copia antes del borrado remoto irreversible; los datos locales permanecen en el dispositivo.
+- Añadida una aserción para evitar que desaparezca ese aviso de seguridad.
+
+
+## aine-v103 · orden seguro de copias automáticas
+
+- Al migrar copias de localStorage a IndexedDB, combina ambas fuentes por fecha válida, elimina duplicados y conserva al final las copias sin fecha sin inventarles antigüedad.
+- Añadida una prueba de regresión para una migración interrumpida con copias mezcladas.

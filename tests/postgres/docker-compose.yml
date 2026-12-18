@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: aine_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aine_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - ./bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro
+      - ./smoke.sql:/tests/smoke.sql:ro
+      - ./ledger-schema.sql:/tests/ledger-schema.sql:ro
+      - ./ledger-schema-test.sql:/tests/ledger-schema-test.sql:ro
+      - ./ledger-read-rpc.sql:/tests/ledger-read-rpc.sql:ro
+      - ./ledger-read-rpc-test.sql:/tests/ledger-read-rpc-test.sql:ro
+      - ./ledger-write-rpc.sql:/tests/ledger-write-rpc.sql:ro
+      - ./ledger-write-rpc-test.sql:/tests/ledger-write-rpc-test.sql:ro
+      - ./ledger-backfill-test.sql:/tests/ledger-backfill-test.sql:ro
+      - ./ledger-legacy-compatibility.sql:/tests/ledger-legacy-compatibility.sql:ro
+      - ./ledger-legacy-compatibility-test.sql:/tests/ledger-legacy-compatibility-test.sql:ro
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    profiles: ["postgrest"]
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgrest-test-password@db:5432/aine_test
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: aine-postgrest-test-secret-0123456789
+      PGRST_SERVER_PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1::3000"

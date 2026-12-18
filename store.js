@@ -36,7 +36,7 @@ export function createStore(ctx) {
         // settings/categories que no son objeto): también es decisión de
         // Adri, no saneamiento silencioso que pise el texto al arrancar.
         const damaged = warnCorrupt && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
-          ['accounts','movements','bote','shifts','recurring','scheduled','hora']
+          ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones']
             .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
           ('settings' in parsed && parsed.settings != null &&
             (typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) ||
@@ -57,7 +57,7 @@ export function createStore(ctx) {
   corrupt.report = loaded.report;
   // Filas descartadas al normalizar: mismo trato que datos dañados
   // (original respaldado, aviso en Hoy y save() bloqueado hasta decidir).
-  if (!corrupt.raw && loadedRawText && M.droppedTotal(loaded.report) > 0)
+  if (!corrupt.raw && loadedRawText && (M.droppedTotal(loaded.report) > 0 || loaded.report.oversized?.length > 0))
     corrupt.raw = loadedRawText;
   corrupt.decisionPending = !!corrupt.raw;
   if (corrupt.raw) {
@@ -173,16 +173,26 @@ export function createStore(ctx) {
     try { return await idbReq(db.transaction('auto', 'readonly').objectStore('auto').get(key)); }
     finally { db.close?.(); }
   };
-  const idbPut = async (key, value) => {
+  // Una petición puede emitir onsuccess antes de que la transacción
+  // termine. Solo consideramos persistida la escritura tras oncomplete.
+  const idbWrite = async (key, value, method) => {
     const db = await idbOpen();
-    try { await idbReq(db.transaction('auto', 'readwrite').objectStore('auto').put(value, key)); }
-    finally { db.close?.(); }
+    try {
+      await new Promise((resolve, reject) => {
+        let tx;
+        try {
+          tx = db.transaction('auto', 'readwrite');
+          const req = tx.objectStore('auto')[method](...(method === 'put' ? [value, key] : [key]));
+          req.onerror = () => reject(req.error || new Error('IndexedDB falló'));
+          tx.oncomplete = () => resolve(req.result);
+          tx.onerror = () => reject(tx.error || new Error('Transacción IndexedDB falló'));
+          tx.onabort = () => reject(tx.error || new Error('Transacción IndexedDB abortada'));
+        } catch (e) { reject(e); }
+      });
+    } finally { db.close?.(); }
   };
-  const idbDelete = async key => {
-    const db = await idbOpen();
-    try { await idbReq(db.transaction('auto', 'readwrite').objectStore('auto').delete(key)); }
-    finally { db.close?.(); }
-  };
+  const idbPut = (key, value) => idbWrite(key, value, 'put');
+  const idbDelete = key => idbWrite(key, null, 'delete');
   const writeIdbSlots = async rows => {
     await idbPut('slots', rows);
     const back = await idbGet('slots');
@@ -199,7 +209,17 @@ export function createStore(ctx) {
         const legacy = localAutoRows();
         if (legacy.length) {
           const seen = new Set(rows.map(r => r.text));
-          rows = [...rows, ...legacy.filter(r => !seen.has(r.text))].slice(0, 3);
+          const combined = [...rows, ...legacy.filter(r => !seen.has(r.text))];
+          // Fechas ISO válidas permiten ordenar ambas fuentes por antigüedad.
+          // Las copias sin fecha quedan detrás y conservan su orden relativo:
+          // no se inventa una fecha ni se les atribuye prioridad temporal.
+          rows = combined.map((row, index) => ({ row, index, time: Date.parse(row.at || '') }))
+            .sort((a, b) => {
+              const av = Number.isFinite(a.time), bv = Number.isFinite(b.time);
+              if (av && bv) return b.time - a.time || a.index - b.index;
+              if (av !== bv) return av ? -1 : 1;
+              return a.index - b.index;
+            }).slice(0, 3).map(x => x.row);
           await writeIdbSlots(rows); // confirmar antes de borrar el origen
           for (const k of [...AUTO_BACKUP_KEYS, 'aine-auto-backup-meta', 'argent-auto-backup'])
             try { localStorage.removeItem(k); } catch { /* ya migrada */ }

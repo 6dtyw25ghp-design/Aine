@@ -1,3 +1,13 @@
+# Cambios · aine-v162
+
+## Auditoría externa: correcciones verificables
+- Tests v95–v100 dentro de `tests/` (33/33); la raíz solo lleva shims que importan de `tests/` y el `cache-version.json` de la raíz coincide con el válido.
+- Título de la hoja del día completo (envuelve, no se corta); filas de Hoy en rejilla sin salto de importe/«Apuntar»; pie de Calendario libre de la barra flotante.
+- «Apuntar» 44 px y etiquetas de pestaña 12 px (lo que este documento ya afirmaba).
+- Un solo chevron en selectores, «Cancelar» en Añadir frente a «Cerrar el día», bote del calendario con dos decimales y Bienvenida explicando bote/bolsa y la cuenta.
+- CSS muerto retirado (clases de la referencia que ningún JS pintaba).
+- No hecho: verificación en iPhone real; ledger sin activar ni congelar (decisión de Adri).
+
 # Cambios · aine-alba-24
 
 ## Auditoría final · micro-pulido

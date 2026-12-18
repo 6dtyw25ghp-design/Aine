@@ -78,7 +78,7 @@ export function createActions(ctx) {
   pending: el => pendingItems().find(p => p.key === el.dataset.key)?.action(),
   goto: el => dispatch({ undo: false, persist: false, mutate: () => { nav.tab = el.dataset.tab;
       nav.pendingScroll = el.dataset.scroll || null; savePrefs(); },
-    after: () => { if (!nav.pendingScroll) window.scrollTo({ top: 0, behavior: 'instant' }); } }),
+    after: () => {} }),
   day: el => openDaySheet(el.dataset.date),
   'hora-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.horaShow += 12; } }),
   'hora-edit': el => openHoraAdjust(getState().hora.find(h => h.id === el.dataset.id)),

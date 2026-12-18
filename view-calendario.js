@@ -69,7 +69,6 @@ export function createViewCalendario(ctx) {
       </section>
       <div class="legend">
         ${LEGEND.map(([key, label]) => `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`).join('')}
-        <span><i class="dot today-dot"></i>Hoy</span>
         <span><i class="dot overdue-legend-dot"></i>Pago vencido</span>
       </div>`;
     }
@@ -83,7 +82,7 @@ export function createViewCalendario(ctx) {
 
     // Fase 2: Mes es calendario y leyenda (festivos plegados), Semana
     // la lista semanal y Resumen toda la analítica con listas plegables.
-    const festivosFold = festivos.length ? fold(M.holidayRegion(getState().settings) === 'nacionales' ? 'Festivos nacionales estimados' : yearLoaded ? 'Festivos nacionales y valencianos' : 'Festivos nacionales y valencianos estimados',
+    const festivosFold = festivos.length ? fold(M.holidayRegion(getState().settings) === 'nacionales' ? 'Festivos nacionales estimados' : yearLoaded ? 'Festivos nacionales y valencianos' : 'Festivos nacionales y valencianos',
       `${festivos.length} en el mes`, festivos.map(([d, n]) => `<button class="row" data-action="day" data-date="${d}">
         <span class="dot8 dot-fest"></span>
         <span class="grow"><span class="title lg">${esc(n)}</span>
@@ -93,12 +92,8 @@ export function createViewCalendario(ctx) {
       : y >= 2028 ? `<p class="history-line">Festivos de ${y} estimados por reglas, pendientes del DOGV oficial; los locales se editan en Ajustes.</p>` : '';
     const resumen = `
     <div class="mini-stats">
-      <section class="card"><div class="label">Trabajados</div><div class="value">${workedDays}</div>
-        <div class="muted small">en ${new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(first + 'T12:00:00'))}</div></section>
-      <section class="card"><div class="label">Bote del mes</div><div class="value">${M.fmtEUR(monthBote.totalCents)}</div>
-        <div class="muted small">${dias(monthBote.days)}</div></section>
-      <section class="card"><div class="label">Vacaciones ${vacYear}</div><div class="value">${getState().settings.vacationDays ? `${vacUsed}/${getState().settings.vacationDays}` : vacUsed}</div>
-        <div class="muted small">días ${vacMode()} usados${getState().settings.vacationDays ? '' : ' · sin cupo fijado'}</div></section>
+      <section class="card"><div class="label">Trabajados</div><div class="value">${workedDays}</div></section>
+      <section class="card"><div class="label">Bote del mes</div><div class="value">${M.fmtEUR(monthBote.totalCents)}</div></section>
     </div>
     <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día trabajado` : ''}.</p>
     <section class="card card-bars">
@@ -170,7 +165,7 @@ export function createViewCalendario(ctx) {
       + (horaAll.length > horaRows.length ? `<button class="btn secondary small-btn m-8" data-action="hora-more">Ver más (${horaAll.length - horaRows.length} restantes)</button>` : ''), 'Sin ajustes: tu bolsa se mueve sola con tus turnos.')}
     `;
     return `
-    ${header('Calendario')}
+    ${header('Calendario', { dateLine: capFirst(monthName(getCalMonth())) })}
     ${main}
     ${monthShifts.length === 0 && monthBotes.length === 0 && isCurrent ? `<section class="card empty-card">
       <p class="empty-title">Este mes aún está en blanco</p>

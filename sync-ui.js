@@ -12,7 +12,9 @@ import { createSyncClient, decideSync, hasData, stateHash, passwordProblem,
   syncRetryDelay, syncErrorInfo } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode } from './crypto.js';
-import { $, esc, announce } from './util.js';
+import { $, esc, announce, icon } from './util.js';
+import { createLedgerObservation } from './ledger-observe.js';
+import { createLedgerQueue } from './ledger-queue.js';
 
 // Igual que en sheets-misc: tras descargar, un estado con problemas graves
 // no sobrescribe lo local. Solo se tolera un pago fijo apuntado fuera de
@@ -31,6 +33,22 @@ export function createSyncUI(ctx) {
   // Sin cuenta, Áine sigue siendo local como siempre. Con cuenta, cada
   // guardado sube con debounce; sin conexión queda en cola y reintenta.
   const syncClient = createSyncClient();
+  // Ledger en modo observación (Fase E): solo lee config/cola y, si la
+  // decisión sería escribible, capabilities. No impone nada ni escribe;
+  // legacy sigue siendo la única ruta. Rollback: flag en ledger-observe.
+  const ledgerObservation = createLedgerObservation({
+    syncClient,
+    storage: (() => { try { return localStorage; } catch { return null; } })(),
+    getE2EState: () => !syncClient.session ? 'local'
+      : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked',
+    countPending: userId => createLedgerQueue().count(userId),
+    onObserved: () => {
+      const typing = getTab() === 'ajustes' &&
+        document.activeElement?.closest?.('#app input,#app select,#app textarea');
+      if (getTab() === 'ajustes' && !$('.sheet') && !typing) render();
+    },
+  });
+  const observeLedger = () => { ledgerObservation.observeNow().catch(() => {}); };
   let syncStatus = syncClient.session ? 'idle' : 'local';
   let syncAlertKind = ''; // cloud-deleted | conflict (aviso crítico de Hoy) // local|idle|syncing|pending|offline|error
   let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
@@ -57,15 +75,26 @@ export function createSyncUI(ctx) {
   const syncErrorText = e => syncErrorInfo(e).text;
   async function runSync(reason = 'auto') {
     if (!syncClient.session || isCorruptDecisionPending()) return;
+    observeLedger();
     if (syncRunning) { syncQueued = true; return; }
     const gen = syncGeneration;
     const startStamp = Number(syncMeta().localUpdatedAt) || 0;
+    let mergeLimitExceeded = false;
     syncRunning = true;
     syncStatus = 'syncing';
     const typingInSettings = getTab() === 'ajustes' && document.activeElement?.closest?.('#app input,#app select,#app textarea');
     if (getTab() === 'ajustes' && !$('.sheet') && !typingInSettings) render();
     try {
       const userId = syncClient.session.user.id;
+      // Una operación asíncrona no puede sobrevivir a un cambio de cuenta:
+      // evita que una copia/cifrado iniciado con A termine escribiendo en B.
+      const assertCurrentSync = () => {
+        if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) {
+          const e = /** @type {Error & {code?: string}} */ (new Error('La sesión cambió durante la sincronización.'));
+          e.code = 'AINE_SYNC_CANCELLED';
+          throw e;
+        }
+      };
       let meta = syncMeta();
       if (meta.userId && meta.userId !== userId) {
         // Otra cuenta en este aparato: lo local no se da por suyo y no hay
@@ -88,6 +117,7 @@ export function createSyncUI(ctx) {
           return;
         }
         const unlocked = await unlockState(cloudRaw.data, e2ePassphrase);
+        assertCurrentSync();
         e2ePassphrase = unlocked.passphrase;
         e2eSession = unlocked.session || null; // clave derivada una vez
         cloud = { ...cloudRaw, data: unlocked.state };
@@ -114,6 +144,7 @@ export function createSyncUI(ctx) {
       // usa los mismos caminos, siempre con copia automática con sello
       // de lo que se va a pisar antes de tocar nada.
       const applyUpload = async (backupCloud, doneMsg) => {
+        assertCurrentSync();
         if (backupCloud && cloud?.data) {
           const cloudNorm = M.normalizeStateWithReport(cloud.data);
           // Si al normalizar la nube se descartara algo, la copia previa
@@ -122,6 +153,7 @@ export function createSyncUI(ctx) {
             ? JSON.stringify(cloud.data) : M.exportBackup(cloudNorm.state)); }
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
+        assertCurrentSync();
         const pushedHash = stateHash(getState());
         let payload = getState();
         if (e2eEnabled()) {
@@ -131,11 +163,14 @@ export function createSyncUI(ctx) {
           payload = await encryptWithSession(e2eSession, getState());
           e2eEnvelope = payload;
         }
+        assertCurrentSync();
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
+        assertCurrentSync();
         pendingEncryptUpload = false;
         const at = pushed.updatedAt;
         const stillDirty = stateHash(getState()) !== pushedHash;
+        assertCurrentSync();
         syncClient.setMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
           lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash });
         if (stillDirty) scheduleSync(800);
@@ -152,6 +187,7 @@ export function createSyncUI(ctx) {
           try { await saveAutoBackup(M.exportBackup(getState())); }
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
+        assertCurrentSync();
         const before = JSON.stringify(getState());
         setState(ensureStateShape(next));
         suppressSyncMark = true;
@@ -177,8 +213,10 @@ export function createSyncUI(ctx) {
       // Siempre copia automática previa de ambos lados.
       if (decision === 'conflict' && cloud?.data) {
         const merged = M.mergeStates(getState(), M.normalizeState(cloud.data));
+        const mergeTooLarge = merged.oversized?.length > 0;
+        if (mergeTooLarge) mergeLimitExceeded = true;
         const grave = graveProblems(merged.state);
-        if (!merged.conflicts.length && !grave.length) {
+        if (!mergeTooLarge && !merged.conflicts.length && !grave.length) {
           if ((Number(syncMeta().localUpdatedAt) || 0) !== startStamp && syncMeta().dirty) {
             syncQueued = true; return;
           }
@@ -186,6 +224,7 @@ export function createSyncUI(ctx) {
             await saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data)));
             await saveAutoBackup(M.exportBackup(getState()));
           } catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
+          assertCurrentSync();
           setState(ensureStateShape(merged.state));
           suppressSyncMark = true;
           const okMerge = save({ stamp: false });
@@ -239,24 +278,37 @@ export function createSyncUI(ctx) {
         return;
       }
       if (decision === 'needs-decision') { syncAlertKind = 'conflict';
-        // Sin base común y datos en ambos lados: no se sube ni se baja
-        // nada hasta que la persona elija. Cancelar no toca ni la nube
-        // ni este aparato, y la hoja no se reabre sola en automático
-        // (con «Sincronizar ahora» vuelve a salir).
+        // Sin base común, o con una fusión que excede el límite seguro,
+        // la persona elige qué copia conservar; ambas se respaldan antes
+        // de sustituir nada.
         const choiceKey = `${userId}:${cloud?.updatedAtRaw || cloud?.updatedAt || 0}:${Number(meta.localUpdatedAt) || 0}`;
         syncStatus = 'pending';
         // Cerrada deslizando o con atrás: no queda bloqueada para siempre.
         if (syncChoiceOpen && !$('.sheet')) syncChoiceOpen = false;
         if (!syncChoiceOpen && !(reason === 'auto' && syncChoiceDismissedFor === choiceKey)) {
           syncChoiceOpen = true;
-          openSheet(`<h2>¿Qué datos mandan?</h2>
-            <p class="muted">Este aparato y tu cuenta tienen datos y Áine aún no sabe
-            si son los mismos. Elige cuáles se quedan: antes de sustituir nada se
-            guarda una copia automática con sello de lo que se pise, restaurable
-            desde Ajustes.</p>
-            <button class="btn" id="sync-choose-cloud">Usar la nube</button>
-            <button class="btn secondary mt-10" id="sync-choose-device">Usar este aparato</button>
-            <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>`, sheet => {
+          const sheetTitle = mergeLimitExceeded ? 'La fusión supera el límite seguro' : '¿Qué datos mandan?';
+          const sheetMessage = mergeLimitExceeded
+            ? 'La unión de ambos aparatos supera el máximo de 200.000 registros en una colección. No se combinarán automáticamente. Elige qué copia conservar.'
+            : 'Este aparato y tu cuenta tienen datos distintos y todavía no hay una base común para saber cuál es la versión más reciente.';
+          openSheet(`<div class="sync-choice" aria-labelledby="sync-choice-title">
+            <h2 id="sync-choice-title">${sheetTitle}</h2>
+            <p class="muted sync-choice-message">${sheetMessage}</p>
+            <div class="sync-choice-options" role="group" aria-label="Elige qué copia conservar">
+              <button class="sync-choice-option is-primary" id="sync-choose-cloud" aria-describedby="sync-cloud-detail">
+                <span class="sync-choice-icon" aria-hidden="true">${icon('cloud')}</span>
+                <span class="sync-choice-copy"><strong>Usar la nube</strong><small id="sync-cloud-detail">Reemplaza los datos de este aparato por los de tu cuenta.</small></span>
+                <span class="sync-choice-arrow" aria-hidden="true">›</span>
+              </button>
+              <button class="sync-choice-option" id="sync-choose-device" aria-describedby="sync-device-detail">
+                <span class="sync-choice-icon" aria-hidden="true">${icon('smartphone')}</span>
+                <span class="sync-choice-copy"><strong>Usar este aparato</strong><small id="sync-device-detail">Sube estos datos y reemplaza la copia de tu cuenta.</small></span>
+                <span class="sync-choice-arrow" aria-hidden="true">›</span>
+              </button>
+            </div>
+            <p class="sync-choice-safety">${icon('shield-check')} <span>Antes de sustituir datos, Áine guarda una copia automática de lo que se reemplace. Podrás restaurarla desde Ajustes.</span></p>
+            <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>
+          </div>`, sheet => {
             const choose = async apply => {
               if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return;
               try {
@@ -328,6 +380,7 @@ export function createSyncUI(ctx) {
       if (reason === 'manual' && decision === 'none') toast('Ya estaba todo sincronizado.', null, { kind: 'ok' });
       if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.', null, { kind: 'ok' });
     } catch (e) {
+      if (e?.code === 'AINE_SYNC_CANCELLED') return;
       if (e?.code === 'AINE_SYNC_RACE') {
         // Otro aparato subió entre lectura y escritura: nada se pisó;
         // se redecide enseguida con lo nuevo de la nube.
@@ -336,6 +389,10 @@ export function createSyncUI(ctx) {
       const info = syncErrorInfo(e);
       syncStatus = /no abre tus datos|cifrado bloqueado/i.test(e?.message || '') ? 'locked'
         : info.kind === 'offline' ? 'offline' : 'error';
+      // Una frase que no abre no es un desbloqueo: olvidarla para que
+      // el estado siga «locked» (diagnóstico y hoja E2E incluidos) y
+      // la siguiente pasada vuelva a pedirla, no reintente con ella.
+      if (syncStatus === 'locked') { e2ePassphrase = ''; e2eSession = null; }
       if (reason === 'manual' || reason === 'auth') toast(info.text, null, { kind: 'error', duration: 7000 });
       if (syncStatus === 'locked' && (reason === 'manual' || reason === 'auth') && !$('.sheet'))
         openUnlockSheet();
@@ -346,7 +403,11 @@ export function createSyncUI(ctx) {
       syncRunning = false;
       if (syncStatus === 'syncing')
         syncStatus = syncClient.session ? (syncMeta().dirty ? 'pending' : 'idle') : 'local';
-      if (getTab() === 'ajustes' && !$('.sheet') && !typingInSettings) render();
+      // Bloqueado también repinta con la hoja cerrándose: si no, Ajustes
+      // se queda con el botón anterior («Cifrado activado») tras una
+      // frase errónea.
+      if (getTab() === 'ajustes' && (!$('.sheet') || syncStatus === 'locked')
+        && !typingInSettings) render();
       if (syncQueued) { syncQueued = false; scheduleSync(300); }
     }
   }
@@ -438,6 +499,16 @@ export function createSyncUI(ctx) {
       ${field('Repítela', '<input id="np-pass2" type="password" autocomplete="new-password" placeholder="La misma otra vez">')}
       <p class="muted small auth-error" id="np-error" role="alert"></p>
       <button class="btn" id="np-go">Guardar contraseña</button>`, sheet => {
+      const retryAfterEdit = () => {
+        // openSheet bloquea dobles pulsaciones durante 300 ms. Si el envío
+        // anterior falló por validación, editar debe habilitar el reintento
+        // inmediato y retirar el mensaje que ya ha quedado obsoleto.
+        $('#np-error', sheet).textContent = '';
+        const button = $('#np-go', sheet);
+        if (button) delete button.dataset.busy;
+      };
+      $('#np-pass', sheet).addEventListener('input', retryAfterEdit);
+      $('#np-pass2', sheet).addEventListener('input', retryAfterEdit);
       $('#np-go', sheet).onclick = async () => {
         const pass = $('#np-pass', sheet).value, pass2 = $('#np-pass2', sheet).value;
         const err = $('#np-error', sheet);
@@ -490,7 +561,8 @@ export function createSyncUI(ctx) {
     openSheet(`<h2>Borrar tu cuenta</h2>
       <p class="muted">Se borra tu cuenta de acceso y la copia de tus datos en
       Supabase, para siempre. Tus datos de este dispositivo se quedan como
-      están, pero ya no se sincronizarán. Esto no se puede deshacer.</p>
+      están, pero ya no se sincronizarán. Exporta una copia antes si quieres
+      conservar tus datos. Esto no se puede deshacer.</p>
       <button class="btn danger" id="da-yes">Sí, borrar mi cuenta</button>
       <button class="btn secondary mt-10" id="da-no">Cancelar</button>`, sheet => {
       $('#da-no', sheet).onclick = () => closeSheet();
@@ -628,5 +700,7 @@ export function createSyncUI(ctx) {
     getSyncStatus: () => syncStatus,
     syncAlertState: () => ({ status: syncStatus, e2e: e2eState(), cloudDeleted: syncAlertKind==='cloud-deleted', conflict: syncAlertKind==='conflict' }),
     setSyncStatus: next => { syncStatus = next; },
+    ledgerObservationText: () => ledgerObservation.diagnosticText(),
+    setLedgerObservationEnabled: on => ledgerObservation.setEnabled(on),
   };
 }

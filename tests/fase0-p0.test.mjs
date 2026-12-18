@@ -182,7 +182,7 @@ test('0.2 fmtEURCell compacto único, céntimos enteros y NBSP', () => {
     assert.equal(M.fmtEURCell(cents), expected, `${cents} céntimos`);
   // La celda usa ese formateador, no un regex sobre fmtEUR (NBSP lo rompía).
   const hoy = read((plano ? '' : 'js/') + 'view-hoy.js');
-  assert.match(hoy, /fmtEURCell\(bote\.amountCents\)/);
+  assert.match(hoy, /fmtEUR\(bote\.amountCents\)/);
   assert.doesNotMatch(hoy, /replace\(\/,\(\[0-9\]\)0/);
 });
 
@@ -191,7 +191,7 @@ test('0.2 celda de mes: día+color+un dato, sin barrita, letra ≥11px', async (
   const st = stateWithDays();
   const hoy = createViewHoy(hoyCtx(st));
   const conBote = hoy.dayCell('2026-12-07'); // trabajado 9–17 y bote 58,90
-  assert.match(conBote, new RegExp(`58,9${NBSP}€`));
+  assert.match(conBote, new RegExp(`58,90${NBSP}€`));
   assert.doesNotMatch(conBote, /8 h/, 'con bote no se pintan también las horas');
   assert.equal((conBote.match(/class="meta/g) || []).length, 1, 'un solo dato');
   const previsto = hoy.dayCell('2026-12-12'); // sin bote: horas

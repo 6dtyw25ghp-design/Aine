@@ -6,7 +6,7 @@
 // estado entero en app.js). Las mutaciones con deshacer pasan por
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
-import { esc, fmtDate, capFirst, icon } from './util.js';
+import { esc, fmtDate, capFirst, icon, monthName } from './util.js';
 import { monthlyTotals } from './home-model.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
@@ -28,15 +28,14 @@ export function createViewFinanzas(ctx) {
       <button class="row pay-main" data-action="edit-payment" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}"
         aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${p.status}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
         <span class="title lg">${esc(p.name)}</span>
-        <span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(freq)}</span></span>
-      ${statusPill}<span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span></button>
+        <span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span>
+      <span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span></button>
       ${p.status === 'pagado'
         ? `<button class="pay-btn secondary" data-action="unpay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
         : p.status === 'omitido'
         ? `<button class="pay-btn secondary" data-action="skip-payment" data-v="unskip" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Volver a contar ${esc(p.name)} este mes">Volver a contar</button>`
         : calm ? ''
-        : `<button class="pay-btn" data-action="pay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)}">Apuntar</button>
-           ${p.type === 'recurring' ? `<button class="pay-btn secondary" data-action="pay-other" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)} con otro importe">Apuntar con otro importe</button>` : ''}`}
+        : `<button class="pay-btn" data-action="pay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)}">Apuntar</button>`}
       <button class="more-btn" data-action="payment-menu" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Más acciones de ${esc(p.name)}">${calm ? '›' : '⋯'}</button>
     </div>`;
     // Swipe solo secundario (oculto a tecnología asistiva en swipeRow):
@@ -127,10 +126,10 @@ export function createViewFinanzas(ctx) {
     <section class="card fin-summary" aria-label="Resumen del mes">
       <h3>El mes de ${monthLabel}, en claro</h3>
       <div class="fin-flow entra"><span class="flabel"><i class="flow-dot in"></i>Entra</span><span class="fvalue">${fmtSignedEUR(ms.entra, '+')}</span></div>
-      <p class="fin-detail">${entraDetail}</p>
+      <p class="visually-hidden">${entraDetail}</p>
       <div class="fin-flow sale"><span class="flabel"><i class="flow-dot out"></i>Sale</span><span class="fvalue dim">${fmtSignedEUR(ms.sale, '−')}</span></div>
       <div class="queda-row"><span class="flabel">Balance del mes</span><span class="fvalue">${M.fmtEUR(ms.queda)}</span></div>
-      ${forecastBote !== null ? `<p class="fin-forecast">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos ${M.fmtEUR(forecastBote)} de bote.</p>` : ''}
+      ${forecastBote !== null ? `<p class="visually-hidden">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos ${M.fmtEUR(forecastBote)} de bote.</p>` : ''}
     </section>
 `;
 
@@ -180,7 +179,7 @@ export function createViewFinanzas(ctx) {
         <button class="btn secondary cat-add-btn" data-action="add-category" data-kind="${getFinCatKind()}">Añadir</button>
       </div></div></details>`;
     const categorias = `
-    <h2 class="section-title section-title-sm">Por categoría · ${capFirst(monthLabel)}</h2>
+    <h2 class="section-title section-title-sm section-anchor" id="fin-categorias">Por categoría · ${capFirst(monthLabel)}</h2>
     <div class="segmented mb-12">
       <button data-action="fin-cat-kind" data-v="gasto" class="${getFinCatKind() === 'gasto' ? 'active' : ''}">Gasto</button>
       <button data-action="fin-cat-kind" data-v="ingreso" class="${getFinCatKind() === 'ingreso' ? 'active' : ''}">Ingreso</button>
@@ -237,7 +236,7 @@ export function createViewFinanzas(ctx) {
     const vencidoKeys = new Set(vencidos.map(p => `${p.type}:${p.id}:${p.period || ''}`));
     const pendientesMes = upcoming.filter(p => !vencidoKeys.has(`${p.type}:${p.id}:${p.period || ''}`));
     const pagos = `
-    <h2 class="section-title section-anchor" id="fin-pagos">Pagos del mes</h2>
+    <span class="section-anchor" id="fin-pagos"></span>
     <section class="card list-card">
       ${payments.length || vencidos.length || getState().recurring.length || cuotas.length ? `
       ${vencidos.length ? `<div class="pay-group-title">Vencidos</div>${vencidos.map(paymentRow).join('')}` : ''}
@@ -264,9 +263,9 @@ export function createViewFinanzas(ctx) {
       </div>
     </section>`;
     return `
-    ${header('Finanzas')}
+    ${header('Finanzas', { dateLine: capFirst(monthName(getFinMonth())) })}
     ${monthNav('fin-', getFinMonth(), isCurrent)}
-    ${mes}${cuentas}${chart}${acciones}<div class="fin-layout"><div>${pagos}${categorias}</div><div>${movimientos}</div></div>`;
+    ${mes}${pagos}${cuentas}${chart}${acciones}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
   }
   return { paymentRow, allPaymentsForMonth, renderFinanzas };
 }

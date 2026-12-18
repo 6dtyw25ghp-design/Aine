@@ -1,0 +1,13 @@
+# Dependencias instaladas localmente
+node_modules/
+**/node_modules/
+
+# Resultados generados por pruebas y herramientas
+playwright-report/
+test-results/
+capturas/
+tests/e2e/e2e-results-*.txt
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

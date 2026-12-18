@@ -58,7 +58,7 @@ const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet,
   openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, e2eState,
   syncStatusText, syncAlertState,
-  syncMeta, setSyncStatus, bumpSyncGeneration,
+  syncMeta, setSyncStatus, bumpSyncGeneration, ledgerObservationText,
 } = syncUI;
 
 // --- Adaptadores finos sobre el modelo (sin respaldo: el modelo viaja en
@@ -118,7 +118,9 @@ let finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false 
 let finShow = 120; // filas de Finanzas pintadas (Fase 5: DOM, no modelo)
 let finMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
 let chartSel = null;
-let prevTabIdx = null;  // dirección de la transición entre pestañas
+let prevTabIdx = null;
+const tabScroll = {};  // dirección de la transición entre pestañas
+let pushFrom = null, pushBack = null, popTo = null; // push iOS y vuelta por borde
 let monthSlide = 0;     // -1/1 al cambiar de mes deslizando o con flechas
 let dayRefreshPending = false;
 let skipTypedOnce = false; // importar/deshacer: no resucitar valores tecleados
@@ -163,7 +165,7 @@ const {
 // deslizables y swipe de calendario; de sheets solo usa el escudo y
 // bumpChainToken, inyectados. La pestaña se lee/escribe sin capturarla.
 const {
-  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe,
+  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush,
   repositionPill, resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
 } = createGestures({
   getTab: () => tab,
@@ -251,7 +253,7 @@ const appCtx = {
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
   prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet,
-  syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState,
+  syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState, ledgerObservationText,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
   getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; },
@@ -285,6 +287,7 @@ const appCtx = {
     get monthSlide() { return monthSlide; }, set monthSlide(v) { monthSlide = v; },
     get pendingScroll() { return pendingScroll; },
     set pendingScroll(v) { pendingScroll = v; },
+    get pushFrom() { return pushFrom; }, set pushFrom(v) { pushFrom = v; }, get pushBack() { return pushBack; }, set pushBack(v) { pushBack = v; },
   },
 };
 // Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
@@ -313,7 +316,7 @@ Object.assign(extracted,
   createViewHoy(pickCtx('getState save render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState'.split(' '))),
+  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
   createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
@@ -373,6 +376,7 @@ function renderInner() {
   if (skipTypedOnce) skipTypedOnce = false;
   else $('#app')?.querySelectorAll('input[id]:not([type="file"]),select[id],textarea[id]').forEach(el => { typed[el.id] = el.value; });
   applyTheme();
+  document.body.classList.toggle('welcome-open', !state.onboarded);
   const app = $('#app');
   const samePage = prevTabIdx === ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
   const prevSeg = samePage ? [...app.querySelectorAll('.segmented')].map(seg =>
@@ -387,9 +391,14 @@ function renderInner() {
   seenTabs.add(tab);
   const tabIdx = ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
   const tabDir = prevTabIdx === null || prevTabIdx === tabIdx ? '' : tabIdx > prevTabIdx ? ' tab-in-right' : ' tab-in-left';
+  if (prevTabIdx !== null && prevTabIdx !== tabIdx)
+    tabScroll[['hoy','calendario','anadir','finanzas','ajustes'][prevTabIdx]] = prevScrollY;
   prevTabIdx = tabIdx;
   const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
   monthSlide = 0;
+  // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
+  const pushAnim = (pushFrom || popTo) && tabDir && !reducedMotion() ? (popTo ? 'pop' : 'push') : null, outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
+  if (tab !== 'finanzas') pushBack = null;
   const cb = $('#compact-bar');
   if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[tab]}. Volver arriba">${TAB_TITLES[tab]}</button>${
     tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
@@ -398,6 +407,10 @@ function renderInner() {
     : tab === 'calendario' ? renderCalendario()
     : tab === 'finanzas' ? renderFinanzas()
     : renderAjustes()}</div>`;
+  if (tabDir) window.scrollTo(0, tabScroll[tab] || 0);
+  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
+  pushFrom = null; popTo = null;
+  if (pushBack && tab === 'finanzas') bindEdgeBack(app, () => { popTo = pushBack; pushBack = null; tab = popTo; savePrefs(); render(); });
   applyGeometry(app);
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
@@ -582,9 +595,20 @@ addEventListener('storage', e => {
   if (![STORE_KEY, LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
   if (e.newValue === JSON.stringify(state)) return;
   try {
-    const { state: next, report } = M.normalizeStateWithReport(JSON.parse(e.newValue));
+    const parsed = JSON.parse(e.newValue);
+    const malformed = !parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+      ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones']
+        .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
+      ('settings' in parsed && parsed.settings != null &&
+        (typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) ||
+      ('categories' in parsed && parsed.categories != null &&
+        (typeof parsed.categories !== 'object' || Array.isArray(parsed.categories)));
+    const future = parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+      (Number(parsed.version) > M.SCHEMA_VERSION ||
+       Number(parsed.schemaVersion) > M.SCHEMA_VERSION);
+    const { state: next, report } = M.normalizeStateWithReport(parsed);
     if (!next) return;
-    if (M.droppedTotal(report) > 0) {
+    if (malformed || future || M.droppedTotal(report) > 0 || report.oversized?.length > 0) {
       // Otra pestaña guardó algo que aquí no se lee entero: no se aplica
       // en silencio; el original queda respaldado y se avisa en Hoy.
       corrupt.raw = e.newValue; corrupt.report = report;

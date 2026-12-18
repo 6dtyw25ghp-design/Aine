@@ -23,25 +23,37 @@ function fakeLocalStorage(limit = Infinity) {
 }
 
 // IndexedDB mínima con la superficie que usa store.js.
-function fakeIndexedDB() {
+function fakeIndexedDB({ abortWrites = false } = {}) {
   const data = new Map();
   const req = value => {
     const r = { result: value, error: null, onsuccess: null, onerror: null };
     queueMicrotask(() => r.onsuccess?.());
     return r;
   };
-  const store = {
-    get: k => req(data.has(k) ? data.get(k) : undefined),
-    put: (v, k) => { data.set(k, v); return req(k); },
-    delete: k => { data.delete(k); return req(undefined); },
-    getAllKeys: () => req([...data.keys()]),
-  };
   const db = {
     objectStoreNames: { contains: n => n === 'auto' },
-    createObjectStore: () => store,
-    transaction: () => {
+    createObjectStore: () => ({}),
+    transaction: (_name, mode) => {
+      const writes = new Map(), deletes = new Set();
+      const read = k => deletes.has(k) ? undefined : writes.has(k) ? writes.get(k) : data.get(k);
+      const store = {
+        get: k => req(read(k)),
+        put: (v, k) => { writes.set(k, v); deletes.delete(k); return req(k); },
+        delete: k => { writes.delete(k); deletes.add(k); return req(undefined); },
+        getAllKeys: () => req([...new Set([...data.keys(), ...writes.keys()])]
+          .filter(k => !deletes.has(k))),
+      };
       const tx = { objectStore: () => store, oncomplete: null, onerror: null, onabort: null };
-      queueMicrotask(() => tx.oncomplete?.());
+      queueMicrotask(() => {
+        if (mode === 'readwrite' && abortWrites) tx.onabort?.();
+        else {
+          if (mode === 'readwrite') {
+            for (const k of deletes) data.delete(k);
+            for (const [k, v] of writes) data.set(k, v);
+          }
+          tx.oncomplete?.();
+        }
+      });
       return tx;
     },
     close() {},
@@ -122,6 +134,47 @@ test('1.2 copias automáticas en IndexedDB: rotan 3 y migran las de localStorage
   assert.equal(store.autoBackupInfo().backend, 'indexedDB');
 });
 
+test('1.2 migración combina copias locales e IndexedDB por fecha y deduplica', async () => {
+  globalThis.localStorage = fakeLocalStorage();
+  globalThis.indexedDB = fakeIndexedDB();
+  indexedDB.data.set('slots', [
+    { at: '2026-12-01T00:00:00.000Z', text: 'idb-antigua' },
+    { at: '2026-12-04T00:00:00.000Z', text: 'duplicada' },
+    { at: '', text: 'idb-sin-fecha' },
+  ]);
+  localStorage.setItem('aine-auto-backup', 'local-mas-nueva');
+  localStorage.setItem('aine-auto-backup-prev', 'duplicada');
+  localStorage.setItem('aine-auto-backup-prev2', 'local-sin-fecha');
+  localStorage.setItem('aine-auto-backup-meta', JSON.stringify([
+    { at: '2026-12-06T00:00:00.000Z' },
+    { at: '2026-12-04T00:00:00.000Z' },
+    { at: '' },
+  ]));
+  const { createStore } = await import('../store.js?fase1-merge-fechas');
+  const store = createStore({ onLocalChange() {}, notify() {},
+    getTab: () => 'hoy', getCalView: () => 'mes' });
+  const rows = await store.getAutoBackups();
+  assert.deepEqual(rows.map(r => r.text),
+    ['local-mas-nueva', 'duplicada', 'idb-antigua']);
+  assert.equal(rows[0].at, '2026-12-06T00:00:00.000Z');
+  assert.equal(localStorage.getItem('aine-auto-backup'), null,
+    'el origen solo se borra tras confirmar la lista combinada');
+});
+
+test('1.2 transacción IndexedDB abortada no se considera copia guardada', async () => {
+  globalThis.localStorage = fakeLocalStorage();
+  globalThis.indexedDB = fakeIndexedDB({ abortWrites: true });
+  const { createStore } = await import('../store.js?fase1-idb-abort');
+  const store = createStore({ onLocalChange() {}, notify() {},
+    getTab: () => 'hoy', getCalView: () => 'mes' });
+  await store.saveAutoBackup('copia-tras-aborto');
+  assert.equal(indexedDB.data.size, 0,
+    'una transacción abortada no debe dejar escrituras parciales en IndexedDB');
+  assert.equal(store.autoBackupInfo().backend, 'localStorage');
+  assert.match(store.autoBackupInfo().warning, /IndexedDB falló/);
+  assert.equal((await store.getAutoBackups())[0].text, 'copia-tras-aborto');
+});
+
 test('1.2 sin IndexedDB: comportamiento anterior con aviso', async () => {
   globalThis.localStorage = fakeLocalStorage();
   delete globalThis.indexedDB;
@@ -159,4 +212,16 @@ test('1.2 cuota 5M y 10.000 movimientos: importar cabe con copia previa en Index
   const usage = await store.storageUsage();
   assert.ok(usage.localChars < 5_000_000);
   assert.ok(usage.idbChars > text.length);
+});
+
+
+test('1.1 tombstones dañados no hacen desaparecer las colecciones válidas', () => {
+  const raw = baseState([mov('movimiento-conservado')]);
+  raw.tombstones = { c: 'movements', id: 'borrado', at: 123 };
+  const { state, report } = M.normalizeStateWithReport(raw);
+  assert.equal(state.movements.length, 1);
+  assert.equal(state.movements[0].id, 'movimiento-conservado');
+  assert.equal(state.tombstones, undefined);
+  assert.equal(report.dropped.tombstones, 1);
+  assert.equal(M.droppedTotal(report), 1);
 });

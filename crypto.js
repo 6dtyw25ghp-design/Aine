@@ -1,3 +1,5 @@
+import { MERGE_COLLECTIONS } from './model.js';
+
 // Cifrado de extremo a extremo opcional (v11 Fase 3.3), apagado por
 // defecto. Solo afecta a lo que sube a Supabase: en este aparato los
 // datos siguen en claro bajo aine-data-v1, como siempre.
@@ -96,6 +98,100 @@ export async function createE2ESession(passphrase, envelope = null) {
   return { key, salt: b64(salt), iter, passphrase: normalizeSecret(passphrase),
     rec: envelope?.rec || null };
 }
+// Payloads de tombstones del ledger: contexto criptográfico separado
+// del snapshot. El sobre de snapshot y su AAD histórica no cambian.
+const LEDGER_BATCH_PURPOSE = 'aine-ledger-batch-v1';
+const ledgerBatchContext = ({ userId, accountEpoch, batchId }) => {
+  if (typeof userId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))
+    throw new Error('Contexto de lote inválido: user_id debe ser UUID.');
+  if (!Number.isSafeInteger(accountEpoch) || accountEpoch < 1)
+    throw new Error('Contexto de lote inválido: epoch fuera de rango.');
+  if (typeof batchId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId))
+    throw new Error('Contexto de lote inválido: batch_id debe ser UUID.');
+  return new TextEncoder().encode(
+    `aine-e2e-ledger-batch-v1:${userId.toLowerCase()}:${accountEpoch}:${batchId.toLowerCase()}:${LEDGER_BATCH_PURPOSE}`);
+};
+
+// PostgreSQL jsonb rechaza \u0000 y surrogados sueltos: un id así no
+// puede viajar en un batch en claro y al cifrarlo TextEncoder lo
+// alteraría (U+FFFD), dejando un tombstone que ya no nombra su fila.
+function jsonbTextRejected(value) {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0) return true;
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
+// Normalización determinista: una eliminación por (colección, id), con
+// la marca causal más reciente. No se inventan nombres de colección aquí;
+// la capa de modelo valida que c pertenezca a sus colecciones conocidas.
+export function normalizeLedgerTombstones(tombstones) {
+  if (!Array.isArray(tombstones))
+    throw new Error('Un lote ledger debe ser un array de tombstones.');
+  const byKey = new Map();
+  for (const item of tombstones) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        Object.keys(item).sort().join(',') !== 'at,c,id' ||
+        typeof item.c !== 'string' || !MERGE_COLLECTIONS.includes(item.c) ||
+        typeof item.id !== 'string' || !item.id.trim() || item.id.length > 512 ||
+        jsonbTextRejected(item.id) ||
+        !Number.isSafeInteger(item.at) || item.at <= 0)
+      throw new Error('Tombstone inválido: se esperan exactamente c, id y at.');
+    const key = JSON.stringify([item.c, item.id]);
+    const old = byKey.get(key);
+    if (!old || item.at > old.at) byKey.set(key, { c: item.c, id: item.id, at: item.at });
+  }
+  return [...byKey.values()].sort((a, b) =>
+    a.c < b.c ? -1 : a.c > b.c ? 1 :
+      a.id < b.id ? -1 : a.id > b.id ? 1 : a.at - b.at);
+}
+
+/**
+ * Cifra un lote inmutable. El llamante debe persistir el sobre devuelto
+ * junto con batch_id antes de enviar el commit y reutilizarlo en retries.
+ */
+export async function encryptLedgerBatch(session, tombstones, context) {
+  if (!session?.key || !session?.salt || !Number.isSafeInteger(session.iter))
+    throw new Error('Sesión E2E bloqueada: no se puede cifrar el lote.');
+  const normalized = normalizeLedgerTombstones(tombstones);
+  const iv = randomBytes(12);
+  const aad = ledgerBatchContext(context);
+  const ct = await subtle().encrypt(
+    { name: 'AES-GCM', iv, additionalData: aad }, session.key,
+    new TextEncoder().encode(JSON.stringify(normalized)));
+  return {
+    v: 1, purpose: LEDGER_BATCH_PURPOSE, salt: session.salt,
+    iv: b64(iv), ct: b64(ct), iter: session.iter, aad: 2,
+  };
+}
+
+/**
+ * Descifra solo sobres ledger-batch y exige el mismo contexto exacto.
+ * No hay fallback a snapshot ni a texto plano.
+ */
+export async function decryptLedgerBatch(session, envelope, context) {
+  if (!session?.key || !session?.salt || !Number.isSafeInteger(session.iter))
+    throw new Error('Sesión E2E bloqueada: no se puede descifrar el lote.');
+  if (!envelope || typeof envelope !== 'object' ||
+      envelope.v !== 1 || envelope.purpose !== LEDGER_BATCH_PURPOSE ||
+      envelope.aad !== 2 || typeof envelope.salt !== 'string' ||
+      typeof envelope.iv !== 'string' || typeof envelope.ct !== 'string' ||
+      envelope.iter !== session.iter || envelope.salt !== session.salt)
+    throw new Error('Sobre ledger inválido o incompatible con la sesión.');
+  const plain = await subtle().decrypt({
+    name: 'AES-GCM', iv: unb64(envelope.iv),
+    additionalData: ledgerBatchContext(context),
+  }, session.key, unb64(envelope.ct));
+  return normalizeLedgerTombstones(JSON.parse(new TextDecoder().decode(plain)));
+}
+
 export async function encryptWithSession(session, state, recoveryCode = null) {
   const iv = randomBytes(12);
   const ct = await subtle().encrypt(

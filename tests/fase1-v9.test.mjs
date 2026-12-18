@@ -113,14 +113,14 @@ test('1.5 colores de gráfica ≥3:1 frente a tarjeta y pista, distintos, oscuro
     return (hi + 0.05) / (lo + 0.05);
   };
   for (const vars of [block(':root'), block('html[data-theme="light"]')]) {
-    const charts = [1, 2, 3, 4].map(i => vars[`--chart${i}`]);
-    assert.ok(charts.every(Boolean), 'los cuatro --chart* existen');
-    assert.equal(new Set(charts).size, 4, 'sin duplicados');
+    const charts = [1, 3, 4].map(i => vars[`--chart${i}`]); // --chart2 era de la evolución retirada
+    assert.ok(charts.every(Boolean), 'los --chart* en uso existen');
+    assert.equal(new Set(charts).size, 3, 'sin duplicados');
     for (const c of charts) {
       assert.ok(ratio(c, vars['--surface']) >= 3, `${c} vs tarjeta ${vars['--surface']}: ${ratio(c, vars['--surface']).toFixed(2)}`);
       assert.ok(ratio(c, vars['--surface2']) >= 3, `${c} vs pista ${vars['--surface2']}: ${ratio(c, vars['--surface2']).toFixed(2)}`);
     }
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++)
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++)
       assert.ok(ratio(charts[i], charts[j]) >= 1.4,
         `${charts[i]} y ${charts[j]} apenas se distinguen: ${ratio(charts[i], charts[j]).toFixed(2)}`);
   }

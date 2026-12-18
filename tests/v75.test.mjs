@@ -25,6 +25,5 @@ test('[texto] 1.2 filas de pago en dos niveles: Hoy global, Finanzas en ≤430 p
 
 test('[texto] 1.3 ayudas sueltas de Ajustes, «Cerrar el día» y barra a 320 px', () => {
   assert.match(css, /\.settings-card>\.help\{color:var\(--dim\)/);
-  assert.match(css, /\.add-hero \.menu-detail\{display:block/);
   assert.match(css, /@media \(max-width:340px\)\{[^}]*#tabbar\{[^}]*\}[^}]*#tabbar \.tab>span:last-child\{[^}]*letter-spacing:-\.04em/);
 });

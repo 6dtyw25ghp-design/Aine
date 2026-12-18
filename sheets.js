@@ -76,18 +76,29 @@ export function createSheets(ctx) {
     const m = html.match(/^\s*<h2>([\s\S]*?)<\/h2>/);
     if (m && !opts.context) {
       body = html.slice(m[0].length);
-      head = `<div class="sheet-head"><h2>${m[1]}</h2>
+      head = opts.nav === 'close'
+        ? `<div class="sheet-head sheet-nav"><span class="sheet-nav-side"></span><h2>${m[1]}</h2>
+          <button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="${esc(opts.closeLabel || 'Cerrar')}">${esc(opts.closeLabel || 'Cerrar')}</button></div>`
+        : opts.nav === 'cancel-save'
+        ? `<div class="sheet-head sheet-nav"><button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="Cancelar">Cancelar</button><h2>${m[1]}</h2>
+          <button type="button" class="sheet-nav-btn sheet-nav-side strong" data-sheet-save aria-label="Guardar">Guardar</button></div>`
+        : opts.nav === 'day'
+        ? `<div class="sheet-head sheet-nav day-nav-head"><button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-prev aria-label="Día anterior">‹ Anterior</button><h2>${m[1]}</h2>
+          <button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-next aria-label="Día siguiente">Siguiente ›</button></div>`
+        : `<div class="sheet-head"><h2>${m[1]}</h2>
         <button type="button" class="sheet-close" data-sheet-close aria-label="Cerrar">${icon('x')}</button></div>`;
       head = head.replace('<h2>', '<h2 tabindex="-1">');
     }
     document.body.classList.add('sheet-open');
+    document.body.classList.toggle('sheet-medium', opts.detent === 'medium');
+    document.body.classList.toggle('sheet-tall', opts.detent === 'tall' || opts.detent === 'day');
     // Fondo inerte de verdad: VoiceOver/teclado no pasean por detrás de la hoja.
     for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = true;
     const sheetLabel = opts.label || (m && !opts.context
       ? m[1].replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g,
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))
       : 'Menú');
-    root.innerHTML = `<div class="scrim"></div><section class="sheet${opts.context ? ' context' : ''}${chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
+    root.innerHTML = `<div class="scrim"></div><section class="sheet${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
     applyGeometry(root);
     $('.scrim', root).onclick = () => closeSheet();
     $('.scrim', root).addEventListener('touchmove', e => e.preventDefault(), { passive: false });
@@ -359,7 +370,7 @@ export function createSheets(ctx) {
     const finish = () => {
       sheetClosing = null;
       root.innerHTML = '';
-      document.body.classList.remove('sheet-open');
+      document.body.classList.remove('sheet-open', 'sheet-medium', 'sheet-tall');
       // El fondo sigue inerte durante toda la salida: un toque a mitad de
       // cierre no atraviesa la hoja que se va ni activa lo de detrás.
       for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = false;
@@ -377,7 +388,7 @@ export function createSheets(ctx) {
     // timer dura exactamente la animación: nada retenido al final.
     const context = sheet.classList.contains('context');
     const y = Math.max(0, currentTranslate(sheet).y);
-    const dur = context ? 160 : (y > 24 ? 150 : 190);
+    const dur = context ? 160 : sheet.classList.contains('nav-sheet') ? 350 : (y > 24 ? 150 : 190);
     if (sheet.animate) {
       sheet.style.animation = 'none';
       const cs = getComputedStyle(sheet);

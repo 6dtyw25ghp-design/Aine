@@ -4,6 +4,14 @@ Contrato entre Áine y su proyecto Supabase. La cuenta es **opcional**: sin
 cuenta, Áine es local como siempre (localStorage, clave `aine-data-v1`) y
 los datos no salen del aparato. Con cuenta, cada guardado sube con debounce
 y al volver a la app se descarga si la nube es más nueva.
+
+
+## Estado de transición del ledger (2026-12-17)
+
+Este documento describe el protocolo REST que está activo hoy: `sync-ui.js` sigue usando `fetchCloud()`/`pushCloud()` contra `public.aine_data`. `sync.js` contiene un adaptador de bajo nivel para las RPC del ledger, pero la interfaz todavía no lo invoca.
+
+Las tablas y RPC del ledger existen únicamente como fixtures de prueba en `tests/postgres/`. No están en `schema.sql`, no hay migración de producción y no se han aplicado en Supabase. **No copies los fixtures del ledger al SQL Editor ni revoques los permisos REST actuales**: el harness reproduce que una escritura legacy directa puede cambiar `aine_data` sin incrementar `snapshot_version`, permitiendo que un commit ledger posterior la sobrescriba. El harness ya prueba PostgREST local con JWT, cambio de rol, `auth.uid()` y RPC por HTTP; eso no sustituye la validación del proyecto Supabase gestionado (GoTrue, propietarios `SECURITY DEFINER`, roles, extensiones y políticas reales). El corte exige además compatibilidad y coordinación de todos los clientes y autorización explícita. Hasta entonces, el protocolo activo sigue siendo el descrito abajo.
+
 **Por defecto sin cifrado de extremo a extremo**: los datos van en claro al
 proyecto y quien administra el proyecto puede leerlos desde el panel; las
 demás cuentas no pueden ver los ajenos (RLS). Desde la v11 Fase 3 se puede
@@ -282,7 +290,8 @@ edición local y la última sincronización conocida):
 - **Conflicto con base común** (ambos lados editaron desde la última
   sync): se fusiona por registro (`mergeStates` en `model.js`): cada
   fila lleva `updatedAt` opcional, los borrados dejan tombstones
-  `{c, id, at}` con purga a los 90 días, gana la edición más reciente
+  `{c, id, at}` que se conservan sin purga automática para evitar que un
+  aparato que lleva meses sin sincronizar resucite datos borrados; gana la edición más reciente
   y los ajustes se fusionan por clave. Si se fusiona sin conflictos se
   avisa con un resumen («Se unieron N cambios de tu otro aparato»); si
   la misma fila se editó en ambos sin marca que desempate, se pregunta
