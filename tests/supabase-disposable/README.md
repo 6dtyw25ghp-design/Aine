@@ -9,11 +9,11 @@ activating the ledger in the app.
 
 - Production (`main`): `maektudgytoaygyetsoj`. The builder and the
   integration script refuse this ref unconditionally.
-- This branch configures `goczmevlwvinnbhzgpyf` in `sync.js`/CSP. Nothing
-  in the repo proves it is throwaway; PR #2 flags it as unconfirmed. It is
-  therefore treated as **not disposable** until Adri explicitly identifies
-  it as such. Both scripts refuse it unless
-  `AINE_CONFIRM_GOCZ_DISPOSABLE` carries the confirmation phrase.
+- `sync.js`/CSP configure production `maektudgytoaygyetsoj` (v162 to
+  `main`, authorized by Adri). `goczmevlwvinnbhzgpyf` is **Aine pruebas**,
+  the confirmed disposable project used for Phase C and the pilot; both
+  scripts still refuse it unless `AINE_CONFIRM_GOCZ_DISPOSABLE` carries
+  the confirmation phrase.
 - No Supabase access token, database password or secret key is available
   in this environment, and none should be pasted into chat or the repo.
   Creating a project and applying SQL remain dashboard actions for Adri
