@@ -354,8 +354,19 @@ export async function reconcileLedgerCommit(options) {
     // Sin fallback entre formatos: off exige el array en claro del
     // contrato y on exige el sobre cifrado con contexto exacto. Un
     // cambio de modo con batches del otro formato bloquea, no degrada.
-    if (e2eMode === 'off' && !Array.isArray(batch.payload))
-      throw new Error('AINE_LEDGER_BATCH_MODE_MISMATCH: E2E desactivado exige payload en claro (array).');
+    if (e2eMode === 'off' && !Array.isArray(batch.payload)) {
+      // Sobre cifrado con E2E desactivado (cambio de modo en otro
+      // aparato): sin sus tombstones no se puede fusionar sin
+      // resucitar filas, y lanzar lo mismo en cada pasada no deja
+      // salida. Decisión con copias, padre pending, sin degradar.
+      assertSession(syncClient, userId);
+      const stale = await staleLocal();
+      if (stale) return stale;
+      await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
+      return { status: 'needs-decision', reason: 'remote-batch-mode-mismatch',
+        operationId, batchId: canonicalUuid(batch.batch_id),
+        localState, remoteState, remote: remoteMeta };
+    }
     let items;
     try {
       items = e2eMode === 'off'

@@ -430,10 +430,13 @@ test('E2E desactivado rechaza un sobre cifrado remoto en vez de reinterpretarlo'
       payload: await encryptLedgerBatch(session,
         [{ c: 'movements', id: 'deleted', at: 50 }],
         { userId: USER, accountEpoch: 3, batchId }) }] });
-  await assert.rejects(
-    reconcileLedgerCommit({ ...h.options, session: null, e2eMode: 'off' }),
-    /E2E.*desactivado|payload.*claro/i);
+  const result = await reconcileLedgerCommit({ ...h.options, session: null, e2eMode: 'off' });
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'remote-batch-mode-mismatch');
+  assert.equal(result.batchId, batchId);
+  assert.equal(h.calls.backups.length, 1, 'copias persistidas antes de pedir decisión');
   assert.equal(h.rows.get(OP).state, 'pending');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable');
   assert.equal(h.calls.commit.length, 1, 'solo replay exacto; no publica rebase');
 });
 
