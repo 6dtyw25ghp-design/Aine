@@ -330,6 +330,7 @@ export async function reconcileLedgerCommit(options) {
       queue, session, e2eMode, userId, activeUserId: syncClient.session.user.id,
       accountEpoch: remote.accountEpoch,
       expectedSnapshotVersion: remote.snapshotVersion,
+      remoteLedgerVersion: remote.ledgerVersion,
       snapshot,
       remoteTombstones,
       mergedTombstones: mergedState.tombstones || [],
@@ -351,6 +352,12 @@ export async function reconcileLedgerCommit(options) {
   } catch (error) {
     if (error?.code === 'AINE_LEDGER_STALE_LOCAL')
       return { status: 'stale-local', operationId, remote: remoteMeta };
+    // Sin seq disponible para los tombstones nuevos no existe rebase
+    // publicable: copias ya persistidas y decisión explícita, con el
+    // padre pending y sin reemplazo imposible en cola.
+    if (error?.code === 'AINE_LEDGER_VERSION_OVERFLOW')
+      return { status: 'needs-decision', reason: 'ledger-version-overflow',
+        operationId, localState, remoteState, remote: remoteMeta };
     // Carrera entre pestañas: si el padre ya quedó superseded por el
     // hijo de otro coordinador, seguir esa cadena (sin mergedState
     // propio: lo publicado es el merge ganador, no el nuestro).

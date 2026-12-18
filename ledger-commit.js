@@ -15,7 +15,7 @@ const canonicalUuid = value =>
  * @param {{
  *   queue: {enqueue: (operation: any) => Promise<any>, enqueueReplacement?: (operation: any, oldId: string) => Promise<any>},
  *   session: any, e2eMode?: 'on'|'off', userId: string, activeUserId: string,
- *   accountEpoch: number, expectedSnapshotVersion: number,
+ *   accountEpoch: number, expectedSnapshotVersion: number, remoteLedgerVersion?: number|null,
  *   snapshot: Record<string, unknown>,
  *   remoteTombstones: Array<{c:string,id:string,at:number}>,
  *   mergedTombstones: Array<{c:string,id:string,at:number}>,
@@ -27,7 +27,8 @@ const canonicalUuid = value =>
  */
 export async function enqueueLedgerCommit(options) {
   let {
-    queue, session, e2eMode = 'on', userId, activeUserId, accountEpoch, expectedSnapshotVersion, snapshot,
+    queue, session, e2eMode = 'on', userId, activeUserId, accountEpoch, expectedSnapshotVersion,
+    remoteLedgerVersion = null, snapshot,
     remoteTombstones, mergedTombstones, createId, createdAt = Date.now(),
     supersedesId = null, limits, assertStillValid = null,
   } = options;
@@ -57,6 +58,9 @@ export async function enqueueLedgerCommit(options) {
   if (!Number.isSafeInteger(expectedSnapshotVersion) || expectedSnapshotVersion < 0 ||
       expectedSnapshotVersion >= Number.MAX_SAFE_INTEGER)
     throw new TypeError('Versión de snapshot inválida.');
+  if (remoteLedgerVersion !== null &&
+      (!Number.isSafeInteger(remoteLedgerVersion) || remoteLedgerVersion < 0))
+    throw new TypeError('Versión ledger remota inválida.');
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))
     throw new TypeError('El snapshot debe ser un sobre cifrado JSON.');
   if (!Number.isSafeInteger(createdAt) || createdAt < 0)
@@ -82,6 +86,19 @@ export async function enqueueLedgerCommit(options) {
         }),
     limits,
   });
+
+  // Cada batch consume un seq y ledger_version está limitado a
+  // MAX_SAFE_INTEGER: si los batches preparados no caben tras la
+  // versión remota leída, persistirlos dejaría un commit imposible
+  // que la RPC rechazaría por overflow en cada reintento. Sin
+  // batches no hace falta avanzar el contador.
+  if (remoteLedgerVersion !== null &&
+      batches.length > Number.MAX_SAFE_INTEGER - remoteLedgerVersion) {
+    const error = /** @type {Error & {code?: string}} */ (
+      new Error('AINE_LEDGER_VERSION_OVERFLOW: ledger_version remoto no puede avanzar para los batches nuevos.'));
+    error.code = 'AINE_LEDGER_VERSION_OVERFLOW';
+    throw error;
+  }
 
   // La preparación es asíncrona (IDs y cifrado): la sesión o el estado
   // local pueden cambiar mientras tanto. La guarda se evalúa justo

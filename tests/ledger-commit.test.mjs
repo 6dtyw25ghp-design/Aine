@@ -101,6 +101,27 @@ test('no persiste un commit cuya versión de snapshot no puede incrementarse', a
   assert.equal(h.records.length, 0);
 });
 
+test('no persiste batches si ledger_version remoto no puede avanzar', async () => {
+  const h = queueHarness();
+  await assert.rejects(enqueueLedgerCommit({
+    queue: h.queue, session: null, e2eMode: 'off', userId: USER, activeUserId: USER,
+    accountEpoch: 1, expectedSnapshotVersion: 12,
+    remoteLedgerVersion: Number.MAX_SAFE_INTEGER,
+    snapshot: { movements: [] }, remoteTombstones: [],
+    mergedTombstones: [row('accounts', 'deleted-new', 20)],
+    createId: ids(), createdAt: 1,
+  }), /AINE_LEDGER_VERSION_OVERFLOW/);
+  assert.equal(h.records.length, 0);
+  const result = await enqueueLedgerCommit({
+    queue: h.queue, session: null, e2eMode: 'off', userId: USER, activeUserId: USER,
+    accountEpoch: 1, expectedSnapshotVersion: 12,
+    remoteLedgerVersion: Number.MAX_SAFE_INTEGER,
+    snapshot: { movements: [] }, remoteTombstones: [], mergedTombstones: [],
+    createId: ids(), createdAt: 1,
+  });
+  assert.equal(result.batchCount, 0, 'sin batches no hace falta avanzar ledger_version');
+});
+
 test('E2E desactivado explícito persiste batches en claro normalizados', async () => {
   const h = queueHarness();
   const result = await enqueueLedgerCommit({

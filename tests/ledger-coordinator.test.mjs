@@ -23,7 +23,7 @@ const conflict = () => Object.assign(new Error('AINE_SNAPSHOT_CONFLICT'), { code
 const epochChanged = () => Object.assign(new Error('AINE_EPOCH_CHANGED'), { code: 'P0001' });
 
 async function harness({ remoteState = stateWith([movement('remote', -200, 20)]),
-  remoteVersion = 9, remoteEpoch = 3, remoteBatches = [], snapshotExists = true,
+  remoteVersion = 9, remoteEpoch = 3, remoteBatches = [], snapshotExists = true, remoteLedgerVersion = null,
   localState = stateWith([movement('local', -100, 10)]), commitImpl = null } = {}) {
   const session = await createE2ESession('coordinator test passphrase');
   if (typeof remoteBatches === 'function') remoteBatches = await remoteBatches(session);
@@ -99,12 +99,13 @@ async function harness({ remoteState = stateWith([movement('remote', -200, 20)])
       calls.read.push({ ...args });
       if (args.expectedAccountEpoch !== null && args.expectedAccountEpoch !== remoteEpoch)
         throw epochChanged();
+      const ledgerVersion = remoteLedgerVersion ?? remoteBatches.length;
       return {
-        ok: true, account_epoch: remoteEpoch, ledger_version: remoteBatches.length,
+        ok: true, account_epoch: remoteEpoch, ledger_version: ledgerVersion,
         snapshot_version: remoteVersion, snapshot_exists: snapshotExists,
         snapshot: { exists: snapshotExists,
           data: snapshotExists ? { state: structuredClone(remoteState) } : null },
-        through_seq: remoteBatches.length, epoch_base_seq: 0, next_after_seq: remoteBatches.length,
+        through_seq: ledgerVersion, epoch_base_seq: remoteLedgerVersion === null ? 0 : ledgerVersion, next_after_seq: ledgerVersion,
         has_more: false, batches: structuredClone(remoteBatches),
       };
     },
@@ -190,6 +191,21 @@ test('snapshot remoto sin incremento posible: decisión con copias, sin rebase i
   assert.equal(result.status, 'needs-decision');
   assert.equal(result.reason, 'snapshot-version-overflow');
   assert.equal(result.remote.snapshotVersion, Number.MAX_SAFE_INTEGER);
+  assert.equal(h.calls.backups.length, 1, 'copias local/remota antes de pedir decisión');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('ledger remoto sin seq para tombstones nuevos: decisión sin rebase imposible', async () => {
+  const local = stateWith([movement('local', -100, 10)],
+    [{ c: 'movements', id: 'new-delete', at: 60 }]);
+  const h = await harness({ localState: local,
+    remoteLedgerVersion: Number.MAX_SAFE_INTEGER });
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'needs-decision');
+  assert.equal(result.reason, 'ledger-version-overflow');
+  assert.equal(result.remote.ledgerVersion, Number.MAX_SAFE_INTEGER);
   assert.equal(h.calls.backups.length, 1, 'copias local/remota antes de pedir decisión');
   assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
   assert.equal(h.rows.size, 1, 'sin reemplazo durable imposible');

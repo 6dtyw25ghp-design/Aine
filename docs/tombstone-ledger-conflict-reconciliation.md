@@ -199,6 +199,12 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    Snapshot remoto en `MAX_SAFE_INTEGER` → `needs-decision`
    (`snapshot-version-overflow`) con copias persistidas: la RPC no
    puede incrementar esa versión y no se encola un rebase imposible.
+   Si el merge aporta tombstones nuevos y `ledger_version` remoto no
+   tiene seq suficiente para sus batches, `needs-decision`
+   (`ledger-version-overflow`) con copias persistidas y el padre
+   `pending`: tampoco se persiste un reemplazo que la RPC rechazaría
+   por overflow en cada reintento. Sin batches nuevos no hace falta
+   avanzar `ledger_version`.
 4. Conflictos de merge u oversized → `needs-decision` con copias
    persistidas vía `persistBackups()`; el provisional no se publica.
    Revisión local cambiada durante lectura/merge/cifrado o durante
