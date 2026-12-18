@@ -40,7 +40,12 @@ function assertCommitReceipt(receipt, operation) {
       canonicalUuid(receipt.commit_id) !== canonicalUuid(operation.id) ||
       receipt.account_epoch !== operation.accountEpoch ||
       receipt.snapshot_version !== operation.expectedSnapshotVersion + 1 ||
-      !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0)
+      !Number.isSafeInteger(receipt.ledger_version) || receipt.ledger_version < 0 ||
+      !Array.isArray(operation.batches) ||
+      !Array.isArray(receipt.inserted_batch_ids) ||
+      receipt.inserted_batch_ids.length !== operation.batches.length ||
+      receipt.inserted_batch_ids.some((id, index) =>
+        canonicalUuid(id) !== canonicalUuid(operation.batches[index]?.batch_id)))
     throw new Error('AINE_QUEUE_BAD_RECEIPT: el recibo no corresponde al commit enviado.');
 }
 

@@ -198,7 +198,11 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    operación conservada `pending`, también al drenar un reemplazo:
    reenviar el mismo cuerpo daría siempre el mismo rechazo y lanzar
    en cada pasada no deja salida. Red, sesión y demás errores se
-   propagan como reintentables conservando la cola.
+   propagan como reintentables conservando la cola. Un recibo solo
+   confirma si `inserted_batch_ids` coincide exactamente, en orden y
+   sin distinguir capitalización UUID, con los batches enviados:
+   confirmar sin esa prueba podría dar por publicados tombstones que
+   la RPC no insertó.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.

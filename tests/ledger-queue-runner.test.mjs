@@ -34,7 +34,7 @@ function harness(operations = [COMMIT]) {
   const syncClient = { session: { user: { id: USER } }, ledger: {
     async commit(args) { calls.push({kind:'commit',args}); return {
       ok:true,commit_id:args.commitId,account_epoch:args.expectedAccountEpoch,
-      ledger_version:9,snapshot_version:9,replayed:true }; },
+      ledger_version:9,snapshot_version:9,inserted_batch_ids:args.batches.map(b=>b.batch_id),replayed:true }; },
     async reset(id, expectedAccountEpoch) { calls.push({kind:'reset',id,expectedAccountEpoch}); return {
       ok:true,reset_id:id,previous_account_epoch:3,account_epoch:4,
       ledger_version:9,replayed:false }; },
@@ -80,7 +80,7 @@ test('reintento tras timeout reutiliza exactamente el mismo commit y lo conserva
   h.syncClient.ledger.commit=async args=>{
     sent.push(structuredClone(args));
     if(sent.length===1) throw new Error('timeout after server commit');
-    return {ok:true,commit_id:args.commitId,account_epoch:3,snapshot_version:9,ledger_version:9,replayed:true};
+    return {ok:true,commit_id:args.commitId,account_epoch:3,snapshot_version:9,ledger_version:9,inserted_batch_ids:args.batches.map(b=>b.batch_id),replayed:true};
   };
   await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/timeout after server commit/);
   assert.equal(h.rows.size,1);
@@ -139,7 +139,7 @@ test('cambio de cuenta durante la petición impide confirmar la operación', asy
   const h=harness();
   h.syncClient.ledger.commit=async args=>{
     h.syncClient.session={user:{id:OTHER}};
-    return {ok:true,commit_id:args.commitId,account_epoch:3,snapshot_version:9,ledger_version:9,replayed:false};
+    return {ok:true,commit_id:args.commitId,account_epoch:3,snapshot_version:9,ledger_version:9,inserted_batch_ids:args.batches.map(b=>b.batch_id),replayed:false};
   };
   await assert.rejects(drainLedgerQueue({queue:h.queue,syncClient:h.syncClient,userId:USER}),/AINE_QUEUE_SESSION_CHANGED/);
   assert.equal(h.rows.size,1);
@@ -170,7 +170,7 @@ test('dos runners concurrentes aceptan el mismo recibo sin error de acknowledge'
   h.syncClient.ledger.commit = async args => {
     calls++;
     await gate;
-    return { ok: true, commit_id: args.commitId, account_epoch: 3, snapshot_version: 9, ledger_version: 9, replayed: calls > 1 };
+    return { ok: true, commit_id: args.commitId, account_epoch: 3, snapshot_version: 9, ledger_version: 9, inserted_batch_ids: args.batches.map(b=>b.batch_id), replayed: calls > 1 };
   };
   const first = drainLedgerQueue({ queue: h.queue, syncClient: h.syncClient, userId: USER });
   const second = drainLedgerQueue({ queue: h.queue, syncClient: h.syncClient, userId: USER });
@@ -190,6 +190,11 @@ test('recibo commit con versiones imposibles no confirma la operación', async (
     { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:999, ledger_version:9, replayed:false },
     { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, replayed:false },
     { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:-1, replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9, replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:[], replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:['74000000-0000-4000-8000-000000000099'], replayed:false },
   ]) {
     const h=harness();
     h.syncClient.ledger.commit=async()=>receipt;
@@ -258,8 +263,9 @@ test('UUID de operación, cuenta y recibo no dependen de la capitalización', as
   h.syncClient.session.user.id = user.toUpperCase();
   h.syncClient.ledger.commit = async args => ({
     ok: true, commit_id: id, account_epoch: 3,
-    snapshot_version: 9, ledger_version: 9, replayed: false,
-    sentCommitId: args.commitId,
+    snapshot_version: 9, ledger_version: 9,
+    inserted_batch_ids: args.batches.map(b => b.batch_id.toUpperCase()),
+    replayed: false, sentCommitId: args.commitId,
   });
   const result = await drainLedgerQueue({
     queue: h.queue, syncClient: h.syncClient, userId: user,
