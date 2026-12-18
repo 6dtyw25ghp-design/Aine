@@ -21,7 +21,7 @@ activating the ledger in the app.
 - No Supabase access token, database password or secret key is available
   in this environment, and none should be pasted into chat or the repo.
 
-## Fase C run so far (2026-12-18)
+## Fase C run completed (2026-12-18)
 
 Done:
 
@@ -33,27 +33,38 @@ Done:
    Their passwords are not in chat or the repo, by design.
 3. Unauthenticated checks from outside, publishable key only, all as
    expected:
-   - GoTrue healthy; email sign-up enabled, `mailer_autoconfirm` off.
+   - GoTrue healthy; email sign-up enabled, `mailer_autoconfirm` off at
+     that point.
    - `aine_sync_capabilities`, `aine_sync_read`, `aine_sync_commit`,
      `aine_sync_reset` and `aine_delete_account` exist and deny `anon`
      (`401`, SQLSTATE `42501` permission denied).
    - Direct `anon` reads of `aine_data` and `aine_sync_heads` are denied
      (`401`, `42501`).
+4. Adri temporarily disabled **Confirm email** in **Aine pruebas**
+   (Authentication → Providers → Email). Auth settings then reported
+   `mailer_autoconfirm: true`, and two fresh disposable users were signed
+   up programmatically with generated passwords held only in the test
+   process environment — never in chat or the repo.
+5. The authenticated `integration.mjs` run passed **19/19 checks** on
+   2026-12-18:
+   - two distinct users, both provisioned independently;
+   - reset, legacy INSERT, ledger read of the legacy snapshot, and a
+     stale ledger commit conflicting instead of overwriting;
+   - ledger commit and exact replay idempotency;
+   - legacy PATCH advancing the version and the next stale commit
+     conflicting;
+   - RLS hiding the other user's legacy row and RPC reads staying
+     own-account only;
+   - direct ledger-table access and anon RPC denied;
+   - second reset, reset replay idempotency, old-epoch commit fenced by
+     `AINE_EPOCH_CHANGED`, and an empty post-reset snapshot.
+   - Final line: `All disposable-Supabase integration checks passed.`
 
-Still missing: the authenticated `integration.mjs` run (step 5 below).
-It needs the two test users' passwords, which must not travel through
-chat. Clean ways to unblock, either one:
-
-- Adri temporarily disables **Confirm email** in Aine pruebas
-  (Authentication → Providers → Email), so two fresh throwaway users can
-  be signed up programmatically with generated passwords that never
-  enter chat; re-enable it afterwards. Or:
-- Adri runs step 5 himself where he can type the passwords locally.
-
-Until that run passes, Fase C is **partial**: install + anon surface
-proven on managed Supabase, authenticated coexistence/RLS/replay/reset
-not yet proven there. No production change, no ledger activation, no UI
-connection, no merge.
+Fase C is therefore **complete** for the disposable project: install,
+anon surface and authenticated coexistence/RLS/replay/reset are proven
+on managed Supabase. **Confirm email must be re-enabled in Aine
+pruebas now that the run is finished.** No production change, no ledger
+activation, no UI connection and no merge were made.
 
 ## What is prepared
 
@@ -122,10 +133,12 @@ needs its own reviewed migration, client coordination and explicit
 authorization. The epoch still cannot fence a legacy client that keeps
 direct `aine_data` write permission (see `tests/postgres/README.md`).
 
-## Exactly what is missing to finish Fase C
+## Fase C completion checklist
 
 1. ~~A disposable project ref identified as throwaway~~ — done
    2026-12-18: `goczmevlwvinnbhzgpyf` (Aine pruebas).
 2. ~~Paste the bundle and create the two test users~~ — done 2026-12-18.
-3. The authenticated integration output from step 5, unblocked as
-   described in "Fase C run so far" without passwords in chat.
+3. ~~Authenticated integration output from step 5~~ — done 2026-12-18:
+   19/19 checks passed, without passwords in chat or the repo.
+4. Re-enable **Confirm email** in Aine pruebas after the temporary
+   sign-up window. This is cleanup, not a Fase C test gate.
