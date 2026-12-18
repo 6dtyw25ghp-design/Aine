@@ -206,16 +206,18 @@ Además, `pilot.mjs --cutover-probe` es una sonda de solo lectura
 (REST directo anónimo y RPC de capabilities denegados, sin escribir ni
 crear usuarios): ejecutada contra Aine pruebas el 2026-12-18 en verde,
 con el preflight en `NOT READY` (Confirm email reactivado, ventana
-cerrada). La pasada de evidencia real completa exige reabrir
-temporalmente esa ventana en Aine pruebas o suministrar dos usuarios
-desechables existentes por entorno; hasta entonces no se reclama
-evidencia real por cuenta ni se abre ningún gate.
+cerrada). La pasada de evidencia real completa se ejecutó después,
+también el 2026-12-18: Adri reabrió temporalmente la ventana en
+Aine pruebas, el preflight imprimió `READY` y el piloto con
+`AINE_PILOT_CREATE_USERS=1` pasó 20/20, incluida la evidencia por
+cuenta `ready-for-authorization-request` con `missing: []`, cero
+pendientes y gates en `false`. Adri debe reactivar **Confirm
+email** en Aine pruebas enseguida y el preflight debe volver a
+`NOT READY`. Ningún gate se abre con esto.
 
 ## Bloqueos restantes
 
-- Ejecutar el piloto con emisión de evidencia contra Aine pruebas
-  (ventana temporal de Confirm email o usuarios desechables por
-  entorno) y, para una cuenta real, su inventario de clientes y
-  evidencia propios.
+- Para una cuenta real, su inventario de clientes y evidencia
+  propios.
 - Cutover de clientes legacy y autorización explícita de
   piloto/migración/grants.

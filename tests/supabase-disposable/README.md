@@ -150,3 +150,21 @@ email** in **Aine pruebas** afterwards and the read-only preflight
 printed `NOT READY` again (`mailer_autoconfirm=false`): window
 closed. Activation gates stay incomplete: no UI write path, no
 merge, no production change.
+
+Account-rehearsal evidence run executed 2026-12-18 against **Aine
+pruebas**: Adri temporarily disabled **Confirm email** there only,
+preflight printed `READY`, and the pilot with
+`AINE_PILOT_CREATE_USERS=1` passed **20/20 checks**, including
+`account rehearsal evidence ready for authorization request`. The
+derived `*.evidence.json` (no passwords) reports
+`ready-for-authorization-request` with `missing: []`, zero pending
+ledger ops, backup verified by reread and decrypted back, snapshot
+reconstructed with tombstones squared against decoded batches,
+`rollback-hold` stopping both paths, obsolete client blocked
+without legacy fallback and direct REST denied; gates
+`backupVerified`/`rollbackVerified`/`legacyClientsCutOver` stay
+`false` and pilot/migration/grants authorization is still missing.
+Adri must re-enable **Confirm email** in **Aine pruebas**
+immediately after this run and the preflight must print
+`NOT READY` again. No gate opened, no UI write path, no merge, no
+production change.
