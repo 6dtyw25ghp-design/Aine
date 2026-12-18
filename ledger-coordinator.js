@@ -33,10 +33,20 @@ function errorToken(error) {
   return null;
 }
 
-const validTimestamp = value =>
-  typeof value === 'string' &&
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(value) &&
-  Number.isFinite(Date.parse(value));
+// Date.parse normaliza fechas imposibles (30 de febrero -> 2 de
+// marzo, 24:00 -> día siguiente): sin validar los componentes, una
+// marca corrupta pasaría como la marca CAS de PostgreSQL.
+function validTimestamp(value) {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
+  if (!m || !Number.isFinite(Date.parse(value))) return false;
+  const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  const date = new Date(Date.UTC(2000, month - 1, day));
+  date.setUTCFullYear(year);
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 
 function assertCommitReceipt(receipt, operation) {
   // IDs correctos no bastan: las versiones del recibo son la base CAS

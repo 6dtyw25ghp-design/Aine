@@ -370,6 +370,8 @@ test('recibo con ledger_version imposible o sin snapshot_updated_at no confirma'
     { ledger_version: 0, snapshot_updated_at: '2026-12-18T09:00:00.000Z' },
     { ledger_version: 1 },
     { ledger_version: 1, snapshot_updated_at: 'no-es-una-fecha' },
+    { ledger_version: 1, snapshot_updated_at: '2026-02-30T09:00:00.000Z' },
+    { ledger_version: 1, snapshot_updated_at: '2026-12-18T24:00:00.000Z' },
   ]) {
     const h = await harness({ commitImpl: async args => ({
       ok: true, commit_id: args.commitId, account_epoch: 3,

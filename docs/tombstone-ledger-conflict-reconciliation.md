@@ -205,7 +205,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    la RPC no insertó. Tampoco confirma si `ledger_version` es menor
    que los batches insertados (tras insertar es anterior+insertados)
    o si falta un `snapshot_updated_at` válido, la marca CAS legacy
-   del snapshot publicado.
+   del snapshot publicado. Válido exige componentes reales:
+   `Date.parse` normaliza el 30 de febrero o las 24:00 a otro día,
+   y esa marca imposible no es la que devolvió PostgreSQL.
 3. Captura local con revisión, lee con `readLedgerConsistent()` fijando
    epoch, descifra snapshot y batches con contexto exacto y une los
    tombstones de batches a los del snapshot antes de `mergeStates()`.

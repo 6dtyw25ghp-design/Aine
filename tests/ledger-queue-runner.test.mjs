@@ -203,6 +203,14 @@ test('recibo commit con versiones imposibles no confirma la operación', async (
     { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
       inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
       snapshot_updated_at:'no-es-una-fecha', replayed:false },
+    // Date.parse normaliza el 30 de febrero al 2 de marzo: una marca
+    // imposible no es la marca CAS que devolvió PostgreSQL.
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
+      snapshot_updated_at:'2026-02-30T09:00:00.000Z', replayed:false },
+    { ok:true, commit_id:COMMIT.id, account_epoch:3, snapshot_version:9, ledger_version:9,
+      inserted_batch_ids:COMMIT.batches.map(b=>b.batch_id),
+      snapshot_updated_at:'2026-12-18T24:00:00.000Z', replayed:false },
   ]) {
     const h=harness();
     h.syncClient.ledger.commit=async()=>receipt;
