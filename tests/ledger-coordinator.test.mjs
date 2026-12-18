@@ -436,3 +436,27 @@ test('E2E desactivado rechaza un sobre cifrado remoto en vez de reinterpretarlo'
   assert.equal(h.rows.get(OP).state, 'pending');
   assert.equal(h.calls.commit.length, 1, 'solo replay exacto; no publica rebase');
 });
+
+test('edición local durante lectura con conflicto de fila: stale-local, no decisión obsoleta', async () => {
+  const local = stateWith([movement('same', -100, 10)]);
+  const remote = stateWith([movement('same', -999, 10)]);
+  const h = await harness({ localState: local, remoteState: remote });
+  const read = h.syncClient.ledger.read;
+  h.syncClient.ledger.read = async args => { const page = await read(args); h.bumpRevision(); return page; };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'stale-local');
+  assert.equal(h.calls.backups.length, 0, 'sin copias ni decisión sobre captura obsoleta');
+  assert.equal(h.calls.commit.length, 1, 'solo replay exacto');
+  assert.equal(h.rows.size, 1);
+  assert.equal(h.rows.get(OP).state, 'pending');
+});
+
+test('edición local durante lectura con snapshot borrado: stale-local, no decisión obsoleta', async () => {
+  const h = await harness({ snapshotExists: false, remoteVersion: 10 });
+  const read = h.syncClient.ledger.read;
+  h.syncClient.ledger.read = async args => { const page = await read(args); h.bumpRevision(); return page; };
+  const result = await reconcileLedgerCommit(h.options);
+  assert.equal(result.status, 'stale-local');
+  assert.equal(h.calls.backups.length, 0);
+  assert.equal(h.rows.get(OP).state, 'pending');
+});

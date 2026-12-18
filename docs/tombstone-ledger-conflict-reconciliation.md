@@ -209,7 +209,9 @@ Las pruebas de modelo y lectura están en `tests/ledger-conflict-merge.test.mjs`
    persistidas vía `persistBackups()`; el provisional no se publica.
    Revisión local cambiada durante lectura/merge/cifrado o durante
    la preparación asíncrona del enqueue (IDs/cifrado de batches) →
-   `stale-local`, sin encolar: `enqueueLedgerCommit` evalúa la guarda
+   `stale-local`, sin encolar y sin devolver una decisión apoyada en
+   la captura obsoleta (conflictos, snapshot borrado y overflows
+   revalidan la revisión antes de persistir copias y pedir decisión): `enqueueLedgerCommit` evalúa la guarda
    `assertStillValid` justo antes de la frontera durable, y un cambio
    de sesión en esa ventana tampoco persiste el reemplazo.
 5. Merge seguro → copias durables, snapshot cifrado por el caller,

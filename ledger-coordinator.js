@@ -239,11 +239,23 @@ export async function reconcileLedgerCommit(options) {
     snapshotExists: remote.snapshotExists,
     ledgerVersion: remote.ledgerVersion,
   };
+  // Una decisión también se apoya en la captura local: si la persona
+  // editó durante lectura/descifrado/merge, devolver needs-decision
+  // con ese localState obsoleto permitiría aplicar la elección sobre
+  // datos ya superados. La captura se descarta igual que al publicar.
+  const staleLocal = async () => {
+    const current = await captureLocal();
+    return !current || current.revision !== capture.revision
+      ? { status: 'stale-local', operationId, remote: remoteMeta }
+      : null;
+  };
 
   // Snapshot borrado tras una versión ya publicada (legacy DELETE en
   // el mismo epoch): resucitar el local sería una decisión, no un
   // merge. Solo el arranque (versión 0, sin batches) fusiona con vacío.
   if (!remote.snapshotExists && (remote.snapshotVersion > 0 || remote.batches.length > 0)) {
+    const stale = await staleLocal();
+    if (stale) return stale;
     await persistBackups({ localState, remoteState: null, operationId, remote: remoteMeta });
     return { status: 'needs-decision', reason: 'snapshot-deleted',
       operationId, remote: remoteMeta };
@@ -285,6 +297,8 @@ export async function reconcileLedgerCommit(options) {
   // pueda entrar. Se bloquea con copias y decisión explícita en vez
   // de intentar encolar un commit imposible en cada pasada.
   if (remote.snapshotVersion >= Number.MAX_SAFE_INTEGER) {
+    const stale = await staleLocal();
+    if (stale) return stale;
     await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
     return { status: 'needs-decision', reason: 'snapshot-version-overflow',
       operationId, localState, remoteState, remote: remoteMeta };
@@ -293,6 +307,8 @@ export async function reconcileLedgerCommit(options) {
   // 3) Merge: conflictos u oversized nunca publican el provisional.
   const merged = mergeStates(localState, remoteState);
   if (merged.conflicts.length > 0 || merged.oversized.length > 0) {
+    const stale = await staleLocal();
+    if (stale) return stale;
     await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
     return { status: 'needs-decision',
       reason: merged.conflicts.length ? 'merge-conflicts' : 'oversized',
@@ -302,6 +318,8 @@ export async function reconcileLedgerCommit(options) {
   const mergedState = normalizeOrBlock(merged.state, 'fusionado');
   const invariantProblems = assertInvariants(mergedState);
   if (invariantProblems.length > 0) {
+    const stale = await staleLocal();
+    if (stale) return stale;
     await persistBackups({ localState, remoteState, operationId, remote: remoteMeta });
     return { status: 'needs-decision', reason: 'invariants',
       operationId, invariantProblems, localState, remoteState, remote: remoteMeta };
@@ -355,9 +373,12 @@ export async function reconcileLedgerCommit(options) {
     // Sin seq disponible para los tombstones nuevos no existe rebase
     // publicable: copias ya persistidas y decisión explícita, con el
     // padre pending y sin reemplazo imposible en cola.
-    if (error?.code === 'AINE_LEDGER_VERSION_OVERFLOW')
+    if (error?.code === 'AINE_LEDGER_VERSION_OVERFLOW') {
+      const stale = await staleLocal();
+      if (stale) return stale;
       return { status: 'needs-decision', reason: 'ledger-version-overflow',
         operationId, localState, remoteState, remote: remoteMeta };
+    }
     // Carrera entre pestañas: si el padre ya quedó superseded por el
     // hijo de otro coordinador, seguir esa cadena (sin mergedState
     // propio: lo publicado es el merge ganador, no el nuestro).
