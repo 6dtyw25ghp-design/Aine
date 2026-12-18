@@ -1,3 +1,9 @@
+## aine-v168 · auditoría exhaustiva (seguridad, dinero, UI, código)
+
+- Hecho: Hoy con separación uniforme 14px (tiles pegados a «Lo que viene» y hueco 26px arriba); fila de Hoy a 320px sin solape; grupos de hoja Añadir/día redondeados 20px con separador; chevron del mes con aire; fold sin radio de píldora. Merge entre aparatos poda patas enlazadas no referenciadas por la fila ganadora: mismo bote en dos aparatos ya no suma (50+60=110) y desapuntar en uno no reabre el pago. tsc --checkJs limpio (7 errores del clon de fila v164). Formateadores Intl cacheados (util/model). Chevron AA en claro y blanco sobre azul en «Cerrar el día»; prefers-contrast/reduced-transparency/forced-colors redeclardos en la capa iOS que los anulaba; 75KB de módulos muertos fuera de modulepreload y de la caché SW (siguen en el repo).
+- Parcial: downgrade E2E (nube en claro con cifrado activado local) y replay de sobre antiguo quedan documentados sin corregir: bloquearlos puede dejar fuera a quien desactive el cifrado en otro aparato; necesita decisión de Adri. Módulos muertos heredados (design/navigation/overview/forms/views) siguen en el repo sin ejecutarse.
+- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v167 · barra inferior Liquid Glass como la nativa de iOS
 
 - Hecho: cápsula de 64pt inset 16 radio 32 sin borde lateral (solo hairlines especulares arriba/abajo); indicador en reposo plano y oscuro de 56pt ocupando un tab casi entero; al tocar se forma la lente de 73pt (scale 1.24x1.30, sobresale 4,5pt) con laterales oscuros y arrastre 1:1. Geometría de pista actualizada (padding 4). Test primero en rojo.

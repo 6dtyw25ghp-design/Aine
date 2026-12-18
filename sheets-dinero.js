@@ -310,13 +310,13 @@ export function createSheetsDinero(ctx) {
   function capturePayRowExit(type, id, period) {
     if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
     const btn = [...document.querySelectorAll('[data-action="pay"],[data-action="payment-menu"]')]
-      .find(el => el.dataset.type === type && el.dataset.id === String(id) &&
-        (el.dataset.period || '') === (period || ''));
-    const row = btn?.closest('.pay-row');
+      .find(el => { const d = /** @type {HTMLElement} */ (el).dataset;
+          return d.type === type && d.id === String(id) && (d.period || '') === (period || ''); });
+    const row = /** @type {HTMLElement|undefined} */ (btn?.closest('.pay-row'));
     if (!row) return null;
     const rect = row.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
-    const clone = row.cloneNode(true);
+    const clone = /** @type {HTMLElement} */ (row.cloneNode(true));
     clone.classList.add('pay-row-exit');
     clone.setAttribute('aria-hidden', 'true');
     clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));

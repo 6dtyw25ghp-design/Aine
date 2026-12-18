@@ -14,15 +14,15 @@
   --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
   --overdue-dot:var(--sys-red);
   /* Materiales: un solo desenfoque y una sola sombra para la barra compacta y la de pestañas. */
-  --material-blur:blur(24px) saturate(1.8);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
+  --material-blur:blur(24px) saturate(1.8);--contrast-dim:#c7c7cc;--contrast-hairline:rgba(255,255,255,.4);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
 }
 html[data-theme="light"]{
-  --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#8e8e93;--hairline:rgba(60,60,67,.2);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
+  --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.2);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
   --ios-fill:#005ec2;--bar-bg:rgba(249,249,251,.78);--switch-on:var(--sys-green);
   --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
   --hairline:rgba(60,60,67,.2);--dim:#5c5c62;--muted:#5c5c62;
   /* En claro los colores de sistema no llegan a AA como texto: versiones más oscuras del mismo tono. */
-  --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;
+  --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;--contrast-dim:#2c2c2e;--contrast-hairline:rgba(0,0,0,.45);--sheet-bg:#f2f2f7;
   /* La barrita del festivo (--p-fest-d) pasa de 3,00 a 3,44:1 sobre --surface2 (tira semanal de Hoy). */
   --p-fest-d:#917a38;--p-trab-d:#b06a5c;--p-libre-d:#5f8a6b;--p-vac-d:#5d7d9c;--p-baja-d:#7d6899;
   --ok-bg:rgba(52,199,89,.12);--danger-bg:rgba(255,59,48,.12);--amber-bg:rgba(255,149,0,.12);
@@ -383,7 +383,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .spend-hero .spend-amount{font-size:44px;line-height:50px;font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:15px;color:var(--dim);margin-top:2px}
 .spend-hero details.calc summary{margin-top:10px;font-size:15px;font-weight:600;color:var(--dim)}
-.home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:12px 0 0}
+.home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:0 0 14px}
 .home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none}
 .home-tile+.home-tile{border-left:.5px solid var(--hairline)}
 .home-tile span{font-size:13px;font-weight:600;color:var(--dim)}
@@ -570,3 +570,28 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 
 /* v165 · Solo el trisquel en la barra (sin fondo/sombra) y título de hoja sin recuadro de foco. */
 .sheet-head h2:focus-visible{outline:none}
+
+/* v168 · auditoría exhaustiva: separación uniforme en Hoy (14px, como
+   el resto de tarjetas), fila sin solape a 320px, grupos de hoja con
+   radio iOS y separador inset, chevron del mes con aire y fold sin
+   radio de píldora. */
+@media (max-width:360px){.home-coming-row{grid-template-columns:30px minmax(0,1fr) auto;
+grid-template-areas:"ico grow more" "ico amount more" "ico pay more"}
+.home-coming-row .amount{justify-self:start;text-align:left}
+.home-coming-row .pay-btn{justify-self:start}}
+.sheet-group .menu-item{width:100%}
+.sheet-group .menu-item+.menu-item{border-top:.5px solid var(--hairline)}
+.month-nav .title .chev{display:inline-block;margin-left:4px;transform:rotate(90deg)}
+details.fold summary{border-radius:20px}
+details.fold[open] summary{border-radius:20px 20px 0 0}
+details.fold .fold-body{border-radius:0 0 20px 20px}
+
+/* v168 · la capa sin @layer ganaba a las adaptaciones de accesibilidad
+   de styles.css: se redeclaran aquí, donde mandan. */
+.add-hero .chev{color:inherit}
+@media (prefers-contrast:more){:root{--dim:var(--contrast-dim);--muted:var(--contrast-dim);--chev:var(--contrast-dim);--hairline:var(--contrast-hairline)}}
+@media (prefers-reduced-transparency:reduce){#tabbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}
+#tabbar.dragging .pill-bg{background:var(--surface2)}}
+@media (forced-colors:active){.card,#tabbar,.segmented,.sheet{border:1px solid ButtonText}}
+.sheet-foot{background:var(--sheet-bg,var(--surface))}
+html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}

@@ -6,15 +6,25 @@
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Formateadores cacheados por opciones: crear un Intl.DateTimeFormat
+// por fila (búsqueda, listas) es lo más caro del repintado en el iPhone.
+const dateFormatters = new Map();
+/** @param {Intl.DateTimeFormatOptions} opts */
+const dateFormatter = opts => {
+  const key = JSON.stringify(opts);
+  if (!dateFormatters.has(key))
+    dateFormatters.set(key, new Intl.DateTimeFormat('es-ES', opts));
+  return dateFormatters.get(key);
+};
 /** @param {string} s @param {Intl.DateTimeFormatOptions} [opts] */
 export const fmtDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => {
   const d = new Date(s + 'T12:00:00');
-  return Number.isNaN(d.getTime()) ? String(s) : new Intl.DateTimeFormat('es-ES', opts).format(d);
+  return Number.isNaN(d.getTime()) ? String(s) : dateFormatter(opts).format(d);
 };
 export const monthName = period => {
   const d = new Date(period + '-15T12:00:00');
   return Number.isNaN(d.getTime()) ? String(period)
-    : new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(d);
+    : dateFormatter({ month: 'long', year: 'numeric' }).format(d);
 };
 export const capFirst = text => { const t = String(text ?? ''); return t ? t[0].toLocaleUpperCase('es-ES') + t.slice(1) : t; };
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -604,12 +604,15 @@ test('[texto] SW: todo import real está en ASSETS y todo ASSET existe en disco'
   // Los helpers ledger todavía aislados (no forman parte del grafo de la app)
   // se cargan solo en sus pruebas dedicadas; no deben forzar su inclusión
   // prematura en ASSETS antes de activar el modo ledger.
-  for (const source of jsSources.filter(source => !['ledger-commit.js', 'ledger-coordinator.js', 'ledger-auth-lifecycle.js'].includes(source.name))) {
+  for (const source of jsSources.filter(source => !['ledger-commit.js', 'ledger-coordinator.js', 'ledger-auth-lifecycle.js', 'demo.js', 'design.js', 'interactions.js', 'navigation.js', 'overview.js', 'profile.js', 'search.js', 'symbols.js'].includes(source.name))) {
     const specifiers = [
       ...source.text.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.[^'"]+)['"]/g),
     ].map(m => m[1]);
     for (const spec of specifiers) {
       const resolved = normalize(join(dirname(source.path), spec));
+      // types.js solo se importa en JSDoc (sin código runtime): no se
+      // precarga ni se cachea (v168).
+      if (resolved === 'types.js') continue;
       assert.ok(assetSet.has(resolved),
         `${source.path} importa ${spec} (${resolved}) y no está en ASSETS de sw.js`);
     }

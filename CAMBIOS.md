@@ -1,3 +1,11 @@
+# Cambios · aine-v168
+
+## Auditoría exhaustiva
+- Hoy: las tarjetas ya no se pegan; separación uniforme de 14 px y radio 20 en todas. A 320 px el título de «Lo que viene» ya no se parte ni se solapa con «Apuntar».
+- Hojas Añadir y de día: los grupos de acciones van redondeados como iOS, con separador fino.
+- Fusión entre aparatos: el mismo bote o pago apuntado en dos aparatos ya no suma las dos patas ni reabre un pago desapuntado en el otro.
+- Tipos (tsc) limpios de nuevo, formateadores cacheados y 75 KB de código muerto fuera del arranque: abre más ligera. Chevrones legibles también en claro.
+
 # Cambios · aine-v167
 
 ## Barra inferior Liquid Glass como la nativa

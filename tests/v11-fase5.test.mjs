@@ -151,7 +151,7 @@ test('5.3/5.4/5.10/5.11 actions a nivel de módulo, ctx mínimo, preload y VERSI
   const preloads = [...index.matchAll(/rel="modulepreload" href="([^"]+)"/g)]
     .map(m => m[1].replace(/^js\//, ''));
   const modules = readdirSync(new URL(plano ? '../' : '../js/', import.meta.url))
-    .filter(f => f.endsWith('.js') && !['boot.js', 'theme-boot.js', 'sw.js', 'ledger-queue-runner.js', 'ledger-batches.js', 'ledger-commit.js', 'ledger-read.js', 'ledger-coordinator.js', 'ledger-auth-lifecycle.js', 'ledger-rehearsal.js', 'ledger-legacy-inventory.js'].includes(f));
+    .filter(f => f.endsWith('.js') && !['boot.js', 'theme-boot.js', 'sw.js', 'ledger-queue-runner.js', 'ledger-batches.js', 'ledger-commit.js', 'ledger-read.js', 'ledger-coordinator.js', 'ledger-auth-lifecycle.js', 'ledger-rehearsal.js', 'ledger-legacy-inventory.js', 'demo.js', 'design.js', 'interactions.js', 'navigation.js', 'overview.js', 'profile.js', 'search.js', 'symbols.js', 'types.js'].includes(f));
   assert.deepEqual(preloads.sort(), modules.sort());
   const constants = read('constants.js');
   const version = constants.match(/export const VERSION = '(aine-v\d+)'/)?.[1];

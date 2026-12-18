@@ -167,15 +167,17 @@ export function effectiveToday(now = new Date(), cutoffHour = 0) {
 export const monthKey = s => s.slice(0, 7);
 export const daysInMonth = (y, m) =>
   [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] || 31;
+const eurFormatter = new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, useGrouping: 'always',
+});
+const groupedFormatter = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
 export const fmtEUR = cents => {
   let v = (Number.isFinite(cents) ? cents : 0) / 100;
   if (Math.abs(v) < 0.005) v = 0; // nunca «-0,00 €»
   // v99: el negativo lleva el signo menos tipográfico (U+2212), como los gastos de filas y flujos
   // («−12,00 €»); Intl con es-ES emite el guion. Solo es texto para pantalla: el CSV usa csvEUR
   // y los campos se leen con parseEUR, que acepta los dos signos.
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, useGrouping: 'always',
-  }).format(v).replace(/^[-\u2212]/, '\u2212');
+  return eurFormatter.format(v).replace(/^[-\u2212]/, '\u2212');
 };
 // Formateador compacto único para celdas (calendario, barras, rápidos):
 // céntimos enteros, sin pasar por float. Enteros sin decimales
@@ -193,7 +195,7 @@ export const fmtEURCell = cents => {
   if (abs >= 100000) { // ≥ 1.000 €: décimas de k, mitad alejándose del cero
     const tenths = Math.floor((abs + 5000) / 10000);
     const whole = Math.floor(tenths / 10), digit = tenths % 10;
-    const grouped = new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(whole);
+    const grouped = groupedFormatter.format(whole);
     return `${sign}${grouped}${digit ? ',' + digit : ''}${NBSP}k${NBSP}€`;
   }
   const euros = Math.floor(abs / 100), rest = abs % 100;
@@ -1959,6 +1961,36 @@ export function mergeStates(local, cloud, now = Date.now()) {
   out.onboarded = !!(L.onboarded || C.onboarded);
   out.tombstones = [...tomb.values()].sort((a, b) => a.at - b.at);
   if (!out.tombstones.length) delete out.tombstones;
+  // Podar movimientos enlazados que la fila ganadora ya no referencia:
+  // el mismo bote/pago apuntado en dos aparatos deja dos patas con ids
+  // distintos y la normalización las sumaría (bote) o reabriría el pago
+  // desapuntado en el otro aparato. Solo sobreviven las patas que la
+  // fila ganadora (bote por fecha, recurrente, programado) referencia.
+  {
+    const keep = new Set();
+    for (const b of out.bote || []) {
+      for (const id of b.movementIds || []) keep.add(String(id));
+      if (b.movementId) keep.add(String(b.movementId));
+    }
+    for (const r of out.recurring || [])
+      for (const id of Object.values(r.paidPeriods || {})) if (id) keep.add(String(id));
+    for (const p of out.scheduled || [])
+      if (p.paidMovementId) keep.add(String(p.paidMovementId));
+    const boteIds = new Set((out.bote || []).map(b => String(b.id)));
+    out.movements = (out.movements || []).filter(m => {
+      const t = m?.link?.type;
+      if (t !== 'bote' && t !== 'recurring' && t !== 'scheduled') return true;
+      if (keep.has(String(m.id))) return true;
+      // Legado: pata de bote sin movementIds pero enlazada al bote ganador
+      // cobrado y con ingreso: la normalización reconstruye la referencia.
+      if (t === 'bote' && boteIds.has(String(m.link.id))) {
+        const b = (out.bote || []).find(x => String(x.id) === String(m.link.id));
+        if (b && b.status !== 'pendiente' && !b.incomeOff &&
+            !(b.movementIds?.length || b.movementId)) return true;
+      }
+      return false;
+    });
+  }
   // Reconciliar enlaces (patas de bote, pagos apuntados) con la misma
   // normalización de siempre, conservando marcas y tombstones.
   const normalized = normalizeState(out);

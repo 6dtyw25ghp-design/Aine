@@ -288,7 +288,7 @@ export function createSheetsDia(ctx) {
         ${field('Cuenta del gasto', `<select id="c-expense-account">${accountOptions(M.dayExpenseMovement(getState(), date)?.accountId || M.cashAccount(getState()).id)}</select>`)}
       </div>
       </details>
-      <button class="btn" id="c-save">Cerrar el día<span class="chev" aria-hidden="true">›</span></button>`, sheet => {
+      <button class="btn" id="c-save">Cerrar el día<span class="chev" aria-hidden="true">›</span></button></div>`, sheet => {
       const existingBote = getState().bote.find(b => b.date === date);
       const amount = bindAmountKeypad(sheet, 'c', { initialCents: existingBote?.amountCents || 0, source: 'bote' });
       let worked = !isFree;
@@ -366,9 +366,9 @@ export function createSheetsDia(ctx) {
         ].filter(Boolean).reduce((acc, x, i) => acc + (i === 1 ? ' · ' : i ? '<br>' : '') + x, '')}</div>
       </div>
       ${sh?.type === 'previsto' ? '<button class="btn mb-10" id="d-confirm">Confirmar turno trabajado</button>' : ''}
-      <button class="menu-item" id="d-bote"><span class="ico">${icon('euro')}</span><span class="grow">${bote ? 'Editar bote' : 'Apuntar bote'}</span><span class="chev" aria-hidden="true">›</span></button>
+      <div class="sheet-group"><button class="menu-item" id="d-bote"><span class="ico">${icon('euro')}</span><span class="grow">${bote ? 'Editar bote' : 'Apuntar bote'}</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="menu-item" id="d-shift"><span class="ico">${icon('calendar')}</span><span class="grow">Editar turno o día</span><span class="chev" aria-hidden="true">›</span></button>
-      <button class="menu-item" id="d-close"><span class="ico">${icon('bolt')}</span><span class="grow">Cerrar el día</span><span class="chev" aria-hidden="true">›</span></button>`, sheet => {
+      <button class="menu-item" id="d-close"><span class="ico">${icon('bolt')}</span><span class="grow">Cerrar el día</span><span class="chev" aria-hidden="true">›</span></button></div>`, sheet => {
       const go = fn => () => chainSheet(fn);
       $('#d-bote', sheet).onclick = go(() => openBoteSheet(date));
       $('#d-shift', sheet).onclick = go(() => openShiftSheet(date));

@@ -45,9 +45,9 @@ export function createSheetsMisc(ctx) {
         <span class="grow">Cerrar el día</span>
         <span class="chev text-inherit" aria-hidden="true">›</span></button>
       <p class="menu-context">Lo frecuente</p>
-      ${order.slice(0, 4).map(k => all[k]).join('')}
+      <div class="sheet-group">${order.slice(0, 4).map(k => all[k]).join('')}</div>
       <p class="menu-context secondary">También puedes</p>
-      ${order.slice(4).map(k => all[k]).join('')}`, sheet => {
+      <div class="sheet-group">${order.slice(4).map(k => all[k]).join('')}</div>`, sheet => {
       sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
         chainSheet(() => ({
           'close-day': () => openCloseDay(today()),
