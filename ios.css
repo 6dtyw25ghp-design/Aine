@@ -549,3 +549,6 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .home-coming-row .more-btn{grid-area:more}
 .pay-row .amount{white-space:nowrap}
 .day .meta.word{font-size:12px}
+
+.pay-row-exit{position:fixed;z-index:40;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.pay-row-exit{display:none}}

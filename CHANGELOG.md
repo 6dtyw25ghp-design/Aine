@@ -1,3 +1,9 @@
+## aine-v164 · salida animada de fila de pago
+
+- Hecho: al confirmar «Apuntar», la fila sale con fundido + colapso (clon visual `pay-row-exit`, 320 ms, `cubic-bezier(.32,.72,0,1)`); el dato se apunta y repinta antes de animar, así ninguna cifra espera ni se muestra falsa. `prefers-reduced-motion` lo desactiva. Test primero en rojo.
+- Parcial: numeric-text por dígito sigue sin hacerse: las cifras aparecen finales, como pidió Adri.
+- No hecho: iPhone real; ledger sin activar, sin migración ni grants.
+
 ## aine-v163 · contraste AA de chevrones
 
 - Hecho: `--chev` pasa de `#5d5d63` (3,21:1 sobre negro) a `#8e8e93`, gris de sistema, con contraste AA (≥4,5:1) sobre fondo y tarjeta; test de contraste primero en rojo. Trabajo directo en `main` autorizado por Adri, apuntando a producción.

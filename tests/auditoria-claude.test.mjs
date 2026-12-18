@@ -38,7 +38,7 @@ test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () 
 });
 
 test('auditoría · docs al día y sin afirmar tamaños que el CSS no cumple', () => {
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v163/m);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v164/m);
   assert.doesNotMatch(read('CAMBIOS.md').split('\n').slice(0, 3).join('\n'), /aine-alba/);
 });
 
@@ -51,4 +51,10 @@ test('auditoría · chevrones y ⋯ con contraste AA sobre fondo y tarjeta', () 
     const ratio = (lum(hex)+.05)/(lum(bg)+.05);
     assert.ok(ratio >= 4.5, `--chev ${hex} sobre ${bg}: ${ratio.toFixed(2)} < 4.5`);
   }
+});
+
+test('spec · fila de pago sale con fundido y colapso sin retrasar el dato', () => {
+  assert.match(read('sheets-dinero.js'), /pay-row-exit/);
+  assert.match(ios, /\.pay-row-exit\{[^}]*position:fixed[^}]*pointer-events:none/);
+  assert.match(ios, /@media \(prefers-reduced-motion:reduce\)\{[^}]*\.pay-row-exit\{display:none\}/s);
 });

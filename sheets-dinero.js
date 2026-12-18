@@ -307,6 +307,33 @@ export function createSheetsDinero(ctx) {
       fn: () => confirmDeletePayment(type, id, pay.name) });
     openContextMenu(pay.name, items);
   }
+  function capturePayRowExit(type, id, period) {
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
+    const btn = [...document.querySelectorAll('[data-action="pay"],[data-action="payment-menu"]')]
+      .find(el => el.dataset.type === type && el.dataset.id === String(id) &&
+        (el.dataset.period || '') === (period || ''));
+    const row = btn?.closest('.pay-row');
+    if (!row) return null;
+    const rect = row.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const clone = row.cloneNode(true);
+    clone.classList.add('pay-row-exit');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    Object.assign(clone.style, { left: `${rect.left}px`, top: `${rect.top}px`,
+      width: `${rect.width}px`, height: `${rect.height}px` });
+    return clone;
+  }
+  function playPayRowExit(clone) {
+    if (!clone) return;
+    document.body.append(clone);
+    const done = () => clone.remove();
+    clone.animate([
+      { opacity: 1, height: clone.style.height, transform: 'translateY(0)' },
+      { opacity: 0, height: '0px', transform: 'translateY(-4px)' },
+    ], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' }).finished.then(done, done);
+    setTimeout(done, 400);
+  }
   function openPaySheet(type, id, period) {
     const pay = type === 'recurring' ? getState().recurring.find(r => r.id === id) : getState().scheduled.find(p => p.id === id);
     if (!pay) return;
@@ -319,6 +346,7 @@ export function createSheetsDinero(ctx) {
       $('#pay-confirm', sheet).onclick = () => {
         const cents = M.parseEUR($('#pay-amount', sheet).value);
         if (!(cents > 0)) { toast('Importe no válido.', null, { kind: 'error' }); return; }
+        const exitClone = capturePayRowExit(type, id, period);
         try {
           dispatch({ msg: 'Pago apuntado.', mutate: () => {
             if (type === 'recurring') {
@@ -333,6 +361,7 @@ export function createSheetsDinero(ctx) {
             }
           } });
           closeSheet();
+          playPayRowExit(exitClone);
         } catch (err) { toast(err.message, null, { kind: 'error' }); }
       };
     });

@@ -1,3 +1,8 @@
+# Cambios · aine-v164
+
+## Salida de fila al apuntar
+- Al apuntar un pago, su fila sale con fundido y colapso de altura (320 ms, curva iOS) sin retrasar el apunte ni las cifras; con movimiento reducido no hay clon animado.
+
 # Cambios · aine-v163
 
 ## Contraste AA
