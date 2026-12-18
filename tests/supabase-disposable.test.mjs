@@ -245,3 +245,38 @@ test('authenticated pilot: backup, offline, E2E, conflict, replay, reset', async
   assert.ok(readFileSync(`${backupPath}.conflict.json`, 'utf8')
     .includes('ledger-pilot-backup'));
 });
+
+test('pilot preflight is read-only and reports the signup window', async () => {
+  const { runPilotPreflight } = await import('./supabase-disposable/pilot.mjs');
+  const calls = [];
+  const fetchFn = async (url, opts = {}) => {
+    calls.push({ url: String(url), method: opts.method || 'GET' });
+    return { ok: true, status: 200, json: async () => ({
+      mailer_autoconfirm: false, disable_signup: false,
+      external: { email: true } }) };
+  };
+  const closed = await runPilotPreflight({
+    url: 'https://abcdefghijklmnopqrst.supabase.co',
+    key: 'sb_publishable_test', confirmation: CONFIRMATION, fetchFn });
+  assert.equal(closed.ready, false);
+  assert.equal(closed.mailerAutoconfirm, false);
+  assert.match(closed.reason, /Confirm email/);
+  assert.deepEqual(calls, [{
+    url: 'https://abcdefghijklmnopqrst.supabase.co/auth/v1/settings',
+    method: 'GET' }]);
+
+  const open = await runPilotPreflight({
+    url: 'https://abcdefghijklmnopqrst.supabase.co',
+    key: 'sb_publishable_test', confirmation: CONFIRMATION,
+    fetchFn: async () => ({ ok: true, status: 200, json: async () => ({
+      mailer_autoconfirm: true, disable_signup: false,
+      external: { email: true } }) }) });
+  assert.equal(open.ready, true);
+
+  let requested = false;
+  await assert.rejects(runPilotPreflight({
+    url: `https://${PRODUCTION_PROJECT_REF}.supabase.co`,
+    key: 'sb_publishable_test', confirmation: CONFIRMATION,
+    fetchFn: async () => { requested = true; } }), /Refusing production/);
+  assert.equal(requested, false);
+});

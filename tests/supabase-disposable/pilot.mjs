@@ -15,6 +15,11 @@
 // or with AINE_PILOT_CREATE_USERS=1 to sign up two fresh users with
 // generated passwords held only in this process, in a disposable
 // project that already autoconfirms sign-ups.
+//
+// `--preflight` (or AINE_PILOT_PREFLIGHT=1) only reads Auth settings:
+// it reports whether fresh sign-ups are autoconfirmed right now and
+// never creates users or writes anything. Exit 0 = window open,
+// exit 3 = window closed (Confirm email still on).
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -157,6 +162,41 @@ function stateWith(rows = [], tombstones = []) {
   state.movements = rows;
   if (tombstones.length) state.tombstones = tombstones;
   return state;
+}
+
+/**
+ * Read-only check of the disposable project's Auth settings. The
+ * create-users pilot needs mailer_autoconfirm=true, which only holds
+ * while Confirm email is temporarily disabled in the disposable
+ * project; this tells the operator whether that window is open
+ * without creating users or writing anything.
+ */
+export async function runPilotPreflight({
+  url, key, confirmation,
+  fetchFn = (...args) => fetch(...args),
+} = {}) {
+  const cleanUrl = String(url || '').replace(/\/$/, '');
+  const ref = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/.exec(cleanUrl)?.[1];
+  assertDisposableRef(ref, confirmation);
+  if (!String(key || '').startsWith('sb_publishable_'))
+    throw new Error('AINE_DISPOSABLE_PUBLISHABLE_KEY must be a publishable key');
+  const res = await fetchFn(`${cleanUrl}/auth/v1/settings`,
+    { headers: { apikey: key } });
+  const settings = await res.json().catch(() => null);
+  if (!res.ok || !settings)
+    throw new Error(`Auth settings read failed (HTTP ${res.status})`);
+  const mailerAutoconfirm = settings.mailer_autoconfirm === true;
+  const signupEnabled = settings.disable_signup !== true &&
+    settings.external?.email === true;
+  const ready = mailerAutoconfirm && signupEnabled;
+  return { projectRef: ref, ready, mailerAutoconfirm, signupEnabled,
+    reason: ready
+      ? 'Fresh sign-ups are autoconfirmed; the create-users pilot can run.'
+      : !signupEnabled
+        ? 'Email sign-up is disabled in this disposable project.'
+        : 'Confirm email is on (mailer_autoconfirm=false); temporarily ' +
+          'disable it in the disposable project only, run the pilot, ' +
+          'then re-enable it and re-run this preflight.' };
 }
 
 export async function runAuthenticatedPilot({
@@ -374,6 +414,17 @@ const isMain = process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   try {
+    if (process.argv.includes('--preflight') ||
+        process.env.AINE_PILOT_PREFLIGHT === '1') {
+      const preflight = await runPilotPreflight({
+        url: process.env.AINE_DISPOSABLE_URL,
+        key: process.env.AINE_DISPOSABLE_PUBLISHABLE_KEY,
+        confirmation: process.env.AINE_CONFIRM_DISPOSABLE,
+      });
+      console.log(`Pilot preflight ${preflight.projectRef}: ` +
+        `${preflight.ready ? 'READY' : 'NOT READY'} — ${preflight.reason}`);
+      process.exit(preflight.ready ? 0 : 3);
+    }
     const result = await runAuthenticatedPilot({
       url: process.env.AINE_DISPOSABLE_URL,
       key: process.env.AINE_DISPOSABLE_PUBLISHABLE_KEY,

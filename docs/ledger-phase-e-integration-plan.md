@@ -128,7 +128,14 @@ con `invalid-config`; solo la ausencia explícita (`null`) significa legacy.
    batches, aislamiento entre usuarios y fence de epoch). Falta
    ejecutarlo contra Aine pruebas con dos usuarios desechables
    utilizables suministrados por entorno (sin contraseñas en chat ni
-   repo); los gates de activación siguen incompletos.
+   repo). Comprobado el 2026-12-18 con el preflight de solo lectura
+   (`pilot.mjs --preflight`): Aine pruebas tiene Confirm email
+   reactivado (`mailer_autoconfirm=false`, NOT READY), así que el
+   piloto real aún no se ha ejecutado. Alternativa segura: ventana
+   temporal de Confirm email desactivado solo en Aine pruebas,
+   preflight READY, piloto con usuarios generados en proceso,
+   reactivar Confirm email y preflight NOT READY; los gates de
+   activación siguen incompletos.
 4. Piloto con una cuenta real solo tras autorización explícita separada.
 5. Ampliar por cuentas, nunca por porcentaje anónimo de dispositivos:
    cada cuenta cambia de fase de forma durable y auditable.

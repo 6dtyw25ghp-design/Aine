@@ -106,7 +106,28 @@ reconnect, coordinator and RPC replay, legacy-conflict rebase, merged
 state, batch decryption, isolation and reset fence. The real run
 against **Aine pruebas** still needs two usable throwaway users
 supplied through the environment (passwords never in chat or repo),
-or a disposable project that already autoconfirms fresh sign-ups:
+or a disposable project that already autoconfirms fresh sign-ups.
+Checked 2026-12-18: **Aine pruebas** has Confirm email back on
+(`mailer_autoconfirm=false`, read-only preflight below), so fresh
+sign-ups are not autoconfirmed and the real pilot has not run yet.
+Safe alternative, in order: Adri temporarily disables **Confirm
+email** in **Aine pruebas only** (Authentication → Providers →
+Email), the preflight must print `READY`, the pilot runs with
+`AINE_PILOT_CREATE_USERS=1` (generated passwords stay in that
+process), Adri re-enables **Confirm email** immediately after, and
+the preflight must print `NOT READY` again. Never disable it in
+production, and never send passwords through chat.
+
+Read-only preflight (no user creation, no writes; exit 0 = window
+open, exit 3 = window closed):
+
+```sh
+AINE_DISPOSABLE_URL=https://goczmevlwvinnbhzgpyf.supabase.co \
+AINE_DISPOSABLE_PUBLISHABLE_KEY=sb_publishable_... \
+AINE_CONFIRM_DISPOSABLE=I-CONFIRM-THIS-IS-A-DISPOSABLE-SUPABASE-PROJECT \
+AINE_CONFIRM_GOCZ_DISPOSABLE=I-CONFIRM-THIS-IS-A-DISPOSABLE-SUPABASE-PROJECT \
+node tests/supabase-disposable/pilot.mjs --preflight
+```
 
 ```sh
 AINE_DISPOSABLE_URL=https://goczmevlwvinnbhzgpyf.supabase.co \
