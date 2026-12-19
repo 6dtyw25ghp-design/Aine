@@ -65,7 +65,7 @@ test('[texto] animaciones: muelle de cápsula desde la posición anterior y tran
   assert.match(app, /tab-in-right/);
   assert.match(app, /tab-in-left/);
   assert.match(css, /\.page\.tab-in-right\{animation:tab-in-right 250ms var\(--ease-ios\)/);
-  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:translate 250ms var\(--spring\)/);
 });
 
 test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Argent', () => {
@@ -346,7 +346,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
   assert.match(app, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
   assert.match(app, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
-  assert.match(app, /translate3d\(\$\{4 \+ idx \* w \+ \(w - pw\) \/ 2\}px,0,0\)/);
+  assert.match(app, /const resting = 4 \+ idx \* w \+ \(w - pw\) \/ 2/); // v191: posición con propiedad translate, no transform
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
   const nav = app.slice(app.indexOf('function monthNav'), app.indexOf('function renderCalendario'));
@@ -683,7 +683,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
     '.bar{', '.bar-col{', '.cat-row .cat-bar i']) {
     assert.ok(smooth.includes(sel), `falta ${sel} en el sistema smooth`);
   }
-  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:translate 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
   // switch/setup-dots/fold-body: transición consolidada en su regla base, mismo valor efectivo
   assert.match(css, /\.switch::after\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
   assert.match(css, /\.setup-dots i\{[^}]*transition:background-color \.22s ease-out/);

@@ -91,7 +91,7 @@ test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, l
   // Cápsula flotante de 64pt, inset 16, radio = mitad de la altura, sin borde lateral:
   // solo hairlines especulares arriba/abajo, como la barra de iOS 26 medida en dispositivo.
   assert.match(ios, /#tabbar\{left:16px;right:16px;[^}]*height:64px;border-radius:32px/);
-  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:visible/);
+  assert.match(ios, /#tabbar\{[^}]*border:0;overflow-x:clip;overflow-y:visible/); // v191: recorte solo lateral, la lente sobresale arriba/abajo
   assert.match(ios, /--material-blur:blur\(24px\) saturate\(1\.8\)/);
   assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 \.5px 0 rgba\(255,255,255,\.28\),inset 0 -\.5px 0 rgba\(255,255,255,\.18\)/);
   // En reposo el indicador NO es cristal: inset oscuro y plano de 56pt, sin gradiente ni brillo.

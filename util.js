@@ -69,8 +69,14 @@ export const icon = name => `<svg class="svg-ico" viewBox="0 0 24 24" aria-hidde
 // Posición visual actual (a mitad de una animación/transición), para
 // re-agarrar un gesto sin salto a la posición destino.
 export const currentTranslate = el => {
-  try { const m = new DOMMatrixReadOnly(getComputedStyle(el).transform); return { x: m.e, y: m.f }; }
-  catch { return { x: 0, y: 0 }; }
+  try {
+    const cs = getComputedStyle(el);
+    const m = new DOMMatrixReadOnly(cs.transform);
+    // La cápsula de la barra se mueve con la propiedad translate (con
+    // transform, el scale de la lente multiplicaría la traslación).
+    const [tx, ty] = String(cs.translate || '').split(/\s+/).map(v => parseFloat(v) || 0);
+    return { x: m.e + (tx || 0), y: m.f + (ty || 0) };
+  } catch { return { x: 0, y: 0 }; }
 };
 export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
 

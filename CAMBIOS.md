@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v191
+
+## la burbuja de la barra ya no se sale por Ajustes
+
+- Hecho: captura de Adri en v190 —al deslizar hasta Ajustes la burbuja se salía por la derecha—. Causa raíz medida en Chromium (402px, raíz 23): la cápsula se movía con `transform:translate3d(289px)` y la lente con la propiedad `scale:1,24`, y el navegador multiplica también la traslación por ese scale (289×1,24): asomaba 67px y viajaba por delante del dedo; el límite de v184 era correcto en papel pero no en pantalla. Ahora la cápsula se mueve con la propiedad individual `translate` (la traslación no se escala, lente centrada en su sitio), `currentTranslate` la lee para re-agarrar sin salto, el muelle anima `translate`, al asentarse en un extremo se limita mientras la lente se encoge y luego relaja a reposo exacto, y la barra recorta solo en X como garantía (la lente sigue sobresaliendo por arriba/abajo). Test primero en rojo; sonda del gesto completo (arrastre Hoy→Ajustes manteniendo, soltar, toques a ambos extremos) a 402 raíz 20/23 y 320 raíz 23: salida máxima −2px, siempre dentro.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v190
 
 ## texto grande: altos de línea restantes y «Calendario» entero a 320
@@ -86,12 +94,4 @@
 
 - Hecho: el importe de cada día del calendario sube a 12px sin el tracking negativo heredado que aplastaba el € contra el borde de la celda (captura de Adri); la tarjeta del calendario cede padding lateral (12→8px) y la celda el suyo para que «41,20 €» quepa con aire. A ≤360px se mantiene 11px para no desbordar. Test primero en rojo. Hoja «Ir a un mes»: años centrados y recuadro del mes entero, redondeado igual a izquierda y derecha. Vista relleno: hoy con un solo borde azul sobre el pastel, sin círculo azul ni doble anillo; importe a plena opacidad y previsto sólido sin rayas.
 - Parcial: a 320px el importe sigue a 11px por ancho de celda.
-- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
-
-# Cambios · aine-v179
-
-## escrituras IndexedDB en orden
-
-- Hecho: las escrituras del almacén principal se serializan; dos guardados seguidos ya no pueden terminar desordenados en IndexedDB ni resucitar el texto antiguo al recuperar sin espejo local. La lectura espera a que acabe la cola. Test primero en rojo y espera determinista en el test de Deshacer que fallaba por carga en la suite completa.
-- Parcial: el espejo local sigue como arranque/fallback; retirarlo queda para tras verificar en iPhone.
 - No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
