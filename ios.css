@@ -362,7 +362,7 @@ button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none
 input,select,textarea{font-size:max(16px,1rem)}
 header.top{margin:0 0 16px;align-items:flex-start}
 header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 0 2px}
-header.top h1,header.top h1.hoy-title{font-size:min(2.125rem,11vw);line-height:41px;font-weight:700;letter-spacing:0}
+header.top h1,header.top h1.hoy-title{font-size:min(2.125rem,11vw);line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
 header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
 html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .card{border-radius:20px;background:var(--surface);box-shadow:none;border:0}
@@ -380,7 +380,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 /* Hoy */
 .spend-hero{padding:16px}
 .spend-hero .spend-kicker{font-size:0.9375rem;font-weight:600;color:var(--dim)}
-.spend-hero .spend-amount{font-size:min(2.75rem,11.5vw);line-height:50px;font-weight:700;letter-spacing:0}
+.spend-hero .spend-amount{font-size:min(2.75rem,11.5vw);line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:0.9375rem;color:var(--dim);margin-top:2px}
 .spend-hero details.calc summary{margin-top:10px;font-size:0.9375rem;font-weight:600;color:var(--dim)}
 .home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:0 0 14px}
@@ -464,7 +464,7 @@ html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
 .sheet.detent-medium{max-height:72dvh}
 .sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
-.sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:420px}
+.sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
 body.sheet-medium #app{opacity:.28}
 body.sheet-tall #app{transform:scale(.94);border-radius:28px;transform-origin:top center;overflow:hidden}
 #app{transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
@@ -486,7 +486,7 @@ html[data-theme="light"] .sheet-group{background:var(--white)}
 .sheet-row select{appearance:none;-webkit-appearance:none}.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:1.0625rem;text-align:right;min-height:44px;max-width:55%}
 .sheet-row input::placeholder{color:var(--dim)}
 .amount-display{padding:12px 0}
-.amount-display .amt{font-size:min(3.5rem,15vw);line-height:64px;font-weight:700;letter-spacing:0}
+.amount-display .amt{font-size:min(3.5rem,15vw);line-height:max(64px,1.14em);font-weight:700;letter-spacing:0}
 .amount-display .eur{font-size:min(3.5rem,15vw);font-weight:700;color:var(--dim)}
 .keypad{gap:8px}.keypad button{min-height:52px;height:52px;border-radius:12px;background:var(--surface2);font-size:1.5rem;transition:background .2s var(--ease-ref)}
 .keypad button:active{background:var(--key-active)}
@@ -499,7 +499,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .welcome{min-height:calc(100dvh - 110px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px 24px;box-sizing:border-box}
 .welcome-logo{width:96px;height:96px;border-radius:24px;animation:welcome-in .5s var(--ease-ref) both}
 .welcome-caption{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:24px 0 6px}
-.welcome h1{font-size:2rem;line-height:38px;font-weight:700;margin:0}
+.welcome h1{font-size:2rem;line-height:max(38px,1.18em);font-weight:700;margin:0}
 .welcome-text{font-size:1.0625rem;color:var(--dim);margin:12px 0 0;max-width:320px}
 .welcome-actions{margin-top:auto;width:100%;display:grid;gap:12px}
 .welcome-link{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px}

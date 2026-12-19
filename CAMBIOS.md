@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v189
+
+## horizontal: hoja de día dentro de pantalla
+
+- Hecho: sonda nueva a 844×390 (raíz 16 y 23) y claro 402/320 raíz 23 en pestañas, hoja de día, Añadir y Nuevo gasto. En horizontal la hoja de día salía por arriba (top −30, asa fuera de pantalla) porque su `min-height:420px` supera los 390px de alto: ahora `min(420px,100dvh−12px)`, queda a top 12 con el asa visible y el contenido con scroll. Los altos de línea fijos en px (título 41, importe de Hoy 50, importe de hoja 64, Bienvenida 38) recortaban con texto grande —importe de Hoy a 63px en línea de 50px a raíz 23 en horizontal—: pasan a `max(px,em)`, mismo valor a tamaño normal y crecen con Dynamic Type. Test primero en rojo; sonda repetida sin salidas ni recortes nuevos (solo paneles del carrusel fuera de pantalla).
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v188
 
 ## 320px con texto grande: hoja de día y resumen sin desbordes
@@ -87,11 +95,3 @@
 - Hecho: si falta el espejo local al arrancar, Áine lee el dato principal confirmado en IndexedDB y lo recupera antes de escribir; el guardado de arranque ya no puede pisarlo con un estado vacío. Si el texto de IndexedDB no es válido, no se sobrescribe. Tests primero en rojo (2 nuevos).
 - Parcial: el espejo local sigue existiendo como arranque/fallback; retirarlo queda para tras verificar en iPhone.
 - No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
-
-# Cambios · aine-v177
-
-## barra de estado según tema
-
-- Hecho: la barra de estado de iOS sigue el tema antes del primer pintado y al cambiarlo (`black-translucent` en oscuro, `default` en claro), para que hora y batería se lean también con tema claro. Test primero en rojo.
-- Parcial: iOS puede aplicar el estilo solo al arrancar la PWA; queda verificarlo en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas.
