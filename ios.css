@@ -601,14 +601,17 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
 /* v180 · importe del calendario legible (captura de Adri: el € se veía
    mal): 12px sin el tracking negativo heredado que lo aplastaba contra
    el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
-.cal-card{padding:8px}
+.cal-card{padding:8px 4px}
 .day{min-height:58px;padding-left:0;padding-right:0}
-.day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.02em;max-width:100%}
-/* v200 (Adri, texto grande): el importe de 3 cifras («127,00€») se
-   cortaba; a 12,86px solo quedaban 1,5px de margen por lado en
-   Chromium y SF Pro es más ancha. Solo el largo baja, acotado por
-   ancho de pantalla (como v181); el corto mantiene el mínimo 12px. */
-.day .meta.amt.amt-long{font-size:max(11px,min(.72rem,2.9vw));letter-spacing:-.03em}
+.day .meta.amt{font-size:max(10px,min(.72rem,2.75vw));font-weight:600;letter-spacing:-.04em;max-width:100%}
+/* v201 (Adri, texto grande): «41,20€» (6 caracteres) seguía cortado
+   en v200, que solo encogía el de 3 cifras. En su captura el texto
+   mide ~46px en celda de ~49px a 402 (SF Pro tabular ~3,54em a
+   12,86px): sin margen. Todo importe baja acotado por vw (~11px a
+   402, ~39px de texto, ~5px por lado); el de 3 cifras, un paso más.
+   Excepción al mínimo 12px de la fase 2: entero antes que grande;
+   el importe completo va en la hoja del día y en el aria-label. */
+.day .meta.amt.amt-long{font-size:max(9.5px,min(.68rem,2.5vw));letter-spacing:-.04em}
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
    desbordaba por su ancho intrínseco en iOS). */

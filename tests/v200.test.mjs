@@ -43,6 +43,6 @@ test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () 
   const hoy = read('view-hoy.js');
   assert.match(hoy, /meta amt\$\{amount\.length >= 7 \? ' amt-long' : ''\}/);
   const ios = read('ios.css');
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(11px,min\(\.72rem,2\.9vw\)\)/);
-  assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
+  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(9\.5px,min\(\.68rem,2\.5vw\)\)/); // v201: un paso más
+  assert.match(ios, /\.day \.meta\.amt\{font-size:max\(10px,min\(\.72rem,2\.75vw\)\)/); // v201: también el corto
 });
