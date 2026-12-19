@@ -110,7 +110,15 @@ const centsFromNumber = value => {
 export const parseEUR = text => {
   if (typeof text === 'number') return centsFromNumber(text);
   // El «−» (U+2212) que pinta fmtEUR se entiende igual que el guion (texto copiado de la app).
-  const t = String(text ?? '').trim().replace(/[€\s]/g, '').replace(/\u2212/g, '-');
+  let t = String(text ?? '').trim().replace(/\u2212/g, '-');
+  // v206: un solo € al principio o al final; espacios solo como miles
+  // en grupos de 3 («1 234,56»); «12€34»/«1 2»/«- 12» ya no cuelan.
+  t = t.replace(/^€\s*/, '').replace(/\s*€$/, '');
+  if (t.includes('€')) return null;
+  if (/\s/.test(t)) {
+    if (!/^-?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?:,\d{1,2})?$/.test(t)) return null;
+    t = t.replace(/[\s\u00A0\u202F]/g, '');
+  }
   if (!t) return null;
   // Gramática es-ES: miles con punto en grupos de 3, decimales tras coma (1-2).
   // Sin coma, un punto con 1-2 decimales es decimal; con 3 dígitos es miles.
@@ -128,7 +136,11 @@ export const parseEUR = text => {
 export const numericValue = v => {
   if (Number.isFinite(v)) return v;
   if (typeof v !== 'string') return null;
-  const t = v.trim().replace(/\s/g, '');
+  let t = v.trim();
+  if (/\s/.test(t)) {
+    if (!/^-?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?:,\d+)?$/.test(t)) return null;
+    t = t.replace(/[\s\u00A0\u202F]/g, '');
+  }
   if (/^-?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
   if (/^-?\d+(?:[.,]\d+)?$/.test(t)) return Number(t.replace(',', '.'));
   return null;
@@ -648,7 +660,7 @@ function closeDayImpl(st, { date, worked = true, start = null, end = null,
     note: target?.note ?? '', auto: target?.auto ?? false };
   st.shifts.push(shift);
   let bote = null;
-  if (boteCents !== null && boteCents !== undefined && boteCents >= 0) {
+  if (boteCents !== null && boteCents !== undefined && boteCents >= 0 && (worked || boteCents > 0)) { // v206: no trabajado + bote 0 no crea bote ni pisa vacaciones/libre
     const prev = st.bote.find(b => b.date === date);
     bote = upsertBoteImpl(st, { date, amountCents: boteCents, status: 'cobrado', method,
       cashCents, cardCents, note: prev?.note || '' }, { historical: !!prev?.historical });
@@ -1412,8 +1424,12 @@ export function categorySummary(st, period, kind = null) {
   const byKey = new Map();
   const add = (category, k, cents) => {
     if (kind && k !== kind) return;
-    const key = `${k}:${category}`;
-    const row = byKey.get(key) || { category, kind: k, totalCents: 0, count: 0 };
+    // v206: variantes de grafía/acentos («Comida»/«COMIDA»/«cómida») son
+    // la misma categoría: agrupar por texto normalizado, nombre canónico
+    // de la lista si casa. Sin esto el sobre infra-contaba.
+    const key = `${k}:${normalizeText(category)}`;
+    const canon = (st.categories?.[k] || []).find(c => normalizeText(c) === normalizeText(category));
+    const row = byKey.get(key) || { category: canon || category, kind: k, totalCents: 0, count: 0 };
     row.totalCents += cents; row.count++;
     byKey.set(key, row);
   };

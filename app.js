@@ -531,19 +531,19 @@ addEventListener('resize', () => {
 const syncScrolled = () => document.body.classList.toggle('scrolled', scrollY > 96);
 addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
-if (!corrupt.decisionPending) save(); // con datos dañados, nada se sobrescribe hasta decidir
+const framed = /** @type {import('./types.js').AineWindow} */ (window).__aineFramed;
+if (!framed && !corrupt.decisionPending) save(); // v206: en marco ajeno, solo el aviso: ni save/hash/sync/SW
 render();
 // Copias automáticas: migrar a IndexedDB al abrir (confirmar y borrar
 // el origen); si Ajustes está a la vista, repintar con el resultado.
-initAutoBackups().then(() => { if (store.consumePrimaryRecovery() || ui.tab === 'ajustes') render(); }).catch(() => {});
+if (!framed) initAutoBackups().then(() => { state = store.getState(); if (store.consumePrimaryRecovery() || ui.tab === 'ajustes') render(); }).catch(() => {}); // v206: refrescar espejo tras recuperación IndexedDB
 const openHashShortcut = () => {
   if (location.hash === '#cerrar-dia') openCloseDay(today());
   else if (location.hash === '#bote') openBoteSheet(today());
   else return;
   history.replaceState(null, '', location.pathname + location.search);
 };
-openHashShortcut();
-addEventListener('hashchange', openHashShortcut);
+if (!framed) { openHashShortcut(); addEventListener('hashchange', openHashShortcut); }
 // Errores globales: pantalla de rescate si la app no llegó a pintar; si ya
 // funciona, aviso honesto sin tirar la pantalla que Adri está usando.
 addEventListener('error', e => {
@@ -638,7 +638,7 @@ if (location.hash.includes('type=recovery')) {
     .catch(e => toast(syncErrorText(e), null, { kind: 'error', duration: 9000 }))
     .finally(() => { recoveryPending = false; });
 }
-if (syncClient.session && !recoveryPending) runSync('start');
+if (!framed && syncClient.session && !recoveryPending) runSync('start');
 addEventListener('online', () => scheduleSync(300));
 // Al volver a primer plano se comprueba la nube aunque no haya cambios
 // locales: otro aparato pudo editar mientras Áine estaba en segundo plano.
@@ -652,7 +652,7 @@ document.addEventListener('visibilitychange', () => {
   scheduleSync(300);
 });
 if (corrupt.raw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { kind: 'error', duration: 8000 });
-if ('serviceWorker' in navigator) {
+if (!framed && 'serviceWorker' in navigator) {
   let swUpdating = false, swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (swUpdating && !swReloaded) { swReloaded = true; location.reload(); }

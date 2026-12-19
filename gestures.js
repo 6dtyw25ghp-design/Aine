@@ -479,9 +479,18 @@ export function createGestures(ctx) {
   }
   // Swipe desde el borde izquierdo para volver del push (como iOS):
   // la página sigue al dedo y al soltar decide por distancia/velocidad.
+  // v206: #app es persistente y render() llamaba aquí en cada repintado:
+  // se acumulaban listeners y el segundo onBack leía pushBack ya null
+  // (pestaña null). Un solo listener, handler mutable actualizado.
+  let edgeBackHandler = null;
+  const edgeBackBound = new WeakSet();
   function bindEdgeBack(root, onBack) {
-    if (gesturesOff() || reducedMotion()) return;
+    edgeBackHandler = onBack;
+    if (gesturesOff() || reducedMotion() || edgeBackBound.has(root)) return;
+    edgeBackBound.add(root);
     root.addEventListener('pointerdown', e => {
+      const onBack = edgeBackHandler;
+      if (!onBack || gesturesOff() || reducedMotion()) return;
       if (e.pointerType === 'mouse' || e.clientX > 24 || $('.sheet')) return;
       const page = root.firstElementChild;
       if (!page) return;
@@ -517,7 +526,10 @@ export function createGestures(ctx) {
   function animatePush(page, outgoing, kind) {
     const wrap = document.createElement('div');
     wrap.className = 'push-out'; wrap.setAttribute('aria-hidden', 'true');
+    // v206: clon inerte y sin ids duplicados (focables en aria-hidden).
+    wrap.inert = true; wrap.style.pointerEvents = 'none';
     outgoing.removeAttribute('id');
+    outgoing.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
     wrap.append(outgoing); document.body.append(wrap);
     page.classList.add(kind === 'push' ? 'push-in' : 'pop-in');
     const ease = 'cubic-bezier(.32,.72,0,1)';

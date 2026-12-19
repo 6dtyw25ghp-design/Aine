@@ -320,6 +320,7 @@ export function createSyncUI(ctx) {
         // La nube se borró (o se vació) desde otro aparato y aquí ya
         // había sincronización: no resubir en silencio (v12 Fase 1.3).
         syncStatus = 'pending';
+        if (syncChoiceOpen && !$('.sheet')) syncChoiceOpen = false; // v206: cerrada con X/scrim, puede reabrir
         if (!syncChoiceOpen && reason !== 'auto') {
           syncChoiceOpen = true;
           openSheet(`<h2>Tu nube ya no está</h2>

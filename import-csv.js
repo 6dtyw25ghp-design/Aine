@@ -10,6 +10,7 @@ import { LIMITS, isDateStr, daysInMonth, normalizeText, categoriesFor, signedCen
 
 export const MAX_CSV_BYTES = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20000;
+export const MAX_CSV_COLS = 128; // v206: sin tope, un CSV hostil colgaba la hoja con millones de <option>
 // Ventana para «parecido a uno que ya tienes»: el banco apunta a veces la
 // compra uno o dos días después de que tú la apuntaras.
 export const NEAR_DAYS = 3;
@@ -74,6 +75,8 @@ export function parseCsv(text, delimiter) {
   const endField = () => { row.push(field); field = ''; };
   const endRow = () => {
     endField();
+    if (row.length > MAX_CSV_COLS)
+      throw new Error(`El archivo tiene más de ${MAX_CSV_COLS} columnas: no parece un extracto de movimientos.`);
     if (row.some(c => c.trim() !== '')) rows.push(row.map(c => c.trim()));
     row = [];
     if (rows.length > MAX_CSV_ROWS)
@@ -99,14 +102,22 @@ export function parseCsv(text, delimiter) {
  * Devuelve null si no es un importe (o no cabe en los límites).
  * @param {unknown} raw @returns {number|null} */
 export function parseAmountCents(raw) {
-  let t = String(raw ?? '').replace(/[\s\u00A0\u202F]/g, '').replace(/€|euros?|eur/gi, '')
-    .replace(/[−–—]/g, '-');
+  // v206: divisa solo como prefijo/sufijo único y espacios solo de
+  // miles; «12eur34»/«1 2» ya no se leen como importes.
+  let t = String(raw ?? '').trim().replace(/[−–—]/g, '-')
+    .replace(/^(?:€|euros?|eur)\s*/i, '').replace(/\s*(?:€|euros?|eur)$/i, '');
+  if (/€|eur/i.test(t)) return null;
+  if (/\s/.test(t)) {
+    if (!/^[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?:[.,]\d{1,2})?-?$/.test(t)) return null;
+    t = t.replace(/[\s\u00A0\u202F]/g, '');
+  }
   if (!t) return null;
   let neg = false;
   if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
   if (t.startsWith('-')) { neg = true; t = t.slice(1); }
   else if (t.startsWith('+')) t = t.slice(1);
-  if (t.endsWith('-')) { neg = true; t = t.slice(0, -1); }
+  if (t.endsWith('-')) { if (neg) return null; neg = true; t = t.slice(0, -1); }
+  if (/[+-]/.test(t)) return null;
   if (!/^[0-9.,]+$/.test(t) || !/\d/.test(t)) return null;
   const lastDot = t.lastIndexOf('.'), lastComma = t.lastIndexOf(',');
   const sepAt = Math.max(lastDot, lastComma);
@@ -276,7 +287,10 @@ export function guessMapping(rows) {
 }
 /** ¿Todo lo necesario está elegido? @param {CsvMapping} m */
 export const mappingReady = m => m.date >= 0 &&
-  (m.mode === 'split' ? m.debit >= 0 || m.credit >= 0 : m.amount >= 0);
+  // v206: la misma columna no puede ser fecha e importe a la vez.
+  (m.mode === 'split'
+    ? (m.debit >= 0 || m.credit >= 0) && m.debit !== m.date && m.credit !== m.date && m.debit !== m.credit
+    : m.amount >= 0 && m.amount !== m.date);
 
 /** Con una sola columna con signo, si ninguna fila trae importe negativo lo
  * normal es el extracto de una tarjeta (los gastos en positivo): propone

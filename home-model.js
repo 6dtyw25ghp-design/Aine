@@ -118,7 +118,9 @@ export function homeModel(st, now = new Date(), opts = {}) {
   if (shift && ['previsto','trabajado'].includes(shift.type) && !closed) {
     if (workDate < calendarToday) elevated = madrugada;
     else {
-      const end = mins(shift.end), start = mins(shift.start);
+      // v206: en partido manda el fin del segundo tramo; sin end2, como sin fin.
+      const partido = shift.shiftMode === 'partido';
+      const end = mins(partido ? shift.end2 : shift.end), start = mins(partido ? shift.start2 : shift.start);
       if (end===null) elevated = now.getHours() >= HOME_ELEVATION.noEndHour;
       else if (start!==null && end<=start) elevated = false; // acaba de madrugada: manda la fecha efectiva
       else elevated = nowMins >= end;

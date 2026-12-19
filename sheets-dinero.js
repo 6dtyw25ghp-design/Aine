@@ -6,7 +6,7 @@
 // estado entero en app.js). Las mutaciones con deshacer pasan por
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
-import { $, esc, fmtDate, announce } from './util.js';
+import { $, esc, fmtDate, announce, parseIntStrict } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsDinero(ctx) {
@@ -248,9 +248,9 @@ export function createSheetsDinero(ctx) {
       if (del) del.onclick = () => confirmDeletePayment('recurring', existing.id, existing.name);
       $('#r-save', sheet).onclick = () => {
         const cents = M.parseEUR($('#r-amount', sheet).value);
-        const day = Math.min(31, Math.max(1, parseInt($('#r-day', sheet).value, 10) || 1));
+        const day = parseIntStrict($('#r-day', sheet).value); // v206: «5abc»/0/32 ya no se clampa en silencio
         const anchor = $('#r-anchor', sheet).value;
-        if (!(cents > 0) || !$('#r-name', sheet).value.trim()) { toast('Revisa el nombre y el importe.', null, { kind: 'error' }); return; }
+        if (!(cents > 0) || !$('#r-name', sheet).value.trim() || (!lastDay && !(day >= 1 && day <= 31))) { toast('Revisa el nombre, el importe y el día del mes.', null, { kind: 'error' }); return; }
         if (!M.isPeriodStr(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); return; }
         // Cambiar gasto↔ingreso con meses apuntados dejaba esos movimientos
         // del tipo contrario y al recargar se desapuntaban solos: el pago
@@ -263,7 +263,7 @@ export function createSheetsDinero(ctx) {
           toast('Ese pago ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
         }
         dispatch({ msg: M.recurringAnchorWarning(existing, anchor, today()) || 'Pago fijo guardado.', mutate: () => {
-          const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
+          const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day: day ?? r.day ?? 1, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
           const row = existing ? getState().recurring.find(r => r.id === existing.id) : null;
           if (row) Object.assign(row, data);
           else if (!existing) getState().recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });
@@ -518,6 +518,7 @@ export function createSheetsDinero(ctx) {
         $('#cat-rename', sheet).onclick = () => {
           const v = $('#cat-new', sheet).value.trim().slice(0, 80);
           if (!v) { toast('Ponle un nombre.', null, { kind: 'error' }); return; }
+          if (v === '__proto__') { toast('Ese nombre de categoría no se puede usar.', null, { kind: 'error' }); return; }
           if (M.normalizeText(v) !== M.normalizeText(name)
             && M.normalizeCategories(getState().categories)[kind].some(c => M.normalizeText(c) === M.normalizeText(v))) {
             toast('Ya existe una categoría con ese nombre.', null, { kind: 'error' }); return;

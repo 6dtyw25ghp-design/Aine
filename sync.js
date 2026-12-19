@@ -74,6 +74,11 @@ const hasDataSettingsOrAccounts = st => {
   if (HASDATA_SETTING_KEYS.some(k => k in s &&
       JSON.stringify(s[k]) !== JSON.stringify(base.settings[k]))) return true;
   const baseAccounts = new Map(base.accounts.map(a => [a.id, a]));
+  // v206: borrar/reordenar cuentas o categorías también es un dato.
+  if (Array.isArray(st.accounts) &&
+      st.accounts.map(a => a?.id).join() !== base.accounts.map(a => a.id).join()) return true;
+  if (st.categories && ['gasto', 'ingreso'].some(k => Array.isArray(st.categories[k]) &&
+      st.categories[k].join('\u0000') !== (base.categories[k] || []).join('\u0000'))) return true;
   return Array.isArray(st.accounts) && st.accounts.some(a => {
     const b = a && baseAccounts.get(a.id);
     if (!b) return true; // cuenta que no es de partida
@@ -94,7 +99,7 @@ export const hasData = st => !!st && (
     (st.settings.municipality && st.settings.municipality !== PROFILE.municipality) ||
     (st.settings.budgets && ['gasto', 'ingreso'].some(k =>
       st.settings.budgets[k] && Object.keys(st.settings.budgets[k]).length)) ||
-    (st.settings.vacationDays != null && ![0, PROFILE.vacationDays].includes(st.settings.vacationDays)) ||
+    (st.settings.vacationDays != null && st.settings.vacationDays !== 0) /* v206: 49 != partida 0 */ ||
     st.settings.region === 'nacionales' ||
     (st.settings.vacationCountMode && st.settings.vacationCountMode !== PROFILE.vacationCountMode) ||
     (st.settings.workdayMinutes != null && st.settings.workdayMinutes !== PROFILE.workdayMinutes) ||

@@ -138,7 +138,7 @@ test('v198 · 4: docs del ledger en docs/, CHANGELOG archivado, README corto', (
     'docs/ guarda el diseño del ledger');
   const changelog = read('CHANGELOG.md');
   const entries = changelog.match(/^## aine-v\d+/gm) || [];
-  assert.match(changelog, /^## aine-v198 /m);
+  assert.match(read('CHANGELOG-archive.md'), /^## aine-v198 /m); // v206: archivada al entrar v206 (≤8 entradas)
   assert.ok(entries.length <= 8,
     `CHANGELOG.md solo reciente (${entries.length} entradas)`);
   const archive = read('CHANGELOG-archive.md');
@@ -154,7 +154,7 @@ test('v198 · 4: docs del ledger en docs/, CHANGELOG archivado, README corto', (
 });
 
 test('v198 · versión y caché aine-v198', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v205'/);
-  assert.match(read('sw.js'), /const CACHE = 'aine-v205'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v205$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v206'/);
+  assert.match(read('sw.js'), /const CACHE = 'aine-v206'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v206$/m);
 });

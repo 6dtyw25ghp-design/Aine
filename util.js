@@ -22,8 +22,14 @@ export const sepCorto = text => String(text ?? '')
   .replace(/\bsept\b/gi, m => m[0] === 'S' ? 'Sep' : 'sep');
 /** @param {string} s @param {Intl.DateTimeFormatOptions} [opts] */
 export const fmtDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => {
+  // v206: fecha imposible («2026-02-30») se devuelve tal cual, no se
+  // «corrige» desbordando a marzo.
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));
+  if (!m) return String(s);
   const d = new Date(s + 'T12:00:00');
-  return Number.isNaN(d.getTime()) ? String(s) : sepCorto(dateFormatter(opts).format(d));
+  if (Number.isNaN(d.getTime()) || d.getFullYear() !== +m[1] ||
+      d.getMonth() + 1 !== +m[2] || d.getDate() !== +m[3]) return String(s);
+  return sepCorto(dateFormatter(opts).format(d));
 };
 // «1 día natural/laborable», «N días naturales/laborables» (v193):
 // el modo llega en plural (vacMode) y concuerda con el número.

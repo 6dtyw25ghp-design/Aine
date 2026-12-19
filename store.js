@@ -253,12 +253,26 @@ export function createStore(ctx) {
     if (JSON.stringify(back) !== JSON.stringify(rows))
       throw new Error('copia automática no confirmada');
   };
+  // v206: marca más reciente de un estado (filas, ajustes, tombstones)
+  // para saber si IndexedDB va por delante del espejo (cuota: el espejo
+  // quedó viejo y migrate() lo pisaba todo al arrancar).
+  const maxStamp = st => {
+    let m = Number(st?.settingsUpdatedAt) || 0;
+    for (const k of ['movements','bote','shifts','recurring','scheduled','hora','accounts'])
+      for (const r of st?.[k] || []) m = Math.max(m, Number(r?.updatedAt) || 0);
+    for (const t of st?.tombstones || []) m = Math.max(m, Number(t?.at) || 0);
+    return m;
+  };
   const initAutoBackups = () => {
     if (autoInitPromise) return autoInitPromise;
     autoInitPromise = (async () => {
       try {
         let recovered = false;
-        if (!hadStoredData && !corrupt.decisionPending && (pendingPrimary === null || pendingPrimary === initialSaved)) {
+        // v206: recuperar también si el espejo está corrupto o IndexedDB
+        // es más nuevo que el espejo; si hubo edición previa sobre un
+        // espejo viejo, no pisar IndexedDB (queda bloqueado, ambos a salvo).
+        const editedBeforeInit = pendingPrimary !== null && pendingPrimary !== initialSaved;
+        if (pendingPrimary === null || pendingPrimary === initialSaved || editedBeforeInit) {
           const text = await primaryStorage.read();
           if (text) {
             try {
@@ -268,13 +282,22 @@ export function createStore(ctx) {
                   M.droppedTotal(check.report) > 0 || check.report.oversized?.length ||
                   Number(parsed.version) > M.SCHEMA_VERSION || Number(parsed.schemaVersion) > M.SCHEMA_VERSION)
                 throw new Error('IndexedDB principal no válido');
+              const idbStamp = maxStamp(check.state), mirrorStamp = maxStamp(JSON.parse(initialSaved));
+              if (hadStoredData && !corrupt.decisionPending && idbStamp <= mirrorStamp)
+                throw new Error('espejo al día');
+              if (editedBeforeInit && idbStamp > mirrorStamp) { primaryBlocked = true; throw new Error('edición previa sobre espejo viejo'); }
               state = ensureStateShape(check.state);
+              if (corrupt.decisionPending) { corrupt.decisionPending = false; corrupt.raw = null; }
               lastSaved = JSON.stringify(state);
               lastSavedState = JSON.parse(lastSaved);
               try { localStorage.setItem(STORE_KEY, lastSaved); } catch {}
               primaryRecovered = true;
               recovered = true;
-            } catch { primaryBlocked = true; }
+            } catch (e) {
+              // «espejo al día» no bloquea: migrate() sigue como antes.
+              // Texto IDB inválido o edición previa sí: no se pisa.
+              if (String(e?.message) !== 'espejo al día') primaryBlocked = true;
+            }
           }
         }
         if (!recovered && !primaryBlocked) await primaryStorage.migrate();
@@ -359,7 +382,13 @@ export function createStore(ctx) {
   const sameBackup = (a, b) => a === b ||
     String(a || '').replace(/"exportedAt": "[^"]*",?/, '') ===
     String(b || '').replace(/"exportedAt": "[^"]*",?/, '');
-  const saveAutoBackup = async text => {
+  let autoTail = Promise.resolve(); // v206: copias concurrentes se serializan, no se pierden
+  const saveAutoBackup = text => {
+    const run = autoTail.then(() => saveAutoBackupNow(text));
+    autoTail = run.catch(() => {});
+    return run;
+  };
+  const saveAutoBackupNow = async text => {
     await initAutoBackups();
     if (sameBackup(autoCache[0]?.text, text)) return { at: autoCache[0].at }; // misma: no rota
     if (autoBackend !== 'indexedDB') return saveAutoBackupLocal(text);

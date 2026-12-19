@@ -25,6 +25,13 @@ export function createViewHoy(ctx) {
   // scheduled en cada celda. Mutar una fila en sitio no cambia la
   // identidad, así que la firma incluye longitudes y una marca barata
   // de periodos pagados/omitidos por pago.
+  // v206: la firma incluye día/ancla/nombre/tipo y fecha/nombre: editar
+  // en sitio ya no deja puntos de vencido viejos.
+  const overdueSig = st => JSON.stringify([
+    (st.recurring || []).map(r => [r.id, Object.keys(r.paidPeriods || {}).length,
+      (r.skippedPeriods || []).length, r.amountCents, r.day, r.everyMonths,
+      r.anchorPeriod, r.name, r.kind, r.endDate || '', r.lastDay ? 1 : 0]),
+    (st.scheduled || []).map(p => [p.id, p.paidMovementId || '', p.amountCents, p.date, p.name, p.kind])]);
   let overdueCache = { key: null, map: new Map() };
   function overdueOn(date) {
     const st = getState();
@@ -37,10 +44,6 @@ export function createViewHoy(ctx) {
         map: M.overduePaymentsByDate(st, t) };
     return overdueCache.map.get(date) || [];
   }
-  const overdueSig = st => (st.recurring || []).map(r =>
-      `${r.id}:${Object.keys(r.paidPeriods || {}).length}:${(r.skippedPeriods || []).length}:${r.amountCents}`) // firma interna
-    .join('|') + '#' + (st.scheduled || []).map(p =>
-      `${p.id}:${p.paidMovementId || ''}:${p.amountCents}`).join('|');
   // ---------- Hoy (v13 Bloque A: centrada en el dinero) ----------
   // view-hoy solo pinta homeModel(): cero reglas de negocio aquí.
   let lastElevatedKey = '';

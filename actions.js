@@ -298,7 +298,7 @@ export function createActions(ctx) {
     render();
   },
   'add-category': el => {
-    const v = $('#new-category').value.trim();
+    const v = $('#new-category').value.trim().slice(0, 80); // v206: recortar antes de duplicados
     const kind = el.dataset.kind || nav.finCatKind;
     const cats = M.normalizeCategories(getState().categories);
     if (!v) return;
@@ -310,7 +310,7 @@ export function createActions(ctx) {
     }
     dispatch({ undo: false, mutate: () => {
         getState().categories = M.normalizeCategories(getState().categories);
-        getState().categories[kind].push(v.slice(0, 80));
+        getState().categories[kind].push(v);
       }, after: () => { const input = $('#new-category'); if (input) input.value = ''; } });
   },
   'del-category': el => openDeleteCategory(el.dataset.kind || nav.finCatKind, el.dataset.c),

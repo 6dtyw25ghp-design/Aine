@@ -158,6 +158,7 @@
   }, 12000);
   w.__aineBootTimer = floor;
   var onLoad = function () {
+    clearTimeout(floor); // v206: manda load+6, no el suelo de 12 s
     w.__aineBootTimer = setTimeout(check, 6000);
   };
   if (document.readyState === 'complete') onLoad();
