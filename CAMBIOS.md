@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v212
+
+## barra inferior un poquito más arriba (Adri)
+
+- Hecho: a petición de Adri («Sube la barra inferior un poquito»), el hueco bajo la barra crece 6px en todas las pestañas, incluida Ajustes: de `max(12px, safe-area-13px)` a `max(18px, safe-area-7px)`, en el anclaje 100dvh de v200 y en su respaldo con `bottom`. Altura (64px), iconos de 30px sin nombres (v211), colores WhatsApp, óvalo negro y lente contenida intactos. Test primero en rojo (`tests/v212.test.mjs`, 3 casos); expectativas de v200 (hueco) y de versión ajustadas explicándolo, sin borrar cobertura. v204 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Parcial: verificación en Node/Chromium (suite, tsc, E2E y geometría en el informe de entrega); falta el veredicto en el iPhone de Adri de si ese poquito es el que quería. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v211
 
 ## barra inferior sin nombres e iconos más grandes (Adri)
@@ -68,12 +76,3 @@
 - Hecho: con el OK de Adri («Activa C1»), `hasData` en `sync.js` suma la lógica preparada en v204: cuenta como «con datos» todo ajuste distinto del perfil de partida (`boteIncome:false`, `dayCutoffHour`, `weeklyContractMinutes`, `spendHorizon`, `nextPayDate`, `salaryCents:0`, `region`, `vibration`; tema excluido por local) y toda cuenta renombrada, de otro tipo, con `excludeFromSpendable` o con `openingDate`. En un aparato nuevo con solo ajustes, `decideSync` pregunta antes de bajar la nube en vez de pisar en silencio; el estado de partida sigue sin datos. Test primero en rojo (`tests/v205.test.mjs`, 5 casos); expectativas de v204/fase0/sync ajustadas explicándolo. Riesgo asumido: preguntar alguna vez de más. Rollback: revertir este cambio.
 - Parcial: verificación en Node/Chromium (suite, tsc y E2E en el informe de entrega); WebKit no arranca aquí y falta el veredicto en el iPhone de Adri (checklist D).
 - No hecho: C2, C3 y C5 sin activar (cada uno con su OK); C4 registro público abierto por decisión de Adri, sin tocar. Ledger sin activar (solo observación); espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v204
-
-## bloque C preparado, sin activar nada
-
-- Hecho: diseño y tests de C1–C5 en `docs/bloque-c-diseno.md`, con pasos de activación y rollback por punto. C1 (`hasData` ampliado, H1) y C2 (informe de duplicados de `mergeStates`, H11) implementados como funciones puras en `experimental/bloque-c-propuestas.js` con tests en `tests/v204.test.mjs`: cada caso de H1 pasa de no verse a verse en la propuesta y el estado de partida sigue sin datos. C3: migración SQL idempotente en `docs/bloque-c-migracion.sql`, no ejecutada. C4: registro público abierto por decisión de Adri, sin tocar; opciones de endurecimiento en el panel anotadas. C5: pipeline de `dist/` sigue en `docs/pages-workflow.yml`, con el paso manual exacto.
-- Hecho: test que garantiza que nada del bloque C está activado: el runtime no importa la propuesta, `schema.sql` no lleva el endurecimiento y el workflow de Pages no está en `.github/workflows/`. Sin cambio de comportamiento ni de aspecto; solo sube la versión.
-- Parcial: verificación en Node/Chromium (suite en el informe de entrega); WebKit no arranca aquí y falta el veredicto en el iPhone de Adri (checklist D).
-- No hecho: activar C1–C5, cada uno con su OK explícito (recomendación: C1 primero). Ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

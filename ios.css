@@ -414,7 +414,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
    56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
    sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
    dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
-#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;bottom:max(12px,calc(env(safe-area-inset-bottom) - 13px));min-height:64px;border-radius:32px;transform:translateZ(0);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.01)),rgba(44,44,46,.55);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
+#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;bottom:max(18px,calc(env(safe-area-inset-bottom) - 7px));min-height:64px;border-radius:32px;transform:translateZ(0);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.01)),rgba(44,44,46,.55);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
      lente sobresale por arriba/abajo como la nativa al arrastrar. */
   /* v199 (captura de Adri, iPhone con texto grande): el recorte solo en X
      con Y visible puede computar en Safari como recorte
@@ -443,7 +443,9 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(18
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}
 #tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.4}
 @media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:56px;top:4px}}
-/* v200 (captura de Adri): en Ajustes, la única página corta, la barra
+/* v212 (Adri): hueco bajo la barra +6px (12→18 sin safe-area,
+   safe-area-13→safe-area-7 en iPhone), igual en toda pestaña.
+   v200 (captura de Adri): en Ajustes, la única página corta, la barra
    «se subía» respecto al resto. En Safari/PWA con viewport-fit=cover,
    si el documento no llena la pantalla el fixed con bottom puede
    quedar referido a un viewport recortado por el safe-area inferior.
@@ -452,7 +454,7 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(18
    su propio alto: el borde inferior queda idéntico en toda pestaña.
    Sin dvh (Safari antiguo) manda la regla base con bottom. */
 html,body{min-height:100dvh}
-@supports (height:100dvh){#tabbar{top:calc(100dvh - max(12px,calc(env(safe-area-inset-bottom) - 13px)));bottom:auto;transform:translateY(-100%) translateZ(0)}}
+@supports (height:100dvh){#tabbar{top:calc(100dvh - max(18px,calc(env(safe-area-inset-bottom) - 7px)));bottom:auto;transform:translateY(-100%) translateZ(0)}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}

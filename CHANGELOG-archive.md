@@ -1,3 +1,10 @@
+## aine-v204 · bloque C preparado, sin activar nada
+
+- Hecho: diseño y tests de C1–C5 en `docs/bloque-c-diseno.md`, con pasos de activación y rollback por punto. C1 (`hasData` ampliado, H1) y C2 (informe de duplicados de `mergeStates`, H11) implementados como funciones puras en `experimental/bloque-c-propuestas.js` con tests en `tests/v204.test.mjs`: cada caso de H1 pasa de no verse a verse en la propuesta y el estado de partida sigue sin datos. C3: migración SQL idempotente en `docs/bloque-c-migracion.sql`, no ejecutada. C4: registro público abierto por decisión de Adri, sin tocar; opciones de endurecimiento en el panel anotadas. C5: pipeline de `dist/` sigue en `docs/pages-workflow.yml`, con el paso manual exacto.
+- Hecho: test que garantiza que nada del bloque C está activado: el runtime no importa la propuesta, `schema.sql` no lleva el endurecimiento y el workflow de Pages no está en `.github/workflows/`. Sin cambio de comportamiento ni de aspecto; solo sube la versión.
+- Parcial: verificación en Node/Chromium (suite en el informe de entrega); WebKit no arranca aquí y falta el veredicto en el iPhone de Adri (checklist D).
+- No hecho: activar C1–C5, cada uno con su OK explícito (recomendación: C1 primero). Ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v203 · auditoría B: tsc limpio, arranque paciente e higiene
 
 - Hecho B1: `storage-adapter.js` tipa `tail` como `Promise<unknown>`; con A1, `tsc --checkJs` queda a cero errores. README fija `typescript@5.9.3`; el CI actualizado con la misma versión y paso explícito de `check-cache-version` (que ya cubría la suite, v12-fase1) queda en `docs/ci-workflow.yml`: escribir en `.github/workflows/` devolvió 403 al publicar, con el paso manual exacto en su cabecera.

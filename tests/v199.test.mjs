@@ -116,5 +116,6 @@ test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas',
   // hacer scroll en Safari/PWA (la barra «se cortaba» al bajar).
   assert.match(bar, /transform:translateZ\(0\)/);
   // Pegada abajo con safe-area y colores WhatsApp intactos.
-  assert.match(bar, /bottom:max\(12px,calc\(env\(safe-area-inset-bottom\) - 13px\)\)/);
+  // v212 (Adri): hueco +6px, max(18px, safe-area-7px).
+  assert.match(bar, /bottom:max\(18px,calc\(env\(safe-area-inset-bottom\) - 7px\)\)/);
 });

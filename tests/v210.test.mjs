@@ -151,7 +151,7 @@ test('v210: diseño vigente tras v208/v209, OK por punto y versión', () => {
     assert.ok(diseno.includes(marca), `diseño lleva: ${marca}`);
   // CSP estricta intacta, sin unsafe-inline.
   assert.ok(!read('index.html').includes('unsafe-inline'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v211'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v211'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v211$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v212'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v212'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v212$/m);
 });

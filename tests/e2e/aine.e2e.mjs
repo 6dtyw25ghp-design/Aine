@@ -1994,7 +1994,7 @@ export const scenarios = [
       `Transferencia desborda: ${JSON.stringify(geo.transfer)}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
-  ['v199 barra (Adri): pegada abajo e iconos enteros a 402 raíz 23 tras scroll (v211 sin etiquetas)',
+  ['v199 barra (Adri): pegada abajo e iconos enteros a 402 raíz 23 tras scroll (v211 sin etiquetas, v212 hueco 18)',
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
@@ -2015,7 +2015,7 @@ export const scenarios = [
           worstBottom: Math.max(...parts.map(r => r.bottom)),
           worstTop: Math.min(...parts.map(r => r.top)) };
       });
-      assert.ok(Math.abs(g.barBottom - (g.vh - 12)) <= 1,
+      assert.ok(Math.abs(g.barBottom - (g.vh - 18)) <= 1,
         `${tab}: barra pegada abajo (bottom=${g.barBottom}, vh=${g.vh})`);
       assert.ok(g.worstBottom <= g.barBottom - 2 && g.worstTop >= g.barTop + 2,
         `${tab}: iconos/etiquetas enteros dentro de la barra ${JSON.stringify(g)}`);
