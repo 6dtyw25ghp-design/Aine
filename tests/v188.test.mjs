@@ -15,7 +15,7 @@ test('[texto] v188 320px texto grande: hoja de día, resumen de Calendario y Fin
  assert.match(ios,/header\.top h1,header\.top h1\.hoy-title\{font-size:min\(2\.125rem,11vw\)/);
  // - etiqueta de barra a ≤340px: elipsis de v187 pero a 16,5px a raíz 23;
  //   acotada a 12px exactos a 320 sin bajar del suelo.
- assert.match(ios,/@media \(max-width:340px\)\{#tabbar \.tab>span:last-child\{font-size:min\(calc\(var\(--fs-xs\)\*\.94\),3\.75vw\)\}\}/);
+ assert.match(ios,/@media \(max-width:340px\)\{#tabbar \.tab>span:last-child\{font-size:min\(calc\(var\(--fs-xs\)\*\.94\),3\.4vw\)\}\}/); // 3.75vw en v188; v190 baja a 3.4vw para que «Calendario» quepa entero a 320
  // - tabla visually-hidden de Finanzas ensanchando el body (nowrap heredado).
  assert.match(css,/table\.visually-hidden\{[^}]*white-space:normal\}/);
 });

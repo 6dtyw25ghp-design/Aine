@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v190
+
+## texto grande: altos de línea restantes y «Calendario» entero a 320
+
+- Hecho: sonda de superficies no cubiertas (844×390 raíz 23 oscuro y raíz 16 claro, 402/320 raíz 23 claro; 33 superficies: pestañas, Buscar, detalle de Hoy, Cerrar día, Añadir y sus seis hojas, mes/día/bolsa/vacaciones de Calendario, pago fijo/fecha exacta/cuenta/categoría/filtros/movimiento de Finanzas y Ajustes con Cuentas/Presupuestos/Categorías, Entrar, Crear cuenta e importar): sin salidas de pantalla ni desbordes. Quedaban los altos de línea fijos que v189 no tocó, recortando o pegando líneas a raíz 23: etiqueta de barra con `line-height:1` heredado (17,25px de fuente en línea de 17,25 en horizontal, descendentes de «Hoy»/«Ajustes» recortados por el `overflow:hidden`) pasa a 1.18; «Fes.»/«Lib.» del calendario a 17,25px en línea de 12px: palabra acotada por ancho `min(.75rem,3.2vw)` como el importe y línea `max(12px,1.15em)`; título/detalle de las filas de Hoy (21,6px en líneas de 20/18) y título de la hoja de día a `max(px,em)`, mismo valor a tamaño normal. A 320/raíz 23 «Calendario» se elipsaba (61px en columna de 56 a 12px): acotada a 3.4vw y cabe entera, también a 340. Test primero en rojo; sonda repetida sin recortes ni salidas y body exacto.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v189
 
 ## horizontal: hoja de día dentro de pantalla
@@ -86,12 +94,4 @@
 
 - Hecho: las escrituras del almacén principal se serializan; dos guardados seguidos ya no pueden terminar desordenados en IndexedDB ni resucitar el texto antiguo al recuperar sin espejo local. La lectura espera a que acabe la cola. Test primero en rojo y espera determinista en el test de Deshacer que fallaba por carga en la suite completa.
 - Parcial: el espejo local sigue como arranque/fallback; retirarlo queda para tras verificar en iPhone.
-- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.
-
-# Cambios · aine-v178
-
-## recuperación desde IndexedDB
-
-- Hecho: si falta el espejo local al arrancar, Áine lee el dato principal confirmado en IndexedDB y lo recupera antes de escribir; el guardado de arranque ya no puede pisarlo con un estado vacío. Si el texto de IndexedDB no es válido, no se sobrescribe. Tests primero en rojo (2 nuevos).
-- Parcial: el espejo local sigue existiendo como arranque/fallback; retirarlo queda para tras verificar en iPhone.
 - No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.

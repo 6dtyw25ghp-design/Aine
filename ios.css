@@ -107,7 +107,7 @@ html[data-theme="light"] .seg-thumb{background:#fff;box-shadow:0 1px 3px rgba(0,
 /* v84: previsto en claro (se confundía con «hoy/seleccionado») */
 html[data-theme="light"] #app .day.previsto{background:repeating-linear-gradient(45deg,var(--surface2) 0 7px,var(--surface3) 7px 14px);color:var(--text);border:1.5px dashed var(--dim);box-shadow:none}
 html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var(--text)}
-#tabbar .tab>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+#tabbar .tab>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;line-height:1.18}
 
 /* Gráfico anual de 12 meses: caben etiquetas completas sin scroll desde 320. */
 .bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));overflow-x:hidden}
@@ -403,7 +403,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
-.day .meta{font-size:0.6875rem;font-weight:600;line-height:12px}
+.day .meta{font-size:0.6875rem;font-weight:600;line-height:max(12px,1.15em)}
 .legend{font-size:0.8125rem;gap:8px 14px;margin:10px 16px 14px}
 .legend .dot{width:6px;height:6px;border-radius:50%}
 .mini-stats .card{border-radius:20px;padding:16px}
@@ -548,10 +548,10 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
    por ancho como los de v183/v185. */
 .btn-row{flex-wrap:wrap}.btn-row>*{flex:1 1 140px;min-width:0}
 .bars.weeks .bar-value{font-size:min(var(--fs-xs),4.6vw)}
-@media (max-width:340px){#tabbar .tab>span:last-child{font-size:min(calc(var(--fs-xs)*.94),3.75vw)}}
+@media (max-width:340px){#tabbar .tab>span:last-child{font-size:min(calc(var(--fs-xs)*.94),3.4vw)}}
 @media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:min(.9375rem,4.4vw)}.day-nav-head h2{font-size:min(.9375rem,5vw)}}
 .home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px}
-.home-coming-row .title{line-height:20px}.home-coming-row .detail{line-height:18px}
+.home-coming-row .title{line-height:max(20px,1.18em)}.home-coming-row .detail{line-height:max(18px,1.2em)}
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
    paralaje −30% (clon visual .push-out). Solo transform/opacity. */
 .page.push-in{position:relative;z-index:2;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.45);will-change:transform}
@@ -561,7 +561,7 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 @media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in{box-shadow:none}}
 /* Auditoría externa v162: título del día completo (envuelve, no se corta),
    filas de Hoy en rejilla (importe y Apuntar nunca saltan de línea). */
-.day-nav-head h2{white-space:normal;overflow:visible;text-overflow:clip;line-height:20px;padding:6px 4px}
+.day-nav-head h2{white-space:normal;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px}
 .home-coming-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;
   grid-template-areas:"ico grow amount more" "ico grow pay more";align-items:center;column-gap:12px}
 .home-coming-row .tile-ico{grid-area:ico}
@@ -570,7 +570,7 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .home-coming-row .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end}
 .home-coming-row .more-btn{grid-area:more}
 .pay-row .amount{white-space:nowrap}
-.day .meta.word{font-size:0.75rem}
+.day .meta.word{font-size:min(.75rem,3.2vw)}
 
 .pay-row-exit{position:fixed;z-index:40;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.pay-row-exit{display:none}}
