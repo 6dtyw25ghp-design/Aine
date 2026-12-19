@@ -442,6 +442,16 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(18
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}
 #tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.4}
 @media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:56px;top:4px}}
+/* v200 (captura de Adri): en Ajustes, la única página corta, la barra
+   «se subía» respecto al resto. En Safari/PWA con viewport-fit=cover,
+   si el documento no llena la pantalla el fixed con bottom puede
+   quedar referido a un viewport recortado por el safe-area inferior.
+   La página llena siempre el viewport y la barra se ancla por arriba
+   al alto visible real (100dvh) menos el hueco de siempre, subiendo
+   su propio alto: el borde inferior queda idéntico en toda pestaña.
+   Sin dvh (Safari antiguo) manda la regla base con bottom. */
+html,body{min-height:100dvh}
+@supports (height:100dvh){#tabbar{top:calc(100dvh - max(12px,calc(env(safe-area-inset-bottom) - 13px)));bottom:auto;transform:translateY(-100%) translateZ(0)}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}
@@ -453,7 +463,7 @@ html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
 body.sheet-medium #app{opacity:.28}
 body.sheet-tall #app{transform:scale(.94);border-radius:28px;transform-origin:top center;overflow:hidden}
-#app{padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
+#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
 
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
@@ -594,6 +604,11 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
 .cal-card{padding:8px}
 .day{min-height:58px;padding-left:0;padding-right:0}
 .day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.02em;max-width:100%}
+/* v200 (Adri, texto grande): el importe de 3 cifras («127,00€») se
+   cortaba; a 12,86px solo quedaban 1,5px de margen por lado en
+   Chromium y SF Pro es más ancha. Solo el largo baja, acotado por
+   ancho de pantalla (como v181); el corto mantiene el mínimo 12px. */
+.day .meta.amt.amt-long{font-size:max(11px,min(.72rem,2.9vw));letter-spacing:-.03em}
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
    desbordaba por su ancho intrínseco en iOS). */

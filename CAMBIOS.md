@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v200
+
+## barra en Ajustes y euros del calendario (capturas de Adri)
+
+- Hecho: 1) En Ajustes la barra inferior «se subía» respecto al resto de pestañas (capturas de Adri a las 16:08 comparando Ajustes y Finanzas). Ajustes es la única página corta: en Safari/PWA con viewport-fit=cover, si el documento no llena la pantalla, el fixed anclado con bottom puede quedar referido a un viewport recortado por el safe-area inferior. Ahora la página llena siempre el viewport (html,body y #app con min-height:100dvh) y la barra se ancla por arriba al alto visible real (top:calc(100dvh - hueco de siempre) con translateY(-100%), dentro de @supports; sin dvh manda la regla base con bottom): el borde inferior queda idéntico en toda pestaña, con el mismo hueco max(12px, safe-area - 13px) y los colores WhatsApp intactos. 2) Euros del calendario cortados con texto grande: el importe de 3 cifras («127,00€») a 12,86px medía 45,9px en celda de 48,9 a 402/raíz 23 en Chromium (1,5px de margen por lado, que SF Pro se come y el € se corta). Solo el importe largo (≥7 caracteres, clase amt-long en dayCell) baja acotado por ancho de pantalla, max(11px,min(.72rem,2.9vw)): margen de ~4px por lado a 402/raíz 23 y ~2,9px a 320; el importe corto conserva el mínimo de 12px de la fase 2. Expectativas ajustadas explicándolo: suelo de 11px permitido solo para amt-long (v175/ui) y versión vigente aine-v200 en los tests de fase. Test primero en rojo (tests/v200.test.mjs, 3 casos). Cifras y fórmulas intactas; dinero en céntimos.
+- Parcial: verificación solo en Chromium (geometría a 402/390/320 raíz 20/23: hueco inferior de la barra 12px idéntico en Hoy/Calendario/Finanzas/Ajustes e importe largo con margen en celda; suite Node y E2E en el informe de entrega); WebKit de Playwright no arranca en este entorno y falta el veredicto en el iPhone de Adri: barra en Ajustes a la misma altura que en Finanzas y euros de 3 cifras enteros en el calendario con su texto grande.
+- No hecho: ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
+
 # Cambios · aine-v199
 
 ## fase 7 auditoría v192: segunda pasada (última fase)

@@ -352,7 +352,7 @@ export function createViewHoy(ctx) {
     // el tipo no se distingue solo por color).
     const amount = bote
       ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEUR(bote.amountCents).replace(/\s€$/,'€')) : '';
-    const meta = amount ? `<span class="meta amt">${esc(amount)}</span>`
+    const meta = amount ? `<span class="meta amt${amount.length >= 7 ? ' amt-long' : ''}">${esc(amount)}</span>`
       : hours ? `<span class="meta">${esc(hours)}</span>`
       : type ? `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>` : '';
     const overdue = overdueOn(date);

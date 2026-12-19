@@ -3,8 +3,9 @@ import {readFileSync} from 'node:fs';
 const css=readFileSync(new URL('../ios.css',import.meta.url),'utf8')+readFileSync(new URL('../styles.css',import.meta.url),'utf8');
 test('Dynamic Type: sin font-size px literal salvo suelos (inputs 16, accesibilidad 12)',()=>{
  // v194: max(12px,…) es suelo de accesibilidad, no tamaño fijo: por
- // encima manda el rem/vw y Dynamic Type sigue escalando.
- const bad=[...css.matchAll(/font-size:([^;}]+)/g)].map(m=>m[1]).filter(v=>/\dpx/.test(v)&&!v.includes('max(16px')&&!v.includes('max(12px')&&v!=='16px');
+ // encima manda el rem/vw y Dynamic Type sigue escalando. v200: el
+ // suelo de 11px es solo el importe largo del calendario (amt-long).
+ const bad=[...css.matchAll(/font-size:([^;}]+)/g)].map(m=>m[1]).filter(v=>/\dpx/.test(v)&&!v.includes('max(16px')&&!v.includes('max(12px')&&!v.includes('max(11px')&&v!=='16px');
  assert.deepEqual(bad,[]);});
 test('festivos en holidays.js y aviso diciembre',async()=>{
  const h=await import('../holidays.js'); const m=await import('../model.js');

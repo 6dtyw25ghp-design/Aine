@@ -431,8 +431,11 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   // Contraste: bote pendiente sobre pastel ya no va en ámbar (1,1:1 en oscuro).
   assert.doesNotMatch(app, /color:var\(--amber\)">Bote pendiente/);
   // Celda con un solo dato y letra nunca por debajo de 11px.
-  assert.doesNotMatch(app, /' both'|amt-long|amt-xl|amt-xxl/);
-  assert.doesNotMatch(css, /\.day\.both|amt-long|amt-xl|amt-xxl/);
+  // v200: amt-long vuelve solo para el importe de 3 cifras, con suelo
+  // de 11px y acotado por vw (el € se cortaba en el iPhone de Adri);
+  // amt-xl/amt-xxl siguen fuera.
+  assert.doesNotMatch(app, /' both'|amt-xl|amt-xxl/);
+  assert.doesNotMatch(css, /\.day\.both|amt-xl|amt-xxl/);
   // CSS válido: color-mix dentro de @supports, sin llave suelta.
   assert.match(css, /@supports \(background:color-mix/);
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
