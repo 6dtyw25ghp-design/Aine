@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v192
+
+## la burbuja ya no se sale por Ajustes en Safari
+
+- Hecho: vídeo de Adri en v191 —la burbuja seguía saliendo por Ajustes en su iPhone aunque en Chromium quedaba dentro—. La composición de la propiedad individual `translate` con `scale` no es fiable en Safari (la traslación puede salir multiplicada por la lente, como en v190) y `overflow-x:clip` tampoco garantiza el recorte allí. Ahora la lente crece por ancho/alto reales (ancho 1,24× en JS, alto 73pt en CSS) y se mueve con un único `transform:translate3d`, sin propiedades individuales que componer en otro orden; el centro sigue 1:1 con el dedo y el límite lateral cuenta el ancho real de la lente. Test primero en rojo; sonda del gesto completo en Chromium (402 raíz 20/23 y 320 raíz 23, arrastrar Hoy→Ajustes manteniendo y soltar): salida máxima −2px, siempre dentro, lente 87×73 a 402.
+- Parcial: falta verificar en el iPhone de Adri; si aún se sale, puede ser que siga en v191 sin aceptar la actualización.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v191
 
 ## la burbuja de la barra ya no se sale por Ajustes
@@ -87,11 +95,3 @@
 - Hecho: importe del calendario en px acotado por ancho (Dynamic Type ya no lo agranda hasta cortar el €) y sin espacio antes del € en la celda; «Cierre previsto» y demás tiles de Hoy con importe en px acotado. Hoja «Ir a un mes»: años a ancho completo centrados con chips simétricos y recuadro del mes sin apariencia nativa, redondeado igual por ambos lados. Vista relleno: hoy sin borde azul de celda, número en círculo azul como iOS. Test primero en rojo.
 - Parcial: falta verificar en el iPhone de Adri.
 - No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v180
-
-## importe del calendario legible
-
-- Hecho: el importe de cada día del calendario sube a 12px sin el tracking negativo heredado que aplastaba el € contra el borde de la celda (captura de Adri); la tarjeta del calendario cede padding lateral (12→8px) y la celda el suyo para que «41,20 €» quepa con aire. A ≤360px se mantiene 11px para no desbordar. Test primero en rojo. Hoja «Ir a un mes»: años centrados y recuadro del mes entero, redondeado igual a izquierda y derecha. Vista relleno: hoy con un solo borde azul sobre el pastel, sin círculo azul ni doble anillo; importe a plena opacidad y previsto sólido sin rayas.
-- Parcial: a 320px el importe sigue a 11px por ancho de celda.
-- No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas; iPhone real.

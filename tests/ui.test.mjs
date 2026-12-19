@@ -65,7 +65,7 @@ test('[texto] animaciones: muelle de cápsula desde la posición anterior y tran
   assert.match(app, /tab-in-right/);
   assert.match(app, /tab-in-left/);
   assert.match(css, /\.page\.tab-in-right\{animation:tab-in-right 250ms var\(--ease-ios\)/);
-  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:translate 250ms var\(--spring\)/);
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
 });
 
 test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Argent', () => {
@@ -226,7 +226,7 @@ test('[texto] auditoría interfaz 3: multitáctil, pinch y re-agarrar animacione
   assert.match(app, /const currentTranslate = el =>/);
   assert.match(app, /baseDx = currentTranslate\(content\)\.x/);
   assert.match(app, /baseDy = Math\.max\(0, currentTranslate\(sheetEl\)\.y\)/);
-  assert.match(app, /grabOffset = currentTranslate\(pill\)\.x/);
+  assert.match(app, /grabOffset = center0/);
   assert.match(app, /e\.pointerId !== pid/);
   assert.match(app, /lostpointercapture/);
   assert.match(app, /suppressClickUntil = Date\.now\(\) \+ 450;/);
@@ -346,7 +346,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
   assert.match(app, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
   assert.match(app, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
-  assert.match(app, /const resting = 4 \+ idx \* w \+ \(w - pw\) \/ 2/); // v191: posición con propiedad translate, no transform
+  assert.match(app, /const resting = 4 \+ idx \* w \+ \(w - pw\) \/ 2/); // v192: un solo transform, lente por tamaño real
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
   const nav = app.slice(app.indexOf('function monthNav'), app.indexOf('function renderCalendario'));
@@ -683,7 +683,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
     '.bar{', '.bar-col{', '.cat-row .cat-bar i']) {
     assert.ok(smooth.includes(sel), `falta ${sel} en el sistema smooth`);
   }
-  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:translate 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
   // switch/setup-dots/fold-body: transición consolidada en su regla base, mismo valor efectivo
   assert.match(css, /\.switch::after\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
   assert.match(css, /\.setup-dots i\{[^}]*transition:background-color \.22s ease-out/);
@@ -701,7 +701,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   assert.match(app, /visualPillX = oldPill \? currentTranslate\(oldPill\)\.x/);
   assert.match(app, /prevSegX/);
   assert.match(app, /const y = Math\.max\(0, currentTranslate\(sheet\)\.y\)/);
-  assert.match(app, /clampPillX\(x \+ grabOffset, bar\.clientWidth, pw/); // v184: burbuja dentro de la barra, sin goma que la saque
+  assert.match(app, /clampPillX\(x \+ grabOffset - pw \/ 2, bar\.clientWidth, pw/); // v184: burbuja dentro de la barra, sin goma que la saque
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/);
   assert.match(app, /rubber\(baseX \+ mx, -page, page, 28\)/); // 1:1 hasta el panel vecino
   assert.match(app, /vel \* 110/); // momento de la cápsula al soltar

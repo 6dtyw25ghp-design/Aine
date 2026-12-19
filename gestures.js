@@ -6,9 +6,13 @@
 // calendario avisa con onSwipeMonth, sin capturar estado.
 import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
 
-// La lente al arrastrar escala 1,24 en X (ios.css): el borde visual crece
+// La lente al arrastrar crece a 1,24× en X: el borde visual crece
 // pw·0,12 por lado. Limitar la posición contando ese crecimiento para que
 // la burbuja entera quede dentro de la barra al deslizar a los extremos.
+// v192: la lente crece por ancho/alto reales y se mueve con un único
+// transform. En el iPhone de Adri la composición translate+scale de
+// v191 seguía sacándola por Ajustes (en Chromium quedaba dentro):
+// sin propiedades individuales no hay orden de composición que valga.
 export const PILL_LENS_SCALE_X = 1.24;
 export function clampPillX(px, barWidth, pillWidth, scaleX = PILL_LENS_SCALE_X, inset = 2) {
   const growth = pillWidth * Math.max(0, scaleX - 1) / 2;
@@ -70,7 +74,8 @@ export function createGestures(ctx) {
     // Scale de la lente al repintar (soltar el arrastre): la cápsula nueva
     // nace a scale 1, pero el asentamiento debe contar el crecimiento que
     // aún se está encogiendo para no asomar por Hoy/Ajustes.
-    const visualPillScaleX = oldPill ? parseFloat(getComputedStyle(oldPill).scale) || 1 : 1;
+    const visualPillW = oldPill ? oldPill.getBoundingClientRect().width : null;
+    const visualPillH = oldPill ? oldPill.getBoundingClientRect().height : null;
     const activeIdx = Math.max(0, TABS.findIndex(t => t.id === getTab()));
     bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
     bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
@@ -86,11 +91,13 @@ export function createGestures(ctx) {
       const w = tabW(), pw = pillW();
       const resting = 4 + idx * w + (w - pw) / 2;
       const scale = reducedMotion() ? 1
-        : (fromScale ?? (parseFloat(getComputedStyle(pill).scale) || 1));
+        : (fromScale ?? Math.min(PILL_LENS_SCALE_X, Math.max(1,
+            (pill.getBoundingClientRect().width || pw) / pw)));
       const x = settlePillX(resting, bar.clientWidth, pw, scale);
       pill.style.width = `${pw}px`;
+      pill.style.height = ''; pill.style.top = '';
       pill.style.opacity = TABS[idx]?.id === 'anadir' ? '0' : '1';
-      pill.style.translate = `${x}px 0`;
+      pill.style.transform = `translate3d(${x}px,0,0)`;
       // Limitada por la lente: cuando se encoge (220ms), a reposo exacto.
       if (x !== resting) relaxTimer = setTimeout(() => {
         if (pill.isConnected && !bar.classList.contains('dragging')) place(idx, 1);
@@ -99,8 +106,10 @@ export function createGestures(ctx) {
     pill.style.transition = 'none';
     const pillStartX = lastPillX ?? visualPillX;
     if (pillStartX !== null) {
-      pill.style.width = `${pillW()}px`;
-      pill.style.translate = `${pillStartX}px 0`;
+      pill.style.width = `${visualPillW || pillW()}px`;
+      if (visualPillH) { pill.style.height = `${visualPillH}px`;
+        pill.style.top = `${(64 - visualPillH) / 2}px`; }
+      pill.style.transform = `translate3d(${pillStartX}px,0,0)`;
       if (visualPillOpacity !== null && lastPillX === null) pill.style.opacity = visualPillOpacity;
     } else {
       place(lastPillIdx ?? activeIdx);
@@ -109,7 +118,8 @@ export function createGestures(ctx) {
     else requestAnimationFrame(() => requestAnimationFrame(() => {
       // Doble rAF: pinta la posición de partida y luego el muelle viaja.
       pill.style.transition = '';
-      place(activeIdx, visualPillScaleX);
+      place(activeIdx, visualPillW
+        ? Math.min(PILL_LENS_SCALE_X, Math.max(1, visualPillW / pillW())) : 1);
     }));
     lastPillIdx = activeIdx; lastPillX = null;
 
@@ -143,11 +153,16 @@ export function createGestures(ctx) {
       track.start(e.clientX, e.clientY);
       // Al formarse la lente crece: si la pestaña activa es la primera o la
       // última, recolocar dentro de la barra para que no asome por el borde.
+      const pw0 = pillW();
+      const lensW0 = reducedMotion() ? pw0 : pw0 * PILL_LENS_SCALE_X;
+      const center0 = currentTranslate(pill).x
+        + (pill.getBoundingClientRect().width || pw0) / 2;
       if (!reducedMotion()) {
-        const clamped = clampPillX(currentTranslate(pill).x, bar.clientWidth, pillW());
-        pill.style.translate = `${clamped}px 0`;
+        const clamped = clampPillX(center0 - pw0 / 2, bar.clientWidth, pw0);
+        pill.style.width = `${lensW0}px`;
+        pill.style.transform = `translate3d(${clamped - (lensW0 - pw0) / 2}px,0,0)`;
       }
-      grabOffset = currentTranslate(pill).x - (e.clientX - bar.getBoundingClientRect().left);
+      grabOffset = center0 - (e.clientX - bar.getBoundingClientRect().left);
       try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue funcionando sin captura */ }
     };
     bar.onpointermove = e => {
@@ -159,17 +174,15 @@ export function createGestures(ctx) {
       const rect = bar.getBoundingClientRect();
       const w = tabW(), pw = pillW();
       const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
-      pill.style.width = `${pw}px`;
-      // 1:1 con el dedo y tope seco dentro de la barra: la goma anterior
-      // (14px) más el crecimiento de la lente sacaban la burbuja por los
-      // extremos al deslizar hasta Hoy/Ajustes.
-      const px = clampPillX(x + grabOffset, bar.clientWidth, pw,
+      // 1:1 con el dedo (centro de la lente) y tope seco dentro de la
+      // barra: la goma anterior (14px) más el crecimiento de la lente
+      // sacaban la burbuja por los extremos al deslizar hasta Hoy/Ajustes.
+      const lensW = reducedMotion() ? pw : pillW() * PILL_LENS_SCALE_X;
+      const px = clampPillX(x + grabOffset - pw / 2, bar.clientWidth, pw,
         reducedMotion() ? 1 : PILL_LENS_SCALE_X);
-      // La lente crece con la propiedad scale en CSS (73pt al mantener, como la nativa)
-      // y la posición va con la propiedad translate: con transform:translate3d
-      // el navegador multiplica la traslación por el scale de la lente y la
-      // burbuja se salía por Ajustes (289px × 1,24) y adelantaba al dedo.
-      pill.style.translate = `${px}px 0`;
+      const lensLeft = px - (lensW - pw) / 2;
+      pill.style.width = `${lensW}px`;
+      pill.style.transform = `translate3d(${lensLeft}px,0,0)`;
       curIdx = indexAt(e.clientX);
       // Fundido continuo al pasar sobre Añadir, no un corte de opacidad.
       const addCenter = 4 + 2 * w + w / 2;

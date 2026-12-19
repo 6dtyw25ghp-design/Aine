@@ -38,15 +38,15 @@ test('v191 · place() asienta limitado y luego relaja a reposo; la barra recorta
 // traslación (289×1,24): la burbuja asomaba 67px por Ajustes y viajaba
 // por delante del dedo. Con la propiedad individual translate la
 // traslación no se escala (289px exactos, lente centrada en su sitio).
-test('v191 · la cápsula se mueve con translate, no con transform (la lente no escala la traslación)', () => {
+test('v191 · la cápsula se mueve con un solo transform (v192: sin propiedades individuales)', () => {
   const gestures = readFileSync(new URL('../gestures.js', import.meta.url), 'utf8');
   const util = readFileSync(new URL('../util.js', import.meta.url), 'utf8');
   const ios = readFileSync(new URL('../ios.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(gestures, /pill\.style\.transform/);
-  assert.match(gestures, /pill\.style\.translate = `\$\{px\}px 0`/);
+  assert.doesNotMatch(gestures, /pill\.style\.translate/);
+  assert.match(gestures, /pill\.style\.transform = `translate3d\(\$\{lensLeft\}px,0,0\)`/);
   // currentTranslate lee también la propiedad translate (posición visual
   // a mitad de la transición del muelle, para re-agarrar sin salto).
   assert.match(util, /cs\.translate/);
   // El muelle anima translate, no transform.
-  assert.match(ios, /#tabbar \.pill-bg\{[^}]*transition:translate 250ms var\(--spring\)/);
+  assert.match(ios, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
 });

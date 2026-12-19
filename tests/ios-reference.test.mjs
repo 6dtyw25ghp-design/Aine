@@ -98,7 +98,7 @@ test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, l
   assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:rgba\(0,0,0,\.30\);border-radius:28px;box-shadow:none/);
   // Al mantener el dedo se forma la lente: 73pt (56 x 1.30) sobresaliendo 4,5pt por arriba/abajo
   // y un tab + 16pt de ancho, con borde especular arriba/abajo y laterales oscuros.
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*scale:1\.24 1\.30/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*height:73px;top:-4.5px/);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.55\),inset 0 -1px 0 rgba\(255,255,255,\.35\)/);
   // La lente se forma al tocar (no solo al arrastrar) y la geometría es un tab casi entero.
   assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
