@@ -41,11 +41,11 @@ test('[texto] referencia iOS: Ajustes empieza Dinero, Turnos y bote, Apariencia,
   assert.match(ajustes, /Áine guarda tus datos solo en este dispositivo\./);
 });
 
-test('[texto] referencia iOS: Añadir fijo y Nuevo gasto con Mover', () => {
+test('[texto] referencia iOS: Añadir fijo y Nuevo gasto con Transferencia', () => {
   assert.match(misc, /const order = \['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora'\]/);
   assert.match(misc, /Lo frecuente/);
   assert.doesNotMatch(misc, /Lo frecuente en Finanzas/);
-  assert.match(dinero, /data-kind="mover"/);
+  assert.match(dinero, /data-kind="mover">Transferencia</); // v193: visible «Transferencia», kind interno intacto
   assert.match(dinero, /Nuevo gasto/);
   assert.match(dinero, /Guardar gasto/);
 });

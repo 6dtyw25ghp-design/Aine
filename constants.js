@@ -23,4 +23,9 @@ export const LEGEND = Object.freeze([
 // Versión única de la app (v11 Fase 5.11): la misma que la caché del
 // service worker (sw.js la lleva literal porque se registra como
 // worker clásico; un test compara ambas) y la que se ve en Ajustes.
-export const VERSION = 'aine-v192';
+export const VERSION = 'aine-v193';
+
+// Orden único de pestañas de la barra (v193): app.js lo usaba repetido
+// en tres arrays literales y gestures.js definía el suyo; ahora ambos
+// salen de aquí y no pueden desordenarse entre sí.
+export const TAB_ORDER = Object.freeze(['hoy', 'calendario', 'anadir', 'finanzas', 'ajustes']);

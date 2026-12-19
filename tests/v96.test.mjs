@@ -18,7 +18,10 @@ test('v96 · el icono trisquel existe y se pinta como SVG de tres trazos con la 
 
 test('[texto] v96 · la pestaña «Añadir» usa el trisquel (la etiqueta y el id no cambian) y el «+» ya no está en la barra', () => {
   const g = read('gestures.js');
-  assert.match(g, /\{ id: 'anadir', label: 'Añadir', ico: 'trisquel' \}/);
+  // v193: el orden vive en TAB_ORDER (constants.js) y gestures solo
+  // pone etiqueta e icono; id, etiqueta y trisquel no cambian.
+  assert.match(read('constants.js'), /TAB_ORDER = Object\.freeze\(\['hoy', 'calendario', 'anadir', 'finanzas', 'ajustes'\]\)/);
+  assert.match(g, /anadir: \{ label: 'Añadir', ico: 'trisquel' \}/);
   assert.doesNotMatch(g, /ico: 'plus'/);
 });
 

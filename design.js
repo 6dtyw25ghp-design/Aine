@@ -47,7 +47,7 @@ export function movementRow(st,m,today,swipeRow,showDate=true,menu=false) {
   return swipeRow?swipeRow(html,`<button data-action="movement" data-id="${id}">${icon('pencil')}Editar</button><button class="del" data-action="delete-movement" data-id="${id}">${icon('trash')}Borrar</button>`):html;
 }
 export function actionsStrip(includeShift=true){
-  const actions=[['quick-gasto','arrowUpRight','Gasto','red'],['quick-ingreso','arrowDownLeft','Ingreso','green'],['bote-hoy','coins','Bote','orange'],includeShift?['add-shift-today','calendarplus','Turno','purple']:['transfer','transfer','Mover','purple']];
+  const actions=[['quick-gasto','arrowUpRight','Gasto','red'],['quick-ingreso','arrowDownLeft','Ingreso','green'],['bote-hoy','coins','Bote','orange'],includeShift?['add-shift-today','calendarplus','Turno','purple']:['transfer','transfer','Transferencia','purple']];
   return `<div class="quick-actions" aria-label="Añadir rápidamente">${actions.map(([a,ic,t,c])=>`<button type="button" class="press-card" data-action="${a}" aria-haspopup="dialog">${glyph(ic,c)}${t}</button>`).join('')}</div>`;
 }
 const polar=(angle,r=50)=>[60+r*Math.cos(angle),60+r*Math.sin(angle)].map(x=>+x.toFixed(3));

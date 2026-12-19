@@ -6,7 +6,7 @@
 // estado entero en app.js). Las mutaciones con deshacer pasan por
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
-import { esc, fmtDate, capFirst, icon, monthName } from './util.js';
+import { esc, fmtDate, capFirst, icon, monthName, sepCorto } from './util.js';
 import { monthlyTotals } from './home-model.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
@@ -99,10 +99,16 @@ export function createViewFinanzas(ctx) {
       if (last && last.date === m.date) last.rows.push(m); else movementGroups.push({ date: m.date, rows: [m] });
     }
     const movementRow = m => { const esBote = M.isBoteMovement(m);
+      const titulo = m.note || m.category;
+      const mismaCategoria = M.normalizeText(titulo) === M.normalizeText(m.category || '');
+      const detalle = [esBote && !mismaCategoria ? 'Bote cobrado' : '',
+        !mismaCategoria && !esBote ? m.category : '',
+        getState().accounts.find(a => a.id === m.accountId)?.name || '']
+        .filter(Boolean).map(esc).join(' · ');
       return swipeRow(
         `<div class="pay-row"><button class="row movement-row movement-main ${m.kind}${esBote ? ' es-bote' : ''}" data-action="movement" data-id="${esc(m.id)}"><span class="move-ico ${esBote ? 'bote' : m.kind}">${icon(esBote ? 'coins' : m.kind === 'ingreso' ? 'arrowDownLeft' : 'arrowUpRight')}</span><span class="grow">
-           <span class="title lg selectable">${esc(m.note || m.category)}</span>
-           <span class="detail lg">${esBote ? 'Bote cobrado · ' : ''}${esc(m.category)} · ${esc(getState().accounts.find(a => a.id === m.accountId)?.name || '')}</span></span>
+           <span class="title lg selectable">${esc(titulo)}</span>
+           <span class="detail lg">${detalle}</span></span>
          <span class="amount selectable ${m.kind === 'gasto' ? 'neg' : 'pos'}">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>
          <button class="more-btn" data-action="movement-menu" data-id="${esc(m.id)}" aria-label="Más acciones de ${esc(m.note || m.category)}">⋯</button></div>`,
         `<button data-action="movement" data-id="${esc(m.id)}">Editar</button>
@@ -126,17 +132,17 @@ export function createViewFinanzas(ctx) {
     <section class="card fin-summary" aria-label="Resumen del mes">
       <h3>El mes de ${monthLabel}, en claro</h3>
       <div class="fin-flow entra"><span class="flabel"><i class="flow-dot in"></i>Entra</span><span class="fvalue">${fmtSignedEUR(ms.entra, '+')}</span></div>
-      <p class="visually-hidden">${entraDetail}</p>
+      <p class="muted small mt-8">${esc(entraDetail)}</p>
       <div class="fin-flow sale"><span class="flabel"><i class="flow-dot out"></i>Sale</span><span class="fvalue dim">${fmtSignedEUR(ms.sale, '−')}</span></div>
       <div class="queda-row"><span class="flabel">Balance del mes</span><span class="fvalue">${M.fmtEUR(ms.queda)}</span></div>
-      ${forecastBote !== null ? `<p class="visually-hidden">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos ${M.fmtEUR(forecastBote)} de bote.</p>` : ''}
+      ${forecastBote !== null ? `<p class="muted small mt-8">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos ${M.fmtEUR(forecastBote)} de bote.</p>` : ''}
     </section>
 `;
 
     const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);
     const chartMax = Math.max(1, ...chartRows.flatMap(r=>[r.entra,r.sale]));
     const chartSel = chartRows.find(r=>r.period===(getChartSel?getChartSel():null)) || chartRows.at(-1);
-    const chartLabel = r => capFirst(new Intl.DateTimeFormat('es-ES',{month:'short'}).format(new Date(r.period+'-15T12:00:00')).replace('.',''));
+    const chartLabel = r => capFirst(sepCorto(new Intl.DateTimeFormat('es-ES',{month:'short'}).format(new Date(r.period+'-15T12:00:00')).replace('.','')));
     const chart = `<section class="card fin-chart" aria-label="Ingresos y gastos de los últimos 6 meses">
       <h3>Ingresos y gastos · 6 meses</h3>
       ${chartRows.every(r=>!r.entra&&!r.sale) ? '<p class="muted small mt-8">Aún no hay ingresos ni gastos en estos 6 meses. Apunta el primero y aparecerá aquí.</p>' : ''}
@@ -165,7 +171,7 @@ export function createViewFinanzas(ctx) {
     <div class="quick-actions">
       <button data-action="quick-gasto">${icon('arrowUpRight')}Gasto</button>
       <button data-action="quick-ingreso">${icon('arrowDownLeft')}Ingreso</button>
-      <button data-action="transfer">${icon('arrowLeftRight')}Mover</button>
+      <button data-action="transfer">${icon('arrowLeftRight')}Transferencia</button>
     </div>
 `;
     const gestionarCategorias = `<details class="fold cat-manage">

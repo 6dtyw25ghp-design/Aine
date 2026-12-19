@@ -54,7 +54,7 @@ export function createViewHoy(ctx) {
       backup: { stale: backupStale, lastExport }, holidayName,
       weekOpen: !!prefs.weekOpen });
   }
-  function pendingItems(pays = null) {
+  function pendingItems() {
     // Compatibilidad con actions.js: misma clave estable, acción por grupo.
     return model().coming.all.map(x => ({ kind:x.group, key:x.key, date:x.date,
       text: x.group==='vencido' ? `${x.name} vencido: ${M.fmtEUR(x.amountCents)}`
@@ -279,7 +279,7 @@ export function createViewHoy(ctx) {
         <p class="muted setup-intro">Para llevar la cuenta de los días que te quedan al año.</p>
         <div class="field"><label for="su-vac">Días de vacaciones al año</label>
         <input id="su-vac" inputmode="numeric" placeholder="Por ejemplo, 30" value="${esc(draft.vac)}">
-        <div class="help">Pon tus días de vacaciones: Áine no precarga ninguno. Podrás cambiarlo en Ajustes cuando quieras.</div></div>`,
+        <div class="help">Pon tus días de vacaciones, o déjalo vacío o a 0 si no tienes o no lo sabes: Áine no precarga ninguno. Podrás cambiarlo en Ajustes cuando quieras.</div></div>`,
     ];
     const paint = sheet => {
       const body = $('.setup-body', sheet);
@@ -316,18 +316,20 @@ export function createViewHoy(ctx) {
           if (b === null && c === null) { toast('Fija al menos tu banco o tu efectivo.', null, { kind: 'error' }); return; }
         }
         if (step < 2) { step++; paint(sheet); return; }
+        // Vacaciones a 0 o vacío también terminan (v193): se valida
+        // antes de tocar saldos, para no mutar si el dato es inválido.
+        const v = String(draft.vac).trim() ? parseInt(draft.vac, 10) : 0;
+        if (!(v >= 0)) { toast('Revisa tus días de vacaciones: un número o vacío.', null, { kind: 'error' }); return; }
         const b = sameAccount ? null : M.parseEUR(draft.bank), c = M.parseEUR(draft.cash);
         if (b !== null) M.adjustAccount(getState(), bank.id, b);
         if (c !== null) M.adjustAccount(getState(), cash.id, c);
         const w = parseFloat(String(draft.work).replace(',', '.'));
         if (w > 0) getState().settings.workdayMinutes = Math.min(1440, Math.max(1, Math.round(w * 60)));
-        const v = parseInt(draft.vac, 10);
-        if (!(v >= 0) || !String(draft.vac).trim()) { toast('Pon tus días de vacaciones para terminar.', null, { kind: 'error' }); return; }
         getState().settings.vacationDays = Math.min(366, v);
         getState().onboarded = true;
         if (!save()) return;
         closeSheet(); render();
-        toast('Áine está lista. Bienvenido, Adri.', null, { kind: 'ok' });
+        toast('Áine está lista.', null, { kind: 'ok' });
       };
     });
   }

@@ -15,7 +15,7 @@ import { createSheetsDia } from './sheets-dia.js';
 import { createSheetsDinero } from './sheets-dinero.js';
 import { createSheetsMisc } from './sheets-misc.js';
 import { createActions } from './actions.js';
-import { VERSION } from './constants.js';
+import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
 
 // Almacén local (store.js): carga el estado y respalda el texto dañado
@@ -379,7 +379,7 @@ function renderInner() {
   applyTheme();
   document.body.classList.toggle('welcome-open', !state.onboarded);
   const app = $('#app');
-  const samePage = prevTabIdx === ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
+  const samePage = prevTabIdx === TAB_ORDER.indexOf(tab);
   const prevSeg = samePage ? [...app.querySelectorAll('.segmented')].map(seg =>
     [...seg.querySelectorAll('button')].findIndex(b => b.classList.contains('active'))) : [];
   // Posición visual de cada pastilla: repintar a mitad de muelle continúa
@@ -390,10 +390,10 @@ function renderInner() {
   }) : [];
   const enter = !seenTabs.has(tab);
   seenTabs.add(tab);
-  const tabIdx = ['hoy','calendario','anadir','finanzas','ajustes'].indexOf(tab);
+  const tabIdx = TAB_ORDER.indexOf(tab);
   const tabDir = prevTabIdx === null || prevTabIdx === tabIdx ? '' : tabIdx > prevTabIdx ? ' tab-in-right' : ' tab-in-left';
   if (prevTabIdx !== null && prevTabIdx !== tabIdx)
-    tabScroll[['hoy','calendario','anadir','finanzas','ajustes'][prevTabIdx]] = prevScrollY;
+    tabScroll[TAB_ORDER[prevTabIdx]] = prevScrollY;
   prevTabIdx = tabIdx;
   const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
   monthSlide = 0;

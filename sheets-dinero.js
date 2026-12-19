@@ -16,12 +16,12 @@ export function createSheetsDinero(ctx) {
     openContextMenu } = ctx;
   function openTransferSheet() {
     const [first, second] = getState().accounts;
-    openSheet(`<h2>Mover dinero</h2>
+    openSheet(`<h2>Transferencia</h2>
       ${field('Desde', `<select id="t-from">${accountOptions(first?.id)}</select>`)}
       ${field('Hasta', `<select id="t-to">${accountOptions(second?.id || first?.id)}</select>`)}
       ${field('Importe (€)', `<input id="t-amount" inputmode="decimal" placeholder="0,00">`)}
       ${field('Fecha', `<input type="date" id="t-date" value="${today()}">`)}
-      <button class="btn" id="t-save">Mover</button>`, sheet => {
+      <button class="btn" id="t-save">Hacer transferencia</button>`, sheet => {
       $('#t-save', sheet).onclick = () => {
         const from = $('#t-from', sheet).value, to = $('#t-to', sheet).value;
         const cents = M.parseEUR($('#t-amount', sheet).value);
@@ -29,7 +29,7 @@ export function createSheetsDinero(ctx) {
         if (from === to) { toast('Elige dos cuentas distintas.', null, { kind: 'error' }); return; }
         if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
         const nameOf = id => getState().accounts.find(a => a.id === id)?.name || '';
-        dispatch({ msg: 'Dinero movido.', mutate: () => {
+        dispatch({ msg: 'Transferencia hecha.', mutate: () => {
           const linkId = M.uid();
           getState().movements.push(
             { id: M.uid(), date, kind: 'gasto', amountCents: cents, accountId: from, category: 'Transferencia', note: `Transferencia a ${nameOf(to)}`, link: { type: 'transfer', id: linkId } },
@@ -114,7 +114,7 @@ export function createSheetsDinero(ctx) {
     openSheet(`<h2>${title}</h2>
       <div class="segmented movement-kind"><button type="button" data-kind="gasto" class="${kind === 'gasto' ? 'active' : ''}">Gasto</button>
         <button type="button" data-kind="ingreso" class="${kind === 'ingreso' ? 'active' : ''}">Ingreso</button>
-        ${existing ? '' : '<button type="button" data-kind="mover">Mover</button>'}</div>
+        ${existing ? '' : '<button type="button" data-kind="mover">Transferencia</button>'}</div>
       ${amountKeypadHTML('m', { compact: true, part: 'display' })}
       <div class="sheet-group movement-fields">
         <label class="sheet-row"><span>Categoría</span><select id="m-category" aria-label="Categoría">${categoryOptions(m.category, kind)}</select><span class="chev" aria-hidden="true">›</span></label>

@@ -5,6 +5,7 @@
 // la pestaña actual se lee/escribe con getTab/setTab y el swipe de
 // calendario avisa con onSwipeMonth, sin capturar estado.
 import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
+import { TAB_ORDER } from './constants.js';
 
 // La lente al arrastrar crece a 1,24× en X: el borde visual crece
 // pw·0,12 por lado. Limitar la posición contando ese crecimiento para que
@@ -58,13 +59,15 @@ export function createGestures(ctx) {
   // la duración completa ni un arrastre lento sale disparado.
   const settleMs = (dist, vel) => Math.round(Math.min(320, Math.max(170, 250 + Math.abs(dist) * .35 - Math.min(Math.abs(vel), 1.4) * 80)));
   // ---------- Barra de pestañas ----------
-  const TABS = [
-    { id: 'hoy', label: 'Hoy', ico: 'home' },
-    { id: 'calendario', label: 'Calendario', ico: 'calendar' },
-    { id: 'anadir', label: 'Añadir', ico: 'trisquel' },
-    { id: 'finanzas', label: 'Finanzas', ico: 'wallet' },
-    { id: 'ajustes', label: 'Ajustes', ico: 'sliders' },
-  ];
+  /** @type {Record<string, {label: string, ico: string}>} */
+  const TAB_META = {
+    hoy: { label: 'Hoy', ico: 'home' },
+    calendario: { label: 'Calendario', ico: 'calendar' },
+    anadir: { label: 'Añadir', ico: 'trisquel' },
+    finanzas: { label: 'Finanzas', ico: 'wallet' },
+    ajustes: { label: 'Ajustes', ico: 'sliders' },
+  };
+  const TABS = TAB_ORDER.map(id => ({ id, ...TAB_META[id] }));
   let repositionPill = null;
   function renderTabbar() {
     const bar = $('#tabbar');

@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v193
+
+## fase 1 auditoría v192: correcciones rápidas
+
+- Hecho: 1) Plurales: «1 día natural/laborable» concuerda con el número (bolsa y confirmación de vacaciones por rango, helper `diasConModo` en util.js) y «1 apuntado / N apuntados» en Ajustes de bolsa. 2) Movimientos del bote sin repetir «Bote»: si título y categoría coinciden se omiten la categoría y el prefijo «Bote cobrado ·» (la fila queda «Bote / Efectivo»); en bote mixto la categoría tampoco se repite tras el prefijo. 3) Bolsa de horas sin «saldo a …» duplicado (queda una vez, en la línea de la jornada) y vacaciones del año mostrado, sin la heurística que saltaba al año siguiente: si solo hay vacaciones marcadas en el año siguiente, aviso explícito. 4) «Sep» en toda la app (Intl daba «sept»: normalizado en `fmtDate` y en las marcas directas de Calendario, Finanzas, Ajustes y sync) y «Transferencia» en toda la app en vez de «Mover» visible (acción rápida de Finanzas, hoja y segmentado de Nuevo gasto, design.js; el `data-kind="mover"` interno no cambia). 5) Fuera el ternario de ramas idénticas de festivosFold, el bloque `let main=''; {…}`, el parámetro muerto de `pendingItems` y la constante de pestañas repetida (una sola: `TAB_ORDER` en constants.js, usada por app.js y gestures.js). 6) Fuera «Bienvenido, Adri.» fijo (toast «Áine está lista.») y el onboarding termina con 0 días de vacaciones o el campo vacío (validado antes de tocar saldos). 7) Detalle de «Entra» y previsión de bote visibles como línea secundaria en Finanzas, ya no solo en `.visually-hidden`. Test primero en rojo (tests/v193.test.mjs, 9 casos); expectativas de v96 e ios-reference ajustadas a la nueva estructura/texto, sin borrar tests. Cifras y fórmulas intactas.
+- Parcial: verificación solo en Chromium (suite Node 674/674; tsc solo los 3 errores preexistentes; E2E Chromium 46/47, con el mismo rojo preexistente de v192 en el barrido a 320 —«Fes.» a 10,24px por el acotado de v190—, ajeno a esta fase); WebKit de Playwright no arranca en este entorno por librerías del sistema y falta el veredicto en el iPhone de Adri.
+- No hecho: resto de fases de la auditoría v192 (solo fase 1); ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
+
 # Cambios · aine-v192
 
 ## la burbuja ya no se sale por Ajustes en Safari
@@ -87,11 +95,3 @@
 - Hecho: en oscuro, barra gris oscuro, iconos y texto blancos y pestaña activa en óvalo negro, como la captura de WhatsApp de Adri. Test primero en rojo.
 - Parcial: falta verificar en su iPhone.
 - No hecho: ledger sin activar; cifras intactas.
-
-# Cambios · aine-v181
-
-## euros sin cortar en iPhone
-
-- Hecho: importe del calendario en px acotado por ancho (Dynamic Type ya no lo agranda hasta cortar el €) y sin espacio antes del € en la celda; «Cierre previsto» y demás tiles de Hoy con importe en px acotado. Hoja «Ir a un mes»: años a ancho completo centrados con chips simétricos y recuadro del mes sin apariencia nativa, redondeado igual por ambos lados. Vista relleno: hoy sin borde azul de celda, número en círculo azul como iOS. Test primero en rojo.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.

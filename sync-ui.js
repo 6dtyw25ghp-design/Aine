@@ -12,7 +12,7 @@ import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eC
   syncRetryDelay, syncErrorInfo } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, MIN_PASSPHRASE } from './crypto.js';
-import { $, esc, announce, icon } from './util.js';
+import { $, esc, announce, icon, sepCorto } from './util.js';
 import { createLedgerObservation } from './ledger-observe.js';
 import { createLedgerQueue } from './ledger-queue.js';
 
@@ -770,7 +770,7 @@ export function createSyncUI(ctx) {
   const syncStatusText = () => {
     const m = syncMeta();
     const when = m.lastSyncOkAt
-      ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncOkAt))
+      ? sepCorto(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(m.lastSyncOkAt)))
       : null;
     const lastOk = when ? ` Última sincronización correcta: ${when}.` : '';
     return syncStatus === 'syncing' ? 'Sincronizando…'

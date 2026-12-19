@@ -16,11 +16,21 @@ const dateFormatter = opts => {
     dateFormatters.set(key, new Intl.DateTimeFormat('es-ES', opts));
   return dateFormatters.get(key);
 };
+// Septiembre se abrevia «sep» en toda la app (v193): Intl es-ES da
+// «sept», que no coincidía con el «Sep» de las gráficas.
+export const sepCorto = text => String(text ?? '')
+  .replace(/\bsept\b/gi, m => m[0] === 'S' ? 'Sep' : 'sep');
 /** @param {string} s @param {Intl.DateTimeFormatOptions} [opts] */
 export const fmtDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => {
   const d = new Date(s + 'T12:00:00');
-  return Number.isNaN(d.getTime()) ? String(s) : dateFormatter(opts).format(d);
+  return Number.isNaN(d.getTime()) ? String(s) : sepCorto(dateFormatter(opts).format(d));
 };
+// «1 día natural/laborable», «N días naturales/laborables» (v193):
+// el modo llega en plural (vacMode) y concuerda con el número.
+export const diasConModo = (n, modo) =>
+  `${n} ${n === 1 ? 'día' : 'días'} ${n === 1
+    ? ({ naturales: 'natural', laborables: 'laborable' }[modo] || String(modo).replace(/s$/, ''))
+    : modo}`;
 export const monthName = period => {
   const d = new Date(period + '-15T12:00:00');
   return Number.isNaN(d.getTime()) ? String(period)

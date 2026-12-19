@@ -13,7 +13,7 @@
 // campos y los `data-action` son los de siempre: el binding está en actions.js.
 import * as M from './model.js';
 import { VERSION } from './constants.js';
-import { esc, fmtDate, capFirst, icon } from './util.js';
+import { esc, fmtDate, capFirst, icon, sepCorto } from './util.js';
 
 // ---------- piezas de la lista agrupada (sin estilos en línea: CSP) ----------
 const tile = (name, color) => `<span class="tile-ico ${color}" aria-hidden="true">${icon(name)}</span>`;
@@ -112,7 +112,7 @@ export function createViewAjustes(ctx) {
       + foot('Calculando el espacio que usa Áine…', 'storage-usage'));
     const copias = backupRows.length ? group('Copias automáticas', backupRows.map((r, i) =>
       `<div class="auto-backup-row"><span class="grow"><span class="set-title">Copia automática</span>
-          <span class="set-detail">${r.at ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.at)) : 'sin fecha'}</span></span>
+          <span class="set-detail">${r.at ? sepCorto(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.at))) : 'sin fecha'}</span></span>
           <button class="btn secondary" data-action="${acts[i]}">Restaurar</button></div>`).join('')) : '';
 
     // ----- Calendario laboral y festivos -----

@@ -5,7 +5,7 @@
 // pasan por dispatch (5.2); la navegación vive en `nav` (getters y
 // setters de app.js) y el estado se pide fresco con getState().
 import * as M from './model.js';
-import { $, fmtDate, monthName, capFirst, announce } from './util.js';
+import { $, fmtDate, monthName, capFirst, announce, diasConModo } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js */
 export function createActions(ctx) {
@@ -107,13 +107,13 @@ export function createActions(ctx) {
           { mode: vacMode(), holidayName });
       if (!marked && !already) { toast('Nada que marcar: esos días tienen bote y quedan como trabajados.', null, { kind: 'error' }); return; }
       const yearLines = Object.entries(countableByYear).sort()
-        .map(([y, n]) => `En ${y} pasarías a ${vacUsedCount(Number(y)) + n} de ${dias(getState().settings.vacationDays)} usados.`)
+        .map(([y, n]) => `En ${y} pasarías a ${vacUsedCount(Number(y)) + n} de ${dias(getState().settings.vacationDays)} ${getState().settings.vacationDays === 1 ? 'usado' : 'usados'}.`)
         .join('<br>') || 'No gastan días nuevos.';
       openSheetAfterClose(() => openSheet(`<h2>Confirmar vacaciones</h2>
         <p class="muted">Del ${fmtDate(from)} al ${fmtDate(to)}: <strong class="text-strong">${dias(span)}</strong> en total.</p>
         <div class="bolsa-lines">
           Se marcan ${dias(marked)} nuevos${already ? ` · ${dias(already)} ya eran vacaciones` : ''}.<br>
-          Gastan <strong class="text-strong">${dias(countable)} ${vacMode()}</strong>${weekendHoliday && vacMode() === 'laborables' ? ` (${dias(weekendHoliday)} de fin de semana o festivo no gastan)` : ''}.<br>
+          Gastan <strong class="text-strong">${diasConModo(countable, vacMode())}</strong>${weekendHoliday && vacMode() === 'laborables' ? ` (${dias(weekendHoliday)} de fin de semana o festivo no gastan)` : ''}.<br>
           ${skippedBote ? `${dias(skippedBote)} con bote quedan como trabajados.<br>` : ''}
           ${yearLines}
         </div>
