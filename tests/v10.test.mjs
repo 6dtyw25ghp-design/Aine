@@ -116,7 +116,7 @@ test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto'
   assert.doesNotMatch(fin, /placeholder="Nueva categoría de/);
 });
 test('7 detalles: celda, barras, eje, una barra, late al arrancar, README', () => {
-  assert.match(css, /\.cal-card\{padding:12px/);
+  assert.match(css, /\.cal-card\{[^}]*padding:12px/);
   assert.match(css, /\.bars\{[^}]*overflow-x:auto/);
   // WebKit: minmax(0,1fr) + min-width:0 evita scroll horizontal; el E2E exige ≥24 px reales a ≥375.
   assert.ok(

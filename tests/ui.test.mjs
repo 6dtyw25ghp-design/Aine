@@ -46,14 +46,14 @@ test('[texto] sin cero con signo y sin mayúsculas en cada palabra', () => {
 test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono', () => {
   const bar = css.slice(css.indexOf('#tabbar{'), css.indexOf('/* ---------- Calendario'));
   assert.match(bar, /backdrop-filter:blur\(22px\)/); // desenfoque intencional v9 2.5, sin sombra cuadrada
-  assert.match(bar, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/);
+  assert.match(css, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/); // v197: regla fusionada fuera del corte
   assert.match(bar, /#tabbar \.tab \.svg-ico\{width:22px;height:22px/);
   assert.match(bar, /tab\.active \.ico[^{]*\{transform:scale\(1\.16\)\}/);
 });
 
 test('[texto] calendario: días normales oscuros con punto y palabra Libre en la celda', () => {
   assert.match(css, /\.day\{[^}]*background:color-mix\(in srgb,var\(--surface2\) 40%,transparent\)/);
-  assert.match(css, /\.month-nav \.title\{white-space:normal;overflow:visible/); // efectivo: parte en dos líneas a 320 (v9 3.7)
+  assert.match(css, /\.month-nav \.title\{[^}]*white-space:normal;overflow:visible/); // efectivo: parte en dos líneas a 320 (v9 3.7)
   assert.match(app, /meta word/); assert.match(app, /libre: 'Lib.'/);
   assert.doesNotMatch(app, /state-bar/); // barrita eliminada: manda el color
   assert.doesNotMatch(css, /\.day\.today,\.week-row\.today\{box-shadow:inset 0 0 0 2px/);
@@ -71,7 +71,7 @@ test('[texto] animaciones: muelle de cápsula desde la posición anterior y tran
 test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Argent', () => {
   assert.match(app, /sheet\.classList\.add\('closing'\)/);
   assert.match(css, /\.sheet\.closing\{animation:sheet-out/);
-  assert.match(css, /\.sheet\.context\{animation:context-in 250ms/);
+  assert.match(css, /\.sheet\.context\{[^}]*animation:context-in 250ms/);
   assert.match(app, /Math\.abs\(dx\) > 72/); // umbral de paginación iOS
   assert.match(css, /\.toast\.leaving\{animation:toast-out/);
   assert.doesNotMatch(css, /transition:height/);
@@ -270,7 +270,8 @@ test('[texto] auditoría interfaz 3: contraste, forced-colors y SW sin caché HT
   assert.match(css, /\.day\{[^}]*height:56px;min-height:56px/);
   assert.match(sw, /new Request\(a, \{ cache: 'reload' \}\)/);
   assert.match(sw, /k\.startsWith\('aine-'\)/);
-  assert.equal(manifest.orientation, undefined);
+  // v197: orientation any (la app se usa en horizontal; no bloquear a portrait).
+  assert.equal(manifest.orientation, 'any');
 });
 
 test('[texto] auditoría interfaz 3: importar no resucita ajustes tecleados', () => {
@@ -331,7 +332,7 @@ test('[texto] calendario consolidado: una sola definición .day, meta legible, s
   assert.doesNotMatch(css, /\.day\{height:66px\}/);
   assert.doesNotMatch(css, /#cal-grid \.day\{/);
   assert.match(css, /\.day \.meta\.amt[^{]*\{font-size:var\(--fs-xs\)/);
-  assert.match(css, /\.month-nav \.title\{font-size:var\(--fs-base\)\}/); // efectivo; fs-lg estaba muerto
+  assert.match(css, /\.month-nav \.title\{[^}]*font-size:var\(--fs-base\)/); // efectivo; fs-lg estaba muerto
   assert.match(app, /'Día libre'/);
 });
 
@@ -370,7 +371,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /\.big\.fin\{font-size:var\(--fs-[a-z0-9-]+\)\}/);
   assert.match(css, /\.account-row\{[^}]*background:var\(--surface2\);border-radius:var\(--radius-[0-9a-f]+\);min-height:56px/);
   assert.match(css, /\.add-account\{[^}]*justify-content:center;[^}]*color:var\(--accent\);font-weight:700;font-size:var\(--fs-body\);min-height:48px/);
-  assert.match(css, /\.quick-actions button\{border-radius:var\(--radius-[0-9a-f]+\)/); assert.match(css, /\.quick-actions button\{min-height:68px\}/); // efectivo 68; 64 estaba muerto
+  assert.match(css, /\.quick-actions button\{border-radius:var\(--radius-[0-9a-f]+\)/); assert.match(css, /\.quick-actions button\{[^}]*min-height:68px/); // efectivo 68; 64 estaba muerto
   assert.doesNotMatch(css, /\.quick-actions button\{border-radius:var\(--radius-[0-9a-f]+\)\}/);
 });
 
@@ -387,7 +388,7 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s+\*,\*::before,\*::after\{animation:none!important;transition:none!important\}/);
   // Duraciones ágiles (v50): sin cola de asentamiento que el dedo espere.
   assert.match(css, /\.sheet\{[^}]*animation:sheet-in 250ms var\(--ease-ios\)/);
-  assert.match(css, /\.toast\{animation:toast-in 250ms/);
+  assert.match(css, /\.toast\{[^}]*animation:toast-in 250ms/);
   assert.match(css, /\.bar\{animation:bar-grow 250ms/);
   assert.doesNotMatch(css, /animation:(sheet-in \.55|bar-grow \.85)s|transition:transform \.(45|56)s/);
   assert.match(app, /performance\.now\(\) \+ 400/); // escudo ghost sin comerse toques legítimos
@@ -395,8 +396,8 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
 });
 
 test('[texto] hojas fijas: anclaje sin desplazamiento horizontal', () => {
-  assert.match(css, /\.sheet\{left:0;right:0;margin-inline:auto;width:min\(672px,100%\);max-width:100%;\s+overflow-x:hidden;overflow-y:auto/);
-  assert.match(css, /\.sheet\.context\{left:0;right:0;margin-inline:auto/);
+  assert.match(css, /\.sheet\{[^}]*left:0;right:0;margin-inline:auto;width:min\(672px,100%\);max-width:100%;overflow-x:hidden;overflow-y:auto/);
+  assert.match(css, /\.sheet\.context\{[^}]*left:0;right:0;margin-inline:auto/);
   assert.match(css, /html,body\{max-width:100%;overflow-x:clip\}/);
   assert.match(css, /body\.sheet-open\{overflow:hidden;overscroll-behavior:none\}/);
   assert.doesNotMatch(css, /translate\(-50%/);
@@ -439,8 +440,8 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   assert.match(css, /visibility 0s linear 250ms/);
   assert.match(app, /syncScrolled\(\);/);
   // Estrecho/ancho: cifras y rejillas sin desborde, semana y Finanzas con dirección.
-  assert.match(css, /\.mini-stats \.value\{font-size:var\(--fs-[a-z0-9-]+\)/);
-  assert.match(css, /\.grid2\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(css, /\.mini-stats \.value\{[^}]*font-size:var\(--fs-[a-z0-9-]+\)/);
+  assert.match(css, /\.grid2\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css, /\.page\.month-in-right \.cal-track/);
   assert.match(css, /\.page\.month-in-left \.fin-summary/);
   assert.match(app, /pendingScroll = el\.dataset\.scroll/); // Fase 2: Mes|Semana|Resumen
@@ -473,7 +474,7 @@ test('[texto] auditoría 4: la versión actual no es «datos dañados» y guarda
   assert.match(boot, /aine-boot-retry-at/);
   // Legibilidad fina +1px y asomo fundido bajo la barra flotante.
   assert.match(css, /\.balance-row \.unfixed\{[^}]*font-size:var\(--fs-xs\)/);
-  assert.match(css, /\.week-strip \.day \.meta\{font-size:var\(--fs-xs\)\}/);
+  assert.match(css, /\.week-strip \.day \.meta\{[^}]*font-size:var\(--fs-xs\)/);
   assert.match(css, /body::after\{[^}]*z-index:var\(--z-fade\);[^}]*pointer-events:none;[\s\S]*?linear-gradient\(to top,var\(--bg\) 0 18%,transparent 100%\)/);
 });
 
@@ -634,7 +635,7 @@ test('[texto] pie de hoja en el flujo: no tapa el contenido al abrir', () => {
   assert.match(app, /insertBefore\(scrollEl, footEl\)/);
   assert.match(css, /\.sheet:not\(\.context\)\{display:flex;flex-direction:column;overflow:hidden/);
   assert.match(css, /\.sheet-scroll\{[^}]*overflow-y:auto/);
-  assert.match(css, /\.sheet-foot\{position:relative;flex:none/);
+  assert.match(css, /\.sheet-foot\{[^}]*position:relative;flex:none/);
   assert.doesNotMatch(css, /\.sheet-foot\{position:sticky/);
   // Sin degradado sobre el pie: oscurecía el selector Estado.
   assert.doesNotMatch(css, /\.sheet-foot::before/);
@@ -674,16 +675,18 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // Inventario: cada animación efectiva sale del bloque final smooth.
   const smooth = css.slice(css.indexOf('Sistema smooth iOS (v51)'));
   for (const sel of ['button{', '.day,.row', '.pressing{', '.chip{', '.quick-amounts button{',
-    '.keypad button{', '#compact-bar{', '#tabbar .tab .ico',
+    '#compact-bar{', '#tabbar .tab .ico',
     '.page.enter{', '.page.tab-in-right{', '.page.enter .card', '.sheet{', '.sheet.chained{',
     '.sheet.context{', '.sheet.closing{', '.sheet.context.closing{', '.scrim{', '.scrim.closing{',
-    '.seg-thumb{', '.segmented button{',
+    '.segmented button{',
     '.cal-track,#week-track{', '.swipe .content{', 'details.fold summary .chev',
     '.search-input{', '.toast{', '.toast.leaving{',
     '.bar{', '.bar-col{', '.cat-row .cat-bar i']) {
     assert.ok(smooth.includes(sel), `falta ${sel} en el sistema smooth`);
   }
   assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
+  assert.match(css, /\.keypad button\{[^}]*transition:transform .16s var\(--spring-soft\)/); // v197: fusionada en su primera regla
+  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 250ms var\(--spring-soft\)/); // v197: idem
   // switch/setup-dots/fold-body: transición consolidada en su regla base, mismo valor efectivo
   assert.match(css, /\.switch::after\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
   assert.match(css, /\.setup-dots i\{[^}]*transition:background-color \.22s ease-out/);
@@ -720,10 +723,10 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(app, /aria-hidden="true" inert/);
   assert.match(app, /replaceAll\('data-action="day"', 'tabindex="-1" aria-hidden="true" data-side-day'\)/);
   assert.match(css, /\.cal-viewport\{overflow:hidden;touch-action:pan-y\}/);
-  assert.match(css, /\.cal-card\{overflow:hidden\}/);
+  assert.match(css, /\.cal-card\{[^}]*overflow:hidden/);
   assert.match(css, /\.cal-panel\.side\.prev\{transform:translateX\(calc\(-100% - 16px\)\)\}/);
   assert.match(css, /\.cal-panel\.side\.next\{transform:translateX\(calc\(100% \+ 16px\)\)\}/);
-  assert.match(css, /\.weekdays\{gap:4px\}/); // mismo hueco que .cal
+  assert.match(css, /\.weekdays\{[^}]*gap:4px/); // mismo hueco que .cal
   // Entrada con flechas/Hoy: bloque entero; piezas sueltas neutralizadas.
   assert.match(css, /\.page\.month-in-right \.cal-track/);
   assert.match(css, /\.page\.month-in-left \.cal-track/);

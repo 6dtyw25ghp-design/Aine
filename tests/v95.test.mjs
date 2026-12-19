@@ -52,15 +52,17 @@ test('[texto] v95 · gastos y «Sale» en --text; el rojo no se toca en vencidos
 
 test('[texto] v95 · las tarjetas con radios de la paleta antigua (30 y 24 px) usan --radius', () => {
   assert.match(v95, /\.fin-summary,\.cal-card\{border-radius:var\(--radius\)\}/);
-  assert.match(v95, /details\.fold summary\{border-radius:var\(--radius\)\}/);
-  assert.match(v95, /details\.fold\[open\] summary\{border-radius:var\(--radius\) var\(--radius\) 0 0\}/);
-  assert.match(v95, /details\.fold \.fold-body\{border-radius:0 0 var\(--radius\) var\(--radius\)\}/);
+  assert.match(ios, /details\.fold summary\{border-radius:(var\(--radius\)|20px)\}/); // v197: fusionada; 20px = --radius en ios
+  assert.match(ios, /details\.fold\[open\] summary\{border-radius:(var\(--radius\) var\(--radius\)|20px 20px) 0 0\}/);
+  assert.match(ios, /details\.fold \.fold-body\{[^}]*border-radius:0 0 (var\(--radius\) var\(--radius\)|20px 20px)\}/);
 });
 
 test('[texto] v95 · la hoja del día solo cambia en «Puntos»; «Relleno» conserva el bloque de color', () => {
   const reglas = v95.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.trim()).filter(r => /\.day-block/.test(r));
   const dePuntos = reglas.filter(r => r.startsWith('html:not([data-cal="relleno"])'));
   assert.ok(dePuntos.length >= 8);
-  // Lo único común a los dos modos es el radio.
-  assert.deepEqual(reglas.filter(r => !r.startsWith('html:not(')), ['.day-block{border-radius:var(--radius-sm)']);
+  // Lo común a los dos modos es el bloque base (v197: fusionado en su
+  // última regla, fuera del corte v95; radio efectivo 20px).
+  assert.deepEqual(reglas.filter(r => !r.startsWith('html:not(')), []);
+  assert.match(ios, /\.day-block\{[^}]*border-radius:20px/);
 });

@@ -9,7 +9,7 @@ const dia = read('sheets-dia.js');
 const dinero = read('sheets-dinero.js');
 
 test('[texto] v168 · Hoy: tarjetas separadas 14px, ninguna pegada', () => {
-  assert.match(ios, /\.home-tiles\{[^}]*margin:0 0 14px\}/);
+  assert.match(ios, /\.home-tiles\{[^}]*margin:0 0 14px[;}]/);
   assert.doesNotMatch(ios, /\.home-tiles\{[^}]*margin:12px 0 0\}/);
 });
 

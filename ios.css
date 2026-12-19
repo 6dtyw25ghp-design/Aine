@@ -30,17 +30,17 @@ html[data-theme="light"]{
   --bar-shadow:0 8px 30px rgba(20,20,40,.16);
 }
 /* Tarjetas planas, agrupadas sobre el fondo (como Ajustes de iOS). */
-.card{border:0;box-shadow:none}
+
 header.top h1{font-weight:700;letter-spacing:.01em}
 /* Materiales: barra compacta y de pestañas translúcidas. */
 #compact-bar{background:var(--bar-bg);border-bottom-color:var(--hairline)}
 #compact-bar,#tabbar{-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
-#tabbar{border:0;box-shadow:var(--bar-shadow),inset 0 0 0 .5px var(--hairline)}
+
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
-#tabbar .pill-bg{background:var(--accent-soft)}
+
 /* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
 .btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:rgb(255,255,255)}
-.btn{min-height:50px;border-radius:14px;font-weight:600;box-shadow:none}
+
 /* Secundario: acento sobre superficie sólida (≥4.5:1). El rgba de --accent-soft
    compuesto en WebKit bajaba a ~1.8:1 en el botón «Añadir» de categorías. */
 .btn.secondary{background:var(--surface2);color:var(--accent);font-weight:600}
@@ -50,37 +50,29 @@ html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 .tile-ico .svg-ico{width:18px;height:18px;stroke-width:2}
 .tile-ico.red{background:var(--sys-red)}.tile-ico.orange{background:var(--sys-orange)}.tile-ico.green{background:var(--sys-green)}
 .tile-ico.blue{background:var(--sys-blue)}.tile-ico.purple{background:var(--sys-purple)}
-.home-coming-row{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:12px}
-.home-coming-row .tile-ico{grid-column:1;grid-row:1/3;align-self:center}
-.home-coming-row .title,.home-coming-row .detail{grid-column:2}
-.home-coming-row .amount{grid-column:3/5}
-.home-coming-row .pay-btn{grid-column:3}
-.home-coming-row .more-btn{grid-column:4}
+
 /* Finanzas: movimientos y acciones rápidas con el mismo lenguaje que Hoy. */
 .move-ico{width:32px;height:32px;border-radius:9px;color:rgb(255,255,255)}
 .move-ico.ingreso{background:var(--sys-green)}.move-ico.gasto{background:var(--sys-red)}.move-ico.bote{background:var(--sys-orange)}
-.quick-actions button{border-radius:16px}
+
 .quick-actions [data-action="quick-gasto"] .svg-ico{color:var(--sys-red)}
 .quick-actions [data-action="quick-ingreso"] .svg-ico{color:var(--sys-green)}
 .quick-actions [data-action="transfer"] .svg-ico{color:var(--accent)}
 /* Calendario: navegación de mes y acceso «›» como en iOS. */
-.month-nav .nav-btn{background:transparent;color:var(--accent)}
-.month-nav .title{color:var(--text)}
+
 /* Chevrones sin opacity: --dim ya cumple AA; opacity:.5 bajaba a ~2.8:1. */
 .row .chev,.account-row .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1}
 /* Ajustes: interruptores en verde de sistema y botones tintados (el relleno queda para la acción principal). */
 .settings-card .btn:not(.secondary):not(.danger){background:var(--accent-soft);color:var(--accent)}
 /* Hojas: menú Añadir con iconos de color de sistema, acción principal en azul, grabber visible. */
-.sheet{border-top:0;box-shadow:none}
-.sheet .grab{background:var(--dim);opacity:.45}
+
 .menu-item .ico{width:32px;height:32px;border-radius:9px}
 .menu-item .ico .svg-ico{width:18px;height:18px;stroke-width:2}
 .menu-item[data-menu] .ico{color:rgb(255,255,255)}
 .menu-item[data-menu="bote"] .ico{background:var(--sys-orange)}.menu-item[data-menu="shift"] .ico{background:var(--sys-purple)}
 .menu-item[data-menu="gasto"] .ico{background:var(--sys-red)}.menu-item[data-menu="ingreso"] .ico{background:var(--sys-green)}
 .menu-item[data-menu="transfer"] .ico{background:var(--sys-blue)}.menu-item[data-menu="hora"] .ico{background:var(--sys-gray)}
-.add-hero{background:var(--ios-fill);color:rgb(255,255,255);border-radius:16px}
-.add-hero .ico{background:rgba(255,255,255,.2);color:rgb(255,255,255)}
+
 /* Detalle sobre azul de sistema: opacity alta para ≥4.5:1 (0.85 quedaba en 3.86). */
 /* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
 .list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,
@@ -95,11 +87,11 @@ html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 .account-row+.account-row{background-size:calc(100% - 4px) 1px}
 /* Hojas de formulario: campos, segmentado, teclado y cierre al estilo iOS. */
 .field input,.field select,.field textarea,.text-input{border-radius:14px;min-height:50px}
-.seg-thumb{background:#636366;box-shadow:none}
-html[data-theme="light"] .seg-thumb{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)}
-.segmented{border:0}
+.seg-thumb{background:var(--seg-sel);box-shadow:none}
+html[data-theme="light"] .seg-thumb{background:var(--white);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+
 .segmented button.active{font-weight:600}
-.keypad button{border-radius:14px}
+
 .sheet-close{background:var(--surface2);color:var(--dim)}
 /* Ajustes: filas con interruptor en grupo, separadas por una línea fina. */
 .settings-card .row.plain+.row.plain{background-image:linear-gradient(var(--hairline),var(--hairline));
@@ -111,14 +103,13 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 #tabbar .tab>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;line-height:1.18}
 
 /* Gráfico anual de 12 meses: caben etiquetas completas sin scroll desde 320. */
-.bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));overflow-x:hidden}
-.bars:not(.weeks) .bar-col{min-width:0}
+
 .bars:not(.weeks) .bar-col .lab{font-size:max(12px,min(.75rem,3.4vw));letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
 
 /* v84: pantallas de 320 px */
 @media (max-width:340px){
   .home-tiles{grid-template-columns:1fr 1fr}
-  .home-tiles .home-tile:first-child{grid-column:1/-1}
+  
   .home-month-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .home-coming-row .grow{flex-basis:130px}
   .home-coming-row{grid-template-columns:auto minmax(0,1fr) auto}
@@ -153,16 +144,13 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 .set-group>h2{margin:0 16px 8px;font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .set-card.settings-card{padding:0;margin:0;overflow:hidden}
 .set-card>*+*{border-top:1px solid var(--hairline)}
-.set-foot{margin:8px 16px 0;font-size:var(--fs-sm);line-height:1.4;color:var(--dim)}
-.set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;margin:0;box-sizing:border-box;
-  text-align:left;background:transparent;color:var(--text);border-radius:0;font:inherit;font-size:var(--fs-base)}
+
 button.set-row{cursor:pointer}
 button.set-row:active{transform:none;background:var(--surface2)}
 .set-row .grow{flex:1;min-width:0}
-.set-title{display:block;font-size:var(--fs-base);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.set-detail{display:block;margin-top:2px;font-size:var(--fs-body);line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
+
 .set-detail strong{color:var(--text);font-weight:600}
-.set-link .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1}
+
 .set-action{color:var(--accent);font-weight:600}
 .set-action.danger{color:var(--danger)}
 .set-empty{color:var(--dim);font-size:var(--fs-body)}
@@ -201,7 +189,7 @@ button.set-row:active{transform:none;background:var(--surface2)}
 }
 /* Dynamic Type: la barra de pestañas tiene alto fijo y cinco columnas, y las etiquetas de
    iOS no escalan con el tamaño de texto; a 17 px de raíz es el mismo 13 px de siempre. */
-#tabbar .tab{font-size:0.8125rem}
+
 /* v90 · Pulido.
    1) Sin barra de desplazamiento visible: ni el indicador lateral de la página ni el de las
       hojas y listas. El desplazamiento no cambia, solo se oculta el indicador. */
@@ -222,7 +210,7 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
    styles.css ya anima solo con transform; aquí se fuerza el texto legible. */
 .page,.page.enter,.page.tab-in-right,.page.tab-in-left{opacity:1}
 .page .card{opacity:1}
-details.fold .fold-body{opacity:1}
+
 .muted,.muted.small,p.muted,p.muted.small{color:var(--dim);opacity:1}
 .chip>button,.chip button.min44,.chip button{color:var(--text);opacity:1}
 .fold-body .muted,.fold-body .muted.small{color:var(--dim);opacity:1}
@@ -285,7 +273,7 @@ html:not([data-cal="relleno"]) #app .day.libre{--day-bar:var(--p-libre-d)}
 html:not([data-cal="relleno"]) #app .day.vacaciones{--day-bar:var(--p-vac-d)}
 html:not([data-cal="relleno"]) #app .day.baja{--day-bar:var(--p-baja-d)}
 html:not([data-cal="relleno"]) #app .day.festivo{--day-bar:var(--p-fest-d)}
-html:not([data-cal="relleno"]) #app .day.previsto{background:transparent;color:var(--text);border:1.5px dashed var(--dim);box-shadow:none}
+
 html:not([data-cal="relleno"]) #app .week-strip .day.previsto{background:var(--surface2)}
 html:not([data-cal="relleno"]) #app .day.today,html:not([data-cal="relleno"]) #app .day.previsto.today{box-shadow:none}
 html:not([data-cal="relleno"]) #app .day.today .num{background:var(--ios-fill);color:var(--white);box-shadow:none}
@@ -302,14 +290,12 @@ html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;bord
    DOM y mismos botones que antes: solo cambia el pintado). «Evolución del mes» es un botón y
    ahora lo parece (›). En «Lo que viene» solo lo vencido y lo de hoy lleva «Apuntar»; lo que
    aún no vence es una fila tranquila: importe y «›», que abre el menú del pago. */
-.home-tiles{gap:0;background:var(--surface);border-radius:var(--radius);overflow:hidden}
-.home-tile{background:transparent;border:0;border-radius:0;box-shadow:none}
-.home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline)}
+
 .home-tile:active{background:var(--surface2)}
 .home-coming-row.calm .amount{grid-column:3;grid-row:1/3;align-self:center}
 .home-coming-row.calm .more-btn{grid-column:4;grid-row:1/3;align-self:center;font-size:1.25rem;font-weight:600}
 @media (max-width:340px){
-  .home-tiles .home-tile:first-child{box-shadow:inset 0 -1px 0 var(--hairline)}
+  .home-tiles .home-tile:first-child{grid-column:1/-1;box-shadow:inset 0 -1px 0 var(--hairline)}
   .home-tiles .home-tile:nth-child(2){box-shadow:none}
   .home-coming-row.calm{grid-template-columns:auto minmax(0,1fr) auto auto}
   .home-coming-row.calm .tile-ico{grid-row:1/3}
@@ -323,10 +309,7 @@ html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;bord
 .neg{color:var(--text)}
 .fin-flow.sale .fvalue{color:var(--text)}
 .fin-summary,.cal-card{border-radius:var(--radius)}
-details.fold summary{border-radius:var(--radius)}
-details.fold[open] summary{border-radius:var(--radius) var(--radius) 0 0}
-details.fold .fold-body{border-radius:0 0 var(--radius) var(--radius)}
-.day-block{border-radius:var(--radius-sm)}
+
 html:not([data-cal="relleno"]) .day-block{background:var(--surface2);color:var(--dim);box-shadow:inset 4px 0 0 var(--day-bar,transparent)}
 html:not([data-cal="relleno"]) .day-block .db-type{color:var(--text)}
 html:not([data-cal="relleno"]) .day-block .db-detail{opacity:1}
@@ -337,7 +320,7 @@ html:not([data-cal="relleno"]) .day-block.baja{--day-bar:var(--p-baja-d)}
 html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
 /* v96 · El botón central de la barra lleva el trisquel de la app en vez del «+». El trazo de 2,6 px
    del «+» empasta las tres vueltas a 21 px: 24 px con 1,9 las deja separadas. */
-#tabbar .tab.add .svg-ico{width:24px;height:24px;stroke-width:1.9}
+
 /* v98 · «Pagos del mes» de Finanzas. Lo que aún no toca (ni vencido, ni de hoy, ni apuntado u
    omitido) es una fila tranquila, como en «Lo que viene» de Hoy: estado, importe y «›», que abre el
    menú del pago. En una sola línea y sin envolver: el cuerpo de la fila ocupa lo que sobra. */
@@ -356,9 +339,9 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
 .bars.weeks .bar.current{background:var(--accent)}
 
 /* Referencia iOS de Adri (390×844, oscuro): tokens y medidas literales. */
-body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:1.0625rem;line-height:1.25;-webkit-font-smoothing:antialiased;
+body{font-size:1.0625rem;line-height:1.25;-webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
-#app{padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+
 button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
 input,select,textarea{font-size:max(16px,1rem)}
 header.top{margin:0 0 16px;align-items:flex-start}
@@ -375,20 +358,18 @@ html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .tile-ico.cyan{background:var(--sys-cyan)}
 .pay-btn{min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:rgba(10,132,255,.18);color:var(--accent);font-weight:600;font-size:0.9375rem}
 html[data-theme="light"] .pay-btn{color:var(--accent)}
-.btn{min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
+.btn{box-shadow:none;min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
 .btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97);opacity:.85}
 .btn.secondary.tonal{background:rgba(10,132,255,.18);color:var(--accent)}
 /* Hoy */
-.spend-hero{padding:16px}
+
 .spend-hero .spend-kicker{font-size:0.9375rem;font-weight:600;color:var(--dim)}
 .spend-hero .spend-amount{font-size:min(2.75rem,11.5vw);line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:0.9375rem;color:var(--dim);margin-top:2px}
-.spend-hero details.calc summary{margin-top:10px;font-size:0.9375rem;font-weight:600;color:var(--dim)}
-.home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:0 0 14px}
-.home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none}
-.home-tile+.home-tile{border-left:.5px solid var(--hairline)}
+
+.home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline);border-left:.5px solid var(--hairline)}
 .home-tile span{font-size:0.8125rem;font-weight:600;color:var(--dim)}
-.home-tile strong{font-size:1.0625rem;font-weight:600}
+
 .home-coming-row,.pay-row{min-height:60px;padding:8px 16px;gap:12px}
 .row .detail,.pay-row .detail{font-size:0.9375rem;color:var(--dim)}
 .amount{font-size:1.0625rem;font-weight:600;font-variant-numeric:tabular-nums}
@@ -399,14 +380,14 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .month-nav .title{color:var(--accent);font-size:1.0625rem;font-weight:600;text-align:left;flex:1}
 .month-nav .today-btn{background:transparent;color:var(--accent);font-weight:600;min-height:44px}
 .weekdays{font-size:0.8125rem;font-weight:600;color:var(--dim)}
-.day{min-height:58px}
+
 .day .num{width:30px;height:30px}
 .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
 .day .meta{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;line-height:max(12px,1.15em)}
 .legend{font-size:0.8125rem;gap:8px 14px;margin:10px 16px 14px}
-.legend .dot{width:6px;height:6px;border-radius:50%}
+
 .mini-stats .card{border-radius:20px;padding:16px}
 .mini-stats .label{font-size:0.8125rem;font-weight:600;color:var(--dim)}
 .mini-stats .value{font-size:1.375rem;font-weight:600;font-variant-numeric:tabular-nums}
@@ -419,32 +400,27 @@ html:not([data-cal="relleno"]) .day .meta::before{
 .fin-summary .queda-row{border-top:.5px solid var(--hairline);margin-top:12px;padding-top:12px}
 .fin-summary .queda-row .flabel{font-weight:600}.fin-summary .queda-row .fvalue{font-size:1.0625rem;font-weight:600}
 /* Ajustes */
-.set-row{min-height:52px;padding:8px 16px;gap:12px}
-.set-title{font-size:1.0625rem}.set-detail{font-size:0.9375rem;color:var(--dim)}
+.set-row{display:flex;align-items:center;width:100%;margin:0;box-sizing:border-box;text-align:left;background:transparent;color:var(--text);border-radius:0;font:inherit;font-size:var(--fs-base);min-height:52px;padding:8px 16px;gap:12px}
+.set-title{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere;font-size:1.0625rem}.set-detail{display:block;margin-top:2px;line-height:1.35;overflow-wrap:anywhere;font-size:0.9375rem;color:var(--dim)}
 .set-value{margin-left:auto;color:var(--dim);font-size:1.0625rem;font-variant-numeric:tabular-nums}
 .set-seg-inline .segmented{width:200px;flex:none;margin-left:auto}
-.segmented{background:var(--surface2);border-radius:10px;padding:2px}
+
 .segmented button{min-height:44px;font-size:0.9375rem;border-radius:8px}
 .segmented .seg-thumb{background:var(--seg-sel);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
-.set-foot{font-size:0.8125rem;color:var(--dim);margin:6px 16px 0}
+.set-foot{line-height:1.4;font-size:0.8125rem;color:var(--dim);margin:6px 16px 0}
 /* Barra inferior: Liquid Glass como la nativa de iOS 26 (medida en dispositivo):
    cápsula flotante de 64pt, inset 16, radio 32, sin borde lateral — solo hairlines
    especulares arriba/abajo. En reposo el indicador es un inset oscuro y plano de
    56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
    sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
    dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
-#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;
-  bottom:max(12px,calc(env(safe-area-inset-bottom) - 13px));height:64px;border-radius:32px;
-  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.01)),rgba(44,44,46,.55);
-  /* v191: recorte solo lateral — la burbuja nunca asoma por Hoy/Ajustes,
+#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;bottom:max(12px,calc(env(safe-area-inset-bottom) - 13px));height:64px;border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.01)),rgba(44,44,46,.55);/* v191: recorte solo lateral — la burbuja nunca asoma por Hoy/Ajustes,
      pero la lente sigue sobresaliendo por arriba/abajo como la nativa. */
-  border:0;overflow-x:clip;overflow-y:visible;
-  box-shadow:inset 0 .5px 0 rgba(255,255,255,.28),inset 0 -.5px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.28);
-  -webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
+  border:0;overflow-x:clip;overflow-y:visible;box-shadow:inset 0 .5px 0 rgba(255,255,255,.28),inset 0 -.5px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
 html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.25) 45%,rgba(255,255,255,.12)),rgba(249,249,251,.55);box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),inset 0 -.5px 0 rgba(255,255,255,.5),0 10px 28px rgba(20,20,40,.16)}
 #tabbar .tabs{height:64px;padding:4px}
-#tabbar .tab{grid-template-rows:28px auto;gap:0;font-size:min(.75rem,3.4vw);font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0}
+#tabbar .tab{font-size:0.8125rem;grid-template-rows:28px auto;gap:0;font-size:min(.75rem,3.4vw);font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0}
 #tabbar .tab .ico{width:25px;height:25px;background:transparent;color:inherit;border-radius:0;transform:none}
 #tabbar .tab.add>.ico{background:transparent;color:inherit;box-shadow:none;border:0}
 #tabbar .tab .svg-ico{width:25px;height:25px;stroke-width:1.7}
@@ -462,25 +438,24 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(18
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}
-.sheet{background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none;transition:transform .5s var(--ease-ref)}
+.sheet{border-top:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none;transition:transform .5s var(--ease-ref)}
 html[data-theme="light"] .sheet{background:var(--bg)}
-.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
+.sheet .grab{opacity:.45;width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
 .sheet.detent-medium{max-height:72dvh}
 .sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
 .sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
 body.sheet-medium #app{opacity:.28}
 body.sheet-tall #app{transform:scale(.94);border-radius:28px;transform-origin:top center;overflow:hidden}
-#app{transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
-.sheet-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;padding:0 16px}
-.sheet-nav h2{font-size:1.0625rem;font-weight:600;text-align:center;margin:0}
+#app{padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
+
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
-.day-nav-head h2{font-size:1.0625rem}
+.day-nav-head h2{font-size:0.9375rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px}
 .menu-item{min-height:60px;padding:8px 16px;gap:12px;font-size:1.0625rem;background:var(--surface2);border-radius:0}
 .menu-item:active,.set-row:active,.row:active{background:var(--surface2);transition:background .25s var(--ease-ref)}
 html[data-theme="light"] .menu-item:active{background:var(--surface2)}
-.add-hero{min-height:50px;border-radius:14px;background:var(--ios-fill);color:var(--white);font-size:1.0625rem;font-weight:600;padding:0 16px}
-.add-hero .ico{background:transparent;width:auto;height:auto}
+.add-hero{color:rgb(255,255,255);min-height:50px;border-radius:14px;background:var(--ios-fill);color:var(--white);font-size:1.0625rem;font-weight:600;padding:0 16px}
+.add-hero .ico{color:rgb(255,255,255);background:transparent;width:auto;height:auto}
 .menu-context{font-size:0.8125rem;font-weight:600;color:var(--dim);margin:20px 16px 6px}
 .sheet-group{background:var(--surface2);border-radius:20px;overflow:hidden}
 html[data-theme="light"] .sheet-group{background:var(--white)}
@@ -521,31 +496,30 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .day:active{transform:scale(.9)}
 .context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.15s!important;transition-duration:.15s!important}
+  /* Sin duraciones .15s: la regla universal de styles.css (@layer, animation/transition none con important) ya las anulaba; queda el fade-only de abajo como intención si esa regla cambia. */
   .welcome-logo,.page.enter .card{animation-name:fade-only}
   body.sheet-tall #app{transform:none}
   .btn:active,.pay-btn:active,.day:active{transform:none}
 }
 @keyframes fade-only{from{opacity:0}to{opacity:1}}
 #tabbar .tab.add .svg-ico{width:25px;height:25px;stroke-width:1.4}
-.spend-hero details.calc{margin-top:10px}
-.segmented{grid-auto-flow:column;grid-auto-columns:1fr}
+
+.segmented{border:0;background:var(--surface2);border-radius:10px;padding:2px;grid-auto-flow:column;grid-auto-columns:1fr}
 .movement-kind{grid-template-columns:repeat(3,1fr)}
-.sheet-nav{grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px}
-.sheet-nav h2{overflow-wrap:anywhere;text-wrap:balance}
+.sheet-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;padding:0 16px;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px}
+.sheet-nav h2{font-size:1.0625rem;font-weight:600;text-align:center;margin:0;overflow-wrap:anywhere;text-wrap:balance}
 .day-nav-head .sheet-nav-btn{font-size:0.9375rem;white-space:nowrap}
 .mini-stats{grid-template-columns:1fr 1fr}
 html:not([data-cal="relleno"]) .day.previsto{border:0;background:transparent;box-shadow:none}
-.legend .dot{flex:none}
-.pay-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px}
-.pay-row .pay-main{grid-column:1}.pay-row .amount{grid-column:2}
+.legend .dot{width:6px;height:6px;border-radius:50%;flex:none}
+
 .pay-row .pay-btn{grid-column:2;justify-self:end}.pay-row .more-btn{grid-column:3;grid-row:1/3}
-.home-coming-row .pay-btn{justify-self:end}
-.pay-row{display:flex}
-.pay-row .pay-main{flex:1 1 auto;min-width:0}
-.home-coming-row .pay-btn{justify-self:auto}
-html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparent}
-.day-nav-head h2{font-size:0.9375rem}
+
+.pay-row{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px;display:flex}
+.pay-row .pay-main{grid-column:1;flex:1 1 auto;min-width:0}
+
+html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:none;border:0;background:transparent}
+
 /* v188: 320px con texto grande (sonda hoja de día/resumen/Finanzas).
    La fila de botones envuelve en vez de salirse; importe semanal acotado
    por ancho como los de v183/v185. */
@@ -553,7 +527,7 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .bars.weeks .bar-value{font-size:min(var(--fs-xs),4.6vw)}
 @media (max-width:340px){#tabbar .tab>span:last-child{font-size:min(calc(var(--fs-xs)*.94),3.4vw)}}
 @media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:min(.9375rem,4.4vw)}.day-nav-head h2{font-size:min(.9375rem,5vw)}}
-.home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px}
+
 .home-coming-row .title{line-height:max(20px,1.18em)}.home-coming-row .detail{line-height:max(18px,1.2em)}
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
    paralaje −30% (clon visual .push-out). Solo transform/opacity. */
@@ -564,15 +538,14 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 @media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in{box-shadow:none}}
 /* Auditoría externa v162: título del día completo (envuelve, no se corta),
    filas de Hoy en rejilla (importe y Apuntar nunca saltan de línea). */
-.day-nav-head h2{white-space:normal;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px}
-.home-coming-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;
-  grid-template-areas:"ico grow amount more" "ico grow pay more";align-items:center;column-gap:12px}
-.home-coming-row .tile-ico{grid-area:ico}
+
+.home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px;display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;grid-template-areas:"ico grow amount more" "ico grow pay more";align-items:center;column-gap:12px}
+.home-coming-row .tile-ico{grid-column:1;grid-row:1/3;align-self:center;grid-area:ico}
 .home-coming-row .grow{grid-area:grow;min-width:0}
-.home-coming-row .amount{grid-area:amount;white-space:nowrap;text-align:right}
-.home-coming-row .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end}
-.home-coming-row .more-btn{grid-area:more}
-.pay-row .amount{white-space:nowrap}
+.home-coming-row .amount{grid-column:3/5;grid-area:amount;white-space:nowrap;text-align:right}
+.home-coming-row .pay-btn{grid-column:3;grid-area:pay;white-space:nowrap;justify-self:end}
+.home-coming-row .more-btn{grid-column:4;grid-area:more}
+.pay-row .amount{grid-column:2;white-space:nowrap}
 .day .meta.word{font-size:max(12px,min(.75rem,3.2vw))}
 
 .pay-row-exit{position:fixed;z-index:40;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
@@ -594,7 +567,7 @@ grid-template-areas:"ico grow more" "ico amount more" "ico pay more"}
 .month-nav .title .chev{display:inline-block;margin-left:4px;transform:rotate(90deg)}
 details.fold summary{border-radius:20px}
 details.fold[open] summary{border-radius:20px 20px 0 0}
-details.fold .fold-body{border-radius:0 0 20px 20px}
+details.fold .fold-body{opacity:1;border-radius:0 0 20px 20px}
 
 /* v168 · la capa sin @layer ganaba a las adaptaciones de accesibilidad
    de styles.css: se redeclaran aquí, donde mandan. */
@@ -612,7 +585,7 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
    mal): 12px sin el tracking negativo heredado que lo aplastaba contra
    el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
 .cal-card{padding:8px}
-.day{padding-left:0;padding-right:0}
+.day{min-height:58px;padding-left:0;padding-right:0}
 .day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.02em;max-width:100%}
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
@@ -626,8 +599,8 @@ html[data-cal="relleno"] #app .day .meta.amt{opacity:1;color:inherit}
 html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(--p-prev-t);border:1.5px dashed var(--dim)}
 
 /* v181 · Hoy: importe de tile en px acotado, Dynamic Type no corta el € */
-.home-tile{padding-left:10px;padding-right:10px}
-.home-tile strong{font-size:min(1.0625rem,4.2vw);letter-spacing:-.02em;white-space:nowrap}
+
+.home-tile strong{font-size:1.0625rem;font-weight:600;font-size:min(1.0625rem,4.2vw);letter-spacing:-.02em;white-space:nowrap}
 /* v182 · barra como WhatsApp (captura de Adri): gris oscuro, blanco, activo negro ovalado */
 html:not([data-theme="light"]) #tabbar{background:rgba(42,42,44,.82)}
 html:not([data-theme="light"]) #tabbar .tab{color:rgb(255,255,255)}
@@ -636,7 +609,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
 .row .detail,.home-coming-row .detail{overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
-.home-coming-row .title,.home-coming-row .detail{min-width:0}
+.home-coming-row .title,.home-coming-row .detail{grid-column:2;min-width:0}
 
 /* v185 · texto grande: importe de «Este mes» acotado por ancho, no se corta el € */
 .home-month-stats strong{font-size:min(1rem,4vw)}
@@ -652,8 +625,8 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
    el pseudo de Ene/Dic no se recorte con el overflow-x:hidden; como los
    pseudos se solapan sobre el centro de la vecina, el clic elige el mes
    por centro más cercano (actions.js), no por el pseudo que lo recibe. */
-.bars:not(.weeks){padding-inline:12px;margin-inline:-12px}
-.bars:not(.weeks) .bar-col{position:relative}
+.bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));overflow-x:hidden;padding-inline:12px;margin-inline:-12px}
+.bars:not(.weeks) .bar-col{min-width:0;position:relative}
 .bars:not(.weeks) .bar-col::after{content:"";position:absolute;inset:0 -12px}
 /* Barras de Finanzas (6 meses): mismo truco, sin solapar centros. */
 .fin-chart-col button{position:relative}
@@ -686,14 +659,14 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
    Hoy: tiles con filas compartidas (subgrid) para que etiqueta e
    importe alineen entre columnas; etiqueta en una línea acotada por
    ancho (Dynamic Type no la parte ni corta el €). */
-.home-tiles{grid-template-rows:auto auto auto}
-.home-tile{display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start;row-gap:4px}
+.home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:0 0 14px;grid-template-rows:auto auto auto}
+.home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none;padding-left:10px;padding-right:10px;display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start;row-gap:4px}
 .home-tile>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,min(.8125rem,3.6vw))}
 .home-tile small{font-size:max(12px,var(--fs-xs));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
 /* Hero con menos aire inferior. */
 .spend-hero{padding:16px 16px 10px}
 .spend-hero details.calc{margin-top:6px}
-.spend-hero details.calc summary{margin-top:4px;min-height:44px;display:flex;align-items:center}
+.spend-hero details.calc summary{font-size:0.9375rem;font-weight:600;color:var(--dim);margin-top:4px;min-height:44px;display:flex;align-items:center}
 /* «Venció hace 14 días» no se parte: una línea y la fila le da ancho
    (el título envuelve antes que el detalle). */
 .home-coming-row .detail-overdue,.pay-unified .detail-overdue{white-space:nowrap}
@@ -737,7 +710,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 .back-btn .svg-ico{width:20px;height:20px}
 .push-entry{width:100%;text-align:left}
 .push-entry .chev .svg-ico,.set-link .chev .svg-ico{width:18px;height:18px;display:block}
-.set-link .chev{display:grid;place-items:center}
+.set-link .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1;display:grid;place-items:center}
 /* Ayudas de una línea y resto tras ⓘ. */
 .set-hint-row,.set-foot-row{display:flex;align-items:flex-start;gap:4px}
 .set-hint-row .set-hint{flex:1;min-width:0}
@@ -756,7 +729,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 .mj-year-label{font-size:1.25rem;font-weight:700;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
 /* Finanzas: acciones arriba del todo. */
 .quick-actions{margin:0 0 14px}
-.quick-actions button{font-size:min(1rem,4.4vw);white-space:nowrap;padding-inline:6px}
+.quick-actions button{border-radius:16px;font-size:min(1rem,4.4vw);white-space:nowrap;padding-inline:6px}
 /* Gráfico 6 meses: cuadrícula con valores a la izquierda, gastos con
    relleno sólido en punta (forma, no solo color) y atípico marcado. */
 .fin-chart-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:12px}

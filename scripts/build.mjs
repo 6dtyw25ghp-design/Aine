@@ -39,7 +39,8 @@ export function runtimeFiles(root) {
   const css = [...index.matchAll(/rel="stylesheet" href="([^"]+)"/g)]
     .map(m => m[1]);
   const manifest = JSON.parse(read(root, 'manifest.webmanifest'));
-  const icons = [...new Set((manifest.icons || []).map(i => i.src))];
+  const icons = [...new Set([...(manifest.icons || []),
+    ...(manifest.screenshots || [])].map(i => i.src))];
   return [...new Set([
     'index.html', ...css, ...seen, 'manifest.webmanifest',
     'icon-180.png', ...icons,

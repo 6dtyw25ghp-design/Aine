@@ -17,7 +17,7 @@ test('[texto] 1.1 gráfico anual: tarjeta con clase propia (sin :has) y huecos q
 });
 
 test('[texto] 1.2 filas de pago en dos niveles: Hoy global, Finanzas en ≤430 px', () => {
-  assert.match(css, /\.home-coming-row\{display:grid;grid-template-columns:minmax\(0,1fr\) auto auto/);
+  assert.match(css, /\.home-coming-row\{[^}]*display:grid;grid-template-columns:minmax\(0,1fr\) auto auto/);
   assert.match(css, /\.home-coming-row \.title\{[^}]*font-weight:600/);
   assert.match(css, /\.pay-row:not\(\.home-coming-row\) \.pay-main\{display:grid/);
   assert.match(css, /\.pay-row:not\(\.home-coming-row\) \.more-btn\{margin-left:auto\}/);

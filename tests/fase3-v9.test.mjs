@@ -116,7 +116,7 @@ test('3.5 ningún texto informativo <12px; pestañas también >=12px (Fase 4)', 
 
 test('3.6 objetivos táctiles >=44: categoría, chips, día a 390 y controles icono', () => {
   assert.match(fase3, /\.chip>button\{min-width:44px;min-height:44px/);
-  assert.match(fase3, /\.chip \.chip-del\{min-width:44px;min-height:44px;margin:0/);
+  assert.match(fase3, /\.chip \.chip-del\{[^}]*min-width:44px;min-height:44px;margin:0/);
   assert.match(fase3, /button\.chip\{min-width:44px/);
   // Celda de día: hueco 2px -> a 390 (app 16+16, tarjeta 16+16+borde 2)
   // caben 44px sin recortar el margen de la tarjeta; a 320 no desborda.
@@ -135,7 +135,7 @@ test('3.6 objetivos táctiles >=44: categoría, chips, día a 390 y controles ic
 });
 
 test('3.7 título de mes completo a 320: puede partir en dos líneas, sin ellipsis', () => {
-  assert.match(fase3, /\.month-nav \.title\{white-space:normal;overflow:visible;text-overflow:clip/);
+  assert.match(css, /\.month-nav \.title\{[^}]*white-space:normal;overflow:visible;text-overflow:clip/); // v197: fusionada antes del corte Fase 3
   // Ancho útil del título a 320: 288 - flechas 88 - Hoy ~48 - huecos.
   // «Diciembre de» a 15px cabe en una línea y «2026» en la segunda,
   // dentro del min-height:44 de la fila (2 líneas x 15 x 1.15 = 34.5).

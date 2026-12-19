@@ -75,7 +75,7 @@ test('[texto] v94 · ios.css es la fuente efectiva de los estados: los semántic
 
 test('[texto] v94 · un solo desenfoque y una sola sombra para la barra compacta y la de pestañas', () => {
   assert.match(ios, /#compact-bar,#tabbar\{-webkit-backdrop-filter:var\(--material-blur\);backdrop-filter:var\(--material-blur\)\}/);
-  assert.match(ios, /#tabbar\{border:0;box-shadow:var\(--bar-shadow\)/);
+  assert.match(ios, /#tabbar\{[^}]*border:0;[^}]*box-shadow:inset 0 \.5px 0/); // v197: --bar-shadow estaba sombreada por la sombra Liquid Glass efectiva
   assert.doesNotMatch(ios.replace(iosRoot, ''), /blur\(2[24]px\)/);
 });
 
@@ -157,7 +157,7 @@ test('v94 · Hoy: «Apuntar» solo en vencidos y en lo de hoy; lo demás es una 
 test('[texto] v94 · Hoy: tarjeta agrupada para las tres cifras y «Evolución» con indicio de botón', () => {
   const bloque = ios.slice(ios.indexOf('/* v94 · Hoy'));
   assert.match(bloque, /\.home-tiles\{gap:0;background:var\(--surface\)/);
-  assert.match(bloque, /\.home-tile\+\.home-tile\{box-shadow:inset 1px 0 0 var\(--hairline\)\}/);
+  assert.match(bloque, /\.home-tile\+\.home-tile\{box-shadow:inset 1px 0 0 var\(--hairline\);/);
   assert.doesNotMatch(bloque, /\.evolution-title/);
   assert.match(bloque, /\.home-coming-row\.calm \.more-btn\{grid-column:4/);
 });

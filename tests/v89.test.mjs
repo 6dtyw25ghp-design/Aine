@@ -87,10 +87,10 @@ test('v89 · --fs-display y «Puedes gastar»: iguales al diseño anterior a 17 
 });
 
 test('v89 · barra de pestañas: etiqueta fija de 13 px (alto fijo, cinco columnas), sobre la regla con --fs-xs', () => {
-  assert.match(strip(ios), /#tabbar \.tab\{font-size:0.8125rem\}/);
+  assert.match(strip(ios), /#tabbar \.tab\{font-size:0.8125rem;/);
   // styles.css conserva la regla de la escala: la de ios.css va después y la sustituye
   assert.match(css, /#tabbar \.tab\{[^}]*font-size:var\(--fs-xs\)/);
-  assert.ok(ios.indexOf('#tabbar .tab{font-size:0.8125rem}') > 0);
+  assert.ok(ios.indexOf('#tabbar .tab{font-size:0.8125rem;') > 0);
   // --fs-xs vale 13 px a raíz ≤ 17: fijar 13 px no cambia nada por defecto
   assert.match(css, /--fs-xs:max\(13px,0\.765rem\)/);
   assert.ok(Math.max(13, 0.765 * 17) < 13.01);

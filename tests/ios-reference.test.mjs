@@ -16,7 +16,7 @@ const app = read('app.js');
 
 test('[texto] referencia iOS: Hoy sin barrita ni gráfico bajo el importe', () => {
   assert.doesNotMatch(hoy, /\$\{stateLine\}\$\{evolutionHtml\(hm\)\}/);
-  assert.match(ios, /\.spend-hero details\.calc\{margin-top:10px\}/);
+  assert.match(ios, /\.spend-hero details\.calc\{margin-top:6px\}/); // v197: 10px estaba sombreado por el 6px efectivo
 });
 
 test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {

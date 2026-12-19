@@ -139,7 +139,7 @@ test('corrección final v9: «Sin copia» y píldora «sin fijar» sin truncar a
   assert.match(html, /aria-label="Efectivo: saldo sin fijar, toca para fijarlo\. 200,00\s€"/);
   // CSS: la píldora no se encoge ni se corta; a 320 baja de línea
   // (flex-wrap) en vez de elipsarse con el nombre.
-  assert.match(css, /\.account-row \.aname\{display:flex;flex-wrap:wrap/);
+  assert.match(css, /\.account-row \.aname\{[^}]*display:flex;flex-wrap:wrap/);
   assert.match(css, /\.account-row \.aname-main\{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/);
   assert.match(css, /\.unfixed-pill\{[^}]*flex:none[^}]*white-space:nowrap/);
   assert.doesNotMatch(css, /\.account-row \.aname\{white-space:nowrap/);

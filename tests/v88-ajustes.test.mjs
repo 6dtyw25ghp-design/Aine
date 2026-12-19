@@ -95,7 +95,7 @@ test('v88 · Ajustes: los campos cumplen lo que iOS exige (≥16 px sin zoom, ob
   const input = ios.match(/\.set-input\{([^}]*)\}/)[1];
   assert.match(input, /font-size:var\(--fs-base\)/, 'por debajo de 16 px iOS hace zoom al enfocar');
   assert.match(input, /min-height:44px/);
-  assert.match(ios.match(/\.set-row\{([^}]*)\}/)[1], /min-height:52px/);
+  assert.match(ios, /\.set-row\{[^}]*min-height:52px/); // v197: primera .set-row ya no es la de Ajustes
   assert.match(ios, /\.set-input:focus-visible\{[^}]*outline:/);
   assert.match(ios, /\.set-input::placeholder\{[^}]*opacity:1/);
 });
