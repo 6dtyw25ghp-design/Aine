@@ -303,7 +303,7 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
   'importCsvFromFile', 'restoreAutoBackup'];
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
-  createViewHoy(pickCtx('getState save render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
+  createViewHoy(pickCtx('getState save dispatch render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell getSubView'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
   createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),

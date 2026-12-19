@@ -65,6 +65,6 @@ test('v171 frase NFKC en sobres nuevos y compatibilidad antigua', async () => {
   const env = await encryptState({ ok: 1 }, nfc);
   assert.equal(env.norm, 1);
   assert.deepEqual((await unlockState(env, nfd)).state, { ok: 1 });
-  assert.equal(generatePassphrase().trim().split(/\s+/).length, 5);
+  assert.equal(generatePassphrase().trim().split(/\s+/).length, 6); // v202: 6 palabras de 1024 (≈60 bits), antes 5 de 64 (30)
   assert.ok(passphraseStrength('corta') < passphraseStrength(generatePassphrase()));
 });

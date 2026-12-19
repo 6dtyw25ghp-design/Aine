@@ -5,7 +5,7 @@
 // pasan por dispatch (5.2); la navegación vive en `nav` (getters y
 // setters de app.js) y el estado se pide fresco con getState().
 import * as M from './model.js';
-import { $, fmtDate, monthName, capFirst, announce, diasConModo } from './util.js';
+import { $, fmtDate, monthName, capFirst, announce, diasConModo, parseHoursText, parseIntStrict } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js */
 export function createActions(ctx) {
@@ -302,6 +302,9 @@ export function createActions(ctx) {
     const kind = el.dataset.kind || nav.finCatKind;
     const cats = M.normalizeCategories(getState().categories);
     if (!v) return;
+    if (v === '__proto__') {
+      toast('Ese nombre de categoría no se puede usar.', null, { kind: 'error' }); return;
+    }
     if (cats[kind].some(c => M.normalizeText(c) === M.normalizeText(v))) {
       toast('Esa categoría ya existe.', null, { kind: 'error' }); return;
     }
@@ -335,13 +338,13 @@ export function createActions(ctx) {
     const invalid = msg => { toast(msg, null, { kind: 'error' }); render(); };
     let apply = null;
     if (id === 'set-work') {
-      const w = parseFloat(String(v).replace(',', '.'));
-      if (!(w > 0)) { invalid('Jornada no válida: no se ha guardado.'); return; }
+      const minutes = parseHoursText(v);
+      if (minutes === null || minutes <= 0) { invalid('Jornada no válida: no se ha guardado.'); return; }
       apply = () => { getState().settings.workdayMinutes =
-        Math.min(1440, Math.max(1, Math.round(w * 60))); };
+        Math.min(1440, Math.max(1, minutes)); };
     } else if (id === 'set-vac') {
-      const n = parseInt(v, 10);
-      if (!(n >= 0)) { invalid('Vacaciones no válidas: no se ha guardado.'); return; }
+      const n = parseIntStrict(v);
+      if (n === null) { invalid('Vacaciones no válidas: no se ha guardado.'); return; }
       apply = () => { getState().settings.vacationDays = Math.min(366, n); };
     } else if (id === 'set-salary') {
       const cents = v.trim() ? M.parseEUR(v) : null;
@@ -354,13 +357,13 @@ export function createActions(ctx) {
       apply = () => { getState().settings.nextPayDate = v;
         getState().settings.spendHorizon = 'payday'; };
     } else if (id === 'set-weekly-contract') {
-      const w = v.trim() ? parseFloat(String(v).replace(',', '.')) : 0;
-      if (!(w >= 0) || w > 168) { invalid('Contrato semanal no válido: no se ha guardado.'); return; }
-      apply = () => { if (w > 0) getState().settings.weeklyContractMinutes = Math.round(w * 60);
+      const minutes = v.trim() ? parseHoursText(v) : 0;
+      if (minutes === null || minutes > 168 * 60) { invalid('Contrato semanal no válido: no se ha guardado.'); return; }
+      apply = () => { if (minutes > 0) getState().settings.weeklyContractMinutes = minutes;
         else delete getState().settings.weeklyContractMinutes; };
     } else if (id === 'set-day-cutoff') {
-      const n = parseInt(v, 10);
-      if (!(n >= 0 && n <= 12)) { invalid('Hora de cambio de día no válida (0-12): no se ha guardado.'); return; }
+      const n = parseIntStrict(v);
+      if (n === null || n > 12) { invalid('Hora de cambio de día no válida (0-12): no se ha guardado.'); return; }
       apply = () => { if (n > 0) getState().settings.dayCutoffHour = n;
         else delete getState().settings.dayCutoffHour; };
     } else {

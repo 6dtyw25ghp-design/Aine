@@ -6,13 +6,13 @@
 // estado entero en app.js). Las mutaciones con deshacer pasan por
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
-import { $, esc, fmtDate, monthName, capFirst, icon } from './util.js';
+import { $, esc, fmtDate, monthName, capFirst, icon, parseHoursText, parseIntStrict } from './util.js';
 import { TYPE_LABEL, TYPE_SHORT } from './constants.js';
 import { homeModel } from './home-model.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewHoy(ctx) {
-  const { getState, save, render, toast, openSheet, closeSheet, header, holidayName,
+  const { getState, save, dispatch, render, toast, openSheet, closeSheet, header, holidayName,
     today, fmtSignedEUR, prefs, corrupt, safeGet, setTab,
     setFinMonth, openBoteSheet, openDaySheet, syncClient, swipeRow, syncAlertState } = ctx;
   // Vencidos por fecha para el punto del calendario: se calcula una vez
@@ -318,23 +318,55 @@ export function createViewHoy(ctx) {
       $('#su-back', sheet).onclick = () => { collect(sheet); step = Math.max(0, step - 1); paint(sheet); };
       $('#su-next', sheet).onclick = () => {
         collect(sheet);
+        // Validar todo antes de mutar (v202): texto no vacío que no
+        // parsea avisa y no avanza; antes «abc» en banco se ignoraba
+        // si el efectivo era válido, y un save() fallido dejaba el
+        // estado mutado fuera de dispatch.
+        const err = msg => toast(msg, null, { kind: 'error' });
         if (step === 0) {
+          if (!sameAccount && draft.bank.trim() && M.parseEUR(draft.bank) === null) {
+            err('Revisa el saldo del banco: un importe o vacío.'); return;
+          }
+          if (draft.cash.trim() && M.parseEUR(draft.cash) === null) {
+            err('Revisa tu efectivo: un importe o vacío.'); return;
+          }
           const b = sameAccount ? null : M.parseEUR(draft.bank), c = M.parseEUR(draft.cash);
-          if (b === null && c === null) { toast('Fija al menos tu banco o tu efectivo.', null, { kind: 'error' }); return; }
+          if (b === null && c === null) { err('Fija al menos tu banco o tu efectivo.'); return; }
+        }
+        if (step === 1 && draft.work.trim()) {
+          const minutes = parseHoursText(draft.work);
+          if (minutes === null || minutes <= 0) {
+            err('Revisa tu jornada: horas como 8, 7,5 o 7:30.'); return;
+          }
         }
         if (step < 2) { step++; paint(sheet); return; }
-        // Vacaciones a 0 o vacío también terminan (v193): se valida
-        // antes de tocar saldos, para no mutar si el dato es inválido.
-        const v = String(draft.vac).trim() ? parseInt(draft.vac, 10) : 0;
-        if (!(v >= 0)) { toast('Revisa tus días de vacaciones: un número o vacío.', null, { kind: 'error' }); return; }
+        // Vacaciones a 0 o vacío también terminan (v193).
+        const v = String(draft.vac).trim() ? parseIntStrict(draft.vac) : 0;
+        if (v === null) { err('Revisa tus días de vacaciones: un número o vacío.'); return; }
         const b = sameAccount ? null : M.parseEUR(draft.bank), c = M.parseEUR(draft.cash);
-        if (b !== null) M.adjustAccount(getState(), bank.id, b);
-        if (c !== null) M.adjustAccount(getState(), cash.id, c);
-        const w = parseFloat(String(draft.work).replace(',', '.'));
-        if (w > 0) getState().settings.workdayMinutes = Math.min(1440, Math.max(1, Math.round(w * 60)));
-        getState().settings.vacationDays = Math.min(366, v);
-        getState().onboarded = true;
-        if (!save()) return;
+        const workMinutes = draft.work.trim() ? parseHoursText(draft.work) : null;
+        const mutate = () => {
+          if (b !== null) M.adjustAccount(getState(), bank.id, b);
+          if (c !== null) M.adjustAccount(getState(), cash.id, c);
+          if (workMinutes !== null && workMinutes > 0)
+            getState().settings.workdayMinutes = Math.min(1440, Math.max(1, workMinutes));
+          getState().settings.vacationDays = Math.min(366, v);
+          getState().onboarded = true;
+        };
+        if (dispatch) {
+          // dispatch restaura la foto previa si guardar falla.
+          if (!dispatch({ undo: false, msg: 'Áine está lista.', mutate,
+            after: () => closeSheet() })) return;
+          return;
+        }
+        const before = JSON.stringify(getState());
+        mutate();
+        if (!save()) {
+          const st = getState();
+          for (const k of Object.keys(st)) delete st[k];
+          Object.assign(st, JSON.parse(before));
+          return;
+        }
         closeSheet(); render();
         toast('Áine está lista.', null, { kind: 'ok' });
       };

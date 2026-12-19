@@ -103,3 +103,31 @@ export const applyGeometry = (root = document) => {
     if (el.dataset.i !== undefined) el.style.setProperty('--i', el.dataset.i);
   });
 };
+
+// Entradas numéricas estrictas (v202): parseFloat/parseInt aceptaban
+// «7:30» como 7, «8h» como 8, «1e1» como 10 e «Infinity» como jornada
+// completa. parseHoursText acepta 7, 7,5, 7.5, 7:30 y 7h30 (también
+// 7h30m y 7,5h) y devuelve minutos enteros o null; el rango lo valida
+// cada campo como hasta ahora. parseIntStrict solo dígitos.
+export function parseHoursText(text) {
+  const t = String(text ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!t) return null;
+  let m = /^(\d+):(\d{1,2})$/.exec(t);
+  if (m) return Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
+  m = /^(\d+)h(?:(\d{1,2})(?:m|min)?)?$/.exec(t);
+  if (m) {
+    const mins = m[2] === undefined ? 0 : Number(m[2]);
+    return mins < 60 ? Number(m[1]) * 60 + mins : null;
+  }
+  m = /^(\d+)(?:[.,](\d+))?h?$/.exec(t);
+  if (!m) return null;
+  const whole = Number(m[1]) * 60;
+  if (!m[2]) return whole;
+  return whole + Math.round(Number(m[2]) * 60 / 10 ** m[2].length);
+}
+export function parseIntStrict(text) {
+  const t = String(text ?? '').trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isSafeInteger(n) ? n : null;
+}

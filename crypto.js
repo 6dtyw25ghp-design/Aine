@@ -57,23 +57,185 @@ const normalizeSecret = (secret, norm = 1) => {
   return norm === 1 ? text.normalize('NFKC') : text;
 };
 export const MIN_PASSPHRASE = 12;
-const PASSPHRASE_WORDS = ['alba','arena','barco','brisa','campo','cielo','cobre','coral','duna','faro','flor','fuente','gato','hierro','isla','jardin','lago','luna','marea','monte','nube','olivo','piedra','playa','puente','rio','roble','sal','sierra','sol','tierra','torre','valle','velero','viento','zumo','aceite','almendra','azahar','bosque','calma','canela','cedro','clavel','desierto','espejo','estrella','fragua','granada','huerto','limon','marfil','niebla','naranja','orilla','palmera','perla','pino','plaza','prado','romero','sendero','trigo','uva'];
-export function generatePassphrase(words = 5) {
+// Lista de 1024 palabras comunes en español, sin tildes ni ambigüedades
+// (v202): 6 palabras elegidas al azar = 6 × 10 = 60 bits. La anterior
+// (64 palabras × 5 = 30 bits) se etiquetaba «Fuerte» sin serlo. Las
+// frases ya creadas siguen abriendo: el sobre, iter y AAD no cambian.
+export const PASSPHRASE_WORDS = [
+  'alba','gato','pan','casa','calle','madre','cabeza','amor',
+  'amar','grande','libro','valle','segundo','atomo','pintura','futbol',
+  'arena','perro','queso','piso','avenida','padre','cara','odio',
+  'odiar','alto','cuaderno','rio','minuto','molecula','escultura','baloncesto',
+  'brisa','caballo','leche','cocina','plaza','hermano','frente','alegria',
+  'reir','bajo','lapiz','lago','hora','celula','arquitectura','balonmano',
+  'campo','vaca','mantequilla','salon','barrio','hermana','ceja','tristeza',
+  'llorar','largo','boligrafo','mar','dia','gen','musica','voleibol',
+  'cielo','cerdo','yogur','dormitorio','pueblo','hijo','pestana','miedo',
+  'cantar','corto','pluma','oceano','semana','cromosoma','danza','rugby',
+  'coral','oveja','nata','pasillo','ciudad','hija','ojo','ira',
+  'bailar','ancho','rotulador','isla','mes','proteina','teatro','tenis',
+  'duna','cabra','huevo','escalera','aldea','abuelo','nariz','sorpresa',
+  'saltar','estrecho','goma','peninsula','siglo','enzima','cine','padel',
+  'faro','burro','jamon','puerta','puerto','abuela','mejilla','calma',
+  'correr','grueso','regla','cabo','milenio','hormona','literatura','golf',
+  'flor','mula','chorizo','ventana','aeropuerto','nieto','boca','paciencia',
+  'andar','delgado','compas','golfo','decada','vitamina','poesia','hockey',
+  'fuente','gallina','salchicha','balcon','estacion','nieta','labio','prisa',
+  'nadar','gordo','escuadra','bahia','lustro','bacteria','novela','patinaje',
+  'gallo','morcilla','terraza','metro','tio','lengua','suerte','volar',
+  'flaco','carpeta','trimestre','virus','cuento','esqui','jardin','pato',
+  'tocino','patio','autobus','tia','barbilla','destino','caer','fuerte',
+  'archivador','canal','semestre','hongo','ensayo','snowboard','ganso','panceta',
+  'tren','primo','oreja','azar','subir','debil','sobre','delta',
+  'bimestre','alga','cronica','surf','luna','cisne','lomo','garaje',
+  'tranvia','prima','cuello','fortuna','bajar','duro','sello','desierto',
+  'quincena','protozoo','biografia','vela','marea','paloma','solomillo','sotano',
+  'taxi','sobrino','hombro','gloria','entrar','blando','carta','oasis',
+  'jornada','fosil','retrato','remo','monte','cuervo','chuleta','desvan',
+  'bicicleta','sobrina','brazo','honor','salir','suave','postal','selva',
+  'tarde','mineral','paisaje','piraguismo','nube','buho','filete','tejado',
+  'moto','esposo','codo','verguenza','llegar','aspero','paquete','bosque',
+  'noche','roca','bodegon','natacion','olivo','aguila','albondiga','chimenea',
+  'coche','esposa','mano','orgullo','partir','liso','telegrama','jungla',
+  'madrugada','cristal','mural','atletismo','piedra','halcon','croqueta','pared',
+  'camion','marido','dedo','humildad','volver','rugoso','telefono','sabana',
+  'mediodia','metal','fresco','maraton','playa','milano','tortilla','suelo',
+  'furgoneta','mujer','pulgar','envidia','quedar','caliente','movil','estepa',
+  'medianoche','oro','mosaico','triatlon','puente','cernicalo','paella','techo',
+  'tractor','hombre','indice','celos','pasar','frio','ordenador','tundra',
+  'amanecer','plata','tapiz','ciclismo','golondrina','fabada','columna','remolque',
+  'bebe','corazon','gratitud','cruzar','tibio','tableta','glaciar','atardecer',
+  'cobre','bordado','motociclismo','roble','vencejo','cocido','viga','caravana',
+  'anciano','anular','perdon','girar','templado','teclado','volcan','ocaso',
+  'hierro','ceramica','automovilismo','sierra','alondra','lentejas','ladrillo','barco',
+  'joven','pecho','venganza','parar','seco','raton','cueva','aluminio',
+  'porcelana','boxeo','sol','mirlo','garbanzos','cemento','velero','adulto',
+  'espalda','justicia','seguir','mojado','pantalla','gruta','aurora','zinc',
+  'vidrio','judo','tierra','zorzal','alubias','madera','lancha','vecino',
+  'cintura','libertad','buscar','humedo','impresora','caverna','crepusculo','plomo',
+  'bronce','karate','torre','estornino','guisantes','ferry','vecina','cadera',
+  'igualdad','encontrar','limpio','escaner','mina','invierno','estano','marmol',
+  'taekwondo','gorrion','judias','espejo','crucero','amigo','pierna','fraternidad',
+  'perder','sucio','camara','cantera','primavera','niquel','granito','esgrima',
+  'pinzon','habas','lampara','avion','amiga','rodilla','democracia','ganar',
+  'claro','foto','acantilado','verano','cromo','pizarra','lucha','viento',
+  'canario','maiz','silla','helicoptero','jefe','tobillo','tirania','jugar',
+  'oscuro','video','enero','titanio','arcilla','halterofilia','loro','arroz',
+  'mesa','globo','jefa','pie','monarquia','trabajar','brillante','radio',
+  'febrero','mercurio','yeso','gimnasia','cacatua','pasta','sofa','cohete',
+  'empleado','talon','republica','descansar','opaco','television','arrecife','marzo',
+  'azufre','cal','trampolin','cedro','pavo','macarrones','cama','satelite',
+  'empleada','planta','imperio','dormir','transparente','altavoz','laguna','abril',
+  'carbono','escalada','clavel','faisan','espaguetis','armario','cliente','hueso',
+  'reino','despertar','turbio','auricular','pantano','mayo','oxigeno','alpinismo',
+  'perdiz','fideos','comoda','tunel','clienta','musculo','nacion','sonar',
+  'rojo','microfono','marisma','junio','hidrogeno','teja','senderismo','estrella',
+  'codorniz','pizza','mesilla','carretera','medico','piel','patria','comer',
+  'azul','guitarra','salina','julio','nitrogeno','acampada','granada','avutarda',
+  'empanada','estanteria','autopista','medica','pelo','bandera','beber','verde',
+  'piano','estuario','agosto','calcio','cuero','pesca','huerto','grulla',
+  'bocadillo','libreria','rotonda','enfermero','barba','himno','cocinar','amarillo',
+  'violin','fiordo','septiembre','sodio','lana','caza','marfil','garza',
+  'tostada','escritorio','semaforo','enfermera','bigote','escudo','comprar','naranja',
+  'trompeta','cala','octubre','potasio','seda','tiro','niebla','flamenco',
+  'galleta','alfombra','acera','maestro','sangre','frontera','vender','rosa',
+  'flauta','ensenada','noviembre','magnesio','algodon','arco','orilla','pelicano',
+  'bizcocho','cortina','paso','maestra','vena','idioma','pagar','morado',
+  'tambor','rada','diciembre','fosforo','lino','dardos','palmera','gaviota',
+  'magdalena','persiana','cebra','profesor','arteria','cobrar','violeta','bateria',
+  'lunes','silicio','yute','billar','perla','albatros','churro','cojin',
+  'farola','profesora','nervio','dialecto','ahorrar','marron','arpa','muelle',
+  'martes','cloro','esparto','ajedrez','pino','frailecillo','porra','manta',
+  'banco','alumno','cerebro','acento','gastar','gris','clarinete','miercoles',
+  'fluor','mimbre','damas','zorro','rosquilla','papelera','alumna','pulmon',
+  'palabra','prestar','negro','saxofon','dique','jueves','yodo','corcho',
+  'domino','prado','lobo','turron','almohada','abogado','higado','frase',
+  'deber','blanco','acordeon','espigon','viernes','bromo','papel','cartas',
+  'romero','oso','mazapan','toalla','parque','abogada','estomago','texto',
+  'regalar','dorado','armonica','rompeolas','sabado','helio','carton','poker',
+  'sendero','lince','polvoron','jabon','mercado','juez','intestino','recibir',
+  'plateado','ukelele','paseo','domingo','neon','plastico','mus','trigo',
+  'jabali','flan','cepillo','tienda','jueza','vejiga','poema','dar',
+  'dulce','banjo','alameda','festivo','argon','brisca','cumbre','ciervo',
+  'natillas','peine','farmacia','policia','bazo','tomar','salado','mandolina',
+  'bulevar','vispera','radon','resina','tute','cascada','corzo','crema',
+  'secador','panaderia','bombero','pancreas','poner','amargo','laud','uranio',
+  'cera','cinquillo','gamo','helado','plancha','carniceria','bombera','tiroides',
+  'fabula','quitar','acido','viola','callejon','vacaciones','plutonio','miel',
+  'oca','muflon','sorbete','lavadora','pescaderia','cartero','garganta','leyenda',
+  'abrir','picante','violonchelo','permiso','aceite','parchis','rebeco','granizado',
+  'nevera','fruteria','cartera','traquea','mito','cerrar','soso','contrabajo',
+  'glorieta','baja','polonio','vinagre','monopolio','marmota','batido','horno',
+  'panadero','bronquio','historia','empujar','sabroso','oboe','jubilacion','energia',
+  'sal','trivial','ardilla','zumo','microondas','papeleria','panadera','costilla',
+  'tirar','rico','fagot','cruce','infancia','fuerza','azucar','scrabble',
+  'manglar','castor','limonada','cafetera','ferreteria','carnicero','levantar','pobre',
+  'trombon','juventud','masa','harina','crucigrama','nutria','horchata','tostadora',
+  'zapateria','pescadero','vertebra','memoria','mover','caro','tuba','viaducto',
+  'madurez','peso','levadura','sudoku','vison','cafe','batidora','peluqueria',
+  'frutero','clavicula','olvido','encender','barato','corneta','acueducto','vejez',
+  'volumen','rompecabezas','comadreja','chocolate','olla','barberia','librero','omoplato',
+  'sueno','apagar','gratis','timbal','nacimiento','densidad','puzle','barranco',
+  'huron','cacao','sarten','restaurante','zapatero','humero','pesadilla','romper',
+  'nuevo','platillo','muerte','presion','marta','cazo','bar','peluquero',
+  'cubito','esperanza','arreglar','viejo','maraca','collado','aniversario','temperatura',
+  'colina','conejo','bandeja','cafeteria','barbero','deseo','construir','antiguo',
+  'pandero','desfiladero','boda','calor','cordillera','liebre','mermelada','plato',
+  'hotel','cocinero','femur','voluntad','destruir','moderno','triangulo','funeral',
+  'luz','erizo','membrillo','vaso','hostal','camarero','tibia','razon',
+  'pintar','xilofono','hoz','sonido','embalse','topo','taza','pension',
+  'camarera','perone','locura','dibujar','organo','electricidad','estanque','murcielago',
+  'copa','albergue','conductor','rotula','cordura','escribir','feliz','clavecin',
+  'quebrada','magnetismo','cubierto','camping','conductora','sabiduria','leer','triste',
+  'sintetizador','ladera','gravedad','rata','pimienta','cuchara','museo','piloto',
+  'ignorancia','estudiar','alegre','amplificador','orbita','istmo','ballena','pimenton',
+  'tenedor','marinero','verdad','aprender','serio','pedal','pico','planeta',
+];
+export const PASSPHRASE_BITS = 60;
+export function generatePassphrase(words = 6) {
   const out = [];
   while (out.length < words) {
-    const b = randomBytes(1)[0];
-    if (b < 192) out.push(PASSPHRASE_WORDS[b % PASSPHRASE_WORDS.length]);
+    // 16 bits aleatorios con máscara de 10: índice uniforme en
+    // 0..1023 sin sesgo de módulo ni rechazo.
+    const b = randomBytes(2);
+    out.push(PASSPHRASE_WORDS[((b[0] << 8) | b[1]) & 0x3ff]);
   }
   return out.join(' ');
+}
+const PASSPHRASE_WORD_SET = new Set(PASSPHRASE_WORDS);
+// Bits estimados (v202): penaliza repeticiones. Palabras de la lista
+// cuentan 10 bits por palabra única; palabras ajenas, menos (una frase
+// común no es azar uniforme); el resto se estima por caracteres con
+// descuento por repetidos. Nada por debajo de 60 bits es «Fuerte».
+export function passphraseBits(passphrase) {
+  const text = normalizeSecret(passphrase);
+  if (!text) return 0;
+  const tokens = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens.length >= 3 && tokens.every(w => /^[\p{L}]{3,}$/u.test(w))) {
+    const unique = [...new Set(tokens)];
+    const bits = unique.reduce((sum, w) =>
+      sum + (PASSPHRASE_WORD_SET.has(w) ? 10 : 6.5), 0)
+      + 2 * (tokens.length - unique.length);
+    return Math.floor(bits);
+  }
+  let pool = 0;
+  if (/[a-záéíóúñü]/.test(text)) pool += 27;
+  if (/[A-ZÁÉÍÓÚÑÜ]/.test(text)) pool += 27;
+  if (/\d/.test(text)) pool += 10;
+  if (/[^\p{L}\d\s]/u.test(text)) pool += 30;
+  if (!pool) pool = 10;
+  const chars = [...text.replace(/\s+/g, '')];
+  const uniqueChars = new Set(chars).size;
+  const effective = uniqueChars + 0.3 * (chars.length - uniqueChars);
+  return Math.floor(Math.log2(pool) * effective);
 }
 export function passphraseStrength(passphrase) {
   const text = normalizeSecret(passphrase);
   if (!text) return 0;
-  let score = text.length >= MIN_PASSPHRASE ? 1 : 0;
-  if (text.length >= 20) score++;
-  if (text.trim().split(/\s+/).length >= 4) score++;
-  if (/[^\p{L}\s]/u.test(text) || /\d/.test(text)) score++;
-  return Math.min(4, score);
+  const bits = passphraseBits(text);
+  let score = bits >= 80 ? 4 : bits >= 60 ? 3 : bits >= 45 ? 2 : bits >= 28 ? 1 : 0;
+  if (text.length < MIN_PASSPHRASE) score = Math.min(score, 1);
+  return score;
 }
 
 async function deriveKey(secret, salt, iterations, norm = 1) {

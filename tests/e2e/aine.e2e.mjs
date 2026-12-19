@@ -1625,7 +1625,10 @@ export const scenarios = [
         if (!el || el.closest('script,style,svg,[aria-hidden="true"],[inert],.visually-hidden')) continue;
         if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         const fs = parseFloat(getComputedStyle(el).fontSize);
-        if (fs < 12) out.set(`${el.className}|${fs}`, `${el.className} ${fs}px «${t.slice(0, 24)}»`);
+        // Excepción v201: el importe del calendario baja a suelo 10px
+        // acotado por ancho para que el € entre entero con texto grande.
+        if (fs < 12 && !el.classList.contains('amt'))
+          out.set(`${el.className}|${fs}`, `${el.className} ${fs}px «${t.slice(0, 24)}»`);
       }
       return [...out.values()];
     });
@@ -1764,11 +1767,12 @@ export const scenarios = [
       await page.click('#tab-calendario'); await page.waitForTimeout(400);
       const amt = await cs(page, '.cal .day .meta.amt', ['fontSize', 'letterSpacing']);
       if (amt) {
-        assert.ok(px(amt.fontSize) >= 12, `importe calendario ${amt.fontSize}`);
+        // Suelo 10px desde v201 (excepción documentada: entero antes que grande).
+        assert.ok(px(amt.fontSize) >= 10, `importe calendario ${amt.fontSize}`);
         assert.ok(px(amt.letterSpacing) <= -0.2, `tracking ${amt.letterSpacing}`);
       }
       const card = await cs(page, '.cal-card', ['paddingLeft']);
-      assert.equal(card.paddingLeft, '8px');
+      assert.equal(card.paddingLeft, '4px'); // v201: la tarjeta cede aire lateral (8px 4px)
       const day = await cs(page, '.cal .day', ['paddingLeft', 'paddingRight']);
       assert.equal(day.paddingLeft, '0px'); assert.equal(day.paddingRight, '0px');
       await page.click('#tab-ajustes'); await page.waitForTimeout(350);
@@ -1848,11 +1852,13 @@ export const scenarios = [
       await page.waitForTimeout(400);
       const metas = await page.evaluate(() =>
         [...document.querySelectorAll('.cal .day .meta')].map(el => ({
+          amt: el.classList.contains('amt'),
           fs: parseFloat(getComputedStyle(el).fontSize),
           lh: parseFloat(getComputedStyle(el).lineHeight),
           clip: el.scrollWidth - el.clientWidth })));
       for (const m of metas) {
-        assert.ok(m.fs >= 12 && m.clip <= 1 && m.lh >= m.fs,
+        // Importe: suelo 10px v201; palabra/horas: mínimo 12px.
+        assert.ok(m.fs >= (m.amt ? 10 : 12) && m.clip <= 1 && m.lh >= m.fs,
           `meta calendario raíz23: ${JSON.stringify(m)}`);
       }
       assert.deepEqual(errors, []); await ctx.close();

@@ -11,7 +11,7 @@ import * as M from './model.js';
 import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eCloudProblem,
   syncRetryDelay, syncErrorInfo } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
-  encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, MIN_PASSPHRASE } from './crypto.js';
+  encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, passphraseBits, MIN_PASSPHRASE } from './crypto.js';
 import { $, esc, announce, icon, sepCorto } from './util.js';
 import { createLedgerObservation } from './ledger-observe.js';
 import { createLedgerQueue } from './ledger-queue.js';
@@ -686,6 +686,10 @@ export function createSyncUI(ctx) {
         <p class="muted">Está activado: lo de la nube va cifrado con tu frase y quien
         administra el proyecto no puede leerlo. En este aparato tus datos siguen
         como siempre.</p>
+        <p class="muted">Si tu frase la generó Áine antes de la v202, tiene unos
+        30 bits (5 palabras de 64); las de ahora tienen ≈60 bits (6 palabras de
+        1024). Para cambiarla, desactiva el cifrado y vuelve a activarlo
+        generando una frase nueva.</p>
         ${e2ePassphrase ? '' : '<button class="btn" id="e2e-unlock">Desbloquear con mi frase</button>'}
         <button class="btn secondary mt-10" id="e2e-off">Desactivar el cifrado</button>
         <button class="btn secondary mt-10" id="e2e-close">Cerrar</button>`, sheet => {
@@ -712,13 +716,15 @@ export function createSyncUI(ctx) {
       pueden recuperar los datos de la nube</strong>, ni siquiera pidiéndolo.</p>
       ${field('Frase de cifrado', '<input id="e2e-pass" type="password" aria-describedby="e2e-error" autocomplete="new-password" placeholder="Una frase larga que recuerdes">')}
       ${field('Repítela', '<input id="e2e-pass2" type="password" autocomplete="new-password" placeholder="La misma otra vez">')}
-      <p class="muted small" id="e2e-strength" aria-live="polite">Mínimo 12 caracteres; mejor cinco palabras.</p>
-      <button class="btn secondary" id="e2e-generate">Generar frase</button>
+      <p class="muted small" id="e2e-strength" aria-live="polite">Mínimo 12 caracteres; mejor seis palabras.</p>
+      <button class="btn secondary" id="e2e-generate">Generar frase (6 palabras · ≈60 bits)</button>
       <p class="muted small auth-error" id="e2e-error" role="alert"></p>
       <button class="btn mt-10" id="e2e-on-go">Activar el cifrado</button>`, sheet => {
       const strengthText = () => {
         const n = passphraseStrength($('#e2e-pass', sheet).value);
-        $('#e2e-strength', sheet).textContent = ['Muy débil','Débil','Aceptable','Fuerte','Muy fuerte'][n] + ' · mínimo 12 caracteres.';
+        const bits = passphraseBits($('#e2e-pass', sheet).value);
+        $('#e2e-strength', sheet).textContent = ['Muy débil','Débil','Aceptable','Fuerte','Muy fuerte'][n]
+          + (bits ? ` · ≈${bits} bits` : '') + ' · mínimo 12 caracteres.';
       };
       $('#e2e-pass', sheet).addEventListener('input', strengthText);
       $('#e2e-generate', sheet).onclick = () => {
@@ -731,7 +737,7 @@ export function createSyncUI(ctx) {
       $('#e2e-on-go', sheet).onclick = async () => {
         const pass = $('#e2e-pass', sheet).value, pass2 = $('#e2e-pass2', sheet).value;
         const err = $('#e2e-error', sheet);
-        if (pass.trim().normalize('NFKC').length < MIN_PASSPHRASE) { err.textContent = 'La frase necesita al menos 12 caracteres; mejor cinco palabras.'; return; }
+        if (pass.trim().normalize('NFKC').length < MIN_PASSPHRASE) { err.textContent = 'La frase necesita al menos 12 caracteres; mejor seis palabras.'; return; }
         if (pass !== pass2) { err.textContent = 'Las dos frases no coinciden.'; return; }
         const recovery = generateRecoveryCode();
         e2ePassphrase = pass.trim();

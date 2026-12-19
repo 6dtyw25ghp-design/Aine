@@ -208,6 +208,10 @@ export function quickAmountsFor(st, source) {
     .sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).map(x => x.cents);
   return [...learned, ...defaults.filter(d => !learned.includes(d))].slice(0, 6);
 }
+// «__proto__» como clave de un mapa de sobres se pierde en silencio al
+// asignar (v202): se rechaza como nombre de categoría en alta, sobre,
+// renombrado y normalización de importados, con mensaje claro.
+export const isReservedCategoryName = name => String(name ?? '').trim() === '__proto__';
 export const DEFAULT_CATEGORIES = { gasto: ['Comida', 'Transporte', 'Casa', 'Ocio', 'Salud', 'Compras', 'Suscripciones', 'Otros'], ingreso: ['Nómina', 'Otros ingresos'] };
 // Categorías separadas Gasto/Ingreso; migra la lista única antigua sin perder nombres.
 export function normalizeCategories(raw) {
@@ -218,7 +222,7 @@ export function normalizeCategories(raw) {
     for (const c of (Array.isArray(arr) ? arr : [])) {
       const name = (typeof c === 'string' ? c : String(c?.name || c?.nombre || ''))
         .trim().slice(0, LIMITS.MAX_NAME_CHARS);
-      if (!name || seen.has(normalizeText(name))) continue;
+      if (!name || isReservedCategoryName(name) || seen.has(normalizeText(name))) continue;
       seen.add(normalizeText(name)); out.push(name);
       if (out.length >= LIMITS.MAX_CATEGORIES) break;
     }
@@ -264,7 +268,7 @@ export function normalizeBudgets(raw) {
     for (const [name, value] of Object.entries(src)) {
       const cat = String(name || '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
       const cents = numericValue(value);
-      if (!cat || seen.has(normalizeText(cat)) || cents === null) continue;
+      if (!cat || isReservedCategoryName(cat) || seen.has(normalizeText(cat)) || cents === null) continue;
       const rounded = roundHalfAway(cents);
       if (rounded <= 0 || rounded > LIMITS.MAX_CENTS) continue;
       seen.add(normalizeText(cat));
@@ -279,7 +283,8 @@ export const budgetsFor = st => normalizeBudgets(st?.settings?.budgets);
 function setBudgetImpl(st, kind, category, cents) {
   const k = kind === 'ingreso' ? 'ingreso' : 'gasto';
   const cat = String(category || '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
-  if (!cat) throw new Error('Categoría no válida');
+  if (!cat || isReservedCategoryName(cat))
+    throw new Error('Categoría no válida: ese nombre no se puede usar');
   st.settings = st.settings || {};
   st.settings.budgets = normalizeBudgets(st.settings.budgets);
   const existing = Object.keys(st.settings.budgets[k])
@@ -1447,7 +1452,8 @@ function renameCategoryImpl(st, kind, oldName, newName) {
   const k = kindKey(kind);
   const from = String(oldName ?? '').trim();
   const to = String(newName ?? '').trim().slice(0, LIMITS.MAX_NAME_CHARS);
-  if (!from || !to) throw new Error('Nombre de categoría no válido');
+  if (!from || !to || isReservedCategoryName(to))
+    throw new Error('Nombre de categoría no válido: ese nombre no se puede usar');
   st.categories = normalizeCategories(st.categories);
   const list = st.categories[k];
   const existing = list.find(c => normalizeText(c) === normalizeText(to));
@@ -1466,7 +1472,7 @@ function renameCategoryImpl(st, kind, oldName, newName) {
     if (key) {
       const limit = st.settings.budgets[k][key];
       delete st.settings.budgets[k][key];
-      if (!(canonical in st.settings.budgets[k])) st.settings.budgets[k][canonical] = limit;
+      if (!Object.hasOwn(st.settings.budgets[k], canonical)) st.settings.budgets[k][canonical] = limit;
     }
   }
   return { renamed, merged: !!existing && normalizeText(from) !== normalizeText(to), category: canonical };
@@ -1478,7 +1484,8 @@ function deleteCategoryReassignImpl(st, kind, name, target = null) {
   const from = String(name ?? '').trim();
   const to = String(target ?? (k === 'ingreso' ? 'Otros ingresos' : 'Otros')).trim()
     .slice(0, LIMITS.MAX_NAME_CHARS);
-  if (!from || !to) throw new Error('Nombre de categoría no válido');
+  if (!from || !to || isReservedCategoryName(to))
+    throw new Error('Nombre de categoría no válido: ese nombre no se puede usar');
   if (normalizeText(from) === normalizeText(to))
     throw new Error('Elige otra categoría destino para reasignar.');
   st.categories = normalizeCategories(st.categories);
