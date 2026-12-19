@@ -1290,7 +1290,7 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .card.card-bars{padding-left:12px;padding-right:12px}
 .card.card-bars :is(.chart-head,.chart-foot){padding-left:8px;padding-right:8px}
 .bars:not(.weeks){gap:2px}
-.bars:not(.weeks) .lab{font-size:.625rem}
+.bars:not(.weeks) .lab{font-size:max(12px,.75rem)}
 @media (max-width:340px){
   #tabbar{width:calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:6px 3px}
   #tabbar .tab>span:last-child{letter-spacing:-.04em;font-size:calc(var(--fs-xs) * .94)}

@@ -130,7 +130,7 @@ export function createViewFinanzas(ctx) {
     const catMax = Math.max(1, ...catRows.map(r => r.totalCents));
     const mes = `
     <section class="card fin-summary" aria-label="Resumen del mes">
-      <h3>El mes de ${monthLabel}, en claro</h3>
+      <h2 class="fin-card-title">El mes de ${monthLabel}, en claro</h2>
       <div class="fin-flow entra"><span class="flabel"><i class="flow-dot in"></i>Entra</span><span class="fvalue">${fmtSignedEUR(ms.entra, '+')}</span></div>
       <p class="muted small mt-8">${esc(entraDetail)}</p>
       <div class="fin-flow sale"><span class="flabel"><i class="flow-dot out"></i>Sale</span><span class="fvalue dim">${fmtSignedEUR(ms.sale, '−')}</span></div>
@@ -144,7 +144,7 @@ export function createViewFinanzas(ctx) {
     const chartSel = chartRows.find(r=>r.period===(getChartSel?getChartSel():null)) || chartRows.at(-1);
     const chartLabel = r => capFirst(sepCorto(new Intl.DateTimeFormat('es-ES',{month:'short'}).format(new Date(r.period+'-15T12:00:00')).replace('.','')));
     const chart = `<section class="card fin-chart" aria-label="Ingresos y gastos de los últimos 6 meses">
-      <h3>Ingresos y gastos · 6 meses</h3>
+      <h2 class="fin-card-title">Ingresos y gastos · 6 meses</h2>
       ${chartRows.every(r=>!r.entra&&!r.sale) ? '<p class="muted small mt-8">Aún no hay ingresos ni gastos en estos 6 meses. Apunta el primero y aparecerá aquí.</p>' : ''}
       <div class="fin-chart-bars"${chartRows.every(r=>!r.entra&&!r.sale) ? ' hidden' : ''}>${chartRows.map(r=>`<div class="fin-chart-col">
         <div class="fin-chart-pair" aria-hidden="true">
@@ -159,7 +159,7 @@ export function createViewFinanzas(ctx) {
     </section>`;
     const cuentas = `
     <section class="card section-anchor" id="fin-cuentas">
-      <h3>Entre todas tus cuentas</h3>
+      <h2 class="fin-card-title">Entre todas tus cuentas</h2>
       <div class="big fin">${M.fmtEUR(M.totalBalance(getState()))}</div>
       <div class="mt-16">${getState().accounts.map(a => `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}"${a.confirmed ? '' : ` aria-label="${esc(a.name)}: saldo sin fijar, toca para fijarlo. ${M.fmtEUR(M.accountBalance(getState(), a))}"`}>
         <span class="aname"><span class="aname-main">${esc(a.name)}${M.normalizeText(String(a.name).trim()) !== M.normalizeText(M.ACCOUNT_TYPES[a.type] || 'Otra') ? ` <span class="muted small">· ${M.ACCOUNT_TYPES[a.type] || 'Otra'}</span>` : ''}</span>${a.confirmed ? '' : '<span class="unfixed-pill">sin fijar</span>'}${a.excludeFromSpendable ? '<span class="excluded-tag">fuera de «puedes gastar»</span>' : ''}</span>
@@ -186,9 +186,9 @@ export function createViewFinanzas(ctx) {
       </div></div></details>`;
     const categorias = `
     <h2 class="section-title section-title-sm section-anchor" id="fin-categorias">Por categoría · ${capFirst(monthLabel)}</h2>
-    <div class="segmented mb-12">
-      <button data-action="fin-cat-kind" data-v="gasto" class="${getFinCatKind() === 'gasto' ? 'active' : ''}">Gasto</button>
-      <button data-action="fin-cat-kind" data-v="ingreso" class="${getFinCatKind() === 'ingreso' ? 'active' : ''}">Ingreso</button>
+    <div class="segmented mb-12" role="group" aria-label="Tipo de categoría">
+      <button data-action="fin-cat-kind" data-v="gasto" class="${getFinCatKind() === 'gasto' ? 'active' : ''}" aria-pressed="${getFinCatKind() === 'gasto'}">Gasto</button>
+      <button data-action="fin-cat-kind" data-v="ingreso" class="${getFinCatKind() === 'ingreso' ? 'active' : ''}" aria-pressed="${getFinCatKind() === 'ingreso'}">Ingreso</button>
     </div>
     <section class="card list-card">${catRows.length ? catRows.map(r => {
       const b = budgetByCat.get(`${getFinCatKind()}:${M.normalizeText(r.category)}`);

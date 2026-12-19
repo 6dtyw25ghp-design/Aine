@@ -87,10 +87,25 @@ export function createActions(ctx) {
   'month-jump': openMonthJump,
   today: el => dispatch({ undo: false, persist: false, mutate: () => { nav.monthSlide = nav.calMonth < today().slice(0, 7) ? 1 : -1; nav.calMonth = today().slice(0, 7); },
     after: () => announce(capFirst(monthName(nav.calMonth))) }),
-  'chart-month': el => dispatch({ undo: false, persist: false, mutate: () => {
-      nav.monthSlide = el.dataset.period > nav.calMonth ? 1 : el.dataset.period < nav.calMonth ? -1 : 0;
-      nav.chartSel = el.dataset.period; nav.calMonth = clampPeriod(el.dataset.period);
-    }, after: () => announce(capFirst(monthName(nav.calMonth))) }),
+  // v194: la zona táctil de cada barra se amplía con pseudo-elemento y
+  // los pseudos se solapan sobre el centro de la vecina; el mes elegido
+  // es el de centro más cercano al toque, no el del pseudo que lo recibe.
+  // Con teclado/lector (detail 0, sin clientX útil) manda el elemento.
+  'chart-month': (el, e) => {
+    let period = el.dataset.period;
+    if (e?.detail && e.clientX) {
+      let best = Infinity;
+      for (const b of el.parentElement?.querySelectorAll('[data-action="chart-month"]') || []) {
+        const r = b.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - e.clientX);
+        if (d < best) { best = d; period = b.dataset.period; }
+      }
+    }
+    dispatch({ undo: false, persist: false, mutate: () => {
+      nav.monthSlide = period > nav.calMonth ? 1 : period < nav.calMonth ? -1 : 0;
+      nav.chartSel = period; nav.calMonth = clampPeriod(period);
+    }, after: () => announce(capFirst(monthName(nav.calMonth))) });
+  },
   'hora-adjust': el => openHoraAdjust(),
   'vac-range': el => openSheet(`<h2>Vacaciones por rango</h2>
     ${field('Desde', `<input type="date" id="v-from" value="${today()}">`)}

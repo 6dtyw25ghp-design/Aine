@@ -17,8 +17,8 @@ test('[texto] v190 texto grande: altos de línea restantes y «Calendario» ente
  // - meta del calendario: «Fes.»/«Lib.» a 17,25px (0.75rem a raíz 23)
  //   en línea de 12px; palabra acotada por ancho como el importe y
  //   línea que crece con la fuente.
- assert.match(ios,/\.day \.meta\{font-size:0\.6875rem;font-weight:600;line-height:max\(12px,1\.15em\)\}/);
- assert.match(ios,/\.day \.meta\.word\{font-size:min\(\.75rem,3\.2vw\)\}/);
+ assert.match(ios,/\.day \.meta\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\);font-weight:600;line-height:max\(12px,1\.15em\)\}/); // v194: suelo 12px
+ assert.match(ios,/\.day \.meta\.word\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)\}/); // v194: suelo 12px
  // - filas de Hoy y título de la hoja de día: título 21,6px en línea
  //   de 20 y detalle 21,6 en línea de 18 a raíz 23 (líneas pegadas al
  //   envolver). max() deja el valor por defecto intacto.

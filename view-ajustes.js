@@ -127,12 +127,12 @@ export function createViewAjustes(ctx) {
         ${inputRow('Hora de cambio de día', 'set-day-cutoff', `inputmode="numeric" value="${s.dayCutoffHour || 0}"`, 'h',
           'Si tu turno acaba pasada la medianoche, pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.')}
         ${segRow('Cómo cuentan las vacaciones', `
-          <button data-action="vac-mode" data-v="laborables" class="${vacMode() === 'laborables' ? 'active' : ''}">Laborables</button>
-          <button data-action="vac-mode" data-v="naturales" class="${vacMode() === 'naturales' ? 'active' : ''}">Naturales</button>`,
+          <button data-action="vac-mode" data-v="laborables" class="${vacMode() === 'laborables' ? 'active' : ''}" aria-pressed="${vacMode() === 'laborables'}">Laborables</button>
+          <button data-action="vac-mode" data-v="naturales" class="${vacMode() === 'naturales' ? 'active' : ''}" aria-pressed="${vacMode() === 'naturales'}">Naturales</button>`,
           'Laborables: fines de semana y festivos no gastan vacaciones. Se guarda al momento, como el resto de ajustes.')}
         ${segRow('Festivos de referencia', `
-          <button data-action="holiday-region" data-v="comunitat-valenciana" class="${region === 'comunitat-valenciana' ? 'active' : ''}">Comunitat Valenciana</button>
-          <button data-action="holiday-region" data-v="nacionales" class="${region === 'nacionales' ? 'active' : ''}">Solo nacionales</button>`,
+          <button data-action="holiday-region" data-v="comunitat-valenciana" class="${region === 'comunitat-valenciana' ? 'active' : ''}" aria-pressed="${region === 'comunitat-valenciana'}">Comunitat Valenciana</button>
+          <button data-action="holiday-region" data-v="nacionales" class="${region === 'nacionales' ? 'active' : ''}" aria-pressed="${region === 'nacionales'}">Solo nacionales</button>`,
           region === 'nacionales'
             ? 'Solo los nacionales, calculados por reglas y marcados como estimados; añade los de tu comunidad o municipio como locales si te faltan.'
             : 'Comunitat Valenciana: 2026 y 2027 salen del DOGV; de 2028 en adelante son estimados hasta que salga el calendario oficial.')}`,
@@ -150,19 +150,20 @@ export function createViewAjustes(ctx) {
     foot('Los de tu municipio, además de los de referencia.'));
 
     // ----- Dinero -----
-    const dineroRef = group('Dinero', `
-        ${valueLink('goto', 'euro', 'green', 'Cuentas', getState().accounts.length, 'fin-cuentas')}
-        ${valueLink('goto', 'chart', 'orange', 'Presupuestos', Object.keys(s.budgets?.gasto || {}).length + Object.keys(s.budgets?.ingreso || {}).length, 'fin-categorias')}
-        ${valueLink('goto', 'tag', 'purple', 'Categorías', '', 'fin-categorias')}`);
+    // Un solo grupo (v194): los enlaces a Finanzas y los ajustes de
+    // dinero vivían en dos grupos «Dinero» separados por otras secciones.
     const turnosRef = calendario;
     const datosRef = datos;
     const dinero = group('Dinero', `
+        ${valueLink('goto', 'euro', 'green', 'Cuentas', getState().accounts.length, 'fin-cuentas')}
+        ${valueLink('goto', 'chart', 'orange', 'Presupuestos', Object.keys(s.budgets?.gasto || {}).length + Object.keys(s.budgets?.ingreso || {}).length, 'fin-categorias')}
+        ${valueLink('goto', 'tag', 'purple', 'Categorías', '', 'fin-categorias')}
         ${inputRow('Salario (opcional)', 'set-salary',
           `inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"`, '€/mes',
           'Solo como referencia tuya. Cada mes cobras una cantidad distinta, así que no entra en la previsión.')}
         ${segRow('«Puedes gastar» mira hasta', `
-          <button data-action="spend-horizon" data-v="month" class="${s.spendHorizon !== 'payday' ? 'active' : ''}">Fin de mes + 7 días</button>
-          <button data-action="spend-horizon" data-v="payday" class="${s.spendHorizon === 'payday' ? 'active' : ''}">Tu próximo cobro</button>`,
+          <button data-action="spend-horizon" data-v="month" class="${s.spendHorizon !== 'payday' ? 'active' : ''}" aria-pressed="${s.spendHorizon !== 'payday'}">Fin de mes + 7 días</button>
+          <button data-action="spend-horizon" data-v="payday" class="${s.spendHorizon === 'payday' ? 'active' : ''}" aria-pressed="${s.spendHorizon === 'payday'}">Tu próximo cobro</button>`,
           'Por defecto descuenta también los pagos de los 7 días siguientes a fin de mes, para que el alquiler del día 1 no te pille por sorpresa.')}
         ${s.spendHorizon === 'payday' ? inputRow('Fecha de tu próximo cobro', 'set-next-pay', `value="${esc(s.nextPayDate || '')}"`, '',
           '«Puedes gastar» descuenta solo lo que vence antes de ese día. Si la fecha pasa, Áine la rueda al mes siguiente.', false, 'date') : ''}
@@ -173,9 +174,9 @@ export function createViewAjustes(ctx) {
     // ----- Apariencia -----
     const apariencia = group('Apariencia', `
         ${segInlineRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
-          `<button data-action="theme" data-v="${v}" class="${(prefs?.theme || s.theme) === v ? 'active' : ''}">${l}</button>`).join(''), 'seg-3')}
+          `<button data-action="theme" data-v="${v}" class="${(prefs?.theme || s.theme) === v ? 'active' : ''}" aria-pressed="${(prefs?.theme || s.theme) === v}">${l}</button>`).join(''), 'seg-3')}
         ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
-          `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}">${l}</button>`).join(''))}
+          `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}" aria-pressed="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v}">${l}</button>`).join(''))}
         ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
     foot('Oscuro es el modo principal de Áine; el claro queda a un toque.'));
 
@@ -223,7 +224,7 @@ export function createViewAjustes(ctx) {
 
     return `
     ${header('Ajustes', { search: false })}
-    ${dineroRef}${turnosRef}${apariencia}${datosRef}${dinero}${cuenta}${copias}${festivos}${privacidad}${diagnostico}${registro}${acciones}
+    ${dinero}${turnosRef}${apariencia}${datosRef}${cuenta}${copias}${festivos}${privacidad}${diagnostico}${registro}${acciones}
     <p class="footer-counts">${session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
   }
   return { renderAjustes };

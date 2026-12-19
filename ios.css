@@ -1,8 +1,9 @@
 /* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
-   Acento systemBlue; el relleno lleva texto blanco (--ios-fill), el texto/icono usa --accent. */
+   Acento systemBlue; el relleno lleva texto blanco (--ios-fill, v194: #0066d6 en oscuro
+   para ≥4,5:1 con blanco; el azul de sistema se quedaba en 3,65:1), el texto/icono usa --accent. */
 :root{
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
-  --ios-fill:#0a84ff;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
+  --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
   --hairline:rgba(255,255,255,.15);--border:transparent;
   --dim:#9a9aa0;--muted:#9a9aa0;
@@ -112,7 +113,7 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 /* Gráfico anual de 12 meses: caben etiquetas completas sin scroll desde 320. */
 .bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));overflow-x:hidden}
 .bars:not(.weeks) .bar-col{min-width:0}
-.bars:not(.weeks) .bar-col .lab{font-size:min(.625rem,2.8vw);letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.bars:not(.weeks) .bar-col .lab{font-size:max(12px,min(.75rem,3.4vw));letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
 
 /* v84: pantallas de 320 px */
 @media (max-width:340px){
@@ -250,7 +251,7 @@ details.fold .fold-body{opacity:1}
 .csv-side{display:contents}
 .csv-amt{grid-column:3;grid-row:1;justify-self:end;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 .csv-amt.in{color:var(--ok)}
-.csv-cat{grid-column:2 / 4;grid-row:2;justify-self:start;max-width:100%;min-height:36px;
+.csv-cat{grid-column:2 / 4;grid-row:2;justify-self:start;max-width:100%;min-height:44px;
   padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);
   font:inherit;font-size:var(--fs-sm)}
 .csv-row.off .csv-note,.csv-row.off .csv-amt{color:var(--dim)}
@@ -403,7 +404,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
-.day .meta{font-size:0.6875rem;font-weight:600;line-height:max(12px,1.15em)}
+.day .meta{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;line-height:max(12px,1.15em)}
 .legend{font-size:0.8125rem;gap:8px 14px;margin:10px 16px 14px}
 .legend .dot{width:6px;height:6px;border-radius:50%}
 .mini-stats .card{border-radius:20px;padding:16px}
@@ -423,7 +424,7 @@ html:not([data-cal="relleno"]) .day .meta::before{
 .set-value{margin-left:auto;color:var(--dim);font-size:1.0625rem;font-variant-numeric:tabular-nums}
 .set-seg-inline .segmented{width:200px;flex:none;margin-left:auto}
 .segmented{background:var(--surface2);border-radius:10px;padding:2px}
-.segmented button{min-height:32px;font-size:0.9375rem;border-radius:8px}
+.segmented button{min-height:44px;font-size:0.9375rem;border-radius:8px}
 .segmented .seg-thumb{background:var(--seg-sel);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
 .set-foot{font-size:0.8125rem;color:var(--dim);margin:6px 16px 0}
@@ -572,7 +573,7 @@ html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparen
 .home-coming-row .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end}
 .home-coming-row .more-btn{grid-area:more}
 .pay-row .amount{white-space:nowrap}
-.day .meta.word{font-size:min(.75rem,3.2vw)}
+.day .meta.word{font-size:max(12px,min(.75rem,3.2vw))}
 
 .pay-row-exit{position:fixed;z-index:40;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.pay-row-exit{display:none}}
@@ -612,7 +613,7 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
    el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
 .cal-card{padding:8px}
 .day{padding-left:0;padding-right:0}
-.day .meta.amt{font-size:min(.72rem,2.9vw);font-weight:600;letter-spacing:-.02em;max-width:100%}
+.day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.02em;max-width:100%}
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
    desbordaba por su ancho intrínseco en iOS). */
@@ -642,3 +643,44 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 
 /* v185 · texto grande: importe de «Este mes» acotado por ancho, no se corta el € */
 .home-month-stats strong{font-size:min(1rem,4vw)}
+
+/* v194 · Fase 2 auditoría v192: accesibilidad.
+   1) «media €/día» sin el 0,83em del <small> del navegador (10,8px). */
+.home-month-stats small{font-size:max(12px,var(--fs-xs));color:var(--dim)}
+/* 4) Los H2 de tarjeta de Finanzas conservan el aspecto de los H3 que eran. */
+.card h2.fin-card-title{font-size:1.0625rem;font-weight:600;color:var(--text);letter-spacing:0;margin:0 0 10px}
+/* 2) Barras del gráfico anual: 12 columnas no caben a 44px reales en
+   320-430, así que la zona táctil se amplía con pseudo-elemento. El
+   contenedor gana 12px de aire a cada lado (margen negativo) para que
+   el pseudo de Ene/Dic no se recorte con el overflow-x:hidden; como los
+   pseudos se solapan sobre el centro de la vecina, el clic elige el mes
+   por centro más cercano (actions.js), no por el pseudo que lo recibe. */
+.bars:not(.weeks){padding-inline:12px;margin-inline:-12px}
+.bars:not(.weeks) .bar-col{position:relative}
+.bars:not(.weeks) .bar-col::after{content:"";position:absolute;inset:0 -12px}
+/* Barras de Finanzas (6 meses): mismo truco, sin solapar centros. */
+.fin-chart-col button{position:relative}
+.fin-chart-col button::after{content:"";position:absolute;inset:0 -4px}
+/* 2) Celdas de día y tira semanal ≥44px reales: a ≤380 el contenido
+   cede aire lateral (16→8) y las tarjetas de calendario/trabajo el suyo;
+   a ≤340 esas tarjetas van a sangre (7×44=308 ≤ 320). La tira semanal
+   necesita el aire hasta 400 (a 381-385 se quedaba en 43,3px). El texto
+   de la tarjeta de trabajo recupera su sangría con padding propio. */
+@media (max-width:400px){
+  .work-strip{padding-inline:8px}
+  .work-line,.work-actions,.week-fold summary,.work-link{padding-inline:8px}
+}
+@media (max-width:380px){
+  #app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .cal-card{padding-inline:2px}
+  .cal,.weekdays,.week-strip{gap:1px}
+  .work-strip{padding-inline:4px}
+  .work-line,.work-actions,.week-fold summary,.work-link{padding-inline:12px}
+}
+@media (max-width:340px){
+  .cal-card{margin-inline:-8px}
+  .work-strip{margin-inline:-8px;padding-inline:2px}
+  .work-line,.work-actions,.week-fold summary,.work-link{padding-inline:14px}
+  .card.card-bars{margin-inline:-8px}
+  .card.card-bars :is(.chart-head,.chart-foot){padding-inline:4px}
+}

@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 
 const ios = readFileSync(new URL('../ios.css', import.meta.url), 'utf8');
 
-test('[texto] v180 · el importe del calendario se lee: 12px, sin tracking negativo y con aire', () => {
+test('[texto] v180/v194 · el importe del calendario se lee: mínimo 12px, sin tracking negativo y con aire', () => {
   const amt = ios.match(/\.day \.meta\.amt\{([^}]*)\}/)?.[1] || '';
   const size = Number(amt.match(/font-size:([\d.]+)rem/)?.[1] || 0);
-  assert.match(amt,/min\(.72rem,2.9vw\)/);
+  assert.match(amt,/max\(12px,min\(.75rem,3\.2vw\)\)/); // v194: suelo 12px, acotado por ancho por arriba
   assert.match(amt,/letter-spacing:-\.02em/);
   assert.match(ios, /\.cal-card\{padding:8px\}/, 'la tarjeta cede aire a las celdas');
   assert.match(ios, /\.day\{padding-left:0;padding-right:0\}/, 'la celda no recorta el importe');

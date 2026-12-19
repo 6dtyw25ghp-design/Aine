@@ -8,5 +8,5 @@ test('[texto] v187 texto grande: etiquetas de barra y gráfico sin solapar ni co
  assert.doesNotMatch(ios,/#tabbar \.tab\{[^}]*font-size:clamp\(\.625rem/);
  assert.match(ios,/#tabbar \.tab\{[^}]*font-size:min\(\.75rem,3\.4vw\)/);
  assert.match(ios,/#tabbar \.tab>span:last-child\{[^}]*max-width:100%;overflow:hidden;text-overflow:ellipsis/);
- assert.match(ios,/\.bars:not\(\.weeks\) \.bar-col \.lab\{font-size:min\(\.625rem,2\.8vw\)/);
+ assert.match(ios,/\.bars:not\(\.weeks\) \.bar-col \.lab\{font-size:max\(12px,min\(\.75rem,3\.4vw\)\)/); // v194: suelo 12px
 });

@@ -1539,4 +1539,126 @@ export const scenarios = [
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }],
+
+  // v194 · Fase 2 auditoría v192, punto 6: ningún botón/enlace/campo
+  // visible sin nombre accesible, en las 4 pestañas y la hoja Añadir.
+  // Visible = checkVisibility + rectángulo; fuera aria-hidden (acciones
+  // del swipe), inert (fondo tras la hoja) y visually-hidden. El nombre
+  // sale de aria-label/labelledby, etiqueta asociada o texto; el
+  // placeholder no cuenta como nombre.
+  ['v194 nombres accesibles: sin botón/enlace/campo visible sin nombre',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+    const unnamed = () => page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('button,a[href],input,select,textarea')) {
+        if (el.closest('[aria-hidden="true"],[inert],.visually-hidden')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        const labelledby = (el.getAttribute('aria-labelledby') || '').split(/\s+/)
+          .map(id => document.getElementById(id)?.innerText.trim() || '').join(' ').trim();
+        const name = (el.getAttribute('aria-label') || '').trim() || labelledby
+          || (el.id && document.querySelector(`label[for="${el.id}"]`)?.innerText.trim())
+          || el.closest('label')?.innerText.trim()
+          || (el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes(el.type) ? el.value.trim() : '')
+          || (el.tagName === 'BUTTON' || el.tagName === 'A' ? el.innerText.trim() : '');
+        if (!name) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}#${el.id}[data-action="${el.dataset.action || ''}"]`);
+      }
+      return out;
+    });
+    const fallos = [];
+    for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes']) {
+      await page.evaluate(t => document.querySelector('#tab-' + t)?.click(), tab);
+      await page.waitForTimeout(400);
+      for (const u of await unnamed()) fallos.push(`${tab}: ${u}`);
+    }
+    await page.evaluate(() => document.querySelector('#tab-hoy')?.click());
+    await page.waitForTimeout(300);
+    await page.click('#tab-anadir'); await page.waitForTimeout(450);
+    for (const u of await unnamed()) fallos.push(`anadir: ${u}`);
+    assert.deepEqual(fallos, [], 'elementos visibles sin nombre accesible:\n' + fallos.join('\n'));
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+
+  // v194 · puntos 1-2 a 320px: texto del contenido ≥12px (la etiqueta de
+  // la barra inferior queda acotada por ancho para no elipsar
+  // «Calendario»: la barra no se toca salvo objetivo táctil, y a ≥353px
+  // ya mide 12px), segmentados ≥44 de alto, celdas de día y tira semanal
+  // ≥44×44 reales y zona táctil de las barras anuales ≥44 con pseudo.
+  ['v194 a 320: mínimo 12px y objetivos táctiles ≥44',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 320 });
+    const smallText = () => page.evaluate(() => {
+      const out = new Map();
+      const walker = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT);
+      for (let n; (n = walker.nextNode());) {
+        const t = n.textContent.trim(); if (!t) continue;
+        const el = n.parentElement;
+        if (!el || el.closest('script,style,svg,[aria-hidden="true"],[inert],.visually-hidden')) continue;
+        if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (fs < 12) out.set(`${el.className}|${fs}`, `${el.className} ${fs}px «${t.slice(0, 24)}»`);
+      }
+      return [...out.values()];
+    });
+    // Hoy + tira semanal abierta.
+    await page.locator('.week-fold summary').click(); await page.waitForTimeout(300);
+    const strip = await page.evaluate(() => {
+      const r = document.querySelector('.week-strip .day').getBoundingClientRect();
+      return [r.width, r.height];
+    });
+    assert.ok(strip[0] >= 44 && strip[1] >= 44, `tira semanal a 320: ${strip}`);
+    assert.deepEqual(await smallText(), [], 'Hoy: texto <12px');
+    // Calendario: celda, barras y clic por centro más cercano.
+    await page.click('#tab-calendario'); await page.waitForTimeout(400);
+    const cal = await page.evaluate(() => {
+      const day = document.querySelector('.cal .day:not([data-side-day])').getBoundingClientRect();
+      const bar = document.querySelector('.bars:not(.weeks) .bar-col');
+      const pseudoW = parseFloat(getComputedStyle(bar, '::after').width);
+      const lab = document.querySelector('.bars:not(.weeks) .lab');
+      return { day: [day.width, day.height], pseudoW,
+        labFs: parseFloat(getComputedStyle(lab).fontSize),
+        labClip: lab.scrollWidth - lab.clientWidth };
+    });
+    assert.ok(cal.day[0] >= 44 && cal.day[1] >= 44, `celda a 320: ${cal.day}`);
+    assert.ok(cal.pseudoW >= 44, `zona táctil barra anual: ${cal.pseudoW}`);
+    assert.ok(cal.labFs >= 12 && cal.labClip <= 1, `etiqueta gráfico: ${JSON.stringify(cal)}`);
+    assert.deepEqual(await smallText(), [], 'Calendario: texto <12px');
+    const mar = page.locator('.bars:not(.weeks) .bar-col').nth(2);
+    await mar.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    const box = await mar.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() =>
+      document.querySelector('.bars:not(.weeks) .bar-col.selected .lab')?.innerText), 'Mar',
+      'tocar el centro de Mar selecciona Mar, no la vecina del pseudo');
+    // Texto grande (raíz 23, como Adri): suelo 12 y € sin recortar.
+    await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
+    await page.waitForTimeout(200);
+    const grande = await page.evaluate(() =>
+      [...document.querySelectorAll('.cal .day:not([data-side-day]) .meta')].map(el => ({
+        t: el.innerText.trim(), fs: parseFloat(getComputedStyle(el).fontSize),
+        clip: el.scrollWidth - el.clientWidth })));
+    for (const m of grande) {
+      assert.ok(m.fs >= 12, `raíz 23: «${m.t}» a ${m.fs}px`);
+      assert.ok(m.clip <= 1, `raíz 23: «${m.t}» recortado ${m.clip}px`);
+    }
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    // Finanzas y Ajustes: segmentados ≥44 y texto ≥12; un solo Dinero.
+    for (const tab of ['finanzas', 'ajustes']) {
+      await page.click('#tab-' + tab); await page.waitForTimeout(400);
+      const segs = await page.evaluate(() =>
+        [...document.querySelectorAll('.segmented button')]
+          .filter(b => b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+          .map(b => b.getBoundingClientRect().height));
+      assert.ok(segs.length && segs.every(h => h >= 44),
+        `${tab}: segmentados ${JSON.stringify(segs)}`);
+      assert.deepEqual(await smallText(), [], `${tab}: texto <12px`);
+    }
+    assert.equal(await page.evaluate(() =>
+      [...document.querySelectorAll('#app h2')].filter(h => h.innerText.trim() === 'DINERO').length), 1,
+      'un único grupo Dinero en Ajustes');
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
 ]

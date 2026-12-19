@@ -526,7 +526,7 @@ document.addEventListener('click', e => {
     console.warn(`Acción desconocida: ${el.dataset.action}`);
     return;
   }
-  handler(el);
+  handler(el, e); // e: solo lo usa chart-month (centro más cercano, v194)
 });
 document.addEventListener('change', handleChange);
 document.addEventListener('keydown', e => {

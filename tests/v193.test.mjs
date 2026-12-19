@@ -131,7 +131,8 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
   assert.match(hoy, /draft\.vac.*trim\(\) \? parseInt/);
 });
 
-test('v193 · versión aine-v193 en constants y sw', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v193'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v193'/);
+test('v193/v194 · versión vigente en constants y sw', () => {
+  // v194 (fase 2) sustituye a la v193 de esta fase 1.
+  assert.match(read('constants.js'), /VERSION = 'aine-v194'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v194'/);
 });

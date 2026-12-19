@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v194
+
+## fase 2 auditoría v192: accesibilidad
+
+- Hecho: 1) Mínimo 12px en el contenido: celdas del calendario («Fes.»/«Lib.»/importe/horas con suelo `max(12px,min(.75rem,3.2vw))`, acotadas por ancho por arriba para que con texto grande no se corte el €), etiquetas del gráfico anual (suelo 12px; a 320 la tarjeta va a sangre y «Ene»…«Dic» caben enteras) y «media €/día» de Este mes (el `<small>` ya no hereda el 0,83em del navegador, 10,8px). Un solo dato por celda ya se cumplía (bote o horas o palabra; el resto va en el aria-label y la hoja de día) y queda fijado con test. 2) Objetivos ≥44: segmentados a 44px de alto (ios.css los bajaba a 32), barras del gráfico anual con zona táctil ampliada por pseudo-elemento (≥44px de ancho; como los pseudos se solapan sobre el centro de la vecina, el clic elige el mes por centro más cercano) y celdas de día/tira semanal ≥44px reales a 320 (44,3 y 44,0px medidos: a ≤380 el contenido cede aire lateral y a ≤340 las tarjetas de calendario y trabajo van a sangre). 3) Contraste: el azul de botón en oscuro pasa de #0a84ff a #0066d6 (blanco de 3,65 a 5,42:1) en «Cerrar el día», «Exportar», círculo de hoy y todo relleno `--ios-fill`; el medidor E2E ya no exime el blanco sobre azul y el escenario de contraste de las 4 pestañas (oscuro y claro) pasa sin exenciones. 4) Encabezados sin saltos: los H3 de Finanzas son H2 con el mismo aspecto y Ajustes tiene un único grupo «Dinero» (enlaces a Finanzas y ajustes de dinero fusionados en su sitio de siempre). 5) Segmentados de Ajustes y Finanzas con `aria-pressed` en el HTML de la vista y grupo con nombre en Finanzas (app.js ya lo sincronizaba al pintar). 6) Test E2E nuevo que falla si hay botón/enlace/campo visible sin nombre accesible en las 4 pestañas y la hoja Añadir. Test primero en rojo (tests/v194.test.mjs, 8 casos, 7 en rojo); expectativas de v87/v175/v180/v181/v187/v190/v193 ajustadas a lo corregido, sin borrar tests. Cifras y fórmulas intactas.
+- Parcial: verificación solo en Chromium (suite Node 682/682; tsc solo los 3 errores preexistentes; E2E Chromium 49/49, con el rojo preexistente del barrido a 320 resuelto: «Fes.» ya mide 12px); WebKit de Playwright no arranca en este entorno por librerías del sistema y falta el veredicto en el iPhone de Adri. La etiqueta de la barra inferior a 320 sigue acotada por ancho (10,88px) para no elipsar «Calendario» —la barra no se toca salvo objetivo táctil, que cumple— y a ≥353px ya mide 12px.
+- No hecho: resto de fases de la auditoría v192 (solo fase 2); ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
+
 # Cambios · aine-v193
 
 ## fase 1 auditoría v192: correcciones rápidas
@@ -87,11 +95,3 @@
 - Hecho: el importe de los tiles de Hoy pasa de clamp con mínimo en rem (crecía con Dynamic Type y cortaba el € a raíz 23px) a min(1.0625rem,4.2vw); etiquetas de Ajustes y detalle de fila envuelven con overflow-wrap:anywhere en vez de cortarse. Sonda a 402px con raíz 20/23px en las cuatro pestañas. Test primero en rojo.
 - Parcial: falta verificar en el iPhone de Adri.
 - No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v182
-
-## barra inferior como WhatsApp
-
-- Hecho: en oscuro, barra gris oscuro, iconos y texto blancos y pestaña activa en óvalo negro, como la captura de WhatsApp de Adri. Test primero en rojo.
-- Parcial: falta verificar en su iPhone.
-- No hecho: ledger sin activar; cifras intactas.

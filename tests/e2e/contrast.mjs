@@ -36,7 +36,7 @@ export function measureContrast() {
     let fg = rgba(cs.color); fg[3] *= op; fg = over(fg, base);
     const size = parseFloat(cs.fontSize), w = parseInt(cs.fontWeight) || 400;
     const need = size >= 24 || (size >= 18.66 && w >= 700) ? 3 : 4.5, cr = ratio(fg, base);
-    if (cr < need && !(hex(fg) === '#ffffff' && hex(base) === '#0a84ff')) { // blanco sobre azul de sistema literal iOS
+    if (cr < need) { // v194: sin exenciones; el azul de botón ya cumple AA con blanco
       const key = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}|${hex(fg)}|${hex(base)}`;
       if (!out.has(key)) out.set(key, { el: key.split('|')[0], fg: hex(fg), bg: hex(base),
         ratio: +cr.toFixed(2), need, size, grad, text: t.slice(0, 30) });

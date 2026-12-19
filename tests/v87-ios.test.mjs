@@ -42,7 +42,7 @@ for (const [theme, T] of [['oscuro', DARK], ['claro', LIGHT]]) {
   });
   test(`v87 · botón relleno (texto blanco) y botón tintado (acento) en ${theme}`, () => {
     const fill = ratio(WHITE, rgba(T['--ios-fill']));
-    assert.ok(fill >= (theme === 'oscuro' ? 3.5 : 4.5), `blanco sobre --ios-fill en ${theme}: ${fill.toFixed(2)}:1`); // oscuro: azul de sistema literal de la referencia (#0a84ff), como iOS
+    assert.ok(fill >= 4.5, `blanco sobre --ios-fill en ${theme}: ${fill.toFixed(2)}:1`); // v194: AA también en oscuro (#0066d6, ya no el #0a84ff literal)
     // El tintado vive sobre fondo, tarjeta y hoja. Sobre --surface2 no se usa
     // (en claro daría 4,33) y por eso no se mide ahí.
     for (const bg of ['--bg', '--surface', '--sheet-bg']) {
