@@ -25,10 +25,12 @@ test('auditoría · título del día no se corta y filas de Hoy no envuelven imp
   assert.match(ios, /\.home-coming-row \.pay-btn\{[^}]*white-space:nowrap/);
 });
 
-test('auditoría · pie libre de la barra, Apuntar ≥44 y pestañas ≥12', () => {
+test('auditoría · pie libre de la barra, Apuntar ≥44 y pestañas con icono grande', () => {
   assert.match(ios, /#app\{[^}]*padding:[^}]*calc\(118px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(ios, /\.pay-btn\{min-height:44px;height:44px/);
-  assert.match(ios, /#tabbar \.tab\{[^}]*grid-template-rows:[^}]*font-size:min\(\.75rem,3\.4vw\)/);
+  // v211 (Adri): sin nombres visibles; icono 30px y objetivo 56px.
+  assert.match(ios, /#tabbar \.tab\{[^}]*grid-template-rows:1fr[^}]*min-height:56px/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px/);
 });
 
 test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () => {

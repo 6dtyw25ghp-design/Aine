@@ -22,7 +22,7 @@ test('[texto] referencia iOS: Hoy sin barrita ni gráfico bajo el importe', () =
 test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {
   assert.match(util, /M15\.01 10\.29C14\.72 10\.41/);
   assert.match(util, /M12\.94 17\.79C12\.99 17\.47/);
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:25px;height:25px;stroke-width:1\.4\}/);
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:30px;height:30px;stroke-width:1\.4\}/); // v211: iconos más grandes
   assert.doesNotMatch(ios, /#tabbar \.tab\.add \.ico\{[^}]*background:/);
 });
 

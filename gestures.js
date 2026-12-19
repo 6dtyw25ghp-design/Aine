@@ -75,6 +75,8 @@ export function createGestures(ctx) {
     finanzas: { label: 'Finanzas', ico: 'wallet' },
     ajustes: { label: 'Ajustes', ico: 'sliders' },
   };
+  // v211 (Adri): sin nombres visibles en la barra; label queda solo
+  // como nombre accesible (aria-label) para VoiceOver.
   const TABS = TAB_ORDER.map(id => ({ id, ...TAB_META[id] }));
   let repositionPill = null;
   function renderTabbar() {
@@ -91,7 +93,7 @@ export function createGestures(ctx) {
     bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
     bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
       `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-         <span class="ico">${icon(t.ico)}</span><span>${esc(t.label)}</span></button>`).join('')}</div>`;
+         <span class="ico" aria-hidden="true">${icon(t.ico)}</span></button>`).join('')}</div>`;
     const pill = $('.pill-bg', bar);
     // Pista real: padding de 4 por lado; el indicador en reposo ocupa un tab casi entero (56pt de alto).
     const tabW = () => (bar.clientWidth - 8) / TABS.length;

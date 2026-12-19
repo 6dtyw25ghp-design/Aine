@@ -439,7 +439,6 @@ header.top h1.hoy-title{font-size:var(--fs-32)}
 .sheet.closing,.scrim.closing{pointer-events:none}
 .swipe .row:focus-visible,.day:focus-visible,.bar-col:focus-visible{outline-offset:-2px}
 details.fold summary:focus-visible,details.calc summary:focus-visible{outline:2px solid var(--silver);outline-offset:2px}
-#tabbar .tab>span:last-child{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
 @media (max-width:360px){
   
   .month-nav .today-btn{min-height:44px;padding:0 12px}
@@ -1170,6 +1169,5 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .bars:not(.weeks) .lab{font-size:max(12px,.75rem)}
 @media (max-width:340px){
   #tabbar{width:calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:6px 3px}
-  #tabbar .tab>span:last-child{letter-spacing:-.04em;font-size:calc(var(--fs-xs) * .94)}
 }
 }

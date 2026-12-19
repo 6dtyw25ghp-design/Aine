@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGestures } from '../gestures.js';
-test('v190: la etiqueta «Calendario» va entera en la barra',()=>{
+test('v190: «Calendario» accesible en la barra (v211: sin texto visible)',()=>{
   const pill={style:{},classList:{add(){},remove(){},contains:()=>false},
     getBoundingClientRect:()=>({width:60,height:56,left:0,right:60,top:0}),isConnected:true};
   const bar={innerHTML:'',clientWidth:320,
@@ -18,6 +18,6 @@ test('v190: la etiqueta «Calendario» va entera en la barra',()=>{
   createGestures({getTab:()=>'hoy',setTab:()=>{},savePrefs:()=>{},render:()=>{},
     openAddMenu:()=>{},vibrate:()=>{},onRetap:()=>false,armGhostClickShield:()=>{},
     bumpChainToken:()=>{},onSwipeMonth:()=>{}}).renderTabbar();
-  assert.ok(bar.innerHTML.includes('<span>Calendario</span>'));
+  assert.ok(!bar.innerHTML.includes('<span>Calendario</span>')); // v211
   assert.ok(bar.innerHTML.includes('aria-label="Calendario"'));
 });

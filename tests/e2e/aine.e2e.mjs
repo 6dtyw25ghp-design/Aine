@@ -1131,12 +1131,18 @@ export const scenarios = [
       await ctx.close();
     }
   }],
-  ['v75 barra inferior: etiquetas completas de 320 a 430', async (browser, baseURL) => {
+  ['v75 barra inferior: sin nombres visibles, iconos enteros de 320 a 430 (v211)', async (browser, baseURL) => {
     for (const width of [320, 375, 390, 430]) {
       const { ctx, page } = await newPage(browser, baseURL, { width });
-      const cortadas = await page.evaluate(() => [...document.querySelectorAll('#tabbar .tab>span:last-child')]
-        .filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent.trim()));
-      assert.deepEqual(cortadas, [], `etiquetas recortadas a ${width}`);
+      const barra = await page.evaluate(() => [...document.querySelectorAll('#tabbar .tab')]
+        .map(b => ({ nombre: b.getAttribute('aria-label'), texto: b.textContent.trim(),
+          ico: b.querySelector('.svg-ico')?.getBoundingClientRect().width,
+          alto: b.getBoundingClientRect().height })));
+      assert.deepEqual(barra.map(b => b.nombre),
+        ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
+      assert.ok(barra.every(b => b.texto === ''), `sin nombres visibles a ${width}`);
+      assert.ok(barra.every(b => Math.abs(b.ico - 30) <= 0.5), `iconos a 30px a ${width}: ${JSON.stringify(barra)}`);
+      assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
       await ctx.close();
     }
   }],
@@ -1841,15 +1847,20 @@ export const scenarios = [
       }
       await page.evaluate(() => document.querySelector('#tab-hoy')?.click());
       await page.waitForTimeout(350);
+      // v211 (Adri): sin nombre visible; «Calendario» queda como
+      // nombre accesible y el icono crece a 30px entero a 320.
       const label = await page.evaluate(() => {
-        const el = document.querySelector('#tab-calendario > span:last-child');
-        const s = getComputedStyle(el);
-        return { text: el.textContent, fs: parseFloat(s.fontSize),
-          lh: parseFloat(s.lineHeight), sw: el.scrollWidth, cw: el.clientWidth };
+        const btn = document.querySelector('#tab-calendario');
+        const ico = btn.querySelector('.svg-ico').getBoundingClientRect();
+        const bar = document.querySelector('#tabbar').getBoundingClientRect();
+        return { nombre: btn.getAttribute('aria-label'), texto: btn.textContent.trim(),
+          icoW: ico.width, icoH: ico.height, dentro: ico.left >= bar.left && ico.right <= bar.right };
       });
-      assert.equal(label.text, 'Calendario');
-      assert.ok(label.sw <= label.cw + 1, `«Calendario» entero a 320: ${JSON.stringify(label)}`);
-      assert.ok(label.lh >= label.fs, 'línea de etiqueta crece con la fuente');
+      assert.equal(label.nombre, 'Calendario');
+      assert.equal(label.texto, '', 'sin nombre visible en la barra');
+      assert.ok(Math.abs(label.icoW - 30) <= 0.5 && Math.abs(label.icoH - 30) <= 0.5,
+        `icono Calendario a 30px: ${JSON.stringify(label)}`);
+      assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
       const tileStrong = await cs(page, '.home-tile strong', ['fontSize']);
       assert.ok(px(tileStrong.fontSize) <= 320 * 0.042 + 0.1,
         `importe tile acotado por ancho: ${tileStrong.fontSize}`);
@@ -1983,7 +1994,7 @@ export const scenarios = [
       `Transferencia desborda: ${JSON.stringify(geo.transfer)}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
-  ['v199 barra (Adri): pegada abajo, iconos y etiquetas enteros a 402 raíz 23 tras scroll',
+  ['v199 barra (Adri): pegada abajo e iconos enteros a 402 raíz 23 tras scroll (v211 sin etiquetas)',
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
@@ -1996,9 +2007,8 @@ export const scenarios = [
         const bar = document.querySelector('#tabbar');
         const br = bar.getBoundingClientRect();
         const pill = bar.querySelector('.pill-bg').getBoundingClientRect();
-        const parts = [...bar.querySelectorAll('.tab')].flatMap(b => [
-          b.querySelector('.ico').getBoundingClientRect(),
-          b.querySelector('span:last-child').getBoundingClientRect()]);
+        const parts = [...bar.querySelectorAll('.tab')]
+          .map(b => b.querySelector('.ico').getBoundingClientRect());
         return { vh: innerHeight, barTop: br.top, barBottom: br.bottom,
           barH: br.height, pillL: pill.left, pillR: pill.right,
           barL: br.left, barR: br.right,

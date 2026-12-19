@@ -47,9 +47,11 @@ test('v209: hoja de día, título corto entero entre Anterior y Siguiente', () =
     /\.day-nav-head h2\{[^}]*font-size:min\(1\.0625rem,4\.3vw\)[^}]*white-space:nowrap/);
 });
 
-test('v209: «Calendario» entero en la barra a 320', () => {
-  assert.match(ios,
-    /@media \(max-width:340px\)\{#tabbar \.tab>span:last-child\{font-size:min\(calc\(var\(--fs-xs\)\*\.94\),3\.05vw\)\}\}/);
+test('v209: «Calendario» en la barra a 320 (v211: sin nombre visible)', () => {
+  // v211 (Adri) quita los nombres: ya no hay etiqueta que elipsar ni
+  // regla de etiqueta que pueda caer sobre el icono.
+  assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
+  assert.match(src('gestures.js'), /aria-label="\$\{esc\(t\.label\)\}"/);
 });
 
 test('v209: cabecera «Lo que viene» en una línea con texto grande', () => {
@@ -63,6 +65,6 @@ test('v209: barra WhatsApp y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v210'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v210'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v211'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v211'/);
 });

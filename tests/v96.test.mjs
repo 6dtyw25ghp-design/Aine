@@ -25,8 +25,8 @@ test('[texto] v96 · la pestaña «Añadir» usa el trisquel (la etiqueta y el i
   assert.doesNotMatch(g, /ico: 'plus'/);
 });
 
-test('[texto] v96 · el trisquel se pinta a 25 px con 1,4 de trazo dentro del círculo de 35 px', () => {
+test('[texto] v96 · el trisquel se pinta a 30 px con 1,4 de trazo (v211: iconos más grandes)', () => {
   const ios = read('ios.css');
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:25px;height:25px;stroke-width:1\.4/); // v197: 24/1,9 estaba sombreado por esta regla efectiva);
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:30px;height:30px;stroke-width:1\.4/); // v211: 25→30px, sin nombres
   assert.match(read('styles.css'), /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
 });
