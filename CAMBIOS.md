@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v188
+
+## 320px con texto grande: hoja de día y resumen sin desbordes
+
+- Hecho: sonda a 402/320px con raíz 20/23px en hoja de día, Añadir turno (seguido y partido), resumen de Calendario, Finanzas completa y Ajustes>Cuentas/Presupuestos/Categorías; a 402 todo limpio (barra y gráfico ya en v187). A 320/raíz 23: título de la hoja de día letra a letra entre Anterior/Siguiente (botones y título acotados a ≤360px), «Vacaciones por rango» fuera de pantalla con body a 344px (la fila de botones ahora envuelve), botón de búsqueda de Calendario fuera (título acotado `min(2.125rem,11vw)`), importe semanal del gráfico recortado (acotado por ancho), etiqueta de barra elipsada a 16,5px (acotada a 12px exactos a 320) y tabla `visually-hidden` de Finanzas ensanchando el body otra vez (`white-space:normal`, sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes ni recortes y body exacto en todas las superficies.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 # Cambios · aine-v187
 
 ## texto grande: barra y gráfico sin solapar
@@ -87,11 +95,3 @@
 - Hecho: la barra de estado de iOS sigue el tema antes del primer pintado y al cambiarlo (`black-translucent` en oscuro, `default` en claro), para que hora y batería se lean también con tema claro. Test primero en rojo.
 - Parcial: iOS puede aplicar el estilo solo al arrancar la PWA; queda verificarlo en el iPhone de Adri.
 - No hecho: ledger sin activar; registro público de producción sin tocar; cifras visibles intactas.
-
-# Cambios · aine-v176
-
-## IndexedDB por etapas y Hoy
-
-- Hecho: adaptador IndexedDB como almacén principal confirmado por lectura, con migración desde aine-data-v1, marcador aine-data-idb-v1, espejo localStorage de arranque/fallback y sin borrar el original; si IndexedDB falla se sigue en local. Hoy separa «Incluye …» en línea secundaria sin cambiar cifras. Tests primero en rojo (2 nuevos).
-- Parcial: etapa segura de doble escritura; retirar el espejo local queda para una versión posterior tras verificar en iPhone.
-- No hecho: ledger sin activar; registro público de producción sin tocar; iPhone real.

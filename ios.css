@@ -362,7 +362,7 @@ button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none
 input,select,textarea{font-size:max(16px,1rem)}
 header.top{margin:0 0 16px;align-items:flex-start}
 header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 0 2px}
-header.top h1,header.top h1.hoy-title{font-size:2.125rem;line-height:41px;font-weight:700;letter-spacing:0}
+header.top h1,header.top h1.hoy-title{font-size:min(2.125rem,11vw);line-height:41px;font-weight:700;letter-spacing:0}
 header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
 html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .card{border-radius:20px;background:var(--surface);box-shadow:none;border:0}
@@ -543,6 +543,13 @@ html:not([data-cal="relleno"]) .day.previsto{border:0;background:transparent;box
 .home-coming-row .pay-btn{justify-self:auto}
 html:not([data-cal="relleno"]) #app .day.previsto{border:0;background:transparent}
 .day-nav-head h2{font-size:0.9375rem}
+/* v188: 320px con texto grande (sonda hoja de día/resumen/Finanzas).
+   La fila de botones envuelve en vez de salirse; importe semanal acotado
+   por ancho como los de v183/v185. */
+.btn-row{flex-wrap:wrap}.btn-row>*{flex:1 1 140px;min-width:0}
+.bars.weeks .bar-value{font-size:min(var(--fs-xs),4.6vw)}
+@media (max-width:340px){#tabbar .tab>span:last-child{font-size:min(calc(var(--fs-xs)*.94),3.75vw)}}
+@media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:min(.9375rem,4.4vw)}.day-nav-head h2{font-size:min(.9375rem,5vw)}}
 .home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px}
 .home-coming-row .title{line-height:20px}.home-coming-row .detail{line-height:18px}
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en

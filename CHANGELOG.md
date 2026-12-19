@@ -1,3 +1,9 @@
+## aine-v188 · 320px con texto grande: hoja de día y resumen sin desbordes
+
+- Hecho: sonda a 402/320px con raíz 20/23px en hoja de día, Añadir turno (seguido y partido), resumen de Calendario, Finanzas completa y Ajustes>Cuentas/Presupuestos/Categorías; a 402 todo limpio (barra y gráfico ya en v187). A 320/raíz 23: título de la hoja de día letra a letra entre Anterior/Siguiente (botones y título acotados a ≤360px), «Vacaciones por rango» fuera de pantalla con body a 344px (la fila de botones ahora envuelve), botón de búsqueda de Calendario fuera (título acotado `min(2.125rem,11vw)`), importe semanal del gráfico recortado (acotado por ancho), etiqueta de barra elipsada a 16,5px (acotada a 12px exactos a 320) y tabla `visually-hidden` de Finanzas ensanchando el body otra vez (`white-space:normal`, sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes ni recortes y body exacto en todas las superficies.
+- Parcial: falta verificar en el iPhone de Adri.
+- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
+
 ## aine-v187 · texto grande: barra y gráfico sin solapar
 
 - Hecho: sonda 320px/raíz 20px y 402px/raíz 23px en pestañas, hojas y subvistas. A 320 con texto grande «Calendario» y «Añadir» se solapaban en la barra inferior (el clamp de la etiqueta tenía mínimo en rem, que crece con Dynamic Type, y el span llevaba overflow:visible): etiqueta a min(.75rem,3.4vw) con elipsis de seguridad, sin cambio a 390-402px. «Mar»/«May»/«Ago»/«Nov» se cortaban en el gráfico anual (.625rem en columna de ~20px): min(.625rem,2.8vw). Test primero en rojo; sonda repetida sin recortes (solo paneles del carrusel fuera de pantalla).
