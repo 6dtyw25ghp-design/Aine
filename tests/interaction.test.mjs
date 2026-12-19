@@ -427,7 +427,7 @@ test('a11y estructura: idioma, announcer, toast en vivo y tabbar con nombre', ()
   // aria-label, la activa con aria-current="page" (nunca la de añadir,
   // que abre diálogo) y sin roles tab/tabpanel a medias.
   assert.match(app, /setAttribute\('aria-label', 'Pestañas de Áine'\)/);
-  assert.match(app, /data-tab="\$\{t\.id\}"[^>]*aria-label="\$\{t\.label\}"/);
+  assert.match(app, /data-tab=\"\$\{esc\(t\.id\)\}\"[^>]*aria-label=\"\$\{esc\(t\.label\)\}\"/); // v196 esc()
   assert.match(app, /t\.id !== 'anadir' \? ' aria-current="page"'/);
   assert.match(app, /aria-haspopup="dialog"/);
   assert.doesNotMatch(app, /role="tab(list|panel)?"/);
@@ -451,7 +451,7 @@ test('a11y nombres: botones solo-icono con aria-label e inputs con label o aria-
   // field()/signField() generan <label for="id"> desde el id del control;
   // el resto de inputs/selects o van dentro de field(...) o traen
   // aria-label o un <label for> explícito en las fuentes.
-  assert.match(app, /<label\$\{id \? ` for="\$\{id\}"` : ''\}>/);
+  assert.match(app, /<label\$\{id \? ` for=\"\$\{esc\(id\)\}\"` : ''\}>/); // v196 esc()
   const controls = [...app.matchAll(/<(input|select|textarea)\b[^>]*>/g)];
   assert.ok(controls.length >= 40, `controles encontrados: ${controls.length}`);
   for (const m of controls) {

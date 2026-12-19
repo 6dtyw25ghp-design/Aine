@@ -96,6 +96,8 @@ export function createStore(ctx) {
   let lastSavedState = JSON.parse(lastSaved);
   const initialSaved = lastSaved;
   let primaryReady = false, pendingPrimary = null, primaryRecovered = false, primaryBlocked = false;
+  let pendingLocalFailed = false; // el pendiente no entró en el espejo: IndexedDB decide
+  let pendingPrevSaved = null, pendingPrevSavedState = null;
   let prefs = {};
   const loadPrefs = () => {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
@@ -123,22 +125,62 @@ export function createStore(ctx) {
       setTimeout(() => notify('Tus datos guardados están dañados: decide en el aviso de Hoy o en Ajustes antes de guardar cambios.', null, { kind: 'error' }), 0);
       return false;
     }
+    let serialized;
     try {
       if (stamp && lastSaved) {
         try { M.stampStateChanges(lastSavedState, state); } catch { /* sellar nunca bloquea guardar */ }
       }
-      const serialized = JSON.stringify(state);
-      localStorage.setItem(STORE_KEY, serialized);
-      if (primaryReady && !primaryBlocked) void primaryStorage?.write(serialized); else pendingPrimary = serialized;
-      // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
-      if (serialized !== lastSaved) { lastSaved = serialized; lastSavedState = JSON.parse(serialized); onLocalChange(); }
-      return true;
+      serialized = JSON.stringify(state);
     } catch {
-      // Avisar siempre: si un guardado anterior falló y otro salió bien, un
-      // fallo nuevo no puede quedar en silencio.
       setTimeout(() => notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' }), 0);
       return false;
     }
+    // Doble escritura (v196, fase 4): si el espejo localStorage falla por
+    // cuota se sigue intentando IndexedDB y solo se avisa si fallan ambas.
+    // El espejo no se retira: cuando cabe, sigue siendo arranque/fallback.
+    let localOk = true;
+    try { localStorage.setItem(STORE_KEY, serialized); } catch { localOk = false; }
+    const prevSaved = lastSaved, prevSavedState = lastSavedState;
+    const willAttemptIdb = !primaryReady || !primaryBlocked;
+    // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
+    // Sin vía de guardado (bloqueado + cuota) no se marca el cambio.
+    if (serialized !== lastSaved && (localOk || willAttemptIdb)) {
+      lastSaved = serialized; lastSavedState = JSON.parse(serialized); onLocalChange();
+    }
+    if (primaryReady && !primaryBlocked) {
+      const attempt = primaryStorage.write(serialized);
+      if (!localOk) {
+        // save() es síncrono y quien llama revierte si devuelve false:
+        // devolver true mientras IndexedDB decide evita revertir en
+        // memoria un dato que sí puede quedar guardado. Si IndexedDB
+        // también falla, se avisa y la base vuelve a la anterior para
+        // que el siguiente save() reintente y vuelva a marcar el cambio.
+        void attempt.then(backend => {
+          if (backend === 'indexedDB' || safeGet(STORE_KEY) === serialized) return;
+          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedState; }
+          notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+        }).catch(() => {
+          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedState; }
+          notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+        });
+      }
+      return true;
+    }
+    if (!primaryReady) {
+      // IndexedDB aún no está listo: el texto queda pendiente y
+      // initAutoBackups lo escribe (y avisa si tampoco entra ahí).
+      pendingPrimary = serialized;
+      pendingLocalFailed = !localOk;
+      pendingPrevSaved = prevSaved; pendingPrevSavedState = prevSavedState;
+      return true;
+    }
+    // Principal bloqueado (texto de IndexedDB no válido, no se pisa) y
+    // espejo sin sitio: no hay vía de guardado, quien llama revierte.
+    if (!localOk) {
+      setTimeout(() => notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' }), 0);
+      return false;
+    }
+    return true;
   };
   // Copia automática con rotación de tres huecos (v11 Fase 1): vive en
   // IndexedDB para no competir con aine-data-v1 por el tope de
@@ -237,9 +279,22 @@ export function createStore(ctx) {
         }
         if (!recovered && !primaryBlocked) await primaryStorage.migrate();
         primaryReady = true;
-        if (!recovered && !primaryBlocked && pendingPrimary && pendingPrimary !== safeGet(STORE_KEY))
-          await primaryStorage.write(pendingPrimary);
-        pendingPrimary = null;
+        if (!recovered && pendingPrimary) {
+          // Guardado anterior a que IndexedDB estuviera listo (v196): si
+          // tampoco entró en el espejo por cuota, IndexedDB es la única
+          // vía y su fallo se avisa aquí; si el espejo lo tiene, no.
+          const pending = pendingPrimary, localFailed = pendingLocalFailed;
+          let backend = null;
+          if (!primaryBlocked && pending !== safeGet(STORE_KEY))
+            backend = await primaryStorage.write(pending);
+          if (localFailed && backend !== 'indexedDB' && safeGet(STORE_KEY) !== pending) {
+            if (lastSaved === pending && pendingPrevSaved !== null) {
+              lastSaved = pendingPrevSaved; lastSavedState = pendingPrevSavedState;
+            }
+            notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+          }
+        }
+        pendingPrimary = null; pendingLocalFailed = false;
         const stored = await idbGet('slots');
         let rows = Array.isArray(stored)
           ? stored.filter(r => r && typeof r.text === 'string').slice(0, 3) : [];
@@ -266,6 +321,10 @@ export function createStore(ctx) {
         autoWarning = '';
       } catch {
         primaryReady = true;
+        if (pendingPrimary && pendingLocalFailed && safeGet(STORE_KEY) !== pendingPrimary
+            && primaryStorage.backend() !== 'indexedDB')
+          notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+        pendingPrimary = null; pendingLocalFailed = false;
         autoBackend = 'localStorage';
         autoWarning = 'IndexedDB no está disponible en este aparato: las copias automáticas siguen en el almacenamiento local y ocupan sitio junto a tus datos.';
         autoCache = localAutoRows();

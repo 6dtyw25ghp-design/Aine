@@ -4,7 +4,7 @@
 // depende por el escudo anti-ghost-tap y bumpChainToken, inyectados;
 // la pestaña actual se lee/escribe con getTab/setTab y el swipe de
 // calendario avisa con onSwipeMonth, sin capturar estado.
-import { $, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
+import { $, esc, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
 import { TAB_ORDER } from './constants.js';
 
 // La lente al arrastrar crece a 1,24× en X: el borde visual crece
@@ -82,8 +82,8 @@ export function createGestures(ctx) {
     const activeIdx = Math.max(0, TABS.findIndex(t => t.id === getTab()));
     bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
     bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
-      `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${t.id}" data-index="${i}" id="tab-${t.id}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${t.label}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-         <span class="ico">${icon(t.ico)}</span><span>${t.label}</span></button>`).join('')}</div>`;
+      `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
+         <span class="ico">${icon(t.ico)}</span><span>${esc(t.label)}</span></button>`).join('')}</div>`;
     const pill = $('.pill-bg', bar);
     // Pista real: padding de 4 por lado; el indicador en reposo ocupa un tab casi entero (56pt de alto).
     const tabW = () => (bar.clientWidth - 8) / TABS.length;

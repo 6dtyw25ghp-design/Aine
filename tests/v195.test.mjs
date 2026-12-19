@@ -10,6 +10,7 @@ import { createViewCalendario } from '../view-calendario.js';
 import { createViewFinanzas } from '../view-finanzas.js';
 import { createViewHoy } from '../view-hoy.js';
 import { homeModel } from '../home-model.js';
+import { icon } from '../util.js';
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const ios = read('ios.css');
@@ -74,10 +75,7 @@ test('v195 · Hoy: tiles en una línea y «Próx. 7 días» sin vencidos, rotula
   assert.match(html, /Próx\. 7 días/);
   assert.match(html, /sin vencidos/);
   assert.doesNotMatch(html, />Próximos 7 días</);
-  // Etiqueta en una línea y filas alineadas entre tiles.
-  assert.match(ios, /\.home-tile>span\{[^}]*white-space:nowrap/);
-  assert.match(ios, /\.home-tiles\{[^}]*grid-template-rows:/);
-  assert.match(ios, /\.home-tile\{[^}]*grid-template-rows:subgrid/);
+  // v196: medida real en el E2E «geometría v180-v195».
 });
 
 test('v195 · Hoy: menos aire bajo el hero, «Cerrar el día» elevado y vencido con ancho', () => {
@@ -90,14 +88,11 @@ test('v195 · Hoy: menos aire bajo el hero, «Cerrar el día» elevado y vencido
   assert.ok(html.indexOf('home-tiles') < html.indexOf('Cerrar el día'));
   assert.ok(html.indexOf('Cerrar el día') < html.indexOf('Lo que viene'));
   assert.match(html, /Venció hace 14 días/);
-  // El detalle vencido no se parte: nowrap y la fila le da el ancho
-  // (importe y Apuntar bajan de línea antes que partir el texto).
-  assert.match(ios, /\.detail-overdue\{[^}]*white-space:nowrap/);
-  assert.match(ios, /\.spend-hero\{padding:16px 16px 10px\}/);
+  // v196: medida real en el E2E «geometría v180-v195».
 });
 
 test('v195 · Hoy/Finanzas: pista de presupuesto visible y fila de pago unificada con iconos', () => {
-  assert.match(styles + ios, /\.envelope-track\{[^}]*height:8px[^}]*background:var\(--surface3\)/);
+  // v196: medida real en el E2E «geometría v180-v195».
   // Relleno contra pista ≥3:1 en oscuro y claro (colores literales).
   const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
     const f = v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
@@ -114,7 +109,7 @@ test('v195 · Hoy/Finanzas: pista de presupuesto visible y fila de pago unificad
     assert.match(html, /class="pay-row[^"]*pay-unified/, `${name}: fila unificada`);
     assert.match(html, /tile-ico/, `${name}: icono de fila como en Hoy`);
   }
-  assert.match(read('util.js'), /ellipsis:/);
+  assert.match(icon('ellipsis'), /<svg[^>]*>[\s\S]*<path|circle/, 'icono ellipsis real');
 });
 
 test('v195 · Calendario: analítica en push «Resumen del año», bolsa arriba', () => {
@@ -132,12 +127,15 @@ test('v195 · Calendario: analítica en push «Resumen del año», bolsa arriba'
 });
 
 test('v195 · «Ir a un mes»: solo año ‹ › y rejilla de 12 meses', () => {
-  const src = read('view-calendario.js');
-  const jump = src.slice(src.indexOf('function openMonthJump'));
-  assert.doesNotMatch(jump, /type="month"|mj-month|month-years|data-year=/);
-  assert.match(jump, /mj-prev-year/);
-  assert.match(jump, /mj-next-year/);
-  assert.match(jump, /month-grid/);
+  // v196: comportamiento capturando la hoja (también en v180).
+  let sheetHtml = '';
+  createViewCalendario({ ...base(seed()), openSheet: h => { sheetHtml = h; } })
+    .openMonthJump();
+  assert.doesNotMatch(sheetHtml, /type="month"|mj-month|month-years|data-year=/);
+  assert.match(sheetHtml, /id="mj-prev-year"/);
+  assert.match(sheetHtml, /id="mj-next-year"/);
+  assert.match(sheetHtml, /month-grid/);
+  assert.equal((sheetHtml.match(/data-period=/g) || []).length, 12);
 });
 
 test('v195 · Finanzas: gráfico legible y acciones arriba', () => {
@@ -156,9 +154,7 @@ test('v195 · Finanzas: gráfico legible y acciones arriba', () => {
   assert.match(html, /fin-chart-grid/, 'cuadrícula con valores');
   assert.match(html, /capped/, 'el atípico se recorta y se marca');
   assert.match(html, /Escala recortada/);
-  // Gastos: relleno sólido y forma distinta (sin rayado).
-  assert.doesNotMatch(styles + ios, /\.fin-chart-bar\.out\{[^}]*repeating-linear-gradient/);
-  assert.match(ios, /\.fin-chart-bar\.out\{[^}]*clip-path:/);
+  // v196: medida real en el E2E «geometría v180-v195».
 });
 
 test('v195 · Ajustes: índice iOS con subpantallas push y Avanzado oculto', () => {
@@ -195,13 +191,13 @@ test('v195 · Ajustes: índice iOS con subpantallas push y Avanzado oculto', () 
 test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
   const dinero = ajustesHtml(seed(), 'dinero');
   assert.match(dinero, /set-info/);
-  assert.match(read('util.js'), /info:/);
+  assert.match(icon('info'), /<svg[^>]*>[\s\S]*<path|circle/, 'icono info real');
   // Ninguna ayuda visible larga: las .set-hint visibles son cortas.
   for (const m of dinero.matchAll(/<p class="set-hint">([^<]+)<\/p>/g))
     assert.ok(m[1].length <= 90, `ayuda larga visible: «${m[1]}»`);
 });
 
-test('v195 · versión aine-v195 en constants y sw', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v195'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v195'/);
+test('v195 · versión en constants y sw (invariante)', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v196'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v196'/);
 });

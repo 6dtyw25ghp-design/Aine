@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { clampPillX, PILL_LENS_SCALE_X } from '../gestures.js';
+import { clampPillX, PILL_LENS_SCALE_X, createGestures } from '../gestures.js';
 
 // Vídeo de Adri en v191: la burbuja sigue saliendo por Ajustes en su
 // iPhone aunque en Chromium quedaba dentro. La composición de la
@@ -10,20 +9,43 @@ import { clampPillX, PILL_LENS_SCALE_X } from '../gestures.js';
 // y `overflow-x:clip` tampoco garantiza el recorte allí. La lente debe
 // crecer por ancho/alto reales y moverse con un único transform:
 // nada que un motor pueda componer en otro orden.
-test('v192 · sin scale ni translate individuales en la cápsula: un solo transform', () => {
-  const gestures = readFileSync(new URL('../gestures.js', import.meta.url), 'utf8');
-  const ios = readFileSync(new URL('../ios.css', import.meta.url), 'utf8');
-  const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(gestures, /pill\.style\.translate/);
-  assert.match(gestures, /pill\.style\.transform = `translate3d\(\$\{lensLeft\}px,0,0\)`/);
-  assert.doesNotMatch(ios, /#tabbar[^{]*\.pill-bg\{[^}]*scale:/);
-  assert.doesNotMatch(ios, /transition:translate/);
-  assert.doesNotMatch(styles, /#tabbar \.pill-bg\{[^}]*transition:translate/);
-  // La lente crece por tamaño real (ancho en JS, alto en CSS), no por scale.
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*height:73px/);
-  assert.match(gestures, /pillW\(\) \* PILL_LENS_SCALE_X/);
-});
 
+function fakeBar(active='hoy'){
+  const pill={style:{},classList:{add(){},remove(){},contains:()=>false},
+    getBoundingClientRect:()=>({width:70.4,height:56,left:0,right:70.4,top:0}),
+    isConnected:true};
+  const bar={innerHTML:'',clientWidth:370,
+    classList:{add(){},remove(){},contains:()=>false},
+    removeAttribute(){},setAttribute(){},
+    querySelector:s=>s==='.pill-bg'?pill:null,querySelectorAll:()=>[],
+    getBoundingClientRect:()=>({left:0,right:370,width:370}),
+    setPointerCapture(){}};
+  globalThis.document={querySelector:s=>s==='#tabbar'?bar:null,addEventListener(){}};
+  globalThis.matchMedia=()=>({matches:false});
+  globalThis.getComputedStyle=()=>({opacity:'1',transform:'none',translate:'none'});
+  globalThis.requestAnimationFrame=fn=>fn();
+  const g=createGestures({getTab:()=>active,setTab:()=>{},savePrefs:()=>{},
+    render:()=>{},openAddMenu:()=>{},vibrate:()=>{},onRetap:()=>false,
+    armGhostClickShield:()=>{},bumpChainToken:()=>{},onSwipeMonth:()=>{}});
+  g.renderTabbar();
+  return {bar,pill};
+}
+const ev=x=>({isPrimary:true,pointerType:'touch',pointerId:1,clientX:x,clientY:10,
+  target:{closest:()=>null},preventDefault(){}});
+
+// v196 (fase 4): comportamiento con DOM falso en vez de regex de
+// fuente; el arrastre mantenido en Chromium vive en el E2E.
+test('v192 · un solo transform: sin scale ni translate individuales al arrastrar',()=>{
+  const {bar,pill}=fakeBar('hoy');
+  bar.onpointerdown(ev(40));
+  bar.onpointermove(ev(200));
+  assert.match(pill.style.transform,/^translate3d\([\d.-]+px,0,0\)$/);
+  assert.equal(pill.style.translate,undefined);
+  assert.equal(pill.style.scale,undefined);
+  const pw=(370-8)/5-2;
+  assert.ok(Math.abs(parseFloat(pill.style.width)-pw*PILL_LENS_SCALE_X)<0.01,
+    'ancho real de lente: '+pill.style.width);
+});
 test('v192 · con la lente a tamaño real, el borde queda dentro de la barra', () => {
   const barW = 370, pw = 70.4, lensW = pw * PILL_LENS_SCALE_X;
   // Arrastrando al extremo derecho: x limitado contando el ancho real.

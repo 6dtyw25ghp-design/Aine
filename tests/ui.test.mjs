@@ -245,14 +245,14 @@ test('[texto] auditoría interfaz 3: foco y valores sobreviven al repintado', ()
   assert.match(app, /const focusTab = ae\?\.closest\?\.\('#tabbar'\)/);
   assert.match(app, /const typed = \{\};/);
   assert.match(app, /input\[id\]:not\(\[type="file"\]\)/);
-  assert.match(app, /document\.title = `\$\{TAB_TITLES\[tab\]\} · Áine`;/);
+  assert.match(app, /document\.title = `\$\{TAB_TITLES\[ui\.tab\]\} · Áine`;/);
   assert.match(app, /thumb\.style\.width = `calc\(\(100% - 8px\) \/ \$\{btns\.length\}\)`/);
   assert.doesNotMatch(app, /seg\.clientWidth - 8/);
 });
 
 test('[texto] auditoría interfaz 3: teclado, signo, anuncio y medianoche', () => {
   assert.match(app, /Teclado físico: dígitos, coma y retroceso/);
-  assert.match(app, /data-sign="\$\{id\}"/);
+  assert.match(app, /data-sign=\"\$\{esc\(id\)\}\"/); // v196 esc()
   assert.match(app, /id="q-status" role="status"/);
   assert.doesNotMatch(app, /id="q-results" aria-live/);
   assert.match(html, /id="announcer" class="sr-only" role="status"/);
@@ -274,7 +274,7 @@ test('[texto] auditoría interfaz 3: contraste, forced-colors y SW sin caché HT
 });
 
 test('[texto] auditoría interfaz 3: importar no resucita ajustes tecleados', () => {
-  assert.match(app, /let skipTypedOnce = false/);
+  assert.match(app, /skipTypedOnce: false/);
   assert.equal((app.match(/setSkipTypedOnce\(true\); render\(\);/g) || []).length, 1); // importar/restaurar comparten confirmReplace
 });
 
@@ -731,7 +731,7 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   // cancelación con vuelta exacta a 0 y limpieza de estilos en línea.
   assert.match(app, /const commit = dir =>/);
   assert.match(app, /onSwipe\(dir, \{ paged: true \}\)/);
-  assert.match(app, /monthSlide = opts\?\.paged \? 0 : dir/);
+  assert.match(app, /monthSlide: opts\?\.paged \? 0 : dir/);
   assert.match(app, /settleTo\(0, dur, clearInline\)/);
   assert.match(app, /e\.type !== 'touchcancel'/);
   assert.match(app, /e\.preventDefault\(\); \/\/ blindado: nunca dispara «volver atrás» de iOS/);

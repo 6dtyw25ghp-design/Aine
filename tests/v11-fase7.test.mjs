@@ -39,7 +39,7 @@ test('7.1 registro circular de errores sin datos financieros', () => {
   assert.match(app, /export-error-log/);
 });
 
-test('7.2 rescate: corrupto, colección no lista, lleno y bloqueado no pisan', () => {
+test('7.2 rescate: corrupto, colección no lista, lleno y bloqueado no pisan', async () => {
   for (const raw of ['{roto', '{"movements":"no"}', '[]']) {
     const storage = fakeStorage({ 'aine-data-v1': raw });
     withStorage(storage, () => {
@@ -49,20 +49,41 @@ test('7.2 rescate: corrupto, colección no lista, lleno y bloqueado no pisan', (
       assert.equal(storage.getItem('aine-data-v1'), raw);
     });
   }
+  // v196 (fase 4): con el espejo lleno, save() intenta IndexedDB antes
+  // de avisar; sin IndexedDB el aviso llega al iniciar el principal.
   const full = fakeStorage({}, { failSet: true });
-  withStorage(full, () => {
-    let notified = '';
-    const store = createStore({ onLocalChange() {}, notify: m => { notified = m; }, getTab: () => 'hoy' });
-    assert.equal(store.save(), false);
-  });
+  {
+    const oldLs = globalThis.localStorage, oldIdb = globalThis.indexedDB;
+    globalThis.localStorage = full; delete globalThis.indexedDB;
+    try {
+      let notified = '';
+      const store = createStore({ onLocalChange() {}, notify: m => { notified = m; }, getTab: () => 'hoy' });
+      assert.equal(store.save(), true, 'pendiente de IndexedDB: aún no se revierte');
+      await store.initAutoBackups();
+      assert.match(notified, /No se ha podido guardar/);
+    } finally {
+      if (oldLs === undefined) delete globalThis.localStorage; else globalThis.localStorage = oldLs;
+      if (oldIdb === undefined) delete globalThis.indexedDB; else globalThis.indexedDB = oldIdb;
+    }
+  }
   const blocked = { get length() { throw new Error('bloqueado'); },
     key() { throw new Error('bloqueado'); }, getItem() { throw new Error('bloqueado'); },
     setItem() { throw new Error('bloqueado'); }, removeItem() { throw new Error('bloqueado'); } };
-  withStorage(blocked, () => {
-    const store = createStore({ onLocalChange() {}, notify() {}, getTab: () => 'hoy' });
-    assert.ok(store.getState().accounts.length);
-    assert.equal(store.save(), false);
-  });
+  {
+    const oldLs = globalThis.localStorage, oldIdb = globalThis.indexedDB;
+    globalThis.localStorage = blocked; delete globalThis.indexedDB;
+    try {
+      let notified = '';
+      const store = createStore({ onLocalChange() {}, notify: m => { notified = m; }, getTab: () => 'hoy' });
+      assert.ok(store.getState().accounts.length);
+      assert.equal(store.save(), true, 'pendiente de IndexedDB');
+      await store.initAutoBackups();
+      assert.match(notified, /No se ha podido guardar/);
+    } finally {
+      if (oldLs === undefined) delete globalThis.localStorage; else globalThis.localStorage = oldLs;
+      if (oldIdb === undefined) delete globalThis.indexedDB; else globalThis.indexedDB = oldIdb;
+    }
+  }
   assert.match(app, /showRescue/);
 });
 

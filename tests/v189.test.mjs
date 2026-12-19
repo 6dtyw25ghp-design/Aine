@@ -1,16 +1,41 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-const ios=readFileSync(new URL('../ios.css',import.meta.url),'utf8');
-test('[texto] v189 horizontal 844x390 y texto grande: hoja de día dentro y altos de línea que crecen',()=>{
- // Sonda 844x390 (raíz 16 y 23) + claro 402/320 raíz 23: pestañas,
- // hoja de día, Añadir y Nuevo gasto. En horizontal la hoja de día
- // salía por arriba (top -30, asa a -12): min-height 420px > 390px.
- assert.match(ios,/\.sheet\.detent-day\{height:calc\(100dvh - 230px\);max-height:calc\(100dvh - 230px\);min-height:min\(420px,calc\(100dvh - 12px\)\)\}/);
- // Altos de línea fijos en px con fuente en rem: a raíz 23 el importe
- // de Hoy (63px) quedaba en una línea de 50px y el de la hoja de
- // importe (80px) en una de 64px; título y Bienvenida igual. El
- // max() deja el valor por defecto intacto y crece con el texto.
- assert.match(ios,/header\.top h1,header\.top h1\.hoy-title\{font-size:min\(2\.125rem,11vw\);line-height:max\(41px,1\.2em\)/);
- assert.match(ios,/\.spend-hero \.spend-amount\{font-size:min\(2\.75rem,11\.5vw\);line-height:max\(50px,1\.14em\)/);
- assert.match(ios,/\.amount-display \.amt\{font-size:min\(3\.5rem,15vw\);line-height:max\(64px,1\.14em\)/);
- assert.match(ios,/\.welcome h1\{font-size:2rem;line-height:max\(38px,1\.18em\)/);
+// v189: horizontal 844x390, hoja de día dentro.
+// v196 (fase 4): la medida real (320/raíz 23, geometría) vive en el
+// escenario E2E «geometría v180-v195»; aquí el DOM que la sostiene.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../model.js';
+import { createViewHoy } from '../view-hoy.js';
+import { createViewFinanzas } from '../view-finanzas.js';
+
+const header=(t,o={})=>`<header><p>${o.dateLine||''}</p><h1>${t}</h1></header>`;
+function seed(){const st=M.emptyState();st.onboarded=true;
+  st.accounts.forEach(a=>{a.confirmed=true;a.openingDate='2026-01-01';a.openingCents=100000;});
+  return st;}
+const base=st=>({getState:()=>st,render:()=>{},openSheet:()=>{},closeSheet:()=>{},
+  field:(l,i)=>`<div>${l}${i}</div>`,header,
+  holidaysForYear:()=>[['2026-12-25','Navidad']],holidayName:()=>null,
+  vacMode:()=>'naturales',vacUsedCount:()=>0,today:()=>'2026-12-11',
+  clampPeriod:p=>p,dias:n=>`${n} ${n===1?'día':'días'}`,
+  getCalMonth:()=>'2026-12',setCalMonth:()=>{},getHoraShow:()=>8,
+  getChartSel:()=>null,setMonthSlide:()=>{},
+  shiftPeriod:(p,d)=>d>0?M.nextPeriod(p):M.prevPeriod(p),
+  dayCell:d=>`<button class="day">${Number(d.slice(8))}</button>`,
+  prefs:{},corrupt:{},safeGet:()=>null,syncStatusText:()=>'',
+  syncClient:{session:null},localHolidayEntries:()=>[],readHistory:()=>[],
+  readErrorLog:()=>[],getSubView:()=>null});
+const hoyView=st=>createViewHoy({...base(st),save:()=>true,toast:()=>{},
+  fmtSignedEUR:(c,s)=>c?`${s}${M.fmtEUR(Math.abs(c))}`:M.fmtEUR(0),
+  setTab:()=>{},setFinMonth:()=>{},openBoteSheet:()=>{},openDaySheet:()=>{},
+  swipeRow:i=>i,syncAlertState:()=>({})});
+const finanzasHtml=st=>createViewFinanzas({...base(st),
+  categorySummaryRows:()=>[],freqLabel:()=>'Día 5 de cada mes',
+  fmtSignedEUR:(c,s)=>c?`${s}${M.fmtEUR(Math.abs(c))}`:M.fmtEUR(0),
+  getFinMonth:()=>'2026-12',getFinCatKind:()=>'gasto',monthNav:()=>'',
+  getFinFilter:()=>({accountId:'',category:'',range:'mes',pendingOnly:false}),
+  swipeRow:i=>i,getFinShow:()=>120,getFinFiltersOpen:()=>false}).renderFinanzas();
+
+test('v189: la celda de hoy se marca como hoy para abrir su hoja',()=>{
+  const cell=hoyView(seed()).dayCell('2026-12-11');
+  assert.match(cell,/today/);
+  assert.match(cell,/data-date="2026-12-11"|2026-12-11/);
 });

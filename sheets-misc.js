@@ -88,7 +88,7 @@ export function createSheetsMisc(ctx) {
           `<button class="row" data-go="movement" data-id="${esc(m.id)}"><span class="grow"><span class="title">${esc(m.note || m.category)}</span><span class="detail">${fmtDate(m.date)}</span></span><span class="amount">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`)]);
         const botes = getState().bote.filter(b => match(`bote ${dateText(b.date)} ${b.note || ''} ${b.method || ''}`, b.amountCents)).sort(byDateDesc);
         if (botes.length) groups.push(['Bote', botes.map(b =>
-          `<button class="row" data-go="day" data-date="${b.date}"><span class="grow"><span class="title">${capFirst(fmtDate(b.date))}</span></span><span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`)]);
+          `<button class="row" data-go="day" data-date="${esc(b.date)}"><span class="grow"><span class="title">${capFirst(fmtDate(b.date))}</span></span><span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`)]);
         const pays = [
           ...getState().recurring.filter(r => match(`${r.name} ${freqLabel(r)}`, r.amountCents))
             .map(r => ({ type: 'recurring', id: r.id, name: r.name, amountCents: r.amountCents, kind: r.kind, detail: freqLabel(r), date: M.recurringDueDate(r, today().slice(0, 7)) })),
@@ -96,7 +96,7 @@ export function createSheetsMisc(ctx) {
             .map(x => ({ type: 'scheduled', id: x.id, name: x.name, amountCents: x.amountCents, kind: x.kind, detail: fmtDate(x.date), date: x.date })),
         ].sort(byDateDesc);
         if (pays.length) groups.push(['Pagos', pays.map(x =>
-          `<button class="row" data-go="payment" data-type="${x.type}" data-id="${esc(x.id)}"><span class="grow"><span class="title">${esc(x.name)}</span><span class="detail">${esc(x.detail)} · tocar para editar</span></span><span class="amount">${x.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(x.amountCents)}</span></button>`)]);
+          `<button class="row" data-go="payment" data-type="${esc(x.type)}" data-id="${esc(x.id)}"><span class="grow"><span class="title">${esc(x.name)}</span><span class="detail">${esc(x.detail)} · tocar para editar</span></span><span class="amount">${x.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(x.amountCents)}</span></button>`)]);
         const dayMap = new Map();
         for (const sh of getState().shifts) dayMap.set(sh.date, sh.type);
         for (const b of getState().bote) if (!dayMap.has(b.date)) dayMap.set(b.date, 'trabajado');
@@ -301,19 +301,19 @@ export function createSheetsMisc(ctx) {
       const money = M.fmtEUR;
       const nearText = it => {
         const mv = getState().movements.find(x => x.id === it.matchId);
-        return mv ? `Parecido: ${fmtDate(mv.date, { day: 'numeric', month: 'short' })}${mv.note ? ` · ${mv.note}` : ''}`.slice(0, 48)
+        return mv ? `Parecido: ${fmtDate(mv.date, { day: 'numeric', month: 'short' })}${mv.note ? ` · ${esc(mv.note)}` : ''}`.slice(0, 48)
           : 'Parecido a uno que ya tienes';
       };
       const rowHTML = (it, i) => {
-        const label = `${it.note || 'Sin concepto'}, ${fmtDate(it.date)}`;
+        const label = `${esc(it.note || 'Sin concepto')}, ${esc(fmtDate(it.date))}`;
         const tag = it.status === 'dup' ? '<span class="csv-tag dup">Ya lo tienes</span>'
-          : it.status === 'near' ? `<span class="csv-tag near">${esc(nearText(it))}</span>` : '';
+          : it.status === 'near' ? `<span class="csv-tag near">${nearText(it)}</span>` : '';
         return `<div class="csv-row${it.include ? '' : ' off'}">
-          <label class="csv-check"><input type="checkbox" data-csv-inc="${i}" ${it.include ? 'checked' : ''} aria-label="Importar ${esc(label)}"></label>
+          <label class="csv-check"><input type="checkbox" data-csv-inc="${i}" ${it.include ? 'checked' : ''} aria-label="Importar ${label}"></label>
           <div class="csv-main"><span class="csv-note">${esc(it.note || 'Sin concepto')}</span>
             <span class="csv-sub">${esc(fmtDate(it.date, { day: 'numeric', month: 'short', year: 'numeric' }))}${tag}</span></div>
           <div class="csv-side"><span class="csv-amt ${it.kind === 'ingreso' ? 'in' : 'out'}">${it.kind === 'ingreso' ? '+' : '−'}${esc(money(it.amountCents))}</span>
-            <select class="csv-cat" data-csv-cat="${i}" aria-label="Categoría de ${esc(label)}">${categoryOptions(it.category, it.kind)}</select></div></div>`;
+            <select class="csv-cat" data-csv-cat="${i}" aria-label="Categoría de ${label}">${categoryOptions(it.category, it.kind)}</select></div></div>`;
       };
       const paintMapping = () => {
         const split = ui.mapping.mode === 'split';
@@ -350,8 +350,7 @@ export function createSheetsMisc(ctx) {
         const applyKeep = sum.beforeCutoff > 0 && ui.keepBalance;
         const now = account ? M.accountBalance(st, account) : 0;
         const after = now + sum.net - (applyKeep ? sum.beforeCutoffNet : 0);
-        q('#csv-balance').textContent = account && sum.chosen
-          ? `Saldo de ${account.name}: ${money(now)} → ${money(after)}. Compáralo con el de tu banco.` : '';
+        q('#csv-balance').textContent = account && sum.chosen ? `Saldo de ${account.name}: ${money(now)} → ${money(after)}. Compáralo con el de tu banco.` : '';
         const go = /** @type {HTMLButtonElement} */ (q('#csv-go'));
         go.disabled = !sum.chosen;
         go.textContent = sum.chosen ? `Importar ${sum.chosen} ${sum.chosen === 1 ? 'movimiento' : 'movimientos'}` : 'Nada que importar';

@@ -38,7 +38,7 @@ export function createViewHoy(ctx) {
     return overdueCache.map.get(date) || [];
   }
   const overdueSig = st => (st.recurring || []).map(r =>
-      `${r.id}:${Object.keys(r.paidPeriods || {}).length}:${(r.skippedPeriods || []).length}:${r.amountCents}`)
+      `${r.id}:${Object.keys(r.paidPeriods || {}).length}:${(r.skippedPeriods || []).length}:${r.amountCents}`) // firma interna
     .join('|') + '#' + (st.scheduled || []).map(p =>
       `${p.id}:${p.paidMovementId || ''}:${p.amountCents}`).join('|');
   // ---------- Hoy (v13 Bloque A: centrada en el dinero) ----------
@@ -106,7 +106,7 @@ export function createViewHoy(ctx) {
       : hm.hero.state==='negative'
       ? `<p class="hero-state danger">${icon('bolt')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
     const aria = `Puedes gastar ${M.fmtEUR(hm.hero.puedesGastar).replace('€','euros')}, unos ${M.fmtEUR(Math.abs(hm.hero.perDay)).replace('€','euros')} al día hasta el ${fmtDate(hm.hero.horizonMode==='payday'?hm.hero.nextPayDate:hm.hero.horizonDate,{day:'numeric',month:'long'})}`;
-    return `<section class="card spend-hero" aria-label="${esc(aria)}">
+    return `<section class="card spend-hero" aria-label="${aria}">
       <p class="spend-kicker">Puedes gastar</p>
       <button class="spend-amount selectable" data-action="hero-detail" aria-label="${esc(aria)}. Ver cómo se calcula">${M.fmtEUR(hm.hero.puedesGastar)}</button>
       <p class="spend-sub">≈ ${M.fmtEUR(hm.hero.perDay)}/día hasta el ${horizonLabel}</p>${extra?`<p class="spend-extra">${extra}</p>`:``}
@@ -158,11 +158,11 @@ export function createViewHoy(ctx) {
     const calm = x.action==='pay' && x.group!=='vencido' && x.date>hm.today;
     const primary = calm ? ''
       : x.action==='pay'
-      ? `<button class="pay-btn" data-action="pay" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Apuntar ${esc(x.name)}">Apuntar</button>`
-      : `<button class="pay-btn" data-action="week-bote" data-date="${x.date}" aria-label="Apuntar bote del ${fmtDate(x.date)}">Apuntar bote</button>`;
+      ? `<button class="pay-btn" data-action="pay" data-type="${esc(x.type)}" data-id="${esc(x.id)}" data-period="${esc(x.period||'')}" aria-label="Apuntar ${esc(x.name)}">Apuntar</button>`
+      : `<button class="pay-btn" data-action="week-bote" data-date="${esc(x.date)}" aria-label="Apuntar bote del ${fmtDate(x.date)}">Apuntar bote</button>`;
     const more = x.action==='pay'
-      ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">${icon(calm?'chevR':'ellipsis')}</button>`
-      : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">${icon('ellipsis')}</button>`;
+      ? `<button class="more-btn" data-action="payment-menu" data-type="${esc(x.type)}" data-id="${esc(x.id)}" data-period="${esc(x.period||'')}" aria-label="Más acciones de ${esc(x.name)}">${icon(calm?'chevR':'ellipsis')}</button>`
+      : `<button class="more-btn" data-action="day" data-date="${esc(x.date)}" aria-label="Ver el día ${fmtDate(x.date)}">${icon('ellipsis')}</button>`;
     const [tone, ic] = x.group==='vencido' ? ['red','clock']
       : x.group==='bote-pendiente'||x.group==='bote-falta' ? ['orange','coins']
       : x.group==='previsto' ? ['purple','calendarClock']
@@ -174,8 +174,8 @@ export function createViewHoy(ctx) {
       <span class="amount selectable">${x.amountCents?`${x.kind==='ingreso'?'+':'−'}${M.fmtEUR(x.amountCents)}`:''}</span>
       ${primary}${more}</div>`;
     const swipeActions = x.action==='pay'
-      ? `<button data-action="edit-payment" data-type="${x.type}" data-id="${esc(x.id)}">Editar</button><button class="del" data-action="delete-payment" data-type="${x.type}" data-id="${esc(x.id)}">Borrar</button>`
-      : `<button data-action="day" data-date="${x.date}">Ver día</button>`;
+      ? `<button data-action="edit-payment" data-type="${esc(x.type)}" data-id="${esc(x.id)}">Editar</button><button class="del" data-action="delete-payment" data-type="${esc(x.type)}" data-id="${esc(x.id)}">Borrar</button>`
+      : `<button data-action="day" data-date="${esc(x.date)}">Ver día</button>`;
     return swipeRow ? swipeRow(inner, swipeActions) : inner;
   }
   function comingHtml(hm) {
@@ -199,17 +199,17 @@ export function createViewHoy(ctx) {
         <span>Bote <strong class="selectable">${M.fmtEUR(ms.bote.totalCents)}</strong>${ms.bote.days?`<small>media ${M.fmtEUR(Math.round(ms.bote.totalCents/ms.bote.days))}/día</small>`:''}</span></div>
       ${hm.month.budgets.map(b=>`<div class="home-budget" aria-label="Sobre ${esc(b.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro del sobre'}">
         <span class="grow">${esc(b.category)} <small>${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)} · ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro'}</small></span>
-        <span class="envelope-track ${b.level}" aria-hidden="true"><i data-w="${Math.min(100,Math.round(b.spentCents/Math.max(1,b.limitCents)*100))}"></i></span></div>`).join('')}
+        <span class="envelope-track ${esc(b.level)}" aria-hidden="true"><i data-w="${Math.min(100,Math.round(b.spentCents/Math.max(1,b.limitCents)*100))}"></i></span></div>`).join('')}
     </section>`;
   }
   function workHtml(hm) {
     const w = hm.work, sh = w.shift;
-    const label = w.date!==hm.today ? `Ayer quedó sin cerrar${sh?.start?` · ${sh.start}${sh.end?'–'+sh.end:''}`:''}`
-      : sh?.type==='previsto' ? `Hoy trabajas${sh.start?` · ${sh.start}${sh.end?'–'+sh.end:''}`:''}`
-      : sh?.type==='trabajado' ? `Hoy has trabajado${sh.start?` · ${sh.start}${sh.end?'–'+sh.end:''}`:''}`
+    const label = w.date!==hm.today ? `Ayer quedó sin cerrar${sh?.start?` · ${esc(sh.start)}${sh.end?'–'+esc(sh.end):''}`:''}`
+      : sh?.type==='previsto' ? `Hoy trabajas${sh.start?` · ${esc(sh.start)}${sh.end?'–'+esc(sh.end):''}`:''}`
+      : sh?.type==='trabajado' ? `Hoy has trabajado${sh.start?` · ${esc(sh.start)}${sh.end?'–'+esc(sh.end):''}`:''}`
       : sh?.type==='libre' ? 'Hoy libras' : sh?.type==='vacaciones' ? 'Hoy estás de vacaciones'
       : sh?.type==='baja' ? 'Hoy estás de baja'
-      : w.holiday ? `Hoy es festivo: ${w.holiday}` : 'Hoy aún sin apuntar';
+      : w.holiday ? `Hoy es festivo: ${esc(w.holiday)}` : 'Hoy aún sin apuntar';
     const bote = w.todayBote ? (w.todayBote.status==='pendiente'
       ? `Bote por cobrar${w.todayBote.amountCents?`: ${M.fmtEUR(w.todayBote.amountCents)}`:''}`
       : `Bote de hoy: ${M.fmtEUR(w.todayBote.amountCents)}`) : 'Sin bote de hoy';
@@ -218,10 +218,10 @@ export function createViewHoy(ctx) {
       ? '<span class="visually-hidden" aria-live="polite">Tu turno ya se puede cerrar.</span>' : '';
     lastElevatedKey = announceKey;
     return `<section class="work-strip${w.elevated?' elevated':''}" aria-label="Trabajo de hoy">${live}
-      <div class="work-line"><strong>${esc(label)}</strong><span class="muted selectable">${esc(bote)}</span></div>
+      <div class="work-line"><strong>${label}</strong><span class="muted selectable">${esc(bote)}</span></div>
       <div class="work-actions">
-        <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${w.date}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
-        <button data-action="week-bote" data-date="${w.date}">${icon('coins')}Apuntar bote</button>
+        <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${esc(w.date)}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
+        <button data-action="week-bote" data-date="${esc(w.date)}">${icon('coins')}Apuntar bote</button>
       </div>
       <details class="week-fold" id="week-details" ${w.weekOpen?'open':''}>
         <summary>Tu semana <span class="count">${fmtDate(w.monday,{day:'numeric',month:'short'})} – ${fmtDate(M.addDays(w.monday,6),{day:'numeric',month:'short'})}</span><span class="chev" aria-hidden="true">›</span></summary>
@@ -359,13 +359,13 @@ export function createViewHoy(ctx) {
     const weekdayLetter = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][new Date(date + 'T12:00:00').getDay()];
     const aria = [fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),
       type ? TYPE_LABEL[type] : 'Sin apuntar', isToday ? 'hoy' : '',
-      holidayName(date) ? `festivo: ${holidayName(date)}` : '',
-      sh?.start ? `turno ${sh.start}${sh.end ? ' a ' + sh.end : ''}` : '',
+      holidayName(date) ? `festivo: ${esc(holidayName(date))}` : '',
+      sh?.start ? `turno ${esc(sh.start)}${sh.end ? ' a ' + esc(sh.end) : ''}` : '',
       bote ? (bote.status === 'pendiente' ? 'bote pendiente de cobrar' : `bote ${M.fmtEUR(bote.amountCents)}`) : '',
-      overdue.length ? `pago vencido: ${overdue.map(p => `${p.name} ${M.fmtEUR(p.amountCents)}`).join(', ')}` : '',
+      overdue.length ? `pago vencido: ${overdue.map(p => `${esc(p.name)} ${M.fmtEUR(p.amountCents)}`).join(', ')}` : '',
     ].filter(Boolean).join(', ');
-    return `<button class="day ${type || ''} ${isToday ? 'today' : ''}${overdue.length ? ' has-overdue' : ''}" data-action="day" data-date="${date}"
-      aria-label="${esc(aria)}">
+    return `<button class="day ${type || ''} ${isToday ? 'today' : ''}${overdue.length ? ' has-overdue' : ''}" data-action="day" data-date="${esc(date)}"
+      aria-label="${aria}">
       ${overdue.length ? '<span class="overdue-dot" aria-hidden="true"></span>' : ''}
       ${strip ? `<span class="weekday-letter" aria-hidden="true">${weekdayLetter}</span>` : ''}
       <span class="num">${Number(date.split('-').pop())}</span>

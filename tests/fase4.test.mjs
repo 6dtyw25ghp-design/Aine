@@ -21,7 +21,7 @@ test('[texto] Fase 4 Calendario: mes único con etiqueta tipo+bote+turno y salto
   assert.match(app, /bote pendiente de cobrar' : `bote /);
   assert.doesNotMatch(app, /Vista del calendario|getCalView/); // v11 Fase 4: sin sub-vistas
   assert.match(app, /class="month-grid"/);
-  assert.match(app, /data-period="\$\{period\}"/);
+  assert.match(app, /data-period=\"\$\{esc\(period\)\}\"/); // v196: esc() en atributos
   assert.match(css, /\.legend\{font-size:var\(--fs-xs\);gap:6px 10px\}/);
 });
 

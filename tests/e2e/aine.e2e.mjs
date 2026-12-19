@@ -1697,4 +1697,249 @@ export const scenarios = [
       'un único grupo Dinero en Ajustes');
     assert.deepEqual(errors, []); await ctx.close();
   }],
+  // v196 (fase 4): geometría real en Chromium que sustituye los tests
+  // [texto] de CSS de v180-v183, v185-v192 y las medidas de v194/v195.
+  // Mismo comportamiento cubierto, medido en el DOM en vez de regex.
+  ['geometría v180-v195: barra, calendario, texto grande y lente (sustituye regex CSS)',
+  async (browser, baseURL) => {
+    const cs = (page, sel, props) => page.evaluate(([s, ps]) => {
+      const el = document.querySelector(s);
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { ...Object.fromEntries(ps.map(p => [p, style[p]])),
+        rect: { left: r.left, right: r.right, top: r.top, width: r.width, height: r.height },
+        scrollW: el.scrollWidth, clientW: el.clientWidth,
+        scrollH: el.scrollHeight, clientH: el.clientHeight };
+    }, [sel, props]);
+    const px = v => parseFloat(v);
+
+    // --- 390 oscuro: barra WhatsApp (v182), hero/tiles/sobre (v195),
+    // barra de estado (v177) y lente sin propiedades individuales (v192).
+    {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+      await waitText(page, 'Hoy'); await page.waitForTimeout(350);
+      const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
+      assert.equal(bar.backgroundColor, 'rgba(42, 42, 44, 0.82)', 'barra gris WhatsApp');
+      assert.equal(bar.overflowX, 'clip'); assert.equal(bar.overflowY, 'visible');
+      const tab = await cs(page, '#tab-hoy', ['color']);
+      assert.equal(tab.color, 'rgb(255, 255, 255)');
+      const pill = await cs(page, '#tabbar .pill-bg',
+        ['backgroundColor', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
+      assert.equal(pill.backgroundColor, 'rgb(0, 0, 0)', 'óvalo negro activo');
+      assert.equal(pill.borderTopLeftRadius, '28px');
+      assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
+      assert.equal(pill.scale, 'none', 'sin scale individual (v192)');
+      assert.match(pill.transform, /matrix/, 'un solo transform');
+      assert.equal(await page.evaluate(() => document.querySelector(
+        'meta[name="apple-mobile-web-app-status-bar-style"]').content),
+        'black-translucent', 'barra de estado en oscuro');
+      const hero = await cs(page, '.spend-hero', ['paddingTop', 'paddingBottom']);
+      assert.equal(hero.paddingTop, '16px'); assert.equal(hero.paddingBottom, '10px');
+      const tiles = await page.evaluate(() =>
+        [...document.querySelectorAll('.home-tile')].map(t => {
+          const label = t.querySelector('span'), strong = t.querySelector('strong');
+          return { labelWs: getComputedStyle(label).whiteSpace,
+            labelH: label.getBoundingClientRect().height,
+            labelFs: parseFloat(getComputedStyle(label).fontSize),
+            strongTop: strong.getBoundingClientRect().top };
+        }));
+      assert.ok(tiles.length >= 3);
+      for (const t of tiles) {
+        assert.equal(t.labelWs, 'nowrap', 'etiqueta tile en una línea');
+        assert.ok(t.labelH < t.labelFs * 1.6, `etiqueta sin envolver: ${JSON.stringify(t)}`);
+      }
+      const tops = tiles.map(t => t.strongTop);
+      assert.ok(Math.max(...tops) - Math.min(...tops) <= 1,
+        `importes en la misma línea base: ${tops}`);
+      const track = await cs(page, '.envelope-track', ['height', 'backgroundColor']);
+      if (track) assert.equal(track.height, '8px', 'pista de presupuesto visible');
+      const overdue = await cs(page, '.detail-overdue', ['whiteSpace']);
+      if (overdue) assert.equal(overdue.whiteSpace, 'nowrap', 'vencido en una línea');
+
+      // Calendario: importe legible (v180/v194) y relleno sin doble anillo.
+      await page.click('#tab-calendario'); await page.waitForTimeout(400);
+      const amt = await cs(page, '.cal .day .meta.amt', ['fontSize', 'letterSpacing']);
+      if (amt) {
+        assert.ok(px(amt.fontSize) >= 12, `importe calendario ${amt.fontSize}`);
+        assert.ok(px(amt.letterSpacing) <= -0.2, `tracking ${amt.letterSpacing}`);
+      }
+      const card = await cs(page, '.cal-card', ['paddingLeft']);
+      assert.equal(card.paddingLeft, '8px');
+      const day = await cs(page, '.cal .day', ['paddingLeft', 'paddingRight']);
+      assert.equal(day.paddingLeft, '0px'); assert.equal(day.paddingRight, '0px');
+      await page.click('#tab-ajustes'); await page.waitForTimeout(350);
+      await page.locator('[data-action="push-view"][data-v="apariencia"]').click();
+      await page.waitForTimeout(450);
+      await page.click('[data-action="cal-style"][data-v="relleno"]');
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.querySelector('#tab-calendario')?.click());
+      await page.waitForTimeout(400);
+      const todayNum = await cs(page, '.cal .day.today .num', ['backgroundColor', 'boxShadow']);
+      assert.equal(todayNum.backgroundColor, 'rgb(0, 102, 214)', 'hoy: círculo azul iOS');
+      assert.equal(todayNum.boxShadow, 'none', 'sin doble anillo');
+      const todayDay = await cs(page, '.cal .day.today', ['boxShadow']);
+      assert.equal(todayDay.boxShadow, 'none');
+      const rellenoAmt = await cs(page, '.cal .day .meta.amt', ['opacity']);
+      if (rellenoAmt) assert.equal(rellenoAmt.opacity, '1');
+
+      // Finanzas: gráfico con forma (v195) y tabla oculta contenida (v185/v188).
+      await page.click('#tab-finanzas'); await page.waitForTimeout(400);
+      const outBar = await cs(page, '.fin-chart-bar.out', ['clipPath', 'backgroundImage']);
+      if (outBar) {
+        assert.notEqual(outBar.clipPath, 'none', 'gastos con punta (forma)');
+        assert.doesNotMatch(outBar.backgroundImage, /repeating-linear-gradient/);
+      }
+      const hiddenTable = await page.evaluate(() => {
+        const t = document.querySelector('table.visually-hidden');
+        if (!t) return null;
+        const s = getComputedStyle(t);
+        return { pos: s.position, clip: s.clip, overflow: s.overflow,
+          bodyW: document.body.scrollWidth, iw: innerWidth };
+      });
+      if (hiddenTable) {
+        // Contenida: fuera de flujo, recortada y sin ensanchar el body
+        // (el rect de una tabla con max-width:1px puede medir más).
+        assert.equal(hiddenTable.pos, 'absolute');
+        assert.notEqual(hiddenTable.clip, 'auto', 'tabla oculta recortada');
+        assert.ok(hiddenTable.bodyW <= hiddenTable.iw + 1, 'body sin ensanchar');
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+
+    // --- 320 con raíz 23 (texto grande de Adri): v183/v185/v187/v188/v190.
+    {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width: 320 });
+      await waitText(page, 'Hoy');
+      await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
+      await page.waitForTimeout(350);
+      for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes']) {
+        await page.evaluate(t => document.querySelector('#tab-' + t)?.click(), tab);
+        await page.waitForTimeout(350);
+        const w = await page.evaluate(() => ({
+          body: document.body.scrollWidth, iw: innerWidth }));
+        assert.ok(w.body <= w.iw + 1, `${tab} a 320/raíz23: body ${w.body} > ${w.iw}`);
+      }
+      await page.evaluate(() => document.querySelector('#tab-hoy')?.click());
+      await page.waitForTimeout(350);
+      const label = await page.evaluate(() => {
+        const el = document.querySelector('#tab-calendario > span:last-child');
+        const s = getComputedStyle(el);
+        return { text: el.textContent, fs: parseFloat(s.fontSize),
+          lh: parseFloat(s.lineHeight), sw: el.scrollWidth, cw: el.clientWidth };
+      });
+      assert.equal(label.text, 'Calendario');
+      assert.ok(label.sw <= label.cw + 1, `«Calendario» entero a 320: ${JSON.stringify(label)}`);
+      assert.ok(label.lh >= label.fs, 'línea de etiqueta crece con la fuente');
+      const tileStrong = await cs(page, '.home-tile strong', ['fontSize']);
+      assert.ok(px(tileStrong.fontSize) <= 320 * 0.042 + 0.1,
+        `importe tile acotado por ancho: ${tileStrong.fontSize}`);
+      assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del tile sin cortar');
+      const monthStrong = await cs(page, '.home-month-stats strong', ['fontSize']);
+      if (monthStrong) assert.ok(px(monthStrong.fontSize) <= 320 * 0.04 + 0.1,
+        `«Este mes» acotado: ${monthStrong.fontSize}`);
+      const rowTitle = await cs(page, '.home-coming-row .title', ['fontSize', 'lineHeight']);
+      if (rowTitle) assert.ok(px(rowTitle.lineHeight) >= px(rowTitle.fontSize),
+        'título de fila sin líneas pegadas');
+      await page.evaluate(() => document.querySelector('#tab-calendario')?.click());
+      await page.waitForTimeout(400);
+      const metas = await page.evaluate(() =>
+        [...document.querySelectorAll('.cal .day .meta')].map(el => ({
+          fs: parseFloat(getComputedStyle(el).fontSize),
+          lh: parseFloat(getComputedStyle(el).lineHeight),
+          clip: el.scrollWidth - el.clientWidth })));
+      for (const m of metas) {
+        assert.ok(m.fs >= 12 && m.clip <= 1 && m.lh >= m.fs,
+          `meta calendario raíz23: ${JSON.stringify(m)}`);
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+
+    // --- Hoja con título que envuelve (v186) y tema claro (v177).
+    {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+      await waitText(page, 'Hoy');
+      await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
+      await page.click('#tab-anadir'); await page.waitForTimeout(450);
+      await page.click('[data-menu="gasto"]'); await page.waitForTimeout(600);
+      const h2 = await cs(page, '.sheet-nav h2', ['whiteSpace', 'textOverflow']);
+      assert.equal(h2.whiteSpace, 'normal', 'título de hoja envuelve');
+      assert.notEqual(h2.textOverflow, 'ellipsis');
+      assert.ok(h2.scrollW <= h2.clientW + 1, '«Nuevo gasto» entero');
+      await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+      await page.locator('[data-sheet-close]').first().click().catch(() => {});
+      await page.waitForTimeout(400);
+      await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
+      await page.waitForTimeout(350);
+      await page.locator('[data-action="push-view"][data-v="apariencia"]').click();
+      await page.waitForTimeout(450);
+      await page.click('[data-action="theme"][data-v="light"]');
+      await page.waitForTimeout(350);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+      assert.equal(await page.evaluate(() => document.querySelector(
+        'meta[name="apple-mobile-web-app-status-bar-style"]').content),
+        'default', 'barra de estado en claro');
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+
+    // --- Horizontal 844x390: hoja de día dentro y líneas que crecen (v189).
+    {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width: 844 });
+      await page.setViewportSize({ width: 844, height: 390 });
+      await waitText(page, 'Hoy'); await page.waitForTimeout(350);
+      const amount = await cs(page, '.spend-amount', ['fontSize', 'lineHeight']);
+      assert.ok(px(amount.lineHeight) >= px(amount.fontSize),
+        `importe Hoy sin recorte: ${amount.fontSize}/${amount.lineHeight}`);
+      const h1 = await cs(page, 'header.top h1', ['fontSize', 'lineHeight']);
+      assert.ok(px(h1.lineHeight) >= px(h1.fontSize), 'título sin recorte');
+      await page.evaluate(() => document.querySelector('#tab-calendario')?.click());
+      await page.waitForTimeout(400);
+      await page.locator('.cal .day.today').click(); await page.waitForTimeout(600);
+      const sheet = await cs(page, '.sheet.detent-day', ['minHeight']);
+      assert.ok(sheet.rect.top >= 0, `hoja de día dentro: top ${sheet.rect.top}`);
+      assert.ok(sheet.rect.height <= 390, `hoja de día cabe: ${sheet.rect.height}`);
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+
+    // --- Arrastre de la lente Hoy->Ajustes manteniendo: dentro de la
+    // barra y a tamaño real (v184/v191/v192), solo Chromium/CDP.
+    {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+      needCDP(page);
+      await waitText(page, 'Hoy'); await page.waitForTimeout(400);
+      const from = await centerOf(page, '#tab-hoy');
+      const to = await centerOf(page, '#tab-ajustes');
+      const cdp = await ctx.newCDPSession(page);
+      const pt = x => [{ x, y: from.y, id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(from.x) });
+      for (let i = 1; i <= 14; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove',
+          touchPoints: pt(from.x + (to.x - from.x) * i / 14) });
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(250); // manteniendo en Ajustes, lente formada
+      const lens = await page.evaluate(() => {
+        const bar = document.querySelector('#tabbar').getBoundingClientRect();
+        const pill = document.querySelector('#tabbar .pill-bg');
+        const r = pill.getBoundingClientRect();
+        const s = getComputedStyle(pill);
+        return { barL: bar.left, barR: bar.right, l: r.left, r: r.right,
+          h: r.height, translate: s.translate, scale: s.scale };
+      });
+      assert.ok(lens.l >= lens.barL - 0.5 && lens.r <= lens.barR + 0.5,
+        `lente dentro de la barra: ${JSON.stringify(lens)}`);
+      assert.ok(Math.abs(lens.h - 73) <= 1, `lente a alto real 73: ${lens.h}`);
+      assert.equal(lens.translate, 'none'); assert.equal(lens.scale, 'none');
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach(); await page.waitForTimeout(500);
+      const settled = await page.evaluate(() => {
+        const bar = document.querySelector('#tabbar').getBoundingClientRect();
+        const r = document.querySelector('#tabbar .pill-bg').getBoundingClientRect();
+        return { barL: bar.left, barR: bar.right, l: r.left, r: r.right };
+      });
+      assert.ok(settled.l >= settled.barL - 0.5 && settled.r <= settled.barR + 0.5,
+        `al asentarse sigue dentro: ${JSON.stringify(settled)}`);
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
 ]

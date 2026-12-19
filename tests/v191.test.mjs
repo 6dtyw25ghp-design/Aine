@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { settlePillX } from '../gestures.js';
+import { settlePillX, createGestures } from '../gestures.js';
 
 // Captura de Adri (v190): al soltar en Ajustes la burbuja se salía por
 // la derecha. El arrastre ya limitaba (v184), pero al asentarse place()
@@ -24,29 +23,47 @@ test('v191 · al asentarse en un extremo, la burbuja no se sale mientras la lent
   assert.equal(settlePillX(150, barW, pw, scaleX), 150);
 });
 
-test('v191 · place() asienta limitado y luego relaja a reposo; la barra recorta solo en X', () => {
-  const gestures = readFileSync(new URL('../gestures.js', import.meta.url), 'utf8');
-  const ios = readFileSync(new URL('../ios.css', import.meta.url), 'utf8');
-  assert.match(gestures, /settlePillX\(resting, bar\.clientWidth, pw, scale\)/);
-  assert.match(gestures, /relaxTimer = setTimeout/);
-  // Garantía lateral sin recortar la lente por arriba/abajo.
-  assert.match(ios, /#tabbar\{[^}]*overflow-x:clip;overflow-y:visible/);
-});
 
-// Causa raíz medida en Chromium: con transform:translate3d(289px) y la
-// propiedad scale:1,24 de la lente, el navegador multiplica también la
-// traslación (289×1,24): la burbuja asomaba 67px por Ajustes y viajaba
-// por delante del dedo. Con la propiedad individual translate la
-// traslación no se escala (289px exactos, lente centrada en su sitio).
-test('v191 · la cápsula se mueve con un solo transform (v192: sin propiedades individuales)', () => {
-  const gestures = readFileSync(new URL('../gestures.js', import.meta.url), 'utf8');
-  const util = readFileSync(new URL('../util.js', import.meta.url), 'utf8');
-  const ios = readFileSync(new URL('../ios.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(gestures, /pill\.style\.translate/);
-  assert.match(gestures, /pill\.style\.transform = `translate3d\(\$\{lensLeft\}px,0,0\)`/);
-  // currentTranslate lee también la propiedad translate (posición visual
-  // a mitad de la transición del muelle, para re-agarrar sin salto).
-  assert.match(util, /cs\.translate/);
-  // El muelle anima translate, no transform.
-  assert.match(ios, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
+function fakeBar(active='hoy'){
+  const pill={style:{},classList:{add(){},remove(){},contains:()=>false},
+    getBoundingClientRect:()=>({width:70.4,height:56,left:0,right:70.4,top:0}),
+    isConnected:true};
+  const bar={innerHTML:'',clientWidth:370,
+    classList:{add(){},remove(){},contains:()=>false},
+    removeAttribute(){},setAttribute(){},
+    querySelector:s=>s==='.pill-bg'?pill:null,querySelectorAll:()=>[],
+    getBoundingClientRect:()=>({left:0,right:370,width:370}),
+    setPointerCapture(){}};
+  globalThis.document={querySelector:s=>s==='#tabbar'?bar:null,addEventListener(){}};
+  globalThis.matchMedia=()=>({matches:false});
+  globalThis.getComputedStyle=()=>({opacity:'1',transform:'none',translate:'none'});
+  globalThis.requestAnimationFrame=fn=>fn();
+  const g=createGestures({getTab:()=>active,setTab:()=>{},savePrefs:()=>{},
+    render:()=>{},openAddMenu:()=>{},vibrate:()=>{},onRetap:()=>false,
+    armGhostClickShield:()=>{},bumpChainToken:()=>{},onSwipeMonth:()=>{}});
+  g.renderTabbar();
+  return {bar,pill};
+}
+const ev=x=>({isPrimary:true,pointerType:'touch',pointerId:1,clientX:x,clientY:10,
+  target:{closest:()=>null},preventDefault(){}});
+
+// v196 (fase 4): el arrastre real con DOM falso sustituye las regex
+// sobre gestures.js/ios.css; la geometría en navegador vive en el E2E.
+test('v191 · al arrastrar a Ajustes la lente crece por tamaño real y no se sale',()=>{
+  const {bar,pill}=fakeBar('hoy');
+  bar.onpointerdown(ev(40));
+  bar.onpointermove(ev(360));
+  const w=parseFloat(pill.style.width);
+  const x=parseFloat(pill.style.transform.match(/translate3d\(([\d.-]+)px/)[1]);
+  assert.ok(w>70.4,'la lente crece por ancho real: '+w);
+  assert.ok(x+w<=370-2+0.01,`borde derecho dentro: ${x+w}`);
+  assert.equal(pill.style.translate,undefined,'sin translate individual');
+  assert.equal(pill.style.scale,undefined,'sin scale individual');
+});
+test('v191 · al arrastrar a Hoy la lente tampoco se sale por la izquierda',()=>{
+  const {bar,pill}=fakeBar('ajustes');
+  bar.onpointerdown(ev(330));
+  bar.onpointermove(ev(5));
+  const x=parseFloat(pill.style.transform.match(/translate3d\(([\d.-]+)px/)[1]);
+  assert.ok(x>=2-0.01,`borde izquierdo dentro: ${x}`);
 });

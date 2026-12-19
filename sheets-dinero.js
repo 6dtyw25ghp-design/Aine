@@ -119,7 +119,7 @@ export function createSheetsDinero(ctx) {
       <div class="sheet-group movement-fields">
         <label class="sheet-row"><span>Categoría</span><select id="m-category" aria-label="Categoría">${categoryOptions(m.category, kind)}</select><span class="chev" aria-hidden="true">›</span></label>
         <label class="sheet-row"><span>Cuenta</span><select id="m-account" aria-label="Cuenta">${accountOptions(m.accountId)}</select><span class="chev" aria-hidden="true">›</span></label>
-        <label class="sheet-row"><span>Fecha</span><input type="date" id="m-date" value="${m.date}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Fecha</span><input type="date" id="m-date" value="${esc(m.date)}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
         <label class="sheet-row"><span>Nota</span><input id="m-note" value="${esc(m.note)}" placeholder="Opcional" aria-label="Nota"></label>
       </div>
       <p class="muted small" id="m-opening-warn" role="status" hidden></p>
@@ -219,7 +219,7 @@ export function createSheetsDinero(ctx) {
       ${field('Mes en que empieza', `<input type="month" id="r-anchor" value="${esc(r.anchorPeriod || recurringStart(r))}">`)}
       ${field('Cuenta', `<select id="r-account">${accountOptions(r.accountId)}</select>`)}
       ${field('Categoría', `<select id="r-category">${categoryOptions(r.category, kind)}</select>`)}
-      ${field('Último pago (opcional)', `<input type="date" id="r-end" value="${r.endDate || ''}">`)}
+      ${field('Último pago (opcional)', `<input type="date" id="r-end" value="${esc(r.endDate || '')}">`)}
       <button class="btn" id="r-save">Guardar</button>
       ${existing ? '<button class="btn danger mt-10" id="r-delete">Borrar pago fijo</button>' : ''}`, sheet => {
       sheet.querySelectorAll('[data-rkind]').forEach(b => b.onclick = () => {
@@ -374,7 +374,7 @@ export function createSheetsDinero(ctx) {
         <button type="button" data-pkind="ingreso" class="${kind === 'ingreso' ? 'active' : ''}">Ingreso</button></div>
       ${field('Nombre', `<input id="p-name" value="${esc(p.name)}" placeholder="Taller, cuota…">`)}
       ${field('Importe (€)', `<input id="p-amount" inputmode="decimal" value="${existing ? (p.amountCents / 100).toFixed(2).replace('.', ',') : ''}">`)}
-      ${field('Fecha', `<input type="date" id="p-date" value="${p.date}">`)}
+      ${field('Fecha', `<input type="date" id="p-date" value="${esc(p.date)}">`)}
       ${field('Cuenta', `<select id="p-account">${accountOptions(p.accountId)}</select>`)}
       ${field('Categoría', `<select id="p-category">${categoryOptions(p.category, kind)}</select>`)}
       <button class="btn" id="p-save">Guardar</button>

@@ -16,6 +16,9 @@ import { VERSION } from './constants.js';
 import { esc, fmtDate, capFirst, icon, sepCorto } from './util.js';
 
 // ---------- piezas de la lista agrupada (sin estilos en línea: CSP) ----------
+// Contrato esc() (v196): label/title de campo es texto plano y se escapa
+// en el helper; body/detail/foot/buttons son HTML ya construido por el
+// llamante, que escapa ahí el texto de usuario (email, festivo, error…).
 const tile = (name, color) => `<span class="tile-ico ${color}" aria-hidden="true">${icon(name)}</span>`;
 const group = (title, body, foot = '') =>
   `<section class="set-group"><h2>${title}</h2><div class="card settings-card set-card">${body}</div>${foot}</section>`;
@@ -30,7 +33,7 @@ const link = (act, ico, color, title, detail) =>
   `<button class="set-row set-link" data-action="${act}">${tile(ico, color)}${lines(title, detail)}${chev}</button>`;
 // v195 (fase 3): ayuda visible de una línea; el resto tras ⓘ.
 const infoFold = (label, text) => text
-  ? `<details class="set-info"><summary aria-label="Más información: ${label}">${icon('info')}</summary><p>${text}</p></details>` : '';
+  ? `<details class="set-info"><summary aria-label="Más información: ${esc(label)}">${icon('info')}</summary><p>${text}</p></details>` : '';
 const hintHtml = (label, hint) => {
   if (!hint) return '';
   const [short, long] = Array.isArray(hint) ? hint : [hint, ''];
@@ -38,26 +41,26 @@ const hintHtml = (label, hint) => {
 };
 // Acción de texto (azul; en rojo si es destructiva).
 const action = (act, label, cls = '') =>
-  `<button class="set-row set-action${cls ? ' ' + cls : ''}" data-action="${act}">${label}</button>`;
+  `<button class="set-row set-action${cls ? ' ' + cls : ''}" data-action="${esc(act)}">${esc(label)}</button>`;
 // Campo en línea: etiqueta a la izquierda, valor a la derecha, ayuda debajo.
 /** @param {string} label @param {string} id @param {string} attrs @param {string} [suffix]
  *  @param {string|string[]} [hint] @param {boolean} [wide] @param {string} [type]
  *  @param {string} [ico] @param {string} [color] */
 const inputRow = (label, id, attrs, suffix = '', hint = '', wide = false, type = '', ico = '', color = '') =>
-  `<div class="set-item"><label class="set-row" for="${id}">${ico ? tile(ico, color) : ''}<span class="set-label">${label}</span>` +
+  `<div class="set-item"><label class="set-row" for="${id}">${ico ? tile(ico, color) : ''}<span class="set-label">${esc(label)}</span>` +
   `<input class="set-input${wide ? ' wide' : ''}"${type ? ` type="${type}"` : ''} id="${id}" ${attrs}>${suffix ? `<span class="set-suffix">${suffix}</span>` : ''}</label>` +
   `${hintHtml(label, hint)}</div>`;
 /** @param {string} label @param {string} buttons @param {string|string[]} [hint] @param {string} [cls] */
 const segRow = (label, buttons, hint = '', cls = '') =>
-  `<div class="set-item set-seg"><span class="set-label">${label}</span>` +
-  `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div>` +
+  `<div class="set-item set-seg"><span class="set-label">${esc(label)}</span>` +
+  `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${esc(label)}">${buttons}</div>` +
   `${hintHtml(label, hint)}</div>`;
 const switchRow = (ico, color, title, detail, act, on, label) =>
   row(ico, color, title, detail,
-    `<button class="switch${on ? ' on' : ''}" data-action="${act}" role="switch" aria-label="${label}" aria-checked="${!!on}"></button>`);
+    `<button class="switch${on ? ' on' : ''}" data-action="${act}" role="switch" aria-label="${esc(label)}" aria-checked="${!!on}"></button>`);
 const segInlineRow = (label, buttons, cls = '') =>
-  `<div class="set-row set-seg-inline"><span class="set-label">${label}</span>` +
-  `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div></div>`;
+  `<div class="set-row set-seg-inline"><span class="set-label">${esc(label)}</span>` +
+  `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${esc(label)}">${buttons}</div></div>`;
 const valueLink = (act, ico, color, title, value, scroll = '') =>
   `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}${chev}</button>`;
 const empty = text => `<p class="set-row set-empty">${text}</p>`;
@@ -241,7 +244,7 @@ export function createViewAjustes(ctx) {
     // una subpantalla push (mismo push/pop y gesto de borde que el
     // resto) y lo técnico vive en «Avanzado», oculto por defecto.
     const sub = getSubView ? getSubView() : null;
-    const subHead = title => `<header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><h1>${title}</h1></header>`;
+    const subHead = title => `<header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><h1>${esc(title)}</h1></header>`;
     if (sub === 'dinero') return `<div class="sub-page" data-sub="dinero">${subHead('Dinero')}${dinero}</div>`;
     if (sub === 'turnos') return `<div class="sub-page" data-sub="turnos">${subHead('Turnos y bote')}${turnosRef}${festivos}</div>`;
     if (sub === 'apariencia') return `<div class="sub-page" data-sub="apariencia">${subHead('Apariencia')}${apariencia}</div>`;

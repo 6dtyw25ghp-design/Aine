@@ -32,26 +32,26 @@ export function createViewFinanzas(ctx) {
       : p.kind === 'ingreso' ? ['green', 'arrowDownLeft'] : ['blue', 'arrowUpRight'];
     const inner = `<div class="pay-row pay-unified${calm ? ' calm pay-calm' : ''}">
       <span class="tile-ico ${tone}" aria-hidden="true">${icon(ic)}</span>
-      <button class="row pay-main" data-action="edit-payment" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}"
-        aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${p.status}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
+      <button class="row pay-main" data-action="edit-payment" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}"
+        aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${esc(p.status)}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
         <span class="title lg">${esc(p.name)}</span>
         <span class="detail lg${p.status === 'vencido' ? ' detail-overdue' : ''}">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span></button>
       <span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span>
       ${p.status === 'pagado'
-        ? `<button class="pay-btn secondary" data-action="unpay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
+        ? `<button class="pay-btn secondary" data-action="unpay" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
         : p.status === 'omitido'
-        ? `<button class="pay-btn secondary" data-action="skip-payment" data-v="unskip" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Volver a contar ${esc(p.name)} este mes">Volver a contar</button>`
+        ? `<button class="pay-btn secondary" data-action="skip-payment" data-v="unskip" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}" aria-label="Volver a contar ${esc(p.name)} este mes">Volver a contar</button>`
         : calm ? ''
-        : `<button class="pay-btn" data-action="pay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)}">Apuntar</button>`}
-      <button class="more-btn" data-action="payment-menu" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Más acciones de ${esc(p.name)}">${icon(calm ? 'chevR' : 'ellipsis')}</button>
+        : `<button class="pay-btn" data-action="pay" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}" aria-label="Apuntar ${esc(p.name)}">Apuntar</button>`}
+      <button class="more-btn" data-action="payment-menu" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}" aria-label="Más acciones de ${esc(p.name)}">${icon(calm ? 'chevR' : 'ellipsis')}</button>
     </div>`;
     // Swipe solo secundario (oculto a tecnología asistiva en swipeRow):
     // la acción principal vive visible una vez y Editar/Borrar también
     // están en el botón ⋯, sin depender del gesto.
     const actions = `
-         ${p.status !== 'pagado' && p.status !== 'omitido' && p.type === 'recurring' ? `<button data-action="skip-payment" data-v="skip" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}">Omitir este mes</button>` : ''}
-         <button data-action="edit-payment" data-type="${p.type}" data-id="${esc(p.id)}">Editar</button>
-         <button class="del" data-action="delete-payment" data-type="${p.type}" data-id="${esc(p.id)}">Borrar</button>`;
+         ${p.status !== 'pagado' && p.status !== 'omitido' && p.type === 'recurring' ? `<button data-action="skip-payment" data-v="skip" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}">Omitir este mes</button>` : ''}
+         <button data-action="edit-payment" data-type="${esc(p.type)}" data-id="${esc(p.id)}">Editar</button>
+         <button class="del" data-action="delete-payment" data-type="${esc(p.type)}" data-id="${esc(p.id)}">Borrar</button>`;
     return swipeRow(inner, actions);
   }
   // La lista del mes sale del modelo: la copia local no miraba el ancla y
@@ -113,7 +113,7 @@ export function createViewFinanzas(ctx) {
         getState().accounts.find(a => a.id === m.accountId)?.name || '']
         .filter(Boolean).map(esc).join(' · ');
       return swipeRow(
-        `<div class="pay-row"><button class="row movement-row movement-main ${m.kind}${esBote ? ' es-bote' : ''}" data-action="movement" data-id="${esc(m.id)}"><span class="move-ico ${esBote ? 'bote' : m.kind}">${icon(esBote ? 'coins' : m.kind === 'ingreso' ? 'arrowDownLeft' : 'arrowUpRight')}</span><span class="grow">
+        `<div class="pay-row"><button class="row movement-row movement-main ${esc(m.kind)}${esBote ? ' es-bote' : ''}" data-action="movement" data-id="${esc(m.id)}"><span class="move-ico ${esBote ? 'bote' : esc(m.kind)}">${icon(esBote ? 'coins' : m.kind === 'ingreso' ? 'arrowDownLeft' : 'arrowUpRight')}</span><span class="grow">
            <span class="title lg selectable">${esc(titulo)}</span>
            <span class="detail lg">${detalle}</span></span>
          <span class="amount selectable ${m.kind === 'gasto' ? 'neg' : 'pos'}">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>
@@ -169,7 +169,7 @@ export function createViewFinanzas(ctx) {
         <div class="fin-chart-pair" aria-hidden="true">
           ${bar(r.entra,'in')}
           ${bar(r.sale,'out')}</div>
-        <button data-action="fin-chart-month" data-period="${r.period}" aria-pressed="${r.period===chartSel.period}"
+        <button data-action="fin-chart-month" data-period="${esc(r.period)}" aria-pressed="${r.period===chartSel.period}"
           aria-label="${chartLabel(r)}: ingresos ${M.fmtEUR(r.entra)}, gastos ${M.fmtEUR(r.sale)}">${chartLabel(r)}</button></div>`).join('')}</div></div>
       <div class="fin-chart-legend"><span>Ingresos</span><span>Gastos (punta)</span></div>
       ${chartCap<chartMax ? '<p class="muted small mt-8">Escala recortada: el mes más alto lleva su importe encima de la barra para que el resto se siga leyendo.</p>' : ''}
@@ -216,7 +216,7 @@ export function createViewFinanzas(ctx) {
       return `<button class="row cat-row" data-action="category-menu" data-c="${esc(r.category)}" data-kind="${getFinCatKind()}"
         ${b ? `aria-label="Sobre de ${esc(r.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.pct} % del techo. Toca para editarlo"` : ''}>
         <span class="grow"><span class="title lg">${esc(r.category)}</span>${r.count ? `<br><span class="detail lg">${r.count} ${r.count === 1 ? 'movimiento' : 'movimientos'}</span>` : ''}
-        ${b ? '' : `<span class="cat-bar"><i data-w="${Math.round(r.totalCents / catMax * 100)}"></i></span>`}${b ? `<span class="envelope-track ${b.level}" aria-hidden="true"><i data-w="${Math.round(b.spentCents / scale * 1000) / 10}"></i><b class="envelope-limit" data-left="${Math.round(b.limitCents / scale * 1000) / 10}"></b></span><span class="budget-line ${b.level}">${b.level === 'over' ? `Te has pasado del sobre: ${M.fmtEUR(-b.remainingCents)} de más` : b.level === 'near' ? `Cerca del techo: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}` : `Sobre: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}`} (${b.pct} %)</span>` : ''}</span>
+        ${b ? '' : `<span class="cat-bar"><i data-w="${Math.round(r.totalCents / catMax * 100)}"></i></span>`}${b ? `<span class="envelope-track ${esc(b.level)}" aria-hidden="true"><i data-w="${Math.round(b.spentCents / scale * 1000) / 10}"></i><b class="envelope-limit" data-left="${Math.round(b.limitCents / scale * 1000) / 10}"></b></span><span class="budget-line ${esc(b.level)}">${b.level === 'over' ? `Te has pasado del sobre: ${M.fmtEUR(-b.remainingCents)} de más` : b.level === 'near' ? `Cerca del techo: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}` : `Sobre: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}`} (${b.pct} %)</span>` : ''}</span>
         <span class="amount">${fmtSignedEUR(r.totalCents, getFinCatKind() === 'ingreso' ? '+' : '−')}</span></button>`; }).join('')
       : `<div class="fold-empty fold-empty center">Nada por aquí todavía: cuando apuntes ${getFinCatKind() === 'gasto' ? 'un gasto' : 'un ingreso'}, verás en qué se va. Pon un techo mensual a una categoría desde su menú y su sobre vivirá en esta misma lista.</div>`}
     </section>
@@ -244,7 +244,7 @@ export function createViewFinanzas(ctx) {
     </section>` : ''}
     <section class="card list-card">
       ${filter.pendingOnly ? (filtered.pending.length ? visiblePending.map(p => p.type === 'bote'
-        ? `<button class="row" data-action="day" data-date="${p.date}"><span class="grow"><span class="title lg">${esc(p.name)}</span><span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span></span><span class="pill warn">Pendiente</span><span class="amount">+${M.fmtEUR(p.amountCents)}</span></button>`
+        ? `<button class="row" data-action="day" data-date="${esc(p.date)}"><span class="grow"><span class="title lg">${esc(p.name)}</span><span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span></span><span class="pill warn">Pendiente</span><span class="amount">+${M.fmtEUR(p.amountCents)}</span></button>`
         : paymentRow(p)).join('')
         : '<div class="empty"><p class="empty-title">Nada pendiente con esos filtros</p><p>Todo apuntado o cobrado. Prueba a quitar algún filtro.</p></div>')
       : movements.length ? movementGroups.map(g =>

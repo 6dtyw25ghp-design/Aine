@@ -17,6 +17,9 @@ import { createSheetsMisc } from './sheets-misc.js';
 import { createActions } from './actions.js';
 import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
+import { createUIState } from './ui-state.js';
+import { captureRenderState, restoreTypedValues, restoreFocus,
+  scrollAfterPaint, scrollAfterRestore } from './render-restore.js';
 
 // Almacén local (store.js): carga el estado y respalda el texto dañado
 // antes que nada, como antes. onLocalChange/notify enlazan tarde con
@@ -26,7 +29,7 @@ import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnab
 const store = createStore({
   onLocalChange: () => syncUI.markLocalChange(),
   notify: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
-  getTab: () => tab,
+  getTab: () => ui.tab,
 });
 let state = store.getState();
 const setState = next => { state = store.setState(next); };
@@ -46,13 +49,13 @@ const gesturesOff = () => !gesturesEnabled(localStorage);
 const syncUI = createSyncUI({
   getState: store.getState, setState, save, ensureStateShape, saveAutoBackup,
   isCorruptDecisionPending: () => corrupt.decisionPending,
-  getTab: () => tab, render,
+  getTab: () => ui.tab, render,
   toast: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
   field: (...args) => field(.../** @type {Parameters<typeof field>} */ (args)),
   openSheet: (...args) => openSheet(.../** @type {Parameters<typeof openSheet>} */ (args)),
   closeSheet: (...args) => closeSheet(.../** @type {Parameters<typeof closeSheet>} */ (args)),
   clearUndo: (...args) => clearUndo(.../** @type {Parameters<typeof clearUndo>} */ (args)),
-  setSkipTypedOnce: value => { skipTypedOnce = value; },
+  setSkipTypedOnce: value => setUI({ skipTypedOnce: value }),
 });
 const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet,
@@ -108,23 +111,13 @@ const clearHistory = () => {
   try { localStorage.removeItem(HISTORY_KEY); } catch { /* opcional */ }
 };
 const prefs = store.loadPrefs();
-let tab = prefs.tab || 'hoy';
-let pendingScroll = null; // sección destino al cambiar de pestaña (Fase 4)
-let calMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
-let horaShow = 8;
-let finCatKind = 'gasto';
-let finFiltersOpen = false; // filtros de Movimientos plegados tras «Filtrar»
-let finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false };
-let finShow = 120; // filas de Finanzas pintadas (Fase 5: DOM, no modelo)
-let finMonth = M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7);
-let chartSel = null;
-let prevTabIdx = null;
-const tabScroll = {};  // dirección de la transición entre pestañas
-let pushFrom = null, pushBack = null, popTo = null; // push iOS y vuelta por borde
-let subView = null, subAnim = null, subScroll = 0, pushBackSub = null; // v195 subpantalla push
-let monthSlide = 0;     // -1/1 al cambiar de mes deslizando o con flechas
-let dayRefreshPending = false;
-let skipTypedOnce = false; // importar/deshacer: no resucitar valores tecleados
+// Estado de interfaz en un solo objeto (v196): setUI() es el único
+// punto de escritura; render() sigue siendo explícito.
+const { ui, setUI } = createUIState({
+  tab: prefs.tab || 'hoy',
+  calMonth: M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7),
+  finMonth: M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7),
+});
 // Háptica diferenciada donde la plataforma la permite: en iPhone web
 // navigator.vibrate no existe y no pasa nada (sin fingirla); donde sí
 // existe, cada confirmación suena distinto.
@@ -158,7 +151,7 @@ const {
 } = createSheets({
   render, gesturesOff,
   consumeDayRefresh: () => {
-    const pending = dayRefreshPending; dayRefreshPending = false; return pending;
+    const pending = ui.dayRefreshPending; setUI({ dayRefreshPending: false }); return pending;
   },
 });
 
@@ -169,16 +162,16 @@ const {
   renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush,
   repositionPill, resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
 } = createGestures({
-  getTab: () => tab,
-  setTab: next => { tab = next; subView = null; },
+  getTab: () => ui.tab,
+  setTab: next => setUI({ tab: next, subView: null }),
   savePrefs, render, openAddMenu: (...args) => openAddMenu(...args), vibrate,
-  onRetap: () => subView ? (subView = null, subAnim = 'pop', render(), true) : false,
+  onRetap: () => ui.subView ? (setUI({ subView: null, subAnim: 'pop' }), render(), true) : false,
   armGhostClickShield, bumpChainToken, gesturesOff,
   onSwipeMonth: (dir, opts) => {
-    monthSlide = opts?.paged ? 0 : dir;
-    calMonth = shiftPeriod(calMonth, dir);
+    setUI({ monthSlide: opts?.paged ? 0 : dir,
+      calMonth: shiftPeriod(ui.calMonth, dir) });
     render();
-    announce(capFirst(monthName(calMonth)));
+    announce(capFirst(monthName(ui.calMonth)));
   },
 });
 
@@ -189,7 +182,7 @@ const { toast, withUndo, clearUndo, snapshot, pushUndo } = createToast({
   getState: store.getState,
   setState,
   save, render, closeSheet, vibrate,
-  bumpChain: () => { bumpChainToken(); skipTypedOnce = true; },
+  bumpChain: () => { bumpChainToken(); setUI({ skipTypedOnce: true }); },
 });
 
 // Comandos (dispatch.js, Paso 10): mutación -> save -> render -> undo.
@@ -197,11 +190,12 @@ const { dispatch } = createDispatch({ withUndo, save, render, toast,
   onAction: recordHistory, snapshot, setState });
 
 const signField = (label, id, attrs = '') => field(label,
-  `<span class="suffix-wrap block"><input id="${id}" inputmode="decimal" ${attrs}>` +
-  `<button type="button" class="sign-btn" data-sign="${id}" aria-label="Cambiar el signo de ${label}">±</button></span>`);
+  `<span class="suffix-wrap block"><input id="${esc(id)}" inputmode="decimal" ${attrs}>` +
+  `<button type="button" class="sign-btn" data-sign="${esc(id)}" aria-label="Cambiar el signo de ${esc(label)}">±</button></span>`);
 const field = (label, inner) => {
   const id = inner.match(/id="([^"]+)"/)?.[1];
-  return `<div class="field"><label${id ? ` for="${id}"` : ''}>${label}</label>${inner}</div>`;
+  // label es texto plano (se escapa aquí); inner es HTML ya construido.
+  return `<div class="field"><label${id ? ` for="${esc(id)}"` : ''}>${esc(label)}</label>${inner}</div>`;
 };
 const accountOptions = sel => state.accounts.map(a =>
   `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
@@ -240,6 +234,11 @@ const late = name => (...args) => {
       'las constantes se importan de constants.js, no pasan por late().');
   return fn(...args);
 };
+// nav (abajo) es la vista de lectura/escritura del objeto UI para
+// actions.js; cada escritura pasa por setUI (clave validada).
+// nav (abajo) lee/escribe el objeto UI vivo vía setUI con
+// defineProperties: fromEntries guardaría los descriptores como
+// valores y la navegación push/pop dejaría de funcionar (v196).
 const appCtx = {
   getState: store.getState, setState, save, savePrefs, render, toast,
   dispatch, withUndo, clearUndo, snapshot, pushUndo,
@@ -255,40 +254,31 @@ const appCtx = {
   syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState, ledgerObservationText,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
-  getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; subView = null; }, getSubView: () => subView,
-  getCalMonth: () => calMonth, setCalMonth: next => { calMonth = next; },
-  getHoraShow: () => horaShow,
-  getFinMonth: () => finMonth, setFinMonth: next => { finMonth = next; },
-  getFinCatKind: () => finCatKind, getChartSel: () => chartSel,
-  getFinFilter: () => finFilter, setFinFilter: next => { finFilter = { ...finFilter, ...next }; },
-  getFinFiltersOpen: () => finFiltersOpen,
-  getFinShow: () => finShow, swipeRow,
+  getTab: () => ui.tab, setTab: (next, scrollId = null) => setUI({ tab: next, pendingScroll: scrollId, subView: null }), getSubView: () => ui.subView,
+  getCalMonth: () => ui.calMonth, setCalMonth: next => setUI({ calMonth: next }),
+  getHoraShow: () => ui.horaShow,
+  getFinMonth: () => ui.finMonth, setFinMonth: next => setUI({ finMonth: next }),
+  getFinCatKind: () => ui.finCatKind, getChartSel: () => ui.chartSel,
+  getFinFilter: () => ui.finFilter, setFinFilter: next => { setUI({ finFilter: { ...ui.finFilter, ...next } }); },
+  getFinFiltersOpen: () => ui.finFiltersOpen,
+  getFinShow: () => ui.finShow, swipeRow,
   readHistory, readErrorLog: errorLog.read, exportErrorLog: errorLog.exportText,
   clearErrorLog: errorLog.clear, gesturesOff,
   setGesturesOff: off => setGesturesEnabled(localStorage, !off),
   syncClient, localHolidayEntries, saveAutoBackup, getAutoBackups, autoBackupInfo,
-  setMonthSlide: next => { monthSlide = next; },
-  setSkipTypedOnce: next => { skipTypedOnce = next; },
+  setMonthSlide: next => setUI({ monthSlide: next }),
+  setSkipTypedOnce: next => setUI({ skipTypedOnce: next }),
   getLastExportAt: () => extracted.getLastExportAt(),
-  setCatKind: next => { finCatKind = next; },
+  setCatKind: next => setUI({ finCatKind: next }),
   clearHistory,
-  nav: {
-    get tab() { return tab; }, set tab(v) { tab = v; },
-    get calMonth() { return calMonth; }, set calMonth(v) { calMonth = v; },
-    get finMonth() { return finMonth; }, set finMonth(v) { finMonth = v; },
-    get finCatKind() { return finCatKind; }, set finCatKind(v) { finCatKind = v; },
-    get finFiltersOpen() { return finFiltersOpen; },
-    set finFiltersOpen(v) { finFiltersOpen = v; },
-    get finFilter() { return finFilter; }, set finFilter(v) { finFilter = v; },
-    get finShow() { return finShow; }, set finShow(v) { finShow = v; },
-    get horaShow() { return horaShow; }, set horaShow(v) { horaShow = v; },
-    get chartSel() { return chartSel; }, set chartSel(v) { chartSel = v; },
-    get monthSlide() { return monthSlide; }, set monthSlide(v) { monthSlide = v; },
-    get pendingScroll() { return pendingScroll; }, set pendingScroll(v) { pendingScroll = v; },
-    get pushFrom() { return pushFrom; }, set pushFrom(v) { pushFrom = v; }, get pushBack() { return pushBack; }, set pushBack(v) { pushBack = v; },
-    get subView() { return subView; }, set subView(v) { subView = v; }, get subAnim() { return subAnim; }, set subAnim(v) { subAnim = v; },
-    get subScroll() { return subScroll; }, set subScroll(v) { subScroll = v; }, get pushBackSub() { return pushBackSub; }, set pushBackSub(v) { pushBackSub = v; },
-  },
+  nav: Object.defineProperties({}, Object.fromEntries(['tab', 'calMonth',
+    'finMonth', 'finCatKind', 'finFiltersOpen', 'finFilter', 'finShow',
+    'horaShow', 'chartSel', 'monthSlide', 'pendingScroll', 'pushFrom',
+    'pushBack', 'subView', 'subAnim', 'subScroll', 'pushBackSub']
+    .map(key => [key, {
+      enumerable: true,
+      get: () => ui[key], set: v => setUI({ [key]: v }),
+    }]))),
 };
 // Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
 // lista explícita de nombres que desestructura; un test comprueba que
@@ -360,24 +350,16 @@ function render() {
 }
 function renderInner() {
   const ae = /** @type {HTMLElement|null} */ (document.activeElement);
-  const prevScrollY = window.scrollY; const prevTabForScroll = prevTabIdx;
-  const focusKey = ae?.dataset?.action ? Object.fromEntries(
-    ['action', 'id', 'v', 'date', 'period', 'd', 'c', 'i', 'tab', 'type', 'scroll', 'kind']
-      .filter(k => ae.dataset[k] !== undefined).map(k => [k, ae.dataset[k]])) : null;
-  // La barra y la cabecera compacta también se repintan: sin esto, activar
-  // una pestaña con teclado dejaba el foco en el body.
-  const focusTab = ae?.closest?.('#tabbar') ? ae.dataset.tab : null;
-  const focusCompact = !!ae?.closest?.('#compact-bar');
-  const focusInputId = ae?.id && $('#app')?.contains(ae) ? ae.id : null;
-  // Valores tecleados sin guardar (ajustes, categoría nueva) sobreviven a un
-  // repintado por cambiar tema/vibración/tipo: no se pierden en silencio.
-  const typed = {};
-  if (skipTypedOnce) skipTypedOnce = false;
-  else $('#app')?.querySelectorAll('input[id]:not([type="file"]),select[id],textarea[id]').forEach(el => { typed[el.id] = el.value; });
+  const prevTabForScroll = ui.prevTabIdx;
+  // Foco, valores tecleados y scroll: foto antes de repintar
+  // (render-restore.js); importar/deshacer no resucita valores.
+  const snapshot = captureRenderState({ activeElement: ae, app: $('#app'),
+    scrollY: window.scrollY, skipTyped: ui.skipTypedOnce });
+  if (ui.skipTypedOnce) setUI({ skipTypedOnce: false });
   applyTheme();
   document.body.classList.toggle('welcome-open', !state.onboarded);
   const app = $('#app');
-  const samePage = prevTabIdx === TAB_ORDER.indexOf(tab);
+  const samePage = ui.prevTabIdx === TAB_ORDER.indexOf(ui.tab);
   const prevSeg = samePage ? [...app.querySelectorAll('.segmented')].map(seg =>
     [...seg.querySelectorAll('button')].findIndex(b => b.classList.contains('active'))) : [];
   // Posición visual de cada pastilla: repintar a mitad de muelle continúa
@@ -386,44 +368,41 @@ function renderInner() {
     const thumb = seg.querySelector('.seg-thumb');
     return thumb ? currentTranslate(thumb).x : null;
   }) : [];
-  const enter = !seenTabs.has(tab);
-  seenTabs.add(tab);
-  const tabIdx = TAB_ORDER.indexOf(tab);
-  const tabDir = prevTabIdx === null || prevTabIdx === tabIdx ? '' : tabIdx > prevTabIdx ? ' tab-in-right' : ' tab-in-left';
-  if (prevTabIdx !== null && prevTabIdx !== tabIdx)
-    tabScroll[TAB_ORDER[prevTabIdx]] = prevScrollY;
-  prevTabIdx = tabIdx;
-  const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
-  monthSlide = 0;
+  const enter = !seenTabs.has(ui.tab);
+  seenTabs.add(ui.tab);
+  const tabIdx = TAB_ORDER.indexOf(ui.tab);
+  const tabDir = ui.prevTabIdx === null || ui.prevTabIdx === tabIdx ? '' : tabIdx > ui.prevTabIdx ? ' tab-in-right' : ' tab-in-left';
+  if (ui.prevTabIdx !== null && ui.prevTabIdx !== tabIdx)
+    ui.tabScroll[TAB_ORDER[ui.prevTabIdx]] = snapshot.scrollY;
+  setUI({ prevTabIdx: tabIdx });
+  const monthCls = ui.monthSlide ? (ui.monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
+  setUI({ monthSlide: 0 });
   // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
-  const pushAnim = !reducedMotion() && ((pushFrom || popTo) && tabDir ? (popTo ? 'pop' : 'push') : subAnim);
+  const pushAnim = !reducedMotion() && ((ui.pushFrom || ui.popTo) && tabDir ? (ui.popTo ? 'pop' : 'push') : ui.subAnim);
   const outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
-  if (tab !== 'finanzas') pushBack = null;
+  if (ui.tab !== 'finanzas') setUI({ pushBack: null });
   const cb = $('#compact-bar');
-  if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[tab]}. Volver arriba">${TAB_TITLES[tab]}</button>${
-    tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
+  if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
+    ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
   app.innerHTML = `<div class="page${enter && !tabDir ? ' enter' : ''}${tabDir}${monthCls}">${
-    tab === 'hoy' ? renderHoy()
-    : tab === 'calendario' ? renderCalendario()
-    : tab === 'finanzas' ? renderFinanzas()
+    ui.tab === 'hoy' ? renderHoy()
+    : ui.tab === 'calendario' ? renderCalendario()
+    : ui.tab === 'finanzas' ? renderFinanzas()
     : renderAjustes()}</div>`;
-  if (tabDir) window.scrollTo(0, tabScroll[tab] || 0);
-  else if (subAnim) { const y = subAnim === 'pop' ? subScroll || 0 : 0;
-    window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y)); }
+  scrollAfterPaint({ window, requestAnimationFrame,
+    tabChanged: !!tabDir, tabScrollY: ui.tabScroll[ui.tab] || 0,
+    subAnim: ui.subAnim, subScroll: ui.subScroll });
   if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
-  pushFrom = null; popTo = null; subAnim = null;
-  if (pushBack && tab === 'finanzas') bindEdgeBack(app, () => { popTo = pushBack; pushBack = null; tab = popTo; subView = pushBackSub; pushBackSub = null; savePrefs(); render(); });
-  if (subView) bindEdgeBack(app, () => { subView = null; subAnim = 'pop'; render(); });
+  setUI({ pushFrom: null, popTo: null, subAnim: null });
+  if (ui.pushBack && ui.tab === 'finanzas') bindEdgeBack(app, () => { setUI({ popTo: ui.pushBack, pushBack: null, tab: ui.pushBack, subView: ui.pushBackSub, pushBackSub: null }); savePrefs(); render(); });
+  if (ui.subView) bindEdgeBack(app, () => { setUI({ subView: null, subAnim: 'pop' }); render(); });
   applyGeometry(app);
-  document.title = `${TAB_TITLES[tab]} · Áine`;
+  document.title = `${TAB_TITLES[ui.tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
-  for (const [id, value] of Object.entries(typed)) {
-    const el = /** @type {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement|null} */ (document.getElementById(id));
-    if (el && app.contains(el)) el.value = value;
-  }
+  restoreTypedValues({ document, app, typed: snapshot.typed });
   renderTabbar();
   bindSwipes(app);
-  if (tab === 'calendario') bindCalendarSwipe(app);
+  if (ui.tab === 'calendario') bindCalendarSwipe(app);
   app.querySelectorAll('[data-action="day"]').forEach(el => {
     bindLongPress(el, () => openDayContext(el.dataset.date));
   });
@@ -434,24 +413,7 @@ function renderInner() {
     if (el.dataset.period) bindLongPress(el, () =>
       openPaymentContext(el.dataset.type, el.dataset.id, el.dataset.period));
   });
-  if (ae !== document.body && !$('.sheet')) {
-    let restored = null;
-    if (focusTab) restored = $(`#tabbar [data-tab="${focusTab}"]`);
-    else if (focusCompact) restored = $('#compact-bar [data-action="search"]') || $('#compact-bar .cb-title');
-    else if (focusInputId) restored = document.getElementById(focusInputId);
-    else if (focusKey) {
-      const sel = Object.entries(focusKey)
-        .map(([k, v]) => `[data-${k}="${String(v).replace(/["\\]/g, '\\$&')}"]`).join('');
-      restored = app.querySelector(sel);
-    }
-    // Si el control desapareció (pago apuntado, categoría borrada), el foco
-    // cae en el título de la pestaña en vez de perderse en el body.
-    if (!restored && (focusKey || focusInputId)) {
-      restored = $('header.top h1', app);
-      if (restored) restored.tabIndex = -1;
-    }
-    restored?.focus({ preventScroll: true });
-  }
+  restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
   // Segmentados: pastilla que desliza con muelle desde la opción anterior.
   app.querySelectorAll('.segmented').forEach((seg, si) => {
     const btns = [...seg.querySelectorAll('button')];
@@ -470,9 +432,10 @@ function renderInner() {
       thumb.style.transform = `translateX(${cur * 100}%)`;
     }));
   });
-  if (!pendingScroll && prevTabForScroll === tabIdx && prevScrollY) window.scrollTo({ top: prevScrollY, behavior: 'instant' });
-  if (pendingScroll) { const target = document.getElementById(pendingScroll); pendingScroll = null;
-    target?.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' }); }
+  scrollAfterRestore({ window, document, snapshot,
+    sameTab: prevTabForScroll === tabIdx, pendingScroll: ui.pendingScroll,
+    reducedMotion });
+  if (ui.pendingScroll) setUI({ pendingScroll: null });
   labelGroups(app);
   // Estado accesible en segmentados y chips
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
@@ -570,7 +533,7 @@ if (!corrupt.decisionPending) save(); // con datos dañados, nada se sobrescribe
 render();
 // Copias automáticas: migrar a IndexedDB al abrir (confirmar y borrar
 // el origen); si Ajustes está a la vista, repintar con el resultado.
-initAutoBackups().then(() => { if (store.consumePrimaryRecovery() || tab === 'ajustes') render(); }).catch(() => {});
+initAutoBackups().then(() => { if (store.consumePrimaryRecovery() || ui.tab === 'ajustes') render(); }).catch(() => {});
 const openHashShortcut = () => {
   if (location.hash === '#cerrar-dia') openCloseDay(today());
   else if (location.hash === '#bote') openBoteSheet(today());
@@ -628,7 +591,7 @@ addEventListener('storage', e => {
     // estado anterior a ese guardado y lo habría pisado entero.
     clearUndo();
     corrupt.decisionPending = false; corrupt.raw = null; corrupt.report = null;
-    skipTypedOnce = true;
+    setUI({ skipTypedOnce: true });
     if ($('.sheet')) closeSheet(false, true); // la hoja editaba objetos del estado anterior
     render();
     announce('Datos actualizados desde otra pestaña.');
@@ -642,9 +605,12 @@ const refreshIfNewDay = () => {
   if (t === lastKnownToday) return;
   const prevMonth = lastKnownToday.slice(0, 7);
   lastKnownToday = t;
-  if (calMonth === prevMonth) calMonth = t.slice(0, 7);
-  if (finMonth === prevMonth) finMonth = t.slice(0, 7);
-  if ($('.sheet')) dayRefreshPending = true; else render();
+  setUI({
+    ...(ui.calMonth === prevMonth ? { calMonth: t.slice(0, 7) } : {}),
+    ...(ui.finMonth === prevMonth ? { finMonth: t.slice(0, 7) } : {}),
+    ...($('.sheet') ? { dayRefreshPending: true } : {}),
+  });
+  if (!$('.sheet')) render();
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIfNewDay(); });
 addEventListener('pageshow', refreshIfNewDay);

@@ -47,7 +47,7 @@ export function createSheetsDia(ctx) {
       </div>
       ${bank !== 0 ? `<button type="button" class="btn secondary mb-14" id="h-zero">Dejar la bolsa a cero (${M.fmtHours(-bank)})</button>` : ''}
       ${signField('Horas (+ a tu favor, − debes)', 'h-amount', `placeholder="-1" value="${existing ? String(Math.round(existing.minutes / 60 * 10000) / 10000).replace('.', ',') : ''}"`)}
-      ${field('Fecha', `<input type="date" id="h-date" value="${existing?.date || today()}">`)}
+      ${field('Fecha', `<input type="date" id="h-date" value="${esc(existing?.date || today())}">`)}
       ${field('Concepto', `<input id="h-note" placeholder="Hora debida…" value="${esc(existing?.note || '')}">`)}
       <button class="btn" id="h-save">Guardar ajuste</button>
       ${existing ? '<button class="btn danger mt-10" id="h-delete">Borrar ajuste</button>' : ''}`, sheet => {
@@ -159,12 +159,12 @@ export function createSheetsDia(ctx) {
           `<button type="button" data-mode="${v}" class="${shiftMode === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
       <div class="grid2">
-        ${field('Inicio', `<input type="time" id="s-start" value="${sh?.start || tpl?.start || '09:00'}">`)}
-        ${field('Fin', `<input type="time" id="s-end" value="${sh?.end || tpl?.end || '17:00'}">`)}
+        ${field('Inicio', `<input type="time" id="s-start" value="${esc(sh?.start || tpl?.start || '09:00')}">`)}
+        ${field('Fin', `<input type="time" id="s-end" value="${esc(sh?.end || tpl?.end || '17:00')}">`)}
       </div>
       <div id="s-second" ${shiftMode === 'partido' ? '' : 'hidden'}><div class="grid2">
-        ${field('Segundo tramo · inicio', `<input type="time" id="s-start2" value="${sh?.start2 || tpl?.start2 || '19:00'}">`)}
-        ${field('Segundo tramo · fin', `<input type="time" id="s-end2" value="${sh?.end2 || tpl?.end2 || '23:00'}">`)}
+        ${field('Segundo tramo · inicio', `<input type="time" id="s-start2" value="${esc(sh?.start2 || tpl?.start2 || '19:00')}">`)}
+        ${field('Segundo tramo · fin', `<input type="time" id="s-end2" value="${esc(sh?.end2 || tpl?.end2 || '23:00')}">`)}
       </div></div>
       ${field('Descanso', `<select id="s-break">${[...new Set([0,15,30,45,60,90,120,tplBreak])].sort((a,b)=>a-b).map(v => `<option value="${v}" ${tplBreak === v ? 'selected' : ''}>${v ? v + ' min' : 'Sin descanso'}</option>`).join('')}</select>`)}
       <div class="field"><label>Repetir esta semana</label><div class="chips" id="s-repeat-days">
@@ -272,12 +272,12 @@ export function createSheetsDia(ctx) {
           `<button type="button" data-cmode="${v}" class="${shiftMode === v ? 'active' : ''}">${l}</button>`).join('')}
       </div></div>
       <div class="grid2">
-        ${field('Inicio', `<input type="time" id="c-start" value="${sh?.start || tpl?.start || '09:00'}">`)}
-        ${field('Fin', `<input type="time" id="c-end" value="${sh?.end || tpl?.end || '17:00'}">`)}
+        ${field('Inicio', `<input type="time" id="c-start" value="${esc(sh?.start || tpl?.start || '09:00')}">`)}
+        ${field('Fin', `<input type="time" id="c-end" value="${esc(sh?.end || tpl?.end || '17:00')}">`)}
       </div>
       <div id="c-second" ${shiftMode === 'partido' ? '' : 'hidden'}><div class="grid2">
-        ${field('Segundo tramo · inicio', `<input type="time" id="c-start2" value="${sh?.start2 || tpl?.start2 || '19:00'}">`)}
-        ${field('Segundo tramo · fin', `<input type="time" id="c-end2" value="${sh?.end2 || tpl?.end2 || '23:00'}">`)}
+        ${field('Segundo tramo · inicio', `<input type="time" id="c-start2" value="${esc(sh?.start2 || tpl?.start2 || '19:00')}">`)}
+        ${field('Segundo tramo · fin', `<input type="time" id="c-end2" value="${esc(sh?.end2 || tpl?.end2 || '23:00')}">`)}
       </div></div>
       ${field('Descanso', `<select id="c-break">${[...new Set([0,15,30,45,60,90,120,tplBreak])].sort((a,b)=>a-b).map(v => `<option value="${v}" ${tplBreak === v ? 'selected' : ''}>${v ? v + ' min' : 'Sin descanso'}</option>`).join('')}</select>`)}
       </div>
@@ -358,7 +358,7 @@ export function createSheetsDia(ctx) {
       <div class="day-block ${type || ''}">
         <div class="db-type">${type ? TYPE_LABEL[type] : 'Sin apuntar'}${date === today() ? ' · hoy' : ''}</div>
         <div class="db-detail">${[
-          sh?.start ? `${sh.start}${sh.end ? '–' + sh.end : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${sh.start2}${sh.end2 ? '–' + sh.end2 : ''}` : ''}${sh.breakMinutes ? ` · descanso ${sh.breakMinutes} min` : ''} · ${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : '',
+          sh?.start ? `${esc(sh.start)}${sh.end ? '–' + esc(sh.end) : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${esc(sh.start2)}${sh.end2 ? '–' + esc(sh.end2) : ''}` : ''}${sh.breakMinutes ? ` · descanso ${sh.breakMinutes} min` : ''} · ${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : '',
           sh?.type === 'trabajado' && sh.start ? `Bolsa ${M.fmtHours(impact).replace(' h','')} h` : '',
           bote ? `Bote ${bote.status === 'pendiente' ? 'pendiente de cobrar' : `${M.fmtEUR(bote.amountCents)} · ${{efectivo:'Efectivo',tarjeta:'Tarjeta',mixto:'Mixto'}[bote.method || 'efectivo']}`}${bote.note ? ` · ${esc(bote.note)}` : ''}` : 'Sin bote',
           holidayName(date) ? `Festivo: ${esc(holidayName(date))}` : '',

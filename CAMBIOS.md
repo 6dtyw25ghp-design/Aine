@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v196
+
+## fase 4 auditoría v192: datos y robustez
+
+- Hecho: 1) Cuota de localStorage: si el espejo no puede escribirse por cuota, `save()` sigue intentando IndexedDB y solo avisa («No se ha podido guardar») si fallan ambas vías; si IndexedDB aún no ha arrancado, el guardado queda pendiente y se resuelve al iniciar, y si IndexedDB está bloqueado por texto no válido no se sobrescribe nada y el llamante revierte. El espejo localStorage no se retira ni se pisa a medias. Test con cuota simulada (tests/v196.test.mjs). 2) Estado de UI agrupado en un solo objeto con `setUI()` (ui-state.js: pestaña, scrolls, meses, filtros, push/pop, subvista…) migrando los sitios principales de app.js, y restauración de foco/scroll/valores tecleados encapsulada en render-restore.js con tests de comportamiento; las vistas siguen pintando por innerHTML. 3) Lint esc(): todo texto de usuario/importado en el JS servido (ASSETS) solo entra en HTML vía `esc()`, con correcciones de salidas antes crudas (fechas, horas, tipos, periodos, etiquetas aria) y test con payload hostil en Hoy/Calendario/Finanzas/Ajustes; `textContent`/`setAttribute` revisados sin esc() (ya seguros). 4) Lote de tests de fuente convertido a comportamiento: v176 (Hoy pintado), v177 (theme-boot ejecutado), v178 (recuperación IndexedDB), v180/v195 «Ir a un mes» capturando la hoja, v181 dayCell, v182/v190 barra pintada, v183/v185-v189 estructura DOM + geometría real en el escenario E2E nuevo «geometría v180-v195» (barra WhatsApp, lente dentro al arrastrar, 320/raíz 23, horizontal, tema claro/oscuro), v191/v192 arrastre con DOM falso, v193 TAB_ORDER/pendingItems/septiembre pintado, v194 medidas en el E2E v194 ya existente y v195 iconos reales. Test primero en rojo (tests/v196.test.mjs, 14 casos); expectativas ajustadas explicándolo, sin borrar cobertura. Cifras y fórmulas intactas.
+- Parcial: punto 2 sin migrar a ui-state el estado local de sync-ui, gestos, hojas, importación CSV, caché de vencidos de Hoy, preferencias y estado interno de app.js (seenTabs, recuperación, SW), ni la pastilla de segmentados a render-restore; punto 4 quedan tests [texto] en ui.test.mjs (48), ios-reference (9), fase4 (4) y archivos v74-v100/v168/v170 e invariantes (CSP, ASSETS, versión, código muerto, huérfanos no servidos design/navigation/overview/interactions/search/profile/demo fuera del lint esc), porque convertirlos enteros no cabe en una versión sin debilitar la suite. Verificación solo en Chromium (suite Node 710/710; tsc@5.9 solo los 3 errores preexistentes storage-adapter/theme-boot; E2E Chromium 50/50; capturas 320/375/390/430 claro/oscuro, subpantallas, hojas y zoom 200 % en aine-v196-capturas); WebKit de Playwright no arranca en este entorno por librerías del sistema y falta el veredicto en el iPhone de Adri.
+- No hecho: resto de fases de la auditoría v192 (solo fase 4); ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
+
 # Cambios · aine-v195
 
 ## fase 3 auditoría v192: diseño y estructura
@@ -85,13 +93,5 @@
 ## texto grande: «Este mes» y tabla oculta
 
 - Hecho: sonda a 402px con raíz 20/23px en pestañas y hojas Añadir/Gasto. A 23px el importe de Ingresos de «Este mes» («+1.508,60 €») se cortaba: rem + nowrap en columna estrecha; ahora acotado por ancho `min(1rem,4vw)`, como los tiles de v183. La tabla `visually-hidden` de Finanzas ignoraba `width:1px` y ensanchaba el body a 482px; contenida con `table-layout:fixed;max-width:1px` (sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes y body a 402px en las cuatro pestañas.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v184
-
-## burbuja de la barra dentro de la barra
-
-- Hecho: al deslizar el dedo hasta Hoy/Ajustes la burbuja ya no se sale de la barra inferior. La goma de 14px en los extremos se sustituye por un tope seco que cuenta el crecimiento de la lente (escala 1,24 en X): la burbuja entera queda dentro, también al formarse la lente tocando la primera/última pestaña. En el centro sigue 1:1 con el dedo. Test de comportamiento primero en rojo.
 - Parcial: falta verificar en el iPhone de Adri.
 - No hecho: ledger sin activar; registro público sin tocar; cifras intactas.

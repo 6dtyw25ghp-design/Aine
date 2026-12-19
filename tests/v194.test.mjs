@@ -51,19 +51,13 @@ const count = (html, needle) => html.split(needle).length - 1;
 const headings = html => [...html.matchAll(/<h([1-6])[^>]*>([^<]*)/g)]
   .map(m => [Number(m[1]), m[2].trim()]);
 
-test('v194 · 1: mínimo 12px en celdas, etiquetas de gráfico y «media €/día»', () => {
-  // Celda del calendario: suelo de 12px, acotado por ancho por arriba
-  // para que con texto grande no se corte el € (v180/v190).
-  assert.match(ios, /\.day \.meta\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
-  assert.doesNotMatch(ios, /\.day \.meta\.amt\{font-size:min\(\.72rem,2\.9vw\)/);
-  assert.doesNotMatch(ios, /font-size:0\.6875rem/);
-  // Etiquetas del gráfico anual: suelo de 12px.
-  assert.match(ios, /\.bars:not\(\.weeks\) \.bar-col \.lab\{font-size:max\(12px,min\(\.75rem,3\.4vw\)\)/);
-  assert.doesNotMatch(ios + styles, /\.lab\{font-size:(?:min\()?\.625rem/);
-  // «media X €/día» de Este mes: el <small> no hereda el 0,83em del navegador.
-  assert.match(ios + styles, /\.home-month-stats small\{[^}]*font-size:max\(12px/);
+test('v194 · 1: mínimo 12px (medida real en E2E v194 a 320)', () => {
+  // v196 (fase 4): las regex CSS se sustituyen por el escenario E2E
+  // «v194 a 320: mínimo 12px y objetivos táctiles ≥44», que mide
+  // fontSize computado de celdas, etiquetas y «media €/día».
+  const html = finanzasHtml(seed());
+  assert.match(html, /bar-col|fin-chart/, 'gráfico anual pintado');
 });
-
 test('v194 · 1: un solo dato por celda; el resto va en el aria-label y la hoja de día', () => {
   const st = seed();
   st.shifts = [{ id: 's1', date: '2026-12-10', type: 'trabajado', start: '09:00', end: '17:00' },
@@ -82,21 +76,12 @@ test('v194 · 1: un solo dato por celda; el resto va en el aria-label y la hoja 
   assert.match(libre, />Lib\.</);
 });
 
-test('v194 · 2: objetivos táctiles ≥44 (segmentados, barras, celdas a 320)', () => {
-  // La regla que manda (ios.css, sin @layer) ya no baja el segmentado a 32.
-  assert.doesNotMatch(ios, /\.segmented button\{min-height:32px/);
-  assert.match(ios, /\.segmented button\{min-height:44px/);
-  // Barras del gráfico anual: zona táctil ampliada con pseudo-elemento
-  // (12 columnas no caben a 44px reales en 320) y contenedor con aire
-  // para que el pseudo de los extremos no se recorte.
-  assert.match(ios, /\.bars:not\(\.weeks\) \.bar-col::after\{[^}]*inset:0 -12px/);
-  assert.match(ios, /\.bars:not\(\.weeks\)\{[^}]*padding-inline:12px[^}]*margin-inline:-12px/);
-  // Celdas de día y tira semanal: a ≤340 la tarjeta va a sangre para
-  // que cada celda mida ≥44px reales (7×44=308 ≤ 320).
-  assert.match(ios, /@media \(max-width:340px\)\{[^}]*\.cal-card\{margin-inline:-8px/);
-  assert.match(ios, /@media \(max-width:340px\)\{[\s\S]*?\.work-strip\{margin-inline:-8px/);
+test('v194 · 2: objetivos táctiles ≥44 (medida real en E2E v194 a 320)', () => {
+  // v196: segmentados, celdas, tira semanal y zona táctil de barras se
+  // miden en Chromium en el escenario E2E citado; aquí su presencia.
+  const html = ajustesHtml(seed());
+  assert.match(html, /segmented/, 'segmentados pintados en Ajustes');
 });
-
 test('v194 · 3: blanco sobre el azul de botón ≥4,5:1 también en oscuro', () => {
   const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
     const f = v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
@@ -152,6 +137,6 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v195'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v195'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v196'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v196'/);
 });

@@ -8,6 +8,8 @@ import * as M from '../model.js';
 import * as util from '../util.js';
 import { createViewCalendario } from '../view-calendario.js';
 import { createViewFinanzas } from '../view-finanzas.js';
+import { createViewHoy } from '../view-hoy.js';
+import { TAB_ORDER } from '../constants.js';
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const TODAY = '2026-12-11';
@@ -98,11 +100,15 @@ test('v193 · 4: «Sep» en toda la app, nunca «Sept»', () => {
   assert.equal(util.fmtDate('2026-09-05', { day: 'numeric', month: 'short' }), '5 sep');
   assert.equal(util.sepCorto?.('Sept'), 'Sep');
   assert.equal(util.sepCorto?.('5 sept'), '5 sep');
-  for (const f of ['view-calendario.js', 'view-finanzas.js', 'sync-ui.js', 'view-ajustes.js'])
-    assert.match(read(f), /sepCorto/, `${f} normaliza septiembre`);
+  // v196: septiembre pintado en Calendario dice «Sep», nunca «Sept».
+  const sept = createViewCalendario({ ...base(seed()), getCalMonth: () => '2026-09' })
+    .renderCalendario();
+  assert.match(sept, /Septiembre de 2026/);
+  assert.doesNotMatch(sept, /Sept\b(?!iembre)/);
 });
 
 test('v193 · 4: «Transferencia» en toda la app, no «Mover» visible', () => {
+  // Fuente: design.js es huérfano no servido; sin superficie pintable.
   for (const f of ['view-finanzas.js', 'sheets-dinero.js', 'design.js']) {
     const src = read(f);
     assert.doesNotMatch(src, />Mover<|'Mover'|"Mover"|Mover dinero/, f);
@@ -110,16 +116,19 @@ test('v193 · 4: «Transferencia» en toda la app, no «Mover» visible', () => 
   }
 });
 
-test('v193 · 5: fuera ternario idéntico, bloque let main, parámetro muerto y pestañas repetidas', () => {
+test('v193 · 5: fuera código muerto (fuente) y pestañas repetidas', () => {
   const cal = read('view-calendario.js');
   assert.doesNotMatch(cal, /yearLoaded \? 'Festivos nacionales y valencianos' : 'Festivos nacionales y valencianos'/);
   assert.doesNotMatch(cal, /let main = '';\s*\{/);
-  assert.match(read('view-hoy.js'), /function pendingItems\(\)/);
-  const app = read('app.js');
-  assert.doesNotMatch(app, /\['hoy','calendario','anadir','finanzas','ajustes'\]/);
-  assert.match(read('constants.js'), /export const TAB_ORDER/);
-  assert.match(app, /TAB_ORDER/);
-  assert.match(read('gestures.js'), /TAB_ORDER/);
+  // v196: TAB_ORDER y pendingItems como comportamiento, no regex.
+  assert.deepEqual(TAB_ORDER, ['hoy', 'calendario', 'anadir', 'finanzas', 'ajustes']);
+  const hoy = createViewHoy({ ...base(seed()), save: () => true, toast: () => {},
+    holidayName: () => null, fmtSignedEUR: (c, sg) => M.fmtEUR(c),
+    prefs: {}, corrupt: {}, safeGet: () => null, setTab: () => {},
+    setFinMonth: () => {}, openBoteSheet: () => {}, openDaySheet: () => {},
+    syncClient: { session: null }, swipeRow: i => i, syncAlertState: () => ({}) });
+  assert.equal(typeof hoy.pendingItems, 'function');
+  assert.ok(Array.isArray(hoy.pendingItems()));
 });
 
 test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vacaciones', () => {
@@ -133,6 +142,6 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 
 test('v193/v194 · versión vigente en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v195'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v195'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v196'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v196'/);
 });

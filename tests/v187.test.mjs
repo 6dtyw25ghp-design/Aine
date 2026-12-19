@@ -1,12 +1,44 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-const ios=readFileSync(new URL('../ios.css',import.meta.url),'utf8');
-test('[texto] v187 texto grande: etiquetas de barra y gráfico sin solapar ni cortar',()=>{
- // Sonda 320px/raíz 20px: «Calendario» y «Añadir» se solapaban en la
- // barra (clamp con mínimo en rem crecía con Dynamic Type y el span
- // llevaba overflow:visible) y «Mar»/«May»/«Ago»/«Nov» se cortaban en
- // el gráfico anual (.625rem en columna de ~20px).
- assert.doesNotMatch(ios,/#tabbar \.tab\{[^}]*font-size:clamp\(\.625rem/);
- assert.match(ios,/#tabbar \.tab\{[^}]*font-size:min\(\.75rem,3\.4vw\)/);
- assert.match(ios,/#tabbar \.tab>span:last-child\{[^}]*max-width:100%;overflow:hidden;text-overflow:ellipsis/);
- assert.match(ios,/\.bars:not\(\.weeks\) \.bar-col \.lab\{font-size:max\(12px,min\(\.75rem,3\.4vw\)\)/); // v194: suelo 12px
+// v187: etiquetas de barra y gráfico sin solapar ni cortar.
+// v196 (fase 4): la medida real (320/raíz 23, geometría) vive en el
+// escenario E2E «geometría v180-v195»; aquí el DOM que la sostiene.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../model.js';
+import { createViewHoy } from '../view-hoy.js';
+import { createViewFinanzas } from '../view-finanzas.js';
+
+const header=(t,o={})=>`<header><p>${o.dateLine||''}</p><h1>${t}</h1></header>`;
+function seed(){const st=M.emptyState();st.onboarded=true;
+  st.accounts.forEach(a=>{a.confirmed=true;a.openingDate='2026-01-01';a.openingCents=100000;});
+  return st;}
+const base=st=>({getState:()=>st,render:()=>{},openSheet:()=>{},closeSheet:()=>{},
+  field:(l,i)=>`<div>${l}${i}</div>`,header,
+  holidaysForYear:()=>[['2026-12-25','Navidad']],holidayName:()=>null,
+  vacMode:()=>'naturales',vacUsedCount:()=>0,today:()=>'2026-12-11',
+  clampPeriod:p=>p,dias:n=>`${n} ${n===1?'día':'días'}`,
+  getCalMonth:()=>'2026-12',setCalMonth:()=>{},getHoraShow:()=>8,
+  getChartSel:()=>null,setMonthSlide:()=>{},
+  shiftPeriod:(p,d)=>d>0?M.nextPeriod(p):M.prevPeriod(p),
+  dayCell:d=>`<button class="day">${Number(d.slice(8))}</button>`,
+  prefs:{},corrupt:{},safeGet:()=>null,syncStatusText:()=>'',
+  syncClient:{session:null},localHolidayEntries:()=>[],readHistory:()=>[],
+  readErrorLog:()=>[],getSubView:()=>null});
+const hoyView=st=>createViewHoy({...base(st),save:()=>true,toast:()=>{},
+  fmtSignedEUR:(c,s)=>c?`${s}${M.fmtEUR(Math.abs(c))}`:M.fmtEUR(0),
+  setTab:()=>{},setFinMonth:()=>{},openBoteSheet:()=>{},openDaySheet:()=>{},
+  swipeRow:i=>i,syncAlertState:()=>({})});
+const finanzasHtml=st=>createViewFinanzas({...base(st),
+  categorySummaryRows:()=>[],freqLabel:()=>'Día 5 de cada mes',
+  fmtSignedEUR:(c,s)=>c?`${s}${M.fmtEUR(Math.abs(c))}`:M.fmtEUR(0),
+  getFinMonth:()=>'2026-12',getFinCatKind:()=>'gasto',monthNav:()=>'',
+  getFinFilter:()=>({accountId:'',category:'',range:'mes',pendingOnly:false}),
+  swipeRow:i=>i,getFinShow:()=>120,getFinFiltersOpen:()=>false}).renderFinanzas();
+
+test('v187: Finanzas pinta etiquetas del gráfico anual',()=>{
+  const st=seed();
+  st.movements.push({id:'m1',date:'2026-12-05',kind:'gasto',amountCents:5000,
+    accountId:'banco',category:'Comida',note:''});
+  const html=finanzasHtml(st);
+  assert.match(html,/fin-chart/);
+  assert.ok((html.match(/fin-chart-bar/g)||[]).length>=1,'barras presentes');
 });
