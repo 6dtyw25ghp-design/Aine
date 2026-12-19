@@ -1,15 +1,28 @@
-# Despliegue a GitHub Pages (Fase 3, 3.3).
+# Despliegue a GitHub Pages solo con dist/ (bloque C5).
 #
-# Estado: pipeline listo pero SIN activar. Hoy Pages publica desde la
-# rama main (raíz) y eso sigue siendo el modo vigente/fallback.
-# Para activarlo, Adri (una sola vez, en GitHub):
-#   1. Settings → Pages → Source: «GitHub Actions».
+# Estado: pipeline listo pero SIN activar (revisado en aine-v210).
+# Hoy Pages publica la raíz de la rama main —incluidos tests/, docs/
+# y experimental/— y eso sigue siendo el modo vigente/fallback.
+# Escribir en .github/workflows/ devuelve 403 a la integración, así
+# que la activación es manual y necesita el OK explícito de Adri.
+# Pasos exactos, en este orden (una sola vez, en GitHub):
+#   1. Crear el archivo .github/workflows/pages.yml pegando este
+#      archivo entero. Al guardarlo, el workflow corre solo el job
+#      build (tests + dist/) y el despliegue se salta: la web no
+#      cambia todavía. Si build sale rojo, parar aquí.
 #   2. Settings → Secrets and variables → Actions → Variables:
-#      AINE_PAGES_ACTIONS = true
-# Hasta entonces el job de despliegue se salta (no falla) y este
-# workflow solo verifica que dist/ se construye y pasa los tests.
-# Para volver atrás: Source otra vez a la rama main y borrar la
-# variable; la raíz del repo sigue siendo la app completa.
+#      crear AINE_PAGES_ACTIONS con valor true.
+#   3. Settings → Pages → Source: «GitHub Actions» (antes era la
+#      rama main). Hacer los pasos 2 y 3 en la misma sentada.
+#   4. Verificar: Actions → Pages → Run workflow (o un push a main)
+#      en verde; la URL de siempre sirve la misma versión (Ajustes
+#      en la app), la app carga y sincroniza, y tests/, docs/ y
+#      experimental/ ya dan 404 en la web (es lo buscado). Los datos
+#      no se tocan: viven en el aparato y en Supabase, no en Pages.
+# Rollback: Settings → Pages → Source otra vez a la rama main
+# (carpeta raíz) y borrar la variable del paso 2; la raíz del repo
+# sigue siendo la app completa y vuelve a servirse tal cual. El
+# archivo del paso 1 puede quedarse: sin la variable no despliega.
 name: Pages
 on:
   push:

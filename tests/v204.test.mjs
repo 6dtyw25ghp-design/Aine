@@ -52,9 +52,13 @@ test('v204 C2: el informe detecta duplicados sin tocar la fusión', () => {
   const st = emptyState();
   st.movements = [{ id: 'm1' }, { id: 'm1' }, { id: 'm2' }];
   st.shifts = [{ date: '2026-12-19' }, { date: '2026-12-19' }];
+  // v210: el informe añade distintos/sinClave/sobrevive (qué copia
+  // ganaría hoy en el Map de mergeStates: la última del array).
   assert.deepEqual(duplicadosEnEstado(st), [
-    { c: 'movements', id: 'm1', n: 2 },
-    { c: 'shifts', id: '2026-12-19', n: 2 },
+    { c: 'movements', id: 'm1', n: 2, distintos: false,
+      sinClave: false, sobrevive: 1 },
+    { c: 'shifts', id: '2026-12-19', n: 2, distintos: false,
+      sinClave: false, sobrevive: 1 },
   ]);
   assert.deepEqual(informeDuplicados(emptyState(), st).local, []);
   assert.equal(informeDuplicados(emptyState(), st).cloud.length, 2);
@@ -68,6 +72,6 @@ test('v204/v205: C2, C3 y C5 siguen sin activar en el runtime', () => {
   assert.ok(read('docs/bloque-c-migracion.sql').includes('revoke all on table'));
   // C5 sin activar: el workflow sigue en docs/, no en .github/workflows/.
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v209'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v209'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v210'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v210'/);
 });

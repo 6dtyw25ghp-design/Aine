@@ -1,6 +1,12 @@
-# experimental/ — ledger no activo
+# experimental/ — código no activo
 
-Módulos del ledger por tombstones que **no** forman parte de la app:
+Módulos que **no** forman parte de la app: el ledger por tombstones
+y `bloque-c-propuestas.js` (bloque C: C1 ya activado en v205 dentro
+de `sync.js`, aquí queda como referencia; C2 preparado sin activar,
+ver [`docs/bloque-c-diseno.md`](../docs/bloque-c-diseno.md) y los
+tests `tests/v204.test.mjs` / `tests/v210.test.mjs`).
+
+Los del ledger por tombstones tampoco forman parte de la app:
 ningún módulo de runtime los importa, no van en ASSETS del service
 worker ni en `modulepreload`, y moverlos aquí (aine-v198, fase 6 de
 la auditoría v192) **no los activa**. Activar el ledger sigue
