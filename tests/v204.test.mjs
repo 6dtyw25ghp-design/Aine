@@ -1,7 +1,10 @@
 // v204 · bloque C preparado sin activar: las propuestas viven en
-// experimental/ con tests, y el runtime sigue exactamente como en
-// v203 (hasData sin ampliar, mergeStates sin cambios, schema.sql sin
-// el endurecimiento, Pages desde la raíz).
+// experimental/ con tests. En v205 Adri activó SOLO C1 («Activa C1»):
+// el hasData del runtime ya ve los casos de H1, así que las
+// expectativas de abajo pasan de «hoy no lo ve» a «ya lo ve, igual
+// que la propuesta». La garantía de no-activación se mantiene para
+// C2 (mergeStates sin cambios), C3 (schema.sql sin el
+// endurecimiento) y C5 (Pages desde la raíz); C4 sigue abierto.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +15,7 @@ import { hasDataPropuesto, duplicadosEnEstado, informeDuplicados }
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-test('v204 C1: la propuesta ve los ajustes que hoy hasData no ve', () => {
+test('v204 C1: la propuesta y, desde v205, hasData ven los ajustes de H1', () => {
   const casos = [
     { boteIncome: false }, { dayCutoffHour: 4 },
     { weeklyContractMinutes: 2400 }, { spendHorizon: 'next-pay' },
@@ -21,19 +24,19 @@ test('v204 C1: la propuesta ve los ajustes que hoy hasData no ve', () => {
   for (const patch of casos) {
     const st = emptyState();
     Object.assign(st.settings, patch);
-    assert.equal(hasData(st), false, `hoy no lo ve: ${JSON.stringify(patch)}`);
+    assert.equal(hasData(st), true, `v205 ya lo ve: ${JSON.stringify(patch)}`);
     assert.equal(hasDataPropuesto(st), true, `propuesta sí: ${JSON.stringify(patch)}`);
   }
 });
 
-test('v204 C1: cuentas renombradas o excluidas cuentan en la propuesta', () => {
+test('v204 C1: cuentas renombradas o excluidas cuentan (propuesta y v205)', () => {
   const renombrada = emptyState();
   renombrada.accounts[1].name = 'Mi banco';
-  assert.equal(hasData(renombrada), false);
+  assert.equal(hasData(renombrada), true); // v205: C1 activado
   assert.equal(hasDataPropuesto(renombrada), true);
   const excluida = emptyState();
   excluida.accounts[0].excludeFromSpendable = true;
-  assert.equal(hasData(excluida), false);
+  assert.equal(hasData(excluida), true); // v205: C1 activado
   assert.equal(hasDataPropuesto(excluida), true);
 });
 
@@ -57,7 +60,7 @@ test('v204 C2: el informe detecta duplicados sin tocar la fusión', () => {
   assert.equal(informeDuplicados(emptyState(), st).cloud.length, 2);
 });
 
-test('v204: nada del bloque C está activado en el runtime', () => {
+test('v204/v205: C2, C3 y C5 siguen sin activar en el runtime', () => {
   for (const f of ['app.js', 'sync.js', 'model.js', 'sw.js', 'index.html'])
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   // C3 sin ejecutar: el endurecimiento vive solo en docs/, no en schema.sql.
@@ -65,6 +68,6 @@ test('v204: nada del bloque C está activado en el runtime', () => {
   assert.ok(read('docs/bloque-c-migracion.sql').includes('revoke all on table'));
   // C5 sin activar: el workflow sigue en docs/, no en .github/workflows/.
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v204'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v204'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v205'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v205'/);
 });

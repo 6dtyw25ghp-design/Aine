@@ -1,7 +1,7 @@
 // Sincronización con Supabase (Auth + PostgREST) sin SDK externo.
 // La clave publishable es pública por diseño: la seguridad la ponen las
 // políticas RLS de la tabla aine_data (cada usuario solo ve su fila).
-import { PROFILE, DEFAULT_CATEGORIES } from './model.js';
+import { PROFILE, DEFAULT_CATEGORIES, emptyState } from './model.js';
 
 /** Error de red/sync con los campos que request() le cuelga.
  * @typedef {Error & {status?: number, code?: string, hint?: string}} SyncError */
@@ -54,7 +54,36 @@ export function e2eCloudProblem({ e2e, encrypted, cloudExists = true, seq = null
 // de bolsa, una cuenta extra, un saldo ≠ 0 o fijado (ajuste de saldo,
 // aunque sea 0), y ajustes/categorías distintos de los de partida
 // (PROFILE/DEFAULT_CATEGORIES del modelo, sin duplicarlos aquí).
+// C1 activado en v205 con el OK de Adri (H1): también cuenta todo
+// ajuste distinto del perfil de partida (emptyState) entre los de
+// abajo —boteIncome:false, dayCutoffHour, weeklyContractMinutes,
+// spendHorizon, nextPayDate, salaryCents:0, region, vibration— y toda
+// cuenta de partida renombrada, de otro tipo, con excludeFromSpendable
+// o con openingDate; sin esto, en un aparato nuevo decideSync bajaba
+// la nube encima sin preguntar. El tema se excluye: es local de cada
+// aparato (v172) y no debe provocar una decisión de sync. Riesgo
+// asumido: preguntar alguna vez de más; nunca pisar en silencio.
+const HASDATA_SETTING_KEYS = ['boteIncome', 'dayCutoffHour',
+  'weeklyContractMinutes', 'spendHorizon', 'nextPayDate',
+  'salaryCents', 'region', 'vibration'];
+const hasDataSettingsOrAccounts = st => {
+  const base = emptyState();
+  const s = st.settings || {};
+  // salaryCents:0 es un dato (sueldo fijado a cero), no la ausencia
+  // (null/undefined) del perfil de partida.
+  if (HASDATA_SETTING_KEYS.some(k => k in s &&
+      JSON.stringify(s[k]) !== JSON.stringify(base.settings[k]))) return true;
+  const baseAccounts = new Map(base.accounts.map(a => [a.id, a]));
+  return Array.isArray(st.accounts) && st.accounts.some(a => {
+    const b = a && baseAccounts.get(a.id);
+    if (!b) return true; // cuenta que no es de partida
+    return a.name !== b.name || a.type !== b.type ||
+      !!a.excludeFromSpendable !== !!b.excludeFromSpendable ||
+      (a.openingDate || null) !== (b.openingDate || null);
+  });
+};
 export const hasData = st => !!st && (
+  hasDataSettingsOrAccounts(st) ||
   (Array.isArray(st.tombstones) && st.tombstones.length > 0) ||
   ['movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora']
     .some(k => Array.isArray(st[k]) && st[k].length > 0) ||

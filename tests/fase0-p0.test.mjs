@@ -233,7 +233,10 @@ test('0.3 hasData: onboarded solo no cuenta; cuenta cada tipo de dato', () => {
   assert.equal(hasData(null), false);
   // sync.js no duplica perfil ni categorías: los importa del modelo.
   const sync = read((plano ? '' : 'js/') + 'sync.js');
-  assert.match(sync, /import \{ PROFILE, DEFAULT_CATEGORIES \} from '\.\/model\.js'/);
+  // v205 (C1): el import suma emptyState, la referencia de partida
+  // contra la que hasData compara ajustes y cuentas; sigue sin
+  // duplicar perfil ni categorías en sync.js.
+  assert.match(sync, /import \{ PROFILE, DEFAULT_CATEGORIES, emptyState \} from '\.\/model\.js'/);
   assert.doesNotMatch(sync, /'Comida','Transporte'/);
 });
 

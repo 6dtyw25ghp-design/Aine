@@ -31,8 +31,15 @@ test('decideSync: nube vacía sube, local vacío baja, nube nueva manda', () => 
 });
 
 test('hasData distingue app vacía de app con datos', () => {
+  // v205 (C1): la app vacía lleva las dos cuentas de partida tal cual;
+  // una cuenta que no es de partida (sin id de partida) ya cuenta como
+  // dato, igual que una renombrada o excluida (tests/v205.test.mjs).
   assert.equal(hasData({ onboarded: false, movements: [], bote: [], shifts: [],
-    recurring: [], scheduled: [], hora: [], accounts: [{ openingCents: 0 }] }), false);
+    recurring: [], scheduled: [], hora: [], accounts: [
+      { id: 'efectivo', name: 'Efectivo', type: 'efectivo', openingCents: 0, openingDate: null },
+      { id: 'banco', name: 'Banco', type: 'banco', openingCents: 0, openingDate: null },
+    ] }), false);
+  assert.equal(hasData({ accounts: [{ openingCents: 0 }] }), true);
   assert.equal(hasData({ onboarded: true }), false); // onboarded solo no es dato
   assert.equal(hasData({ bote: [{ amountCents: 100 }] }), true);
   assert.equal(hasData(null), false);

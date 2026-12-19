@@ -1,17 +1,18 @@
-// Bloque C de la auditoría v201: PROPUESTAS NO ACTIVADAS (aine-v204).
-// Ningún módulo de runtime importa este archivo: no va en ASSETS del
-// service worker ni en modulepreload, y publicarlo no cambia el
-// comportamiento de la app. Sirve para dejar el diseño y los tests de
-// C1/C2 listos; activarlos exige el OK explícito de Adri (ver
-// docs/bloque-c-diseno.md). No tocar producción desde aquí.
+// Bloque C de la auditoría v201: propuestas preparadas en aine-v204.
+// C1 se activó en aine-v205 con el OK de Adri: la lógica vive en
+// hasData de sync.js y hasDataPropuesto queda como referencia (hoy
+// equivale a hasData). C2 sigue sin activar. Ningún módulo de
+// runtime importa este archivo: no va en ASSETS del service worker
+// ni en modulepreload. Ver docs/bloque-c-diseno.md. No tocar
+// producción desde aquí.
 import { emptyState, MERGE_COLLECTIONS } from '../model.js';
 import { hasData } from '../sync.js';
 
-// C1 · hasData ampliado (H1). Hoy un estado solo con boteIncome:false,
+// C1 · hasData ampliado (H1), activado en v205. Antes, un estado solo con boteIncome:false,
 // dayCutoffHour, weeklyContractMinutes, spendHorizon/nextPayDate,
 // salaryCents:0 o cuentas renombradas/con excludeFromSpendable cuenta
-// como «sin datos» y decideSync puede bajar la nube encima sin
-// preguntar en un aparato nuevo. La propuesta suma a hasData actual:
+// como «sin datos» y decideSync podía bajar la nube encima sin
+// preguntar en un aparato nuevo. La lógica activada suma a hasData:
 // todo ajuste distinto del perfil de partida (emptyState) y toda
 // cuenta distinta de las dos de partida. El tema se excluye: es local
 // de cada aparato (v172) y no debe provocar una decisión de sync.

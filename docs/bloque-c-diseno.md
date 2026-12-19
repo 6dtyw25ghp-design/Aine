@@ -1,11 +1,12 @@
-# Bloque C · propuestas preparadas, NO activadas (aine-v204)
+# Bloque C · propuestas preparadas en aine-v204; C1 activado en aine-v205
 
 Diseño y tests de las cinco propuestas del bloque C de la auditoría
-v201, preparados sin activar nada: ningún módulo de runtime importa
-`experimental/bloque-c-propuestas.js`, no va en ASSETS ni en
-`modulepreload`, y publicar v204 no cambia el comportamiento de la
-app ni toca producción. Cada punto necesita el OK explícito de Adri
-antes de activarse; «Sigue» prepara, no activa.
+v201, preparados sin activar nada en v204. En v205 Adri activó SOLO
+C1 («Activa C1»): la lógica vive ya en `hasData` de `sync.js` (el
+runtime sigue sin importar `experimental/bloque-c-propuestas.js`,
+que queda como referencia de C1 y propuesta viva de C2). C2, C3 y C5
+siguen sin activar y C4 sigue abierto; cada punto restante necesita
+el OK explícito de Adri; «Sigue» prepara, no activa.
 
 ## C1 · `hasData` ampliado (H1)
 
@@ -20,11 +21,11 @@ antes de activarse; «Sigue» prepara, no activa.
   toda cuenta distinta de las dos de partida. Tests en
   `tests/v204.test.mjs`: cada caso de H1 pasa de `false` (hoy) a
   `true` (propuesta) y el estado de partida sigue en `false`.
-- Activación (con OK): sustituir el cuerpo de `hasData` en `sync.js`
-  por esa lógica, subir versión y verificar en Chromium que un
-  aparato nuevo con solo ajustes pregunta antes de bajar la nube.
-  Riesgo: preguntar alguna vez de más; nunca pisar en silencio.
-  Rollback: revertir ese commit.
+- Activado en aine-v205 con el OK de Adri: `hasData` en `sync.js`
+  suma esa lógica (tests en `tests/v205.test.mjs`, incluido que un
+  aparato nuevo con solo ajustes pide decisión en vez de bajar la
+  nube en silencio). Riesgo asumido: preguntar alguna vez de más;
+  nunca pisar en silencio. Rollback: revertir ese commit.
 
 ## C2 · Duplicados en `mergeStates` (H11)
 
@@ -77,9 +78,8 @@ antes de activarse; «Sigue» prepara, no activa.
 
 ## Qué queda
 
-- OK explícito de Adri por punto (C1–C5 se pueden activar por
-  separado; recomendación: C1 primero, es el único con riesgo de
-  pisar datos en silencio).
+- OK explícito de Adri por punto para C2, C3 y C5 (C1 activado en
+  v205; C4 abierto por decisión suya).
 - Checklist D en su iPhone, sin cambios.
 - Ledger sin activar, registro público sin tocar, espejo
   localStorage intacto, producción Supabase/SQL/RLS/grants sin tocar.
