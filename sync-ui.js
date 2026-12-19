@@ -55,6 +55,14 @@ export function createSyncUI(ctx) {
   // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
   // hay que desbloquear. e2eEnvelope conserva `rec` entre subidas.
   let e2ePassphrase = '', e2eEnvelope = null, e2eSession = null, pendingEncryptUpload = false;
+  // v208: el material E2E en memoria tiene dueño. Sin esto, entrar con
+  // otra cuenta en el mismo aparato heredaba frase/sobre (y su código
+  // de recuperación) de la anterior y podía cifrar lo de B con lo de A.
+  let e2eOwnerId = '';
+  const clearE2EMemory = () => {
+    e2ePassphrase = ''; e2eSession = null; e2eEnvelope = null;
+    e2eOwnerId = ''; pendingEncryptUpload = false;
+  };
   const e2eEnabled = () => !!syncMeta().e2e;
   let suppressSyncMark = false;
   let syncChoiceOpen = false; // hoja de decisión sin base común en pantalla
@@ -63,6 +71,15 @@ export function createSyncUI(ctx) {
   let e2eProblemAcceptedFor = '';
   let syncGeneration = 0; // logout/borrado invalidan un sync en vuelo
   const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eSession = null; pendingEncryptUpload = false; };
+  // v208: importar/restaurar una copia no la sella como edición nueva
+  // que gana a la nube: queda marcada y la siguiente sync pregunta
+  // qué copia manda (con copia previa de la que se sustituya), aunque
+  // la nube sea justo la base conocida. La marca vive en meta para
+  // sobrevivir a cerrar la app entre importar y sincronizar.
+  function markImportedState() {
+    syncClient.setMeta({ pendingImportDecision: true, dirty: true, localUpdatedAt: Date.now() });
+    if (syncClient.session) { syncStatus = 'pending'; scheduleSync(1500); }
+  }
   const syncMeta = () => syncClient.meta || {};
   function markLocalChange() {
     if (suppressSyncMark) return;
@@ -101,7 +118,8 @@ export function createSyncUI(ctx) {
       if (meta.userId && meta.userId !== userId) {
         // Otra cuenta en este aparato: lo local no se da por suyo y no hay
         // base común con su nube; si ambos tienen datos, decide la persona.
-        syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2eSyncSeqMax: 0 });
+        clearE2EMemory();
+        syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2eSyncSeqMax: 0, e2e: false, e2eOfferPending: false, pendingImportDecision: false });
         meta = syncMeta();
       }
       const cloudRaw = await syncClient.fetchCloud();
@@ -111,7 +129,7 @@ export function createSyncUI(ctx) {
       // sube en claro por encima de un sobre): se pide desbloquear.
       let cloud = cloudRaw;
       if (cloudRaw && isEncryptedData(cloudRaw.data)) {
-        e2eEnvelope = cloudRaw.data;
+        e2eEnvelope = cloudRaw.data; e2eOwnerId = userId;
         if (!syncMeta().e2e) syncClient.setMeta({ e2e: true });
         if (!e2ePassphrase) {
           syncStatus = 'locked';
@@ -120,7 +138,7 @@ export function createSyncUI(ctx) {
         }
         const unlocked = await unlockState(cloudRaw.data, e2ePassphrase);
         assertCurrentSync();
-        e2ePassphrase = unlocked.passphrase;
+        e2ePassphrase = unlocked.passphrase; e2eOwnerId = userId;
         e2eSession = unlocked.session || null; // clave derivada una vez
         cloud = { ...cloudRaw, data: unlocked.state };
       } else if (e2eEnabled() && cloudRaw && !pendingEncryptUpload) {
@@ -147,8 +165,19 @@ export function createSyncUI(ctx) {
       // Subir/bajar reutilizables: la hoja de decisión sin base común
       // usa los mismos caminos, siempre con copia automática con sello
       // de lo que se va a pisar antes de tocar nada.
-      const applyUpload = async (backupCloud, doneMsg) => {
+      const applyUpload = async (backupCloud, doneMsg, explicit = false) => {
         assertCurrentSync();
+        // v208: una copia recién importada solo sube si la persona lo
+        // eligió en la hoja de decisión (explicit); si la marca apareció
+        // con un sync ya en vuelo, se redecide y se pregunta.
+        const assertNotImportedPending = () => {
+          if (!explicit && syncMeta().pendingImportDecision) {
+            const e = /** @type {Error & {code?: string}} */ (new Error('Copia importada pendiente de decisión.'));
+            e.code = 'AINE_SYNC_RACE';
+            throw e;
+          }
+        };
+        assertNotImportedPending();
         if (backupCloud && cloud?.data) {
           const cloudNorm = M.normalizeStateWithReport(cloud.data);
           // Si al normalizar la nube se descartara algo, la copia previa
@@ -160,10 +189,20 @@ export function createSyncUI(ctx) {
         assertCurrentSync();
         const pushedHash = stateHash(getState());
         let payload = getState();
+        let e2eSeq = 0;
         if (e2eEnabled()) {
-          const seq = (Number.isSafeInteger(syncMeta().e2eSyncSeqMax) ? syncMeta().e2eSyncSeqMax : 0) + 1;
-          syncClient.setMeta({ e2eSyncSeqMax: seq });
-          payload = { ...getState(), syncSeq: seq };
+          if (e2eOwnerId && e2eOwnerId !== userId) {
+            clearE2EMemory();
+            throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
+          }
+          // v208: el seq se calcula pero NO se sella en meta hasta que
+          // la subida existe en la nube. Sellarlo antes quemaba el seq
+          // si la subida fallaba y la siguiente sync veía la nube
+          // (seq anterior) como un replay falso. Si la respuesta se
+          // pierde pero la subida llegó, la nube trae seq mayor que el
+          // máximo local y se adopta al leerla (abajo).
+          e2eSeq = (Number.isSafeInteger(syncMeta().e2eSyncSeqMax) ? syncMeta().e2eSyncSeqMax : 0) + 1;
+          payload = { ...getState(), syncSeq: e2eSeq };
           if (!e2ePassphrase) throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
           if (!e2eSession || e2eSession.passphrase !== e2ePassphrase)
             e2eSession = await createE2ESession(e2ePassphrase, e2eEnvelope);
@@ -171,6 +210,7 @@ export function createSyncUI(ctx) {
           e2eEnvelope = payload;
         }
         assertCurrentSync();
+        assertNotImportedPending();
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
         assertCurrentSync();
@@ -179,11 +219,16 @@ export function createSyncUI(ctx) {
         const stillDirty = stateHash(getState()) !== pushedHash;
         assertCurrentSync();
         syncClient.setMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
-          lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash });
+          lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash,
+          pendingImportDecision: false,
+          ...(e2eSeq ? { e2eSyncSeqMax: Math.max(e2eSeq, Number(syncMeta().e2eSyncSeqMax) || 0) } : {}) });
         if (stillDirty) scheduleSync(800);
         if (doneMsg) toast(doneMsg, null, { kind: 'ok', duration: 8000 });
       };
       const applyDownload = async doneMsg => {
+        // v208: foto de lo local al empezar; si cambia mientras se
+        // guarda la copia previa, la descarga no lo pisa: se redecide.
+        const localHashBefore = stateHash(getState());
         // Validar antes de tocar nada; copia automática de lo local primero.
         const next = M.importBackup(JSON.stringify(
           { app: 'Áine', version: M.SCHEMA_VERSION, schemaVersion: M.SCHEMA_VERSION, data: cloud.data }));
@@ -195,6 +240,11 @@ export function createSyncUI(ctx) {
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
         assertCurrentSync();
+        if (stateHash(getState()) !== localHashBefore) {
+          const e = /** @type {Error & {code?: string}} */ (new Error('Has hecho cambios mientras se preparaba la descarga: no se ha pisado nada.'));
+          e.code = 'AINE_SYNC_RACE';
+          throw e;
+        }
         const before = JSON.stringify(getState());
         setState(ensureStateShape(next));
         suppressSyncMark = true;
@@ -205,7 +255,8 @@ export function createSyncUI(ctx) {
         if ($('.sheet')) closeSheet(); // la hoja editaba el estado anterior
         syncClient.setMeta({ userId, localUpdatedAt: cloud.updatedAt,
           lastSyncedAt: cloud.updatedAt, lastSyncOkAt: Date.now(),
-          dirty: false, lastSyncedHash: stateHash(getState()) });
+          dirty: false, lastSyncedHash: stateHash(getState()),
+          pendingImportDecision: false });
         setSkipTypedOnce(true);
         const droppedCloud = M.droppedTotal(next.normalizeReport);
         toast(droppedCloud > 0
@@ -248,7 +299,7 @@ export function createSyncUI(ctx) {
                 await backupBoth(); assertCurrentSync();
                 if (plain) {
                   syncClient.setMeta({ e2e: false, e2eSyncSeqMax: 0 });
-                  e2ePassphrase = ''; e2eSession = null; e2eEnvelope = null;
+                  clearE2EMemory();
                 } else {
                   e2eProblemAcceptedFor = e2eProblemKey;
                   syncClient.setMeta({ e2eSyncSeqMax: cloudSeq || 0 });
@@ -259,7 +310,7 @@ export function createSyncUI(ctx) {
             $('#e2e-problem-reencrypt', sheet).onclick = async () => {
               const doUpload = async () => {
                 await backupBoth(); assertCurrentSync();
-                await applyUpload(false, 'Lo de este aparato se ha vuelto a cifrar y subir. Lo anterior quedó en la copia automática previa.');
+                await applyUpload(false, 'Lo de este aparato se ha vuelto a cifrar y subir. Lo anterior quedó en la copia automática previa.', true);
                 syncChoiceOpen = false; syncStatus = 'idle'; closeSheet(); render();
               };
               try {
@@ -282,6 +333,14 @@ export function createSyncUI(ctx) {
         }
         return;
       }
+      // v208: copia importada/restaurada pendiente: ni sube, ni baja,
+      // ni se fusiona en silencio contra la nube; decide la persona
+      // en la hoja de abajo, con copia previa de lo sustituido. Si la
+      // nube no tiene datos, manda el flujo normal (primera subida o
+      // aviso de nube borrada) y la marca se consume al subir.
+      if (syncMeta().pendingImportDecision && cloud?.data && hasData(cloud.data) &&
+          ['upload', 'conflict', 'download'].includes(decision))
+        decision = 'needs-decision';
       // Fusión por registro (Fase 3.2): solo en conflictos con base
       // común. Si se fusiona sin conflictos, resumen sin hoja; si la
       // misma fila se editó en ambos sin desempate, hoja de decisión.
@@ -295,11 +354,18 @@ export function createSyncUI(ctx) {
           if ((Number(syncMeta().localUpdatedAt) || 0) !== startStamp && syncMeta().dirty) {
             syncQueued = true; return;
           }
+          // v208: la fusión se calculó sobre esta foto; si lo local
+          // cambia mientras se guardan las copias previas, no se aplica
+          // la fusión vieja encima: se redecide con la edición dentro.
+          const localHashBeforeMerge = stateHash(getState());
           try {
             await saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data)));
             await saveAutoBackup(M.exportBackup(getState()));
           } catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
           assertCurrentSync();
+          if (stateHash(getState()) !== localHashBeforeMerge) {
+            syncQueued = true; return;
+          }
           setState(ensureStateShape(merged.state));
           suppressSyncMark = true;
           const okMerge = save({ stamp: false });
@@ -332,7 +398,7 @@ export function createSyncUI(ctx) {
             <button class="btn secondary mt-10" id="sync-cloud-cancel">Cancelar</button>`, sheet => {
             $('#sync-reupload', sheet).onclick = async () => {
               try {
-                await applyUpload(false, 'Datos subidos de nuevo a tu cuenta.');
+                await applyUpload(false, 'Datos subidos de nuevo a tu cuenta.', true);
                 syncChoiceOpen = false; syncStatus = 'idle';
                 closeSheet(); render();
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
@@ -387,6 +453,14 @@ export function createSyncUI(ctx) {
           </div>`, sheet => {
             const choose = async apply => {
               if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return;
+              // v208: si se editó con la hoja abierta, la elección se
+              // hizo sobre otros datos: cerrar y volver a preguntar.
+              if ((Number(syncMeta().localUpdatedAt) || 0) !== (Number(meta.localUpdatedAt) || 0) && syncMeta().dirty) {
+                syncChoiceOpen = false; closeSheet();
+                syncStatus = 'pending'; scheduleSync(300);
+                toast('Has hecho cambios mientras decidías: vuelve a elegir qué copia manda.', null, { kind: 'info', duration: 7000 });
+                return;
+              }
               try {
                 await apply();
                 syncChoiceOpen = false;
@@ -406,7 +480,7 @@ export function createSyncUI(ctx) {
             $('#sync-choose-cloud', sheet).onclick = () => choose(() =>
               applyDownload('Datos de tu cuenta en este aparato. Lo que había aquí quedó en la copia automática previa (Ajustes).'));
             $('#sync-choose-device', sheet).onclick = () => choose(() =>
-              applyUpload(true, 'Datos de este aparato en tu cuenta. Lo que había en la nube quedó en la copia automática previa (Ajustes).'));
+              applyUpload(true, 'Datos de este aparato en tu cuenta. Lo que había en la nube quedó en la copia automática previa (Ajustes).', true));
             $('#sync-choose-cancel', sheet).onclick = () => {
               syncChoiceOpen = false;
               syncChoiceDismissedFor = choiceKey;
@@ -435,7 +509,7 @@ export function createSyncUI(ctx) {
           await applyUpload(false, e2eEnabled()
             ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
             : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
-          if (!e2eEnabled()) { e2ePassphrase = ''; e2eEnvelope = null; }
+          if (!e2eEnabled()) clearE2EMemory();
         }
       } else if (pendingEncryptUpload && cloud && e2eEnabled() !== isEncryptedData(cloudRaw.data)) {
         // Activar/desactivar cifrado con el contenido ya al día: se
@@ -444,10 +518,11 @@ export function createSyncUI(ctx) {
         await applyUpload(false, e2eEnabled()
           ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
           : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
-        if (!e2eEnabled()) { e2ePassphrase = ''; e2eEnvelope = null; }
+        if (!e2eEnabled()) clearE2EMemory();
       } else {
         pendingEncryptUpload = false;
         syncClient.setMeta({ userId, dirty: false, lastSyncedHash: localHash,
+          pendingImportDecision: false,
           lastSyncOkAt: Date.now(),
           lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });
       }
@@ -746,6 +821,7 @@ export function createSyncUI(ctx) {
         // se guarda en memoria hasta que applyUpload lo use vía e2eEnvelope.
         try {
           e2eEnvelope = await encryptState(getState(), e2ePassphrase, recovery);
+          e2eOwnerId = syncClient.session?.user?.id || '';
         } catch (e) { err.textContent = syncErrorText(e); return; }
         syncClient.setMeta({ e2e: true });
         pendingEncryptUpload = true;
@@ -788,7 +864,7 @@ export function createSyncUI(ctx) {
       : when ? `Sincronizado · ${when}` : 'Conectado, aún sin sincronizar.';
   };
   return {
-    syncClient, markLocalChange, scheduleSync, runSync, syncErrorText,
+    syncClient, markLocalChange, markImportedState, scheduleSync, runSync, syncErrorText,
     openAuthSheet, openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet,
     openE2ESheet, openUnlockSheet, e2eState,
     syncStatusText, syncMeta,

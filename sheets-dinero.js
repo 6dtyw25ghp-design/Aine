@@ -35,8 +35,7 @@ export function createSheetsDinero(ctx) {
             { id: M.uid(), date, kind: 'gasto', amountCents: cents, accountId: from, category: 'Transferencia', note: `Transferencia a ${nameOf(to)}`, link: { type: 'transfer', id: linkId } },
             { id: M.uid(), date, kind: 'ingreso', amountCents: cents, accountId: to, category: 'Transferencia', note: `Transferencia de ${nameOf(from)}`, link: { type: 'transfer', id: linkId } },
           );
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
     });
   }
@@ -76,8 +75,7 @@ export function createSheetsDinero(ctx) {
           openingCents: cents || 0, openingDate: cents === null ? null : today(),
           openingBaselineCents: 0, confirmed: cents !== null,
           ...(exclude ? { excludeFromSpendable: true } : {}),
-        }) });
-        closeSheet();
+        }) }) !== false && closeSheet();
       };
     });
   }
@@ -92,7 +90,7 @@ export function createSheetsDinero(ctx) {
   function deleteMovement(id) {
     const target = getState().movements.find(x => x.id === id);
     if (!target) return;
-    dispatch({ msg: 'Movimiento borrado.', mutate: () => {
+    return dispatch({ msg: 'Movimiento borrado.', mutate: () => {
       // Rebuscar en el estado fresco (v199), no la fila capturada.
       const target = getState().movements.find(x => x.id === id);
       if (!target) return;
@@ -169,7 +167,7 @@ export function createSheetsDinero(ctx) {
         paintOpeningWarn();
       });
       const delBtn = $('#m-delete', sheet);
-      if (delBtn) delBtn.onclick = () => { deleteMovement(existing.id); closeSheet(); };
+      if (delBtn) delBtn.onclick = () => { if (deleteMovement(existing.id) !== false) closeSheet(); };
       $('#m-save', sheet).onclick = () => {
         const cents = amount.cents();
         const date = $('#m-date', sheet).value;
@@ -205,8 +203,7 @@ export function createSheetsDinero(ctx) {
                 accountId: data.accountId, category: data.category, name: data.note || pay.name });
             }
           } else if (!existing) getState().movements.push({ id: M.uid(), ...data, origin: 'manual', link: null });
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
     }, { nav: 'cancel-save', detent: 'tall' });
   }
@@ -267,8 +264,7 @@ export function createSheetsDinero(ctx) {
           const row = existing ? getState().recurring.find(r => r.id === existing.id) : null;
           if (row) Object.assign(row, data);
           else if (!existing) getState().recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
     });
   }
@@ -282,8 +278,7 @@ export function createSheetsDinero(ctx) {
         dispatch({ msg: 'Pago borrado.', mutate: () => {
           if (type === 'recurring') getState().recurring = getState().recurring.filter(r => r.id !== id);
           else getState().scheduled = getState().scheduled.filter(p => p.id !== id);
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
     }));
   }
@@ -362,7 +357,7 @@ export function createSheetsDinero(ctx) {
         if (!(cents > 0)) { toast('Importe no válido.', null, { kind: 'error' }); return; }
         const exitClone = capturePayRowExit(type, id, period);
         try {
-          dispatch({ msg: 'Pago apuntado.', mutate: () => {
+          const dispatchOk = dispatch({ msg: 'Pago apuntado.', mutate: () => {
             if (type === 'recurring') {
               M.payRecurring(getState(), id, period, cents);
               const rec = getState().recurring.find(r => r.id === id);
@@ -376,8 +371,7 @@ export function createSheetsDinero(ctx) {
               if (row) row.amountCents = cents; // es un pago concreto: su importe es el real
             }
           } });
-          closeSheet();
-          playPayRowExit(exitClone);
+          if (dispatchOk) { closeSheet(); playPayRowExit(exitClone); }
         } catch (err) { toast(err.message, null, { kind: 'error' }); }
       };
     });
@@ -418,8 +412,7 @@ export function createSheetsDinero(ctx) {
             const mv = row.paidMovementId ? getState().movements.find(m => m.id === row.paidMovementId) : null;
             if (mv) Object.assign(mv, { date, amountCents: cents, accountId: data.accountId, category: data.category, note: data.name, kind });
           } else if (!existing) getState().scheduled.push({ id: M.uid(), ...data, paidMovementId: null });
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
     });
   }
@@ -466,8 +459,8 @@ export function createSheetsDinero(ctx) {
       $('#a-save', sheet).onclick = () => {
         const cents = M.parseEUR($('#a-amount', sheet).value);
         if (cents === null) { toast('Importe no válido.', null, { kind: 'error' }); return; }
-        dispatch({ msg: `${a.name} ajustado.`, mutate: () => M.adjustAccount(getState(), a.id, cents) }); announce(`Saldo de ${a.name} ajustado a ${M.fmtEUR(cents)}.`);
-        closeSheet();
+        if (dispatch({ msg: `${a.name} ajustado.`, mutate: () => M.adjustAccount(getState(), a.id, cents) }) === false) return;
+        announce(`Saldo de ${a.name} ajustado a ${M.fmtEUR(cents)}.`); closeSheet();
       };
       $('#a-rename', sheet).onclick = () => {
         const name = $('#a-name', sheet).value.trim();
@@ -480,14 +473,12 @@ export function createSheetsDinero(ctx) {
           if (!row) return;
           row.name = name; row.type = type;
           if (exclude) row.excludeFromSpendable = true; else delete row.excludeFromSpendable;
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
       const del = $('#a-delete', sheet);
       if (del) del.onclick = () => {
         try {
-          dispatch({ msg: 'Cuenta borrada.', mutate: () => M.deleteAccount(getState(), a.id) });
-          closeSheet();
+          dispatch({ msg: 'Cuenta borrada.', mutate: () => M.deleteAccount(getState(), a.id) }) !== false && closeSheet();
         } catch (err) { toast(err.message, null, { kind: 'error' }); }
       };
     });
@@ -503,13 +494,11 @@ export function createSheetsDinero(ctx) {
         $('#budget-save', sheet).onclick = () => {
           const cents = M.parseEUR($('#budget-amount', sheet).value);
           if (!(cents > 0)) { toast('Pon un importe mayor que cero, o quita el sobre.', null, { kind: 'error' }); return; }
-          dispatch({ msg: 'Sobre guardado.', mutate: () => M.setBudget(getState(), kind, name, cents) });
-          closeSheet();
+          dispatch({ msg: 'Sobre guardado.', mutate: () => M.setBudget(getState(), kind, name, cents) }) !== false && closeSheet();
         };
         const clear = $('#budget-clear', sheet);
         if (clear) clear.onclick = () => {
-          dispatch({ msg: 'Sobre quitado.', mutate: () => M.setBudget(getState(), kind, name, null) });
-          closeSheet();
+          dispatch({ msg: 'Sobre quitado.', mutate: () => M.setBudget(getState(), kind, name, null) }) !== false && closeSheet();
         };
       }) },
       { ico: 'sliders', label: 'Renombrar categoría', fn: () => openSheet(`<h2>Renombrar categoría</h2>
@@ -523,8 +512,7 @@ export function createSheetsDinero(ctx) {
             && M.normalizeCategories(getState().categories)[kind].some(c => M.normalizeText(c) === M.normalizeText(v))) {
             toast('Ya existe una categoría con ese nombre.', null, { kind: 'error' }); return;
           }
-          dispatch({ msg: 'Categoría renombrada.', mutate: () => renameCategoryEverywhere(kind, name, v) });
-          closeSheet();
+          dispatch({ msg: 'Categoría renombrada.', mutate: () => renameCategoryEverywhere(kind, name, v) }) !== false && closeSheet();
         };
       }) },
       { ico: 'trash', label: 'Borrar reasignando…', danger: true, fn: () => openDeleteCategory(kind, name) },
@@ -540,8 +528,7 @@ export function createSheetsDinero(ctx) {
       $('#cat-del', sheet).onclick = () => {
         const target = $('#cat-target', sheet).value;
         if (!target) { toast('No queda otra categoría a la que reasignar.', null, { kind: 'error' }); return; }
-        dispatch({ msg: 'Categoría borrada y reasignada.', mutate: () => deleteCategoryReassignEverywhere(kind, name, target) });
-        closeSheet();
+        dispatch({ msg: 'Categoría borrada y reasignada.', mutate: () => deleteCategoryReassignEverywhere(kind, name, target) }) !== false && closeSheet();
       };
     }));
   }

@@ -57,7 +57,7 @@
  * @typedef {object} AppCtx
  * @property {() => AineState} getState estado siempre fresco, nunca capturado
  * @property {(next: AineState) => void} setState
- * @property {() => boolean} save
+ * @property {(opts?: {stamp?: boolean}) => boolean} save
  * @property {() => void} savePrefs
  * @property {() => void} render
  * @property {(msg: string, undo?: Function|null, opts?: object) => void} toast
@@ -159,6 +159,7 @@
  * @property {Function|object} [vibrate]
  * @property {Function|object} [bindAmountKeypad]
  * @property {Function|object} [bumpSyncGeneration]
+ * @property {Function|object} [markImportedState]
  * @property {Function|object} [categoryOptions]
  * @property {Function|object} [chainSheet]
  * @property {Function|object} [clearErrorLog]

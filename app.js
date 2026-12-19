@@ -58,7 +58,7 @@ const syncUI = createSyncUI({
   setSkipTypedOnce: value => setUI({ skipTypedOnce: value }),
 });
 const {
-  syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet,
+  syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet, markImportedState,
   openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, e2eState,
   syncStatusText, syncAlertState,
   syncMeta, setSyncStatus, bumpSyncGeneration, ledgerObservationText,
@@ -251,7 +251,7 @@ const appCtx = {
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
   prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet, hasLegacyCopy, deleteLegacyCopy,
-  syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState, ledgerObservationText,
+  syncStatusText, syncMeta, openAuthSheet, markImportedState, e2eState, syncAlertState, ledgerObservationText,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
   getTab: () => ui.tab, setTab: (next, scrollId = null) => setUI({ tab: next, pendingScroll: scrollId, subView: null }), getSubView: () => ui.subView,
@@ -309,7 +309,7 @@ Object.assign(extracted,
   createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
-  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
+  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
 // Al arrancar, no al primer toque: cada entrada late() debe resolver a
 // una función de verdad; si un módulo deja de exportarla, error claro.
 for (const name of LATE_NAMES)

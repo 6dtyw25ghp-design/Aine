@@ -71,8 +71,7 @@ export function createSheetsDia(ctx) {
       };
       const hDel = $('#h-delete', sheet);
       if (hDel) hDel.onclick = () => {
-        dispatch({ msg: 'Ajuste de bolsa borrado.', mutate: () => { getState().hora = getState().hora.filter(h => h.id !== existing.id); } });
-        closeSheet();
+        dispatch({ msg: 'Ajuste de bolsa borrado.', mutate: () => { getState().hora = getState().hora.filter(h => h.id !== existing.id); } }) !== false && closeSheet();
       };
       $('#h-save', sheet).onclick = () => {
         const raw = String(amount.value).trim();
@@ -91,8 +90,7 @@ export function createSheetsDia(ctx) {
           const row = existing ? getState().hora.find(h => h.id === existing.id) : null;
           if (row) Object.assign(row, { date, minutes, note: $('#h-note', sheet).value.trim() });
           else if (!existing) getState().hora.push({ id: M.uid(), date, minutes, note: $('#h-note', sheet).value.trim() });
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
     });
   }
@@ -144,11 +142,10 @@ export function createSheetsDia(ctx) {
           // Mover conserva entrada, patas y cuentas; borrar y recrear no.
           if (existing) M.moveBote(getState(), date, data);
           else M.upsertBote(getState(), data);
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
       const del = $('#b-delete', sheet);
-      if (del) del.onclick = () => { dispatch({ msg: 'Bote borrado.', mutate: () => M.deleteBote(getState(), date) }); closeSheet(); };
+      if (del) del.onclick = () => { dispatch({ msg: 'Bote borrado.', mutate: () => M.deleteBote(getState(), date) }) !== false && closeSheet(); };
     });
   }
   function openShiftSheet(date) {
@@ -236,14 +233,12 @@ export function createSheetsDia(ctx) {
                 previousType: null, convertedFromPrevisto: false, confirmedFromPrevisto: false });
             }
           }
-        } });
-        closeSheet();
+        } }) !== false && closeSheet();
       };
       const del = $('#s-delete', sheet);
       if (del) del.onclick = () => {
         if (getState().bote.some(b => b.date === date)) { toast('Ese día tiene bote: no se puede quitar la marca de trabajado.', null, { kind: 'error' }); return; }
-        dispatch({ msg: 'Marca borrada.', mutate: () => { getState().shifts = getState().shifts.filter(s => s.date !== date); } });
-        closeSheet();
+        dispatch({ msg: 'Marca borrada.', mutate: () => { getState().shifts = getState().shifts.filter(s => s.date !== date); } }) !== false && closeSheet();
       };
     });
   }
@@ -358,8 +353,7 @@ export function createSheetsDia(ctx) {
           expenseCategory: $('#c-expense-cat', sheet).value,
           expenseAccountId: $('#c-expense-account', sheet).value,
           clearExpense: !expenseRaw || expense === 0,
-        }) });
-        closeSheet();
+        }) }) !== false && closeSheet();
       };
     });
   }
@@ -390,8 +384,7 @@ export function createSheetsDia(ctx) {
       sheet.querySelector('[data-sheet-next]').onclick = go(() => openDaySheet(M.addDays(date, 1)));
       const confirm = $('#d-confirm', sheet);
       if (confirm) confirm.onclick = () => {
-        dispatch({ msg: 'Turno confirmado.', mutate: () => M.confirmShift(getState(), date) });
-        closeSheet();
+        dispatch({ msg: 'Turno confirmado.', mutate: () => M.confirmShift(getState(), date) }) !== false && closeSheet();
       };
     }, { nav: 'day', detent: 'day' });
   }

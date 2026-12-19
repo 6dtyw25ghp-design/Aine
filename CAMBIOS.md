@@ -1,5 +1,17 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v208
+
+## auditoría v206/v207: seq E2E, cuentas, importado y hojas
+
+- Hecho: el seq E2E ya no se quema antes de subir: se sella en meta solo tras una subida confirmada, así una subida fallida no convierte la nube anterior en un falso «replay» (si la respuesta se pierde pero la subida llegó, el seq mayor de la nube se adopta al leerla). Test primero en rojo (`tests/v208.test.mjs`, 6 casos).
+- Hecho: cambiar de cuenta en el mismo aparato limpia todo lo heredado de la anterior —frase, sesión y sobre E2E con su código de recuperación, bandera de cifrado, seq, oferta de cifrado pendiente y marca de importado— y el material E2E en memoria lleva dueño: nunca cifra lo de una cuenta con la frase de otra.
+- Hecho: importar/restaurar una copia ya no la sella como edición nueva (guardado sin sello: las filas conservan sus marcas y no nacen tombstones contra lo actual) y queda marcada como pendiente de decisión: la siguiente sync pregunta qué copia manda, con copia previa de la sustituida, en vez de ganar a la nube o fusionarse en silencio. Deshacer la importación no quita la marca: preguntará una vez, por seguridad.
+- Hecho: editar durante la copia automática previa de una descarga o de una fusión ya no se pisa: se redecide con la edición dentro. Editar con la hoja «¿Qué datos mandan?» abierta también re-pregunta en vez de aplicar la elección sobre datos cambiados.
+- Hecho: las hojas de día y dinero ya no cierran como guardado cuando `save()` falla: el cierre va condicionado al resultado de `dispatch` (como ya hacía importar CSV) y la hoja sigue abierta con lo tecleado; el aviso de error y la restauración del estado ya existían.
+- Parcial: verificación en Node/Chromium; falta veredicto iPhone de Adri. Los menús contextuales sin tecleado (desapuntar, omitir) siguen cerrando al tocar, pero sin toast de éxito y con el aviso de error si guardar falla. Quedan de la auditoría, con su OK/diseño aparte: C2/C3/C5 y restore de tecleados que pisa reseteos.
+- No hecho: ledger sin activar; registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v207
 
 ## auditoría entera, segunda tanda segura
@@ -64,12 +76,4 @@
 
 - Hecho: en v200 «41,20€» (6 caracteres) seguía cortado porque solo bajaba el importe de 3 cifras (≥7). Medido en la captura de Adri: el texto mide ~46px en celda de ~49px a 402px con su texto grande (SF Pro tabular ~3,54em a 12,86px), sin margen y con el € contra el borde redondeado. Ahora todo importe del calendario baja acotado por ancho de pantalla, max(10px,min(.72rem,2.75vw)) (~11px a 402, texto ~39px, ~5px de margen por lado; suelo 10px a 320), el de 3 cifras un paso más, max(9.5px,min(.68rem,2.5vw)), y la tarjeta del calendario cede aire lateral (padding 8px 4px) para ensanchar la celda. Excepción documentada al mínimo de 12px de la fase 2 en esta celda: entero antes que grande; el importe completo sigue en la hoja del día y en el aria-label. Test primero en rojo (tests/v201.test.mjs); expectativas de v200/v175 ajustadas explicándolo. Cifras y fórmulas intactas; dinero en céntimos.
 - Parcial: verificación solo en Chromium (suite Node y geometría en el informe de entrega); WebKit de Playwright no arranca en este entorno y falta el veredicto en el iPhone de Adri: euros de 2 y 3 cifras enteros en el calendario con su texto grande.
-- No hecho: ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
-
-# Cambios · aine-v200
-
-## barra en Ajustes y euros del calendario (capturas de Adri)
-
-- Hecho: 1) En Ajustes la barra inferior «se subía» respecto al resto de pestañas (capturas de Adri a las 16:08 comparando Ajustes y Finanzas). Ajustes es la única página corta: en Safari/PWA con viewport-fit=cover, si el documento no llena la pantalla, el fixed anclado con bottom puede quedar referido a un viewport recortado por el safe-area inferior. Ahora la página llena siempre el viewport (html,body y #app con min-height:100dvh) y la barra se ancla por arriba al alto visible real (top:calc(100dvh - hueco de siempre) con translateY(-100%), dentro de @supports; sin dvh manda la regla base con bottom): el borde inferior queda idéntico en toda pestaña, con el mismo hueco max(12px, safe-area - 13px) y los colores WhatsApp intactos. 2) Euros del calendario cortados con texto grande: el importe de 3 cifras («127,00€») a 12,86px medía 45,9px en celda de 48,9 a 402/raíz 23 en Chromium (1,5px de margen por lado, que SF Pro se come y el € se corta). Solo el importe largo (≥7 caracteres, clase amt-long en dayCell) baja acotado por ancho de pantalla, max(11px,min(.72rem,2.9vw)): margen de ~4px por lado a 402/raíz 23 y ~2,9px a 320; el importe corto conserva el mínimo de 12px de la fase 2. Expectativas ajustadas explicándolo: suelo de 11px permitido solo para amt-long (v175/ui) y versión vigente aine-v200 en los tests de fase. Test primero en rojo (tests/v200.test.mjs, 3 casos). Cifras y fórmulas intactas; dinero en céntimos.
-- Parcial: verificación solo en Chromium (geometría a 402/390/320 raíz 20/23: hueco inferior de la barra 12px idéntico en Hoy/Calendario/Finanzas/Ajustes e importe largo con margen en celda; suite Node y E2E en el informe de entrega); WebKit de Playwright no arranca en este entorno y falta el veredicto en el iPhone de Adri: barra en Ajustes a la misma altura que en Finanzas y euros de 3 cifras enteros en el calendario con su texto grande.
 - No hecho: ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.

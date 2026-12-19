@@ -22,7 +22,7 @@ const graveImportProblems = st =>
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsMisc(ctx) {
-  const { getState, setState, save, render, toast, snapshot, pushUndo, dispatch, accountOptions, categoryOptions, openSheet, closeSheet, chainSheet,
+  const { getState, setState, save, render, toast, snapshot, pushUndo, dispatch, markImportedState, accountOptions, categoryOptions, openSheet, closeSheet, chainSheet,
     holidayName, freqLabel, today, dias, corrupt, safeGet, saveAutoBackup, getAutoBackups, getTab, setTab, setCalMonth,
     setCatKind, setSkipTypedOnce, openHoraAdjust, openBoteSheet,
     openShiftSheet, openCloseDay, openDaySheet, openTransferSheet, openMovementSheet,
@@ -208,11 +208,18 @@ export function createSheetsMisc(ctx) {
         const wasCorruptPending = corrupt.decisionPending;
         setState(next);
         corrupt.decisionPending = false; // una copia válida es la decisión
-        if (!save()) {
+        // v208: sin sellar. Guardar con sello marcaba cada fila de la
+        // copia como editada ahora (y tombstones para lo que la copia
+        // no trae), así que una copia vieja ganaba a la nube en la
+        // siguiente sync, también en la fusión por registro. Las
+        // filas conservan sus marcas de la copia y sync pregunta
+        // qué copia manda antes de subir/bajar nada.
+        if (!save({ stamp: false })) {
           setState(JSON.parse(before));
           corrupt.decisionPending = wasCorruptPending;
           render(); return;
         }
+        markImportedState?.();
         closeSheet();
         setSkipTypedOnce(true); render();
         announce(doneMsg); pushUndo(doneMsg, before);
