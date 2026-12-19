@@ -78,11 +78,19 @@ export function createSheetsDia(ctx) {
         const raw = String(amount.value).trim();
         const v = /^-?\d+([.,]\d{1,4})?$/.test(raw) ? parseFloat(raw.replace(',', '.')) : NaN;
         const date = $('#h-date', sheet).value;
-        if (!Number.isFinite(v) || v === 0 || Math.abs(v) > 744) { toast('Importe de horas no válido.', null, { kind: 'error' }); return; }
+        // Mandan los minutos ya redondeados (v199): 0,0001 h no guarda un 0.
+        const minutes = Number.isFinite(v) ? Math.round(v * 60) : NaN;
+        if (!minutes || Math.abs(minutes) > 744 * 60) { toast('Importe de horas no válido.', null, { kind: 'error' }); return; }
         if (!M.isDateStr(date)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
+        // La fila se rebusca por id (v199): si el estado se reasignó con
+        // la hoja abierta, escribir en la capturada no guardaba nada.
+        if (existing && !getState().hora.some(h => h.id === existing.id)) {
+          toast('Ese ajuste ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
+        }
         dispatch({ msg: 'Bolsa ajustada.', mutate: () => {
-          if (existing) Object.assign(existing, { date, minutes: Math.round(v * 60), note: $('#h-note', sheet).value.trim() });
-          else getState().hora.push({ id: M.uid(), date, minutes: Math.round(v * 60), note: $('#h-note', sheet).value.trim() });
+          const row = existing ? getState().hora.find(h => h.id === existing.id) : null;
+          if (row) Object.assign(row, { date, minutes, note: $('#h-note', sheet).value.trim() });
+          else if (!existing) getState().hora.push({ id: M.uid(), date, minutes, note: $('#h-note', sheet).value.trim() });
         } });
         closeSheet();
       };
@@ -312,7 +320,13 @@ export function createSheetsDia(ctx) {
         const d = $('#c-date', sheet).value;
         if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
         const bote = amount.entered() ? amount.cents() : null;
-        const expense = M.parseEUR($('#c-expense', sheet).value);
+        const expenseRaw = $('#c-expense', sheet).value.trim();
+        const expense = M.parseEUR(expenseRaw);
+        // Texto tecleado que no es un importe válido no se traga (v199):
+        // antes «abc» o «-5» cerraban el día ignorando el gasto.
+        if (expenseRaw && (expense === null || expense < 0)) {
+          toast('Revisa el gasto del día: pon un importe o déjalo vacío.', null, { kind: 'error' }); return;
+        }
         const cashCents = method === 'mixto' && bote !== null ? M.parseEUR($('#c-cash', sheet).value) : null;
         if (method === 'mixto' && bote !== null && bote > 0 && (cashCents === null || cashCents < 0 || cashCents > bote)) {
           toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return;
@@ -343,7 +357,7 @@ export function createSheetsDia(ctx) {
           expenseCents: expense > 0 ? expense : null,
           expenseCategory: $('#c-expense-cat', sheet).value,
           expenseAccountId: $('#c-expense-account', sheet).value,
-          clearExpense: !$('#c-expense', sheet).value.trim(),
+          clearExpense: !expenseRaw || expense === 0,
         }) });
         closeSheet();
       };

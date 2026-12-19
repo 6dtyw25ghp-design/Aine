@@ -1721,7 +1721,10 @@ export const scenarios = [
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
       assert.equal(bar.backgroundColor, 'rgba(42, 42, 44, 0.82)', 'barra gris WhatsApp');
-      assert.equal(bar.overflowX, 'clip'); assert.equal(bar.overflowY, 'visible');
+      // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
+      // cortar iconos/etiquetas por abajo con texto grande; la lente
+      // sigue dentro por clampPillX y se verifica en el escenario v199.
+      assert.equal(bar.overflowX, 'visible'); assert.equal(bar.overflowY, 'visible');
       const tab = await cs(page, '#tab-hoy', ['color']);
       assert.equal(tab.color, 'rgb(255, 255, 255)');
       const pill = await cs(page, '#tabbar .pill-bg',
@@ -1941,5 +1944,56 @@ export const scenarios = [
         `al asentarse sigue dentro: ${JSON.stringify(settled)}`);
       assert.deepEqual(errors, []); await ctx.close();
     }
+  }],
+  ['v199 geometría: gráfico y Transferencia sin pegarse a 320 con raíz 23',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 320 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
+    await page.click('#tab-finanzas'); await page.waitForTimeout(400);
+    const geo = await page.evaluate(() => {
+      const labels = [...document.querySelectorAll('.fin-chart-col button')]
+        .map(b => { const r = document.createRange(); r.selectNodeContents(b);
+          return [b.textContent.trim(), Math.ceil(r.getBoundingClientRect().width), b.clientWidth]; });
+      const transfer = [...document.querySelectorAll('.quick-actions button')]
+        .find(b => b.textContent.includes('Transferencia'));
+      return { labels,
+        transfer: transfer && [transfer.scrollWidth, transfer.clientWidth] };
+    });
+    for (const [label, sw, cw] of geo.labels)
+      assert.ok(sw <= cw + 1, `etiqueta ${label} desborda: ${sw}>${cw}`);
+    assert.ok(geo.transfer && geo.transfer[0] <= geo.transfer[1] + 1,
+      `Transferencia desborda: ${JSON.stringify(geo.transfer)}`);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v199 barra (Adri): pegada abajo, iconos y etiquetas enteros a 402 raíz 23 tras scroll',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
+    for (const tab of ['ajustes', 'hoy', 'calendario', 'finanzas']) {
+      await page.evaluate(t => document.querySelector('#tab-' + t)?.click(), tab);
+      await page.waitForTimeout(350);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(350);
+      const g = await page.evaluate(() => {
+        const bar = document.querySelector('#tabbar');
+        const br = bar.getBoundingClientRect();
+        const pill = bar.querySelector('.pill-bg').getBoundingClientRect();
+        const parts = [...bar.querySelectorAll('.tab')].flatMap(b => [
+          b.querySelector('.ico').getBoundingClientRect(),
+          b.querySelector('span:last-child').getBoundingClientRect()]);
+        return { vh: innerHeight, barTop: br.top, barBottom: br.bottom,
+          barH: br.height, pillL: pill.left, pillR: pill.right,
+          barL: br.left, barR: br.right,
+          worstBottom: Math.max(...parts.map(r => r.bottom)),
+          worstTop: Math.min(...parts.map(r => r.top)) };
+      });
+      assert.ok(Math.abs(g.barBottom - (g.vh - 12)) <= 1,
+        `${tab}: barra pegada abajo (bottom=${g.barBottom}, vh=${g.vh})`);
+      assert.ok(g.worstBottom <= g.barBottom - 2 && g.worstTop >= g.barTop + 2,
+        `${tab}: iconos/etiquetas enteros dentro de la barra ${JSON.stringify(g)}`);
+      assert.ok(g.pillL >= g.barL - 0.5 && g.pillR <= g.barR + 0.5,
+        `${tab}: lente dentro ${JSON.stringify(g)}`);
+    }
+    assert.deepEqual(errors, []); await ctx.close();
   }],
 ]

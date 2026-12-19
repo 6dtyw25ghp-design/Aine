@@ -16,17 +16,25 @@ import { TAB_ORDER } from './constants.js';
 // sin propiedades individuales no hay orden de composición que valga.
 export const PILL_LENS_SCALE_X = 1.24;
 export function clampPillX(px, barWidth, pillWidth, scaleX = PILL_LENS_SCALE_X, inset = 2) {
-  const growth = pillWidth * Math.max(0, scaleX - 1) / 2;
-  const lo = inset + growth;
-  const hi = Math.max(lo, barWidth - inset - pillWidth - growth);
-  return Math.min(hi, Math.max(lo, px));
+  // Entradas no finitas saneadas (v199): un NaN de geometría a mitad de
+  // repintado no debe convertirse en un transform inválido; la lente se
+  // queda en el borde interior, nunca fuera. Sin cambio de aspecto.
+  const pw = Number.isFinite(pillWidth) && pillWidth > 0 ? pillWidth : 0;
+  const ins = Number.isFinite(inset) ? inset : 2;
+  const bw = Number.isFinite(barWidth) && barWidth > 0 ? barWidth : pw + ins * 2;
+  const scale = Number.isFinite(scaleX) ? scaleX : 1;
+  const growth = pw * Math.max(0, scale - 1) / 2;
+  const lo = ins + growth;
+  const hi = Math.max(lo, bw - ins - pw - growth);
+  return Math.min(hi, Math.max(lo, Number.isFinite(px) ? px : lo));
 }
 // Al soltar en Hoy/Ajustes, la lente tarda 220ms en encogerse mientras el
 // muelle lleva la cápsula a su reposo (borde a 5px): con la lente crecida
 // asomaba por el lateral. Asentar primero limitado contando el scale
 // actual y relajar a reposo cuando la lente ya es 1.
 export function settlePillX(resting, barWidth, pillWidth, scaleX = 1) {
-  return scaleX > 1.01 ? clampPillX(resting, barWidth, pillWidth, scaleX) : resting;
+  return scaleX > 1.01 || !Number.isFinite(resting)
+    ? clampPillX(resting, barWidth, pillWidth, scaleX) : resting;
 }
 
 export function createGestures(ctx) {

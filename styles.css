@@ -1120,7 +1120,9 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .fin-chart-bar{width:38%;min-height:2px;border-radius:var(--radius-xs) var(--radius-xs) 0 0}
 .fin-chart-bar.in{background:var(--chart1)}
 .fin-chart-bar.out{background:var(--chart4)}
-.fin-chart-col button{min-height:44px;color:var(--dim);font-size:var(--fs-xs);font-weight:700}
+/* Etiqueta de mes acotada por ancho (v199): en rem, con texto grande
+   «AgoSep» se pegaba a 320; suelo 12px como las celdas del calendario. */
+.fin-chart-col button{min-height:44px;color:var(--dim);font-size:max(12px,min(var(--fs-xs),3.9vw));font-weight:700}
 .fin-chart-legend{display:flex;gap:16px;color:var(--dim);font-size:var(--fs-sm);margin-top:8px}
 .fin-chart-value{font-size:var(--fs-body);font-weight:650;margin-top:8px}
 @media (max-width:360px){.home-tiles{gap:8px}.home-tile{padding:10px}.critical-alert{flex-wrap:wrap}}

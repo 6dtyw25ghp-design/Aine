@@ -105,8 +105,11 @@ export function decideSync({ localHasData, cloudHasData, cloudExists,
   return dirty ? 'upload' : 'none';
 }
 
+// Solo textos (v199): un `error` en objeto acababa pintando
+// «[object Object]» en la hoja de cuenta.
 const errMsg = (body, fallback) =>
-  body?.msg || body?.message || body?.error_description || body?.error || fallback;
+  [body?.msg, body?.message, body?.error_description, body?.error]
+    .find(v => typeof v === 'string' && v) || fallback;
 
 // Contraseña de la cuenta (v11 Fase 3.4): mínimo 8 al crearla o
 // cambiarla. Entrar no pasa por aquí: quien ya tiene una de 6 sigue
@@ -146,6 +149,13 @@ export function syncErrorInfo(e) {
   if (e?.status >= 500)
     return { kind: 'server', retry: true,
       text: 'Supabase ha fallado ahora mismo: tus cambios quedan en cola y Áine lo reintentará solo.' };
+  // 23514: el CHECK de tamaño de schema.sql. Permanente (v199): el
+  // tope cliente mide texto JSON y el servidor pg_column_size(jsonb),
+  // así que cerca de 5 MiB puede rechazar lo que el cliente dejó pasar;
+  // reintentarlo en bucle no lo arregla.
+  if (e?.code === '23514' || /check constraint/i.test(msg))
+    return { kind: 'data', retry: false,
+      text: 'Tus datos pasan del límite de tamaño de la nube (5 MB): exporta una copia y avisa a quien administra el proyecto. Lo de este aparato no se ha tocado.' };
   if (/dañados|no se ha sobrescrito|pasan del límite|no abre tus datos|frase de cifrado/i.test(msg))
     return { kind: 'data', retry: false, text: msg };
   return { kind: 'unknown', retry: true,

@@ -63,8 +63,11 @@ export function createSheetsDinero(ctx) {
       });
       $('#ac-save', sheet).onclick = () => {
         const name = $('#ac-name', sheet).value.trim();
-        const cents = M.parseEUR($('#ac-amount', sheet).value);
+        const amountRaw = $('#ac-amount', sheet).value.trim();
+        const cents = M.parseEUR(amountRaw);
         if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); return; }
+        // Saldo tecleado ilegible no se convierte en «sin fijar» (v199).
+        if (amountRaw && cents === null) { toast('Revisa el saldo de hoy o déjalo vacío.', null, { kind: 'error' }); return; }
         if (getState().accounts.some(a => M.normalizeText(a.name) === M.normalizeText(name))) {
           toast('Ya tienes una cuenta con ese nombre.', null, { kind: 'error' }); return;
         }
@@ -90,6 +93,9 @@ export function createSheetsDinero(ctx) {
     const target = getState().movements.find(x => x.id === id);
     if (!target) return;
     dispatch({ msg: 'Movimiento borrado.', mutate: () => {
+      // Rebuscar en el estado fresco (v199), no la fila capturada.
+      const target = getState().movements.find(x => x.id === id);
+      if (!target) return;
       // Borrar una pata de transferencia borra las dos; el movimiento del bote borra el bote.
       if (target?.link?.type === 'transfer') {
         getState().movements = getState().movements.filter(x => !(x.link?.type === 'transfer' && x.link.id === target.link.id));
@@ -175,14 +181,18 @@ export function createSheetsDinero(ctx) {
         if (linkType === 'transfer' && $('#m-account', sheet).value !== existing.accountId) {
           toast('Para cambiar la cuenta, borra la transferencia y créala de nuevo.', null, { kind: 'error' }); return;
         }
+        if (existing && !getState().movements.some(m => m.id === existing.id)) {
+          toast('Ese movimiento ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
+        }
         dispatch({ msg: 'Movimiento guardado.', mutate: () => {
           const data = { date, kind, amountCents: cents, accountId: $('#m-account', sheet).value, category: $('#m-category', sheet).value, note: $('#m-note', sheet).value.trim() };
-          if (existing) {
-            Object.assign(existing, data);
+          const row = existing ? getState().movements.find(m => m.id === existing.id) : null;
+          if (row) {
+            Object.assign(row, data);
             if (linkType === 'transfer') {
               // Las dos patas siempre iguales: editar una edita la otra.
               for (const leg of getState().movements)
-                if (leg !== existing && leg.link?.type === 'transfer' && leg.link.id === existing.link.id) {
+                if (leg.id !== row.id && leg.link?.type === 'transfer' && leg.link.id === row.link.id) {
                   leg.amountCents = cents; leg.date = date;
                 }
             }
@@ -190,11 +200,11 @@ export function createSheetsDinero(ctx) {
               // El pago con fecha es ese pago concreto: si su movimiento se
               // edita, el pago sigue al movimiento (importe, fecha, cuenta),
               // no al revés al abrir su hoja después.
-              const pay = getState().scheduled.find(x => x.id === existing.link.id);
+              const pay = getState().scheduled.find(x => x.id === row.link.id);
               if (pay) Object.assign(pay, { amountCents: cents, date,
                 accountId: data.accountId, category: data.category, name: data.note || pay.name });
             }
-          } else getState().movements.push({ id: M.uid(), ...data, origin: 'manual', link: null });
+          } else if (!existing) getState().movements.push({ id: M.uid(), ...data, origin: 'manual', link: null });
         } });
         closeSheet();
       };
@@ -241,7 +251,7 @@ export function createSheetsDinero(ctx) {
         const day = Math.min(31, Math.max(1, parseInt($('#r-day', sheet).value, 10) || 1));
         const anchor = $('#r-anchor', sheet).value;
         if (!(cents > 0) || !$('#r-name', sheet).value.trim()) { toast('Revisa el nombre y el importe.', null, { kind: 'error' }); return; }
-        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); return; }
+        if (!M.isPeriodStr(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); return; }
         // Cambiar gasto↔ingreso con meses apuntados dejaba esos movimientos
         // del tipo contrario y al recargar se desapuntaban solos: el pago
         // volvía a pendiente y se podía apuntar dos veces.
@@ -249,10 +259,14 @@ export function createSheetsDinero(ctx) {
             Object.keys(existing.paidPeriods || {}).length) {
           toast('Ya tiene meses apuntados: desapúntalos antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return;
         }
+        if (existing && !getState().recurring.some(r => r.id === existing.id)) {
+          toast('Ese pago ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
+        }
         dispatch({ msg: M.recurringAnchorWarning(existing, anchor, today()) || 'Pago fijo guardado.', mutate: () => {
           const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
-          if (existing) Object.assign(existing, data);
-          else getState().recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });
+          const row = existing ? getState().recurring.find(r => r.id === existing.id) : null;
+          if (row) Object.assign(row, data);
+          else if (!existing) getState().recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });
         } });
         closeSheet();
       };
@@ -351,13 +365,15 @@ export function createSheetsDinero(ctx) {
           dispatch({ msg: 'Pago apuntado.', mutate: () => {
             if (type === 'recurring') {
               M.payRecurring(getState(), id, period, cents);
-              const mv = getState().movements.find(m => m.id === pay.paidPeriods?.[period]);
+              const rec = getState().recurring.find(r => r.id === id);
+              const mv = getState().movements.find(m => m.id === rec?.paidPeriods?.[period]);
               if (mv && mv.amountCents !== cents) mv.amountCents = cents;
             } else {
               M.payScheduled(getState(), id);
-              const mv = getState().movements.find(m => m.id === pay.paidMovementId);
+              const row = getState().scheduled.find(p => p.id === id);
+              const mv = getState().movements.find(m => m.id === row?.paidMovementId);
               if (mv && mv.amountCents !== cents) mv.amountCents = cents;
-              pay.amountCents = cents; // es un pago concreto: su importe es el real
+              if (row) row.amountCents = cents; // es un pago concreto: su importe es el real
             }
           } });
           closeSheet();
@@ -391,13 +407,17 @@ export function createSheetsDinero(ctx) {
         const date = $('#p-date', sheet).value;
         if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.', null, { kind: 'error' }); return; }
         if (existing?.paidMovementId && kind !== (existing.kind || 'gasto')) { toast('Ya está apuntado: desapúntalo antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return; }
+        if (existing && !getState().scheduled.some(p => p.id === existing.id)) {
+          toast('Ese pago ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
+        }
         dispatch({ msg: 'Pago guardado.', mutate: () => {
           const data = { name: $('#p-name', sheet).value.trim(), amountCents: cents, date, kind, accountId: $('#p-account', sheet).value, category: $('#p-category', sheet).value };
-          if (existing) {
-            Object.assign(existing, data);
-            const mv = existing.paidMovementId ? getState().movements.find(m => m.id === existing.paidMovementId) : null;
+          const row = existing ? getState().scheduled.find(p => p.id === existing.id) : null;
+          if (row) {
+            Object.assign(row, data);
+            const mv = row.paidMovementId ? getState().movements.find(m => m.id === row.paidMovementId) : null;
             if (mv) Object.assign(mv, { date, amountCents: cents, accountId: data.accountId, category: data.category, note: data.name, kind });
-          } else getState().scheduled.push({ id: M.uid(), ...data, paidMovementId: null });
+          } else if (!existing) getState().scheduled.push({ id: M.uid(), ...data, paidMovementId: null });
         } });
         closeSheet();
       };
@@ -455,7 +475,12 @@ export function createSheetsDinero(ctx) {
         if (getState().accounts.some(x => x.id !== a.id && M.normalizeText(x.name) === M.normalizeText(name))) {
           toast('Ya tienes otra cuenta con ese nombre.', null, { kind: 'error' }); return;
         }
-        dispatch({ msg: 'Cuenta actualizada.', mutate: () => { a.name = name; a.type = type; if (exclude) a.excludeFromSpendable = true; else delete a.excludeFromSpendable; } });
+        dispatch({ msg: 'Cuenta actualizada.', mutate: () => {
+          const row = getState().accounts.find(x => x.id === a.id);
+          if (!row) return;
+          row.name = name; row.type = type;
+          if (exclude) row.excludeFromSpendable = true; else delete row.excludeFromSpendable;
+        } });
         closeSheet();
       };
       const del = $('#a-delete', sheet);

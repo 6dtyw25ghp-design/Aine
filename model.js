@@ -308,7 +308,10 @@ export function budgetStatus(st, period) {
       const pct = limitCents ? Math.round(spentCents / limitCents * 100) : 0;
       rows.push({ category, kind, limitCents, spentCents,
         remainingCents: limitCents - spentCents, pct,
-        level: spentCents > limitCents ? 'over' : pct >= 80 ? 'near' : 'ok',
+        // Nivel por la fracción exacta (v199): 79,6 % redondea a 80 en
+        // pantalla pero aún no es «cerca» (ok <80 %, como dice arriba).
+        level: spentCents > limitCents ? 'over'
+          : limitCents && spentCents / limitCents >= 0.8 ? 'near' : 'ok',
         count: hit?.count || 0 });
     }
   }
@@ -761,6 +764,13 @@ const paymentKind = kind => {
   throw new Error('Tipo de pago no válido');
 };
 export const isPeriodStr = v => typeof v === 'string' && /^-?\d{4}-(0[1-9]|1[0-2])$/.test(v) && !v.startsWith('0000-');
+// [año, mes] de un periodo, también con año negativo (v199):
+// split('-') sobre '-0100-02' daba año 0 y mes 100, y de ahí fechas
+// imposibles como '-0100-02-31'. prevPeriod/nextPeriod ya lo trataban.
+const periodParts = period => {
+  const m = String(period).match(/^(-?)(\d{4})-(\d{2})$/);
+  return m ? [(m[1] === '-' ? -Number(m[2]) : Number(m[2])), Number(m[3])] : [0, 1];
+};
 const periodIndex = period => {
   const m = String(period).match(/^(-?)(\d{4})-(\d{2})$/);
   if (!m) return NaN;
@@ -820,7 +830,7 @@ export const isLastDayRecurring = rec =>
   rec?.lastDay === true || rec?.last_day === true ||
   ['last', 'ultimo', 'último', 'fin'].includes(normalizeText(rec?.day).trim());
 export function recurringDueDate(rec, period) {
-  const [y, m] = period.split('-').map(Number);
+  const [y, m] = periodParts(period);
   // «Último día del mes» explícito (lastDay): 28/29 feb, 30 abr, 31 ene…
   // Sin él, el día 31 se sigue capando al último día real, como siempre.
   const wanted = isLastDayRecurring(rec) ? 31
@@ -1035,7 +1045,7 @@ export function filterMovements(st, { period = null, from = null, to = null,
     accountId = null, category = null, kind = null, pendingOnly = false,
     today = todayStr() } = {}) {
   const lo = from || (period ? `${period}-01` : null);
-  const hi = to || (period ? `${period}-${String(daysInMonth(...period.split('-').map(Number))).padStart(2, '0')}` : null);
+  const hi = to || (period ? `${period}-${String(daysInMonth(...periodParts(period))).padStart(2, '0')}` : null);
   const inRange = d => (!lo || d >= lo) && (!hi || d <= hi);
   const movements = pendingOnly ? [] : (st.movements || [])
     .filter(m => inRange(m.date)
@@ -1132,7 +1142,7 @@ export function boteInRange(st, from, to) {
 export function monthSummary(st, period) {
   if (!isPeriodStr(period) || period.startsWith('0000'))
     return { entra: 0, sale: 0, queda: 0, bote: { totalCents: 0, days: 0, rows: [] } };
-  const [y, m] = period.split('-').map(Number);
+  const [y, m] = periodParts(period);
   const from = `${period}-01`, to = `${period}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
   let entra = 0, sale = 0;
   for (const mv of st.movements) {
@@ -1230,7 +1240,10 @@ export function vacationRangePlan(st, from, to, { mode = 'naturales', holidayNam
   const span = Math.round((new Date(to + 'T12:00:00').getTime() - new Date(from + 'T12:00:00').getTime()) / 86400000) + 1;
   let marked = 0, skippedBote = 0, already = 0, countable = 0, weekendHoliday = 0;
   const countableByYear = {};
-  for (let i = 0; i < span; i++) {
+  // Tope de un año también en el modelo (v199): la UI ya lo impide,
+  // pero la API no debe recorrer millones de días si se la llama con
+  // un rango absurdo. El plan cuenta como mucho 366 días.
+  for (let i = 0; i < Math.min(span, 366); i++) {
     const d = addDays(from, i);
     const dow = new Date(d + 'T12:00:00').getDay();
     const isCountable = mode === 'naturales' || (![0, 6].includes(dow) && !isHoliday(d));
@@ -1246,6 +1259,7 @@ export function vacationRangePlan(st, from, to, { mode = 'naturales', holidayNam
 }
 function markVacationRangeImpl(st, from, to) {
   const plan = vacationRangePlan(st, from, to);
+  if (plan.span > 366) throw new Error('El rango no puede superar un año.');
   for (let i = 0; i < plan.span; i++) {
     const d = addDays(from, i);
     if (!isDateStr(d) || (st.bote || []).some(b => b.date === d)) continue;

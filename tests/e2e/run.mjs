@@ -21,11 +21,15 @@ let engine = null;
 for (const pkg of ['playwright-core', 'playwright']) {
   try { engine = (await import(pkg))[engineName]; if (engine) break; } catch { /* sigue */ }
 }
+// En CI el navegador se instala en el paso anterior: si aun así no
+// arranca, es un fallo, no un salto verde (v199). En local se sigue
+// saltando con aviso, como siempre.
+const skipExit = process.env.GITHUB_ACTIONS ? 1 : 0;
 if (!engine) {
   console.log('E2E saltado: Playwright no está instalado ' +
     '(cd tests/e2e && npm install). La suite queda lista; ' +
     'los tests de Node no se ven afectados.');
-  process.exit(0);
+  process.exit(skipExit);
 }
 
 const { baseURL, close } = await startServer();
@@ -39,7 +43,7 @@ try {
     `Instala el navegador con «npx playwright-core install ${engineName}» o ` +
     'apunta AINE_E2E_EXECUTABLE a uno presente.');
   close();
-  process.exit(0);
+  process.exit(skipExit);
 }
 
 const results = [];
