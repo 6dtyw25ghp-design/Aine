@@ -66,7 +66,10 @@ export const scenarios = [
     await page.click('#tab-calendario'); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() =>
       document.querySelectorAll('[data-action="calview"],#week-track').length), 0);
+    assert.match(await appText(page), /Resumen del año/);
+    await page.locator('[data-action="push-view"][data-v="resumen-ano"]').click(); await page.waitForTimeout(450);
     assert.match(await appText(page), /El año en cifras/);
+    await page.locator('[data-action="pop-view"]').click(); await page.waitForTimeout(450);
     assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
     await page.click('#tab-finanzas'); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() =>
@@ -618,6 +621,7 @@ export const scenarios = [
     assert.equal(await sheetOpen(page), false, 'cabecera también cierra tirando');
     // Interruptor en Ajustes: alterna aria-checked.
     await page.click('#tab-ajustes'); await page.waitForTimeout(500);
+    await page.locator('[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
     const sw = page.locator('[data-action="bote-income"]');
     const swBefore = await sw.getAttribute('aria-checked');
     await sw.click(); await page.waitForTimeout(500);
@@ -630,6 +634,8 @@ export const scenarios = [
     await page.locator('#sheet-root button', { hasText: 'Solo desde ahora' }).click();
     await page.waitForTimeout(600);
     // Barra compacta: aparece al desplazar y su título vuelve arriba.
+    // v195: la subpantalla Dinero es corta; se prueba en Hoy.
+    await page.click('#tab-hoy'); await page.waitForTimeout(500);
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForTimeout(600);
     assert.equal(await page.evaluate(() =>
@@ -721,6 +727,7 @@ export const scenarios = [
   ['v76 cuenta: valida correo, contraseña y recuperación antes de enviar', async (browser, baseURL) => {
     let { ctx, page, errors } = await newPage(browser, baseURL);
     await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
     await page.locator('[data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
@@ -736,6 +743,7 @@ export const scenarios = [
     await ctx.close();
     ({ ctx, page, errors } = await newPage(browser, baseURL));
     await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
     await page.locator('[data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
@@ -819,7 +827,8 @@ export const scenarios = [
     });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-go').waitFor({ state: 'visible' });
       await page.locator('#auth-email').fill('persona@example.com');
@@ -858,6 +867,9 @@ export const scenarios = [
       await newPage(browser, baseURL, { seed, session, cloud: seed });
     try {
       await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
+      await page.evaluate(() => document.querySelector('[data-action="push-view"][data-v="cuenta"]')?.click());
+      await page.waitForTimeout(450);
       await page.locator('[data-action="sync-logout"]').waitFor({ state: 'visible' });
       const localBefore = await page.evaluate(() =>
         localStorage.getItem('aine-data-v1'));
@@ -875,7 +887,7 @@ export const scenarios = [
       assert.equal(await page.evaluate(() =>
         localStorage.getItem('aine-data-v1')), localBefore,
         'cerrar sesión no borra ni modifica los datos de este aparato');
-      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }],
@@ -899,7 +911,8 @@ export const scenarios = [
     });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-toggle').click();
       await page.locator('#auth-e2e').waitFor({ state: 'visible' });
@@ -953,7 +966,8 @@ export const scenarios = [
     });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-email').fill('persona@example.com');
       await page.locator('#auth-recover').click();
@@ -1037,10 +1051,12 @@ export const scenarios = [
     // La sesión se carga al arrancar, pero el bloque de cuenta solo se
     // renderiza al entrar en Ajustes (la pestaña inicial puede ser Hoy).
     await page.locator('#tab-ajustes').click();
+    await page.locator('[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.getByText('Sesión iniciada', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
     for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
       if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
-    await page.locator('#tab-ajustes').click();
+    // v195: ya estamos en la subpantalla Cuenta; re-tocar Ajustes volvería al índice.
     await page.locator('details.adv-fold').waitFor({ state: 'attached', timeout: 8000 });
     const fold = page.locator('details.adv-fold');
     assert.equal(await fold.count(), 1);
@@ -1050,10 +1066,12 @@ export const scenarios = [
       'la acción de borrar cuenta está dentro del bloque avanzado');
     assert.match(await page.locator('.enc-line').innerText(), /cifrado de extremo a extremo/i);
     const accountCopy = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).innerText();
-    assert.match(accountCopy, /se sincronizan automáticamente cuando hay conexión/i);
-    assert.match(accountCopy, /pendientes|sin conexión/i);
-    assert.match(accountCopy, /Sincronizado/i);
-    assert.match(accountCopy, /datos locales se conservan aunque cierres sesión/i);
+    assert.match(accountCopy, /Se sincroniza sola cuando hay conexión/i); // v195: ayuda de una línea, resto tras ⓘ
+    // v195: el detalle largo vive tras ⓘ (textContent lo incluye).
+    const accountInfo = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).textContent();
+    assert.match(accountInfo, /pendientes|sin conexión/i);
+    assert.match(accountInfo, /Sincronizado/i);
+    assert.match(accountInfo, /datos locales se conservan aunque cierres sesión/i);
     await fold.locator('summary').click();
     await page.waitForFunction(() => document.querySelector('details.adv-fold')?.open === true,
       undefined, { timeout: 8000 });
@@ -1071,16 +1089,16 @@ export const scenarios = [
         const q = s => row.querySelector(s)?.getBoundingClientRect();
         const t = q('.pay-main .title'), b = q('.pay-btn'), m = q('.more-btn'), r = row.getBoundingClientRect();
         return { dx: Math.abs(b.left - t.left), dy: Math.abs((b.top + b.height / 2) - (m.top + m.height / 2)),
-          right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= m.left + 1 && row.scrollWidth <= row.clientWidth + 1 };
+          right: Math.round(m.right), cabe: m.right <= r.right + 1 && b.right <= r.right + 1 && row.scrollWidth <= row.clientWidth + 1 }; // v195: a 320 Apuntar va bajo el menú
       }));
       const calm = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')]
         .filter(row => row.classList.contains('pay-calm'))
-        .map(row => ({ sinBoton: !row.querySelector('.pay-btn'), chev: row.querySelector('.more-btn')?.textContent.trim() })));
-      for (const f of calm) assert.ok(f.sinBoton && f.chev === '›', 'la fila tranquila no lleva «Apuntar»');
+        .map(row => ({ sinBoton: !row.querySelector('.pay-btn'), chev: !!row.querySelector('.more-btn svg') })));
+      for (const f of calm) assert.ok(f.sinBoton && f.chev, 'la fila tranquila no lleva «Apuntar» y el menú es icono (v195)');
       assert.ok(filas.length >= 2, `filas de pago accionables a ${width}`);
       for (const f of filas) {
-        assert.ok(f.dx <= 3, `botón alineado con el título a ${width}: ${f.dx}px`);
-        assert.ok(f.dy <= 3, `«⋯» en la misma línea que el botón a ${width}: ${f.dy}px`);
+        assert.ok(f.cabe, `botón dentro de la fila a ${width}`); // v195: fila unificada, Apuntar a la derecha
+        if (width > 360) assert.ok(f.dy <= 3, `menú en la misma línea que el botón a ${width}: ${f.dy}px`); // a 320 la fila unificada apila importe/Apuntar
         assert.ok(f.cabe, `sin recorte ni desborde a ${width}`);
       }
       assert.equal(new Set(filas.map(f => f.right)).size, 1, '«⋯» alineado en todas las filas');
@@ -1103,6 +1121,7 @@ export const scenarios = [
     for (const width of [375, 390, 430]) {
       const { ctx, page } = await newPage(browser, baseURL, { width });
       await page.evaluate(() => document.querySelector('#tab-calendario')?.click()); await page.waitForTimeout(450);
+      await page.locator('[data-action="push-view"][data-v="resumen-ano"]').click(); await page.waitForTimeout(450);
       const o = await page.evaluate(() => { const b = document.querySelector('.bars:not(.weeks)');
         return { sobra: b.scrollWidth - b.clientWidth, cortada: [...b.querySelectorAll('.lab')].some(l => l.scrollWidth > l.clientWidth),
           min: Math.min(...[...b.querySelectorAll('.bar-col')].map(c => c.getBoundingClientRect().width)) }; });
@@ -1127,6 +1146,7 @@ export const scenarios = [
     assert.equal(await page.locator('.add-hero .menu-detail').count(), 0);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('#tab-ajustes')?.click()); await page.waitForTimeout(450);
+    await page.locator('[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
     const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.set-foot')).color;
       return [...document.querySelectorAll('.set-hint')].map(e => ({ ok: getComputedStyle(e).color === dim && parseFloat(getComputedStyle(e).fontSize) <= 14 })); });
     assert.ok(h.length >= 2 && h.every(x => x.ok), 'ayudas sueltas en tono secundario y tamaño pequeño');
@@ -1374,6 +1394,8 @@ export const scenarios = [
       await pg.evaluate(() =>
         document.querySelector('#tab-ajustes')?.click());
       await pg.waitForTimeout(450);
+      await pg.locator('[data-action="push-view"][data-v="avanzado"]').click();
+      await pg.waitForTimeout(450);
     };
     const esperaDiag = async (pg, texto, fase) => {
       try {
@@ -1387,6 +1409,8 @@ export const scenarios = [
             await pg.waitForTimeout(300);
             await pg.evaluate(() =>
               document.querySelector('#tab-ajustes')?.click());
+            await pg.waitForTimeout(450);
+            await pg.locator('[data-action="push-view"][data-v="avanzado"]').click();
             await pg.waitForTimeout(450);
           }
         }
@@ -1453,6 +1477,7 @@ export const scenarios = [
         document.querySelector('#app')?.innerText.trim().length > 0);
       await page.waitForTimeout(600);
       await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
       const e2eBtn = page.locator('[data-action="sync-e2e"]');
       await e2eBtn.waitFor({ state: 'visible' });
       assert.match(await e2eBtn.innerText(), /Desbloquear el cifrado/);
@@ -1499,6 +1524,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     try {
       await page.locator('#tab-ajustes').click();
+      await page.locator('[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
       const downloadPromise = page.waitForEvent('download');
       await page.locator('[data-action="export"]').click();
       const download = await downloadPromise;
@@ -1528,6 +1554,7 @@ export const scenarios = [
         !localStorage.getItem('aine-data-v1').includes('MARCA-ROLLBACK'),
         undefined, { timeout: 8000 });
       // Rollback: la copia automática previa trae lo mutado de vuelta.
+      await page.locator('[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
       await page.locator('[data-action="restore-auto"]').first()
         .waitFor({ state: 'visible', timeout: 8000 });
       await page.locator('[data-action="restore-auto"]').first().click();
@@ -1612,15 +1639,20 @@ export const scenarios = [
     assert.deepEqual(await smallText(), [], 'Hoy: texto <12px');
     // Calendario: celda, barras y clic por centro más cercano.
     await page.click('#tab-calendario'); await page.waitForTimeout(400);
-    const cal = await page.evaluate(() => {
+    const dayRect = await page.evaluate(() => {
       const day = document.querySelector('.cal .day:not([data-side-day])').getBoundingClientRect();
+      return [day.width, day.height];
+    });
+    await page.locator('[data-action="push-view"][data-v="resumen-ano"]').click(); await page.waitForTimeout(450);
+    const cal = await page.evaluate(() => {
       const bar = document.querySelector('.bars:not(.weeks) .bar-col');
       const pseudoW = parseFloat(getComputedStyle(bar, '::after').width);
       const lab = document.querySelector('.bars:not(.weeks) .lab');
-      return { day: [day.width, day.height], pseudoW,
+      return { pseudoW,
         labFs: parseFloat(getComputedStyle(lab).fontSize),
         labClip: lab.scrollWidth - lab.clientWidth };
     });
+    cal.day = dayRect;
     assert.ok(cal.day[0] >= 44 && cal.day[1] >= 44, `celda a 320: ${cal.day}`);
     assert.ok(cal.pseudoW >= 44, `zona táctil barra anual: ${cal.pseudoW}`);
     assert.ok(cal.labFs >= 12 && cal.labClip <= 1, `etiqueta gráfico: ${JSON.stringify(cal)}`);
@@ -1633,6 +1665,7 @@ export const scenarios = [
     assert.equal(await page.evaluate(() =>
       document.querySelector('.bars:not(.weeks) .bar-col.selected .lab')?.innerText), 'Mar',
       'tocar el centro de Mar selecciona Mar, no la vecina del pseudo');
+    await page.locator('[data-action="pop-view"]').click(); await page.waitForTimeout(450);
     // Texto grande (raíz 23, como Adri): suelo 12 y € sin recortar.
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
     await page.waitForTimeout(200);
@@ -1648,6 +1681,9 @@ export const scenarios = [
     // Finanzas y Ajustes: segmentados ≥44 y texto ≥12; un solo Dinero.
     for (const tab of ['finanzas', 'ajustes']) {
       await page.click('#tab-' + tab); await page.waitForTimeout(400);
+      if (tab === 'ajustes') { // v195: segmentados en la subpantalla Dinero
+        await page.locator('[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
+      }
       const segs = await page.evaluate(() =>
         [...document.querySelectorAll('.segmented button')]
           .filter(b => b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
@@ -1657,7 +1693,7 @@ export const scenarios = [
       assert.deepEqual(await smallText(), [], `${tab}: texto <12px`);
     }
     assert.equal(await page.evaluate(() =>
-      [...document.querySelectorAll('#app h2')].filter(h => h.innerText.trim() === 'DINERO').length), 1,
+      [...document.querySelectorAll('#app h2')].filter(h => h.textContent.trim() === 'Dinero').length), 1, // v195: h2 bajo el H1 de la subpantalla, no pintado
       'un único grupo Dinero en Ajustes');
     assert.deepEqual(errors, []); await ctx.close();
   }],

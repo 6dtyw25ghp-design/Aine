@@ -29,14 +29,15 @@ test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {
 test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos', () => {
   assert.match(calendario, /header\('Calendario', \{ dateLine: capFirst\(monthName\(getCalMonth\(\)\)\) \}\)/);
   assert.match(finanzas, /header\('Finanzas', \{ dateLine: capFirst\(monthName\(getFinMonth\(\)\)\) \}\)/);
-  assert.ok(finanzas.indexOf('${mes}${pagos}') >= 0);
+  assert.ok(finanzas.indexOf('${acciones}${mes}${pagos}') >= 0); // v195: acciones arriba
 });
 
 test('[texto] referencia iOS: Ajustes empieza Dinero, Turnos y bote, Apariencia, Datos', () => {
-  const ret = ajustes.slice(ajustes.lastIndexOf('return `'));
-  assert.ok(ret.indexOf('${dineroRef}') < ret.indexOf('${turnosRef}'));
-  assert.ok(ret.indexOf('${turnosRef}') < ret.indexOf('${apariencia}'));
-  assert.ok(ret.indexOf('${apariencia}') < ret.indexOf('${datosRef}'));
+  // v195: índice estilo iOS con ese orden de filas push.
+  const ret = ajustes.slice(ajustes.indexOf("indexRow('dinero'"));
+  assert.ok(ret.indexOf("'dinero'") < ret.indexOf("'turnos'"));
+  assert.ok(ret.indexOf("'turnos'") < ret.indexOf("'apariencia'"));
+  assert.ok(ret.indexOf("'apariencia'") < ret.indexOf("'datos'"));
   assert.match(ajustes, /Presupuestos/);
   assert.match(ajustes, /Áine guarda tus datos solo en este dispositivo\./);
 });

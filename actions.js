@@ -76,9 +76,21 @@ export function createActions(ctx) {
       mutate: () => M.copyWeek(getState(), base) });
   },
   pending: el => pendingItems().find(p => p.key === el.dataset.key)?.action(),
-  goto: el => dispatch({ undo: false, persist: false, mutate: () => { nav.tab = el.dataset.tab;
+  goto: el => dispatch({ undo: false, persist: false, mutate: () => {
+      // Push iOS desde Ajustes (Cuentas/Presupuestos/Categorías a
+      // Finanzas): entra desde la derecha y el borde izquierdo vuelve.
+      if (el.dataset.push && nav.tab === 'ajustes' && el.dataset.tab !== nav.tab) {
+        nav.pushFrom = nav.tab; nav.pushBack = nav.tab; nav.pushBackSub = nav.subView;
+      }
+      nav.tab = el.dataset.tab; nav.subView = null;
       nav.pendingScroll = el.dataset.scroll || null; savePrefs(); },
     after: () => {} }),
+  // v195: subpantalla push dentro de la pestaña (índice de Ajustes,
+  // «Resumen del año» de Calendario) con el push/pop de siempre.
+  'push-view': el => dispatch({ undo: false, persist: false, mutate: () => {
+      nav.subScroll = window.scrollY; nav.subView = el.dataset.v; nav.subAnim = 'push'; } }),
+  'pop-view': el => dispatch({ undo: false, persist: false, mutate: () => {
+      nav.subView = null; nav.subAnim = 'pop'; } }),
   day: el => openDaySheet(el.dataset.date),
   'hora-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.horaShow += 12; } }),
   'hora-edit': el => openHoraAdjust(getState().hora.find(h => h.id === el.dataset.id)),

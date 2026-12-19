@@ -105,7 +105,7 @@ test('5 Hoy: sin chip Sin apuntar redundante y Este mes legible', () => {
   assert.match(hoy, /Cierre previsto/);
 });
 test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto', () => {
-  const html = createViewAjustes(base(seed())).renderAjustes();
+  const html = createViewAjustes({ ...base(seed()), getSubView: () => 'datos' }).renderAjustes(); // v195: subpantalla Datos y copia
   assert.match(html, /<details class="privacy-fold">/);
   assert.match(html, /Sin cuenta, nada sale de este aparato\. Con cuenta, se guarda en Supabase; el cifrado de extremo a extremo es opcional\./);
   for (const s of ['quien administra el proyecto puede leerlos', 'demás cuentas no',

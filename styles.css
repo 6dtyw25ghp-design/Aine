@@ -995,7 +995,7 @@ html[data-theme="dark"] .overdue-label{color:var(--overdue-label-dark)}
 /* Gráfico de sobres: carril = mayor de techo/gastado, relleno = gastado
    y marca vertical = techo. Pasarse se ve sin recortar el exceso. */
 .envelope-track{position:relative;display:block;height:8px;border-radius:var(--radius-pill);
-  background:var(--surface2);margin-top:9px}
+  background:var(--surface3);margin-top:9px}
 .envelope-track i{display:block;height:100%;border-radius:var(--radius-pill);background:var(--silver);transform-origin:left center}
 .page.enter .envelope-track i,.page.tab-in-right .envelope-track i,.page.tab-in-left .envelope-track i{animation:bar-x 250ms var(--ease-ios) both}
 .envelope-track.near i{background:var(--amber)}
@@ -1244,7 +1244,7 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .fin-chart-pair{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:104px;border-bottom:1px solid var(--hairline)}
 .fin-chart-bar{width:38%;min-height:2px;border-radius:var(--radius-xs) var(--radius-xs) 0 0}
 .fin-chart-bar.in{background:var(--chart1)}
-.fin-chart-bar.out{background:var(--chart4);background-image:repeating-linear-gradient(45deg,transparent 0 4px,var(--surface) 4px 6px)}
+.fin-chart-bar.out{background:var(--chart4)}
 .fin-chart-col button{min-height:44px;color:var(--dim);font-size:var(--fs-xs);font-weight:700}
 .fin-chart-legend{display:flex;gap:16px;color:var(--dim);font-size:var(--fs-sm);margin-top:8px}
 .fin-chart-value{font-size:var(--fs-body);font-weight:650;margin-top:8px}

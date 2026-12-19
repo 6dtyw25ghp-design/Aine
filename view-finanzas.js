@@ -24,19 +24,26 @@ export function createViewFinanzas(ctx) {
     // tranquila: estado, importe y «›», que abre el menú del pago (apuntar, omitir, editar). El
     // «Apuntar» y el «otro importe» quedan donde ya toca, igual que en «Lo que viene» de Hoy.
     const calm = !['pagado', 'omitido', 'vencido', 'hoy'].includes(p.status);
-    const inner = `<div class="pay-row${calm ? ' pay-calm' : ''}">
+    // v195 (fase 3): misma fila que «Lo que viene» de Hoy — icono de
+    // tono, título/detalle, importe, «Apuntar» y menú con icono del
+    // set (ellipsis/chevR), sin glifos de texto.
+    const [tone, ic] = p.status === 'vencido' ? ['red', 'clock']
+      : p.status === 'pagado' ? ['green', 'check']
+      : p.kind === 'ingreso' ? ['green', 'arrowDownLeft'] : ['blue', 'arrowUpRight'];
+    const inner = `<div class="pay-row pay-unified${calm ? ' calm pay-calm' : ''}">
+      <span class="tile-ico ${tone}" aria-hidden="true">${icon(ic)}</span>
       <button class="row pay-main" data-action="edit-payment" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}"
         aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${p.status}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
         <span class="title lg">${esc(p.name)}</span>
-        <span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span>
-      <span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span></button>
+        <span class="detail lg${p.status === 'vencido' ? ' detail-overdue' : ''}">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span></button>
+      <span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span>
       ${p.status === 'pagado'
         ? `<button class="pay-btn secondary" data-action="unpay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
         : p.status === 'omitido'
         ? `<button class="pay-btn secondary" data-action="skip-payment" data-v="unskip" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Volver a contar ${esc(p.name)} este mes">Volver a contar</button>`
         : calm ? ''
         : `<button class="pay-btn" data-action="pay" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Apuntar ${esc(p.name)}">Apuntar</button>`}
-      <button class="more-btn" data-action="payment-menu" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Más acciones de ${esc(p.name)}">${calm ? '›' : '⋯'}</button>
+      <button class="more-btn" data-action="payment-menu" data-type="${p.type}" data-id="${esc(p.id)}" data-period="${p.period || ''}" aria-label="Más acciones de ${esc(p.name)}">${icon(calm ? 'chevR' : 'ellipsis')}</button>
     </div>`;
     // Swipe solo secundario (oculto a tecnología asistiva en swipeRow):
     // la acción principal vive visible una vez y Editar/Borrar también
@@ -110,7 +117,7 @@ export function createViewFinanzas(ctx) {
            <span class="title lg selectable">${esc(titulo)}</span>
            <span class="detail lg">${detalle}</span></span>
          <span class="amount selectable ${m.kind === 'gasto' ? 'neg' : 'pos'}">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>
-         <button class="more-btn" data-action="movement-menu" data-id="${esc(m.id)}" aria-label="Más acciones de ${esc(m.note || m.category)}">⋯</button></div>`,
+         <button class="more-btn" data-action="movement-menu" data-id="${esc(m.id)}" aria-label="Más acciones de ${esc(m.note || m.category)}">${icon('ellipsis')}</button></div>`,
         `<button data-action="movement" data-id="${esc(m.id)}">Editar</button>
          <button class="del" data-action="delete-movement" data-id="${esc(m.id)}">Borrar</button>`); };
     // v11 Fase 4: una sola página, sin selector de sub-vista.
@@ -141,18 +148,31 @@ export function createViewFinanzas(ctx) {
 
     const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);
     const chartMax = Math.max(1, ...chartRows.flatMap(r=>[r.entra,r.sale]));
+    // v195 (fase 3): un mes atípico aplastaba el resto. Si el máximo
+    // supera el doble de la mediana de los valores no nulos, la escala
+    // se recorta ahí, la barra se marca «capped» con su importe real
+    // encima y una nota lo explica; las cifras no cambian.
+    const nonzero = chartRows.flatMap(r=>[r.entra,r.sale]).filter(v=>v>0).sort((a,b)=>a-b);
+    const median = nonzero.length ? nonzero[Math.floor(nonzero.length/2)] : 0;
+    const chartCap = nonzero.length>=4 && chartMax>median*2 ? median*2 : chartMax;
+    const chartScale = Math.max(1, chartCap);
     const chartSel = chartRows.find(r=>r.period===(getChartSel?getChartSel():null)) || chartRows.at(-1);
     const chartLabel = r => capFirst(sepCorto(new Intl.DateTimeFormat('es-ES',{month:'short'}).format(new Date(r.period+'-15T12:00:00')).replace('.','')));
+    const barH = v => Math.max(2, Math.round(Math.min(v,chartScale)/chartScale*100));
+    const bar = (v, cls) => `<span class="fin-chart-bar ${cls}${v>chartScale?' capped':''}" data-h="${barH(v)}">${v>chartScale?`<span class="fin-chart-cap">${M.fmtEURCell(v)}</span>`:''}</span>`;
     const chart = `<section class="card fin-chart" aria-label="Ingresos y gastos de los últimos 6 meses">
       <h2 class="fin-card-title">Ingresos y gastos · 6 meses</h2>
       ${chartRows.every(r=>!r.entra&&!r.sale) ? '<p class="muted small mt-8">Aún no hay ingresos ni gastos en estos 6 meses. Apunta el primero y aparecerá aquí.</p>' : ''}
-      <div class="fin-chart-bars"${chartRows.every(r=>!r.entra&&!r.sale) ? ' hidden' : ''}>${chartRows.map(r=>`<div class="fin-chart-col">
+      <div class="fin-chart-plot"${chartRows.every(r=>!r.entra&&!r.sale) ? ' hidden' : ''}>
+      <div class="fin-chart-grid" aria-hidden="true"><span>${M.fmtEURCell(chartScale)}</span><span>${M.fmtEURCell(Math.round(chartScale/2))}</span><span>0</span></div>
+      <div class="fin-chart-bars">${chartRows.map(r=>`<div class="fin-chart-col">
         <div class="fin-chart-pair" aria-hidden="true">
-          <span class="fin-chart-bar in" data-h="${Math.max(2,Math.round(r.entra/chartMax*100))}"></span>
-          <span class="fin-chart-bar out" data-h="${Math.max(2,Math.round(r.sale/chartMax*100))}"></span></div>
+          ${bar(r.entra,'in')}
+          ${bar(r.sale,'out')}</div>
         <button data-action="fin-chart-month" data-period="${r.period}" aria-pressed="${r.period===chartSel.period}"
-          aria-label="${chartLabel(r)}: ingresos ${M.fmtEUR(r.entra)}, gastos ${M.fmtEUR(r.sale)}">${chartLabel(r)}</button></div>`).join('')}</div>
-      <div class="fin-chart-legend"><span>Ingresos</span><span>Gastos (rayado)</span></div>
+          aria-label="${chartLabel(r)}: ingresos ${M.fmtEUR(r.entra)}, gastos ${M.fmtEUR(r.sale)}">${chartLabel(r)}</button></div>`).join('')}</div></div>
+      <div class="fin-chart-legend"><span>Ingresos</span><span>Gastos (punta)</span></div>
+      ${chartCap<chartMax ? '<p class="muted small mt-8">Escala recortada: el mes más alto lleva su importe encima de la barra para que el resto se siga leyendo.</p>' : ''}
       <p class="fin-chart-value selectable">${chartLabel(chartSel)}: ingresos ${M.fmtEUR(chartSel.entra)} · gastos ${M.fmtEUR(chartSel.sale)} · balance ${M.fmtEUR(chartSel.queda)}</p>
       <table class="visually-hidden"><caption>Ingresos y gastos por mes</caption>
       ${chartRows.map(r=>`<tr><th>${chartLabel(r)}</th><td>Ingresos ${M.fmtEUR(r.entra)}</td><td>Gastos ${M.fmtEUR(r.sale)}</td></tr>`).join('')}</table>
@@ -271,7 +291,7 @@ export function createViewFinanzas(ctx) {
     return `
     ${header('Finanzas', { dateLine: capFirst(monthName(getFinMonth())) })}
     ${monthNav('fin-', getFinMonth(), isCurrent)}
-    ${mes}${pagos}${cuentas}${chart}${acciones}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
+    ${acciones}${mes}${pagos}${cuentas}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
   }
   return { paymentRow, allPaymentsForMonth, renderFinanzas };
 }

@@ -44,7 +44,9 @@ const finanzasHtml = st => createViewFinanzas({ ...base(st),
   monthNav: () => '', getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: inner => inner, getFinShow: () => 120,
   getFinFiltersOpen: () => false }).renderFinanzas();
-const ajustesHtml = st => createViewAjustes(base(st)).renderAjustes();
+// v195: índice + subpantallas con segmentados (Dinero/Turnos/Apariencia).
+const ajustesHtml = st => ['dinero', 'turnos', 'apariencia']
+  .map(sub => createViewAjustes({ ...base(st), getSubView: () => sub }).renderAjustes()).join('');
 const count = (html, needle) => html.split(needle).length - 1;
 const headings = html => [...html.matchAll(/<h([1-6])[^>]*>([^<]*)/g)]
   .map(m => [Number(m[1]), m[2].trim()]);
@@ -149,6 +151,7 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 });
 
 test('v194 · versión aine-v194 en constants y sw', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v194'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v194'/);
+  // v195 (fase 3) sustituye a la v194 de la fase 2.
+  assert.match(read('constants.js'), /VERSION = 'aine-v195'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v195'/);
 });

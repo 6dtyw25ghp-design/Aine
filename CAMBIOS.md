@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v195
+
+## fase 3 auditoría v192: diseño y estructura
+
+- Hecho: 1) Hoy: tiles con etiquetas en una línea («Próx. 7 días») e importes en la misma línea base (filas compartidas por subgrid); decisión documentada sin tocar el cálculo: «Próx. 7 días» suma solo gastos de hoy a +7 días, los vencidos no entran, y se rotula «sin vencidos». Menos aire inferior del hero, «Cerrar el día» sigue elevado justo bajo los tiles cuando toca cerrar (franja compacta) y «Venció hace 14 días» en una línea con ancho. Pista de presupuesto visible (--surface3, 8 px, relleno contra pista ≥3:1 en claro y oscuro). Fila de pago unificada en Hoy y Finanzas (icono de tono, texto, importe, «Apuntar», menú) y glifos «⋯»/«›» sustituidos por iconos del set (ellipsis/chevR, también en movimientos). 2) Calendario: una sola página (mes, leyenda, festivos y bolsa arriba) con la analítica (gráficos, año en cifras, listas) en pantalla push «Resumen del año» con fila de entrada, reutilizando push/pop y gesto de borde; «Ir a un mes» solo con selector de año (‹ 2026 ›) y rejilla de 12 meses, sin selector nativo de mes ni chips ±1. 3) Finanzas: gráfico de 6 meses con cuadrícula y valores, gastos con relleno sólido en punta (forma, no solo color), mes atípico con escala recortada, marca e importe real encima y nota; acciones Gasto/Ingreso/Transferencia arriba, tras la navegación de mes. 4) Ajustes: índice estilo iOS con subpantallas push Dinero, Turnos y bote (jornada, contrato, cambio de día, vacaciones y festivos —región, municipio y locales— en un solo sitio), Apariencia, Datos y copia, Cuenta y sincronización y Avanzado; a Avanzado (oculto por defecto) van Diagnóstico, Tombstones, Ledger, Registro de errores, Últimas acciones y Gestos avanzados, sin términos técnicos en la pantalla principal. Ayudas de una línea y el resto tras un icono ⓘ. Test primero en rojo (tests/v195.test.mjs, 9 casos); expectativas de fase2/v10/v11/v74/v88/v89/v94/v98/v180/v193/v194 e ios-reference ajustadas a la nueva estructura, sin borrar tests. Cifras y fórmulas intactas.
+- Parcial: verificación solo en Chromium (suite Node 691/691; tsc solo los 3 errores preexistentes; E2E Chromium 49/49; capturas 320/375/390/430 claro/oscuro, subpantallas y zoom 200 % en aine-v195-capturas); WebKit de Playwright no arranca en este entorno por librerías del sistema y falta el veredicto en el iPhone de Adri (tiles con texto grande, push de Ajustes/Resumen y gesto de borde en Safari).
+- No hecho: resto de fases de la auditoría v192 (solo fase 3); ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
+
 # Cambios · aine-v194
 
 ## fase 2 auditoría v192: accesibilidad
@@ -85,13 +93,5 @@
 ## burbuja de la barra dentro de la barra
 
 - Hecho: al deslizar el dedo hasta Hoy/Ajustes la burbuja ya no se sale de la barra inferior. La goma de 14px en los extremos se sustituye por un tope seco que cuenta el crecimiento de la lente (escala 1,24 en X): la burbuja entera queda dentro, también al formarse la lente tocando la primera/última pestaña. En el centro sigue 1:1 con el dedo. Test de comportamiento primero en rojo.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v183
-
-## texto grande sin recortes
-
-- Hecho: el importe de los tiles de Hoy pasa de clamp con mínimo en rem (crecía con Dynamic Type y cortaba el € a raíz 23px) a min(1.0625rem,4.2vw); etiquetas de Ajustes y detalle de fila envuelven con overflow-wrap:anywhere en vez de cortarse. Sonda a 402px con raíz 20/23px en las cuatro pestañas. Test primero en rojo.
 - Parcial: falta verificar en el iPhone de Adri.
 - No hecho: ledger sin activar; registro público sin tocar; cifras intactas.

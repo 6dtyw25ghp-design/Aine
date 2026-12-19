@@ -224,11 +224,18 @@ function calView(st) {
 }
 
 test('2.3 Calendario: siempre mes y resumen bajo la rejilla (Fase 4)', () => {
-  const mes = calView(seed()).renderCalendario();
+  // v195: mes/leyenda/festivos/bolsa en la página y analítica en push.
+  const st = seed();
+  const mes = calView(st).renderCalendario()
+    + createViewCalendario({ ...base(st), getCalMonth: () => '2026-12', setCalMonth: () => {},
+      getHoraShow: () => 8, getChartSel: () => null, setMonthSlide: () => {},
+      shiftPeriod: (p, d) => d > 0 ? M.nextPeriod(p) : M.prevPeriod(p),
+      dayCell: d => `<button class="day">${Number(d.slice(8))}</button>`,
+      getSubView: () => 'resumen-ano' }).renderCalendario();
   noUndefined(mes);
   assert.doesNotMatch(mes, /data-action="calview"|week-track/);
-  order(mes, ['id="cal-track"', 'class="legend"', 'Festivos', 'Trabajados',
-    'El bote por meses', 'El año en cifras', 'Tu bolsa de horas',
+  order(mes, ['id="cal-track"', 'class="legend"', 'Festivos', 'Tu bolsa de horas',
+    'Resumen del año', 'Trabajados', 'El bote por meses', 'El año en cifras',
     'Turnos de', 'Bote del mes<span', 'Ajustes de bolsa']);
   assert.match(mes, /<details class="fold[^"]*">[\s\S]*?Festivos[\s\S]*?Navidad/);
   assert.match(mes, /Copiar esta semana a la siguiente/);
@@ -236,13 +243,15 @@ test('2.3 Calendario: siempre mes y resumen bajo la rejilla (Fase 4)', () => {
 
 test('2.4 Ajustes: orden de secciones y festivo apilado sin recorte', () => {
   const st = seed();
-  const html = createViewAjustes({ ...base(st),
-    getCatKind: () => 'gasto', localHolidayEntries: () => [], readHistory: () => [] })
-    .renderAjustes();
+  // v195: índice + subpantallas push en su orden.
+  const html = [null, 'dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado']
+    .map(sub => createViewAjustes({ ...base(st), getSubView: () => sub,
+      getCatKind: () => 'gasto', localHolidayEntries: () => [], readHistory: () => [] })
+      .renderAjustes()).join('');
   noUndefined(html);
-  order(html, ['<h2>Dinero</h2>', '<h2>Turnos y bote</h2>', '<h2>Apariencia</h2>',
-    '<h2>Datos</h2>', '<h2>Cuenta y sincronización</h2>', 'Festivos locales',
-    '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
+  order(html, ['<h2>Dinero</h2>', '<h2>Turnos y bote</h2>', 'Festivos locales',
+    '<h2>Apariencia</h2>', '<h2>Datos</h2>', '<h2>Privacidad, en claro</h2>',
+    '<h2>Cuenta y sincronización</h2>', '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>/);
   const form = html.slice(html.indexOf('id="lh-date"') - 200, html.indexOf('add-local-holiday'));
   assert.match(form, /holiday-form/);

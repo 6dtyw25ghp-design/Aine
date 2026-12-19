@@ -24,6 +24,7 @@ const mk = ({ session = null } = {}) => ({
   corrupt: {}, safeGet: () => null, syncStatusText: () => 'Sincronizado · 11 dic, 10:00',
   syncClient: { session }, localHolidayEntries: () => [], readHistory: () => [], readErrorLog: () => [],
   gesturesOff: () => false, e2eState: () => 'off', autoBackupInfo: () => ({ rows: [], warning: '' }),
+  getSubView: () => 'cuenta', // v195: subpantalla Cuenta
 });
 const render = o => createViewAjustes(mk(o)).renderAjustes();
 

@@ -31,7 +31,7 @@ export function settlePillX(resting, barWidth, pillWidth, scaleX = 1) {
 
 export function createGestures(ctx) {
   const {
-    getTab, setTab, savePrefs, render, openAddMenu, vibrate,
+    getTab, setTab, savePrefs, render, openAddMenu, vibrate, onRetap,
     armGhostClickShield, bumpChainToken, onSwipeMonth, gesturesOff = () => false,
   } = ctx;
   let lastPillIdx = null; // cápsula: desde dónde viene el muelle
@@ -140,7 +140,7 @@ export function createGestures(ctx) {
       if (target === 'anadir') { lastPillX = null; place(activeIdx);
         bar.querySelectorAll('.tab').forEach((el, i) => { el.classList.toggle('active', i === activeIdx); el.classList.remove('focused'); });
         openAddMenu(); return; }
-      if (target === getTab()) { scrollTopSmooth(); place(activeIdx); return; }
+      if (target === getTab()) { if (!onRetap?.()) scrollTopSmooth(); place(activeIdx); return; } // v195: re-tocar vuelve al índice
       setTab(target); savePrefs(); render();
     };
 

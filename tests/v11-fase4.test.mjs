@@ -84,13 +84,16 @@ test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→mov
 test('4.2 Calendario: siempre mes, resumen bajo la rejilla, sin semana', () => {
   const st = seed();
   const hoy = createViewHoy(base(st));
-  const html = createViewCalendario({ ...base(st), getCalMonth: () => '2026-12',
+  const calCtx = { ...base(st), getCalMonth: () => '2026-12',
     setCalMonth: () => {}, getCalWeekBase: () => null, setCalWeekBase: () => {},
     getHoraShow: () => 8, getChartSel: () => null, setMonthSlide: () => {},
     shiftPeriod: (p, d) => d > 0 ? M.nextPeriod(p) : M.prevPeriod(p),
-    dayType: hoy.dayType, dayCell: hoy.dayCell, overdueOn: () => [] }).renderCalendario();
+    dayType: hoy.dayType, dayCell: hoy.dayCell, overdueOn: () => [] };
+  // v195: bolsa en la página, analítica en push «Resumen del año».
+  const html = createViewCalendario(calCtx).renderCalendario()
+    + createViewCalendario({ ...calCtx, getSubView: () => 'resumen-ano' }).renderCalendario();
   assert.doesNotMatch(html, /calview|Vista del calendario|Copiar semana a la siguiente/);
-  order(html, ['id="cal-track"', 'class="legend"', 'El bote por meses', 'Tu bolsa de horas']);
+  order(html, ['id="cal-track"', 'class="legend"', 'Tu bolsa de horas', 'El bote por meses']);
 });
 
 test('4.3 Hoy: Puedes gastar principal, total en una línea, una estimación', () => {
@@ -135,13 +138,15 @@ test('4.5 filas: una acción principal visible y ⋯ sin gesto, swipe oculto a A
 });
 
 test('4.6 Ajustes agrupados, copias en lista y diagnóstico; categorías fuera', () => {
-  const html = createViewAjustes({ ...base(seed()), getCatKind: () => 'gasto',
-    localHolidayEntries: () => [], readHistory: () => [{ at: '2026-12-11T10:00:00', label: 'Bote apuntado' }],
-    autoBackupInfo: () => ({ rows: [{ at: Date.parse('2026-12-10T10:00:00') }], warning: '' }),
-    e2eState: () => 'off' }).renderAjustes();
+  const stA = seed();
+  const html = [null, 'dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado']
+    .map(sub => createViewAjustes({ ...base(stA), getSubView: () => sub, getCatKind: () => 'gasto',
+      localHolidayEntries: () => [], readHistory: () => [{ at: '2026-12-11T10:00:00', label: 'Bote apuntado' }],
+      autoBackupInfo: () => ({ rows: [{ at: Date.parse('2026-12-10T10:00:00') }], warning: '' }),
+      e2eState: () => 'off' }).renderAjustes()).join(''); // v195: índice + subpantallas
   order(html, ['<h2>Dinero</h2>', '<h2>Turnos y bote</h2>', '<h2>Apariencia</h2>',
-    '<h2>Datos</h2>', '<h2>Cuenta y sincronización</h2>',
-    '<h2>Privacidad, en claro</h2>', '<h2>Diagnóstico</h2>']);
+    '<h2>Datos</h2>', '<h2>Privacidad, en claro</h2>', '<h2>Cuenta y sincronización</h2>',
+    '<h2>Diagnóstico</h2>']);
   assert.doesNotMatch(html, /<h2>Categorías<\/h2>|id="new-category"/);
   assert.match(html, /class="auto-backup-row"[\s\S]*?Restaurar/);
   assert.match(html, /Versión aine-v[0-9]+/);

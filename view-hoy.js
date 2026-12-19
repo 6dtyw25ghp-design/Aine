@@ -124,15 +124,22 @@ export function createViewHoy(ctx) {
   }
   function tilesHtml(hm) {
     if (!hm.tiles) return '';
+    // v195 (fase 3): etiquetas en una línea e importes en la misma
+    // línea base (filas compartidas por subgrid). «Próx. 7 días» suma
+    // solo gastos de hoy a +7 días: los vencidos NO entran (decisión
+    // de siempre en home-model, sin tocar el cálculo) y se rotula
+    // «sin vencidos» para que no parezca que faltan.
     return `<section class="home-tiles" aria-label="Datos clave">
       <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas">
         <span>Saldo total</span><strong class="selectable">${M.fmtEUR(hm.tiles.total.cents)}</strong>
-        ${hm.tiles.total.excludedCount?`<small>+${hm.tiles.total.excludedCount} fuera de «puedes gastar»</small>`:''}</button>
+        <small>${hm.tiles.total.excludedCount?`+${hm.tiles.total.excludedCount} fuera de «puedes gastar»`:''}</small></button>
       <button class="home-tile" data-action="hero-detail">
         <span>Cierre previsto</span>
-        <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong></button>
-      <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">
-        <span>Próximos 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong></button></section>`;
+        <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong><small></small></button>
+      <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos"
+        aria-label="Próximos 7 días, sin vencidos: ${M.fmtEUR(hm.tiles.next7.cents)}">
+        <span>Próx. 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong>
+        <small>sin vencidos</small></button></section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
   // «Vence hoy» ya dice cuándo; el resto sigue «cuándo · estado».
@@ -154,13 +161,13 @@ export function createViewHoy(ctx) {
       ? `<button class="pay-btn" data-action="pay" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Apuntar ${esc(x.name)}">Apuntar</button>`
       : `<button class="pay-btn" data-action="week-bote" data-date="${x.date}" aria-label="Apuntar bote del ${fmtDate(x.date)}">Apuntar bote</button>`;
     const more = x.action==='pay'
-      ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">${calm?'›':'⋯'}</button>`
-      : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">⋯</button>`;
+      ? `<button class="more-btn" data-action="payment-menu" data-type="${x.type}" data-id="${esc(x.id)}" data-period="${x.period||''}" aria-label="Más acciones de ${esc(x.name)}">${icon(calm?'chevR':'ellipsis')}</button>`
+      : `<button class="more-btn" data-action="day" data-date="${x.date}" aria-label="Ver el día ${fmtDate(x.date)}">${icon('ellipsis')}</button>`;
     const [tone, ic] = x.group==='vencido' ? ['red','clock']
       : x.group==='bote-pendiente'||x.group==='bote-falta' ? ['orange','coins']
       : x.group==='previsto' ? ['purple','calendarClock']
       : x.kind==='ingreso' ? ['green','arrowDownLeft'] : ['blue','arrowUpRight'];
-    const inner = `<div class="pay-row home-coming-row${calm?' calm':''}" data-key="${esc(x.key)}">
+    const inner = `<div class="pay-row pay-unified home-coming-row${calm?' calm':''}" data-key="${esc(x.key)}">
       <span class="tile-ico ${tone}" aria-hidden="true">${icon(ic)}</span>
       <span class="grow"><span class="title lg">${esc(x.name)}</span>
       <span class="detail lg${x.group==='vencido'?' detail-overdue':''}">${comingDetail(x, hm, state)}</span></span>
@@ -210,7 +217,7 @@ export function createViewHoy(ctx) {
     const live = w.elevated && announceKey!==lastElevatedKey
       ? '<span class="visually-hidden" aria-live="polite">Tu turno ya se puede cerrar.</span>' : '';
     lastElevatedKey = announceKey;
-    return `<section class="work-strip" aria-label="Trabajo de hoy">${live}
+    return `<section class="work-strip${w.elevated?' elevated':''}" aria-label="Trabajo de hoy">${live}
       <div class="work-line"><strong>${esc(label)}</strong><span class="muted selectable">${esc(bote)}</span></div>
       <div class="work-actions">
         <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${w.date}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>

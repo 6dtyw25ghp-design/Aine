@@ -14,14 +14,13 @@ test('[texto] v180/v194 · el importe del calendario se lee: mínimo 12px, sin t
 });
 
 test('[texto] v180 · Ir a un mes: años centrados y recuadro del mes sin corte a la derecha', async () => {
+  // v195 (fase 3): solo selector de año ‹ › y rejilla de 12 meses;
+  // fuera el selector nativo de mes y los chips de año.
   const view = readFileSync(new URL('../view-calendario.js', import.meta.url), 'utf8');
-  assert.match(view, /class="chips month-years/, 'los años llevan su clase para centrarlos');
-  assert.match(ios,/\.month-years\{width:100%;justify-content:center\}/);
-  const mj = ios.match(/#mj-month\{([^}]*)\}/)?.[1] || '';
-  assert.match(mj, /width:100%/);
-  assert.match(mj, /min-width:0/);
-  assert.match(mj, /box-sizing:border-box/);
-  assert.match(mj, /border-radius:14px/, 'redondeado igual a izquierda y derecha');
+  assert.match(view, /id="mj-prev-year"/);
+  assert.match(view, /id="mj-next-year"/);
+  assert.doesNotMatch(view, /month-years|mj-month/);
+  assert.match(ios, /\.mj-year\{[^}]*justify-content:center/);
 });
 
 test('[texto] v180 · relleno: hoy sin doble anillo ni círculo azul sobre el pastel', () => {

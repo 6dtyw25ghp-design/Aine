@@ -93,7 +93,8 @@ const ctxAjustes = prefs => ({ getState: () => { const s = M.emptyState(); s.onb
   holidaysForYear: () => [], holidayYearsLoaded: () => [2026], vacMode: () => 'naturales', vacUsedCount: () => 0,
   today: () => '2026-12-14', clampPeriod: p => p, dias: n => `${n} días`, corrupt: {},
   safeGet: () => String(Date.now()), syncPill: () => '', syncStatusText: () => 'Al día', syncClient: { session: null },
-  getCatKind: () => 'gasto', readHistory: () => [], localHolidayEntries: () => [], e2eState: () => 'off' });
+  getCatKind: () => 'gasto', readHistory: () => [], localHolidayEntries: () => [], e2eState: () => 'off',
+  getSubView: () => 'apariencia' }); // v195: subpantalla Apariencia
 const activo = (html, v) => new RegExp(`data-action="cal-style" data-v="${v}" class="active"`).test(html);
 
 test('v94 · Ajustes ofrece Puntos y Relleno; Puntos es el valor por defecto y Relleno se recuerda', () => {
@@ -124,7 +125,7 @@ test('[texto] v94 · «Relleno» devuelve las casillas de color: todas las regla
 });
 
 // ---------- Hoy: solo lo que ya toca lleva «Apuntar» ----------
-test('v94 · Hoy: «Apuntar» solo en vencidos y en lo de hoy; lo demás es una fila tranquila con «›»', async () => {
+test('v94 · Hoy: «Apuntar» solo en vencidos y en lo de hoy; lo demás es una fila tranquila (v195: icono, sin glifo)', async () => {
   const { createViewHoy } = await import('../view-hoy.js');
   const st = M.emptyState(); st.onboarded = true;
   st.accounts[0].confirmed = true; st.accounts[0].openingCents = 20000;
@@ -142,15 +143,15 @@ test('v94 · Hoy: «Apuntar» solo en vencidos y en lo de hoy; lo demás es una 
     openDaySheet: () => {}, syncClient: { session: null },
   });
   const html = hoy.renderHoy();
-  const fila = id => { const m = html.match(new RegExp(`<div class="pay-row home-coming-row[^"]*" data-key="[^"]*${id}[^"]*">[\\s\\S]*?</div>`)); return m?.[0] || ''; };
+  const fila = id => { const m = html.match(new RegExp(`<div class="pay-row pay-unified home-coming-row[^"]*" data-key="[^"]*${id}[^"]*">[\\s\\S]*?</div>`)); return m?.[0] || ''; };
   const vencido = fila('p-vencido'), deHoy = fila('p-hoy'), futuro = fila('p-futuro');
   assert.ok(vencido && deHoy && futuro, 'las tres filas existen');
   for (const f of [vencido, deHoy]) {
-    assert.match(f, /data-action="pay"/); assert.match(f, /⋯/); assert.doesNotMatch(f, /home-coming-row calm/);
+    assert.match(f, /data-action="pay"/); assert.match(f, /more-btn[^>]*><svg/); assert.doesNotMatch(f, /home-coming-row calm/);
   }
   assert.match(futuro, /home-coming-row calm/);
   assert.doesNotMatch(futuro, /data-action="pay"/);
-  assert.match(futuro, /data-action="payment-menu"[^>]*aria-label="Más acciones de Futuro">›<\/button>/);
+  assert.match(futuro, /data-action="payment-menu"[^>]*aria-label="Más acciones de Futuro"><svg/);
 });
 
 test('[texto] v94 · Hoy: tarjeta agrupada para las tres cifras y «Evolución» con indicio de botón', () => {

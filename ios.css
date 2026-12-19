@@ -617,9 +617,6 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
    desbordaba por su ancho intrínseco en iOS). */
-.month-years{width:100%;justify-content:center}
-.month-years .chip{padding:0 18px;text-align:center}
-#mj-month{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;border-radius:14px;-webkit-appearance:none;appearance:none;text-align:center;padding-left:12px;padding-right:12px}
 /* v180 · vista relleno: hoy se marca con un solo borde azul sobre el
    pastel, sin el círculo azul ni el doble anillo heredado que lo
    ensuciaban; importe a plena opacidad y previsto sólido, sin rayas. */
@@ -684,3 +681,103 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
   .card.card-bars{margin-inline:-8px}
   .card.card-bars :is(.chart-head,.chart-foot){padding-inline:4px}
 }
+
+/* v195 · Fase 3 auditoría v192: diseño y estructura.
+   Hoy: tiles con filas compartidas (subgrid) para que etiqueta e
+   importe alineen entre columnas; etiqueta en una línea acotada por
+   ancho (Dynamic Type no la parte ni corta el €). */
+.home-tiles{grid-template-rows:auto auto auto}
+.home-tile{display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start;row-gap:4px}
+.home-tile>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,min(.8125rem,3.6vw))}
+.home-tile small{font-size:max(12px,var(--fs-xs));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
+/* Hero con menos aire inferior. */
+.spend-hero{padding:16px 16px 10px}
+.spend-hero details.calc{margin-top:6px}
+.spend-hero details.calc summary{margin-top:4px;min-height:44px;display:flex;align-items:center}
+/* «Venció hace 14 días» no se parte: una línea y la fila le da ancho
+   (el título envuelve antes que el detalle). */
+.home-coming-row .detail-overdue,.pay-unified .detail-overdue{white-space:nowrap}
+/* Fila de pago unificada Hoy/Finanzas: icono, título/detalle,
+   importe, Apuntar y menú en la misma rejilla; iconos del set, sin
+   glifos. Título y detalle son celdas propias (display:contents en
+   el contenedor) para que el detalle vencido tenga su ancho y no
+   solape importe ni botón a 320. */
+.pay-unified{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;
+  grid-template-areas:"ico title amount more" "ico detail pay more";
+  align-items:center;column-gap:10px;row-gap:2px}
+.pay-unified .tile-ico{grid-area:ico}
+.pay-unified .grow,.pay-unified .pay-main{display:contents}
+.pay-unified .title{grid-area:title;min-width:0}
+.pay-unified .detail{grid-area:detail;min-width:0;font-size:max(12px,min(.9375rem,3.5vw));letter-spacing:-.01em}
+.pay-unified .amount{grid-area:amount;white-space:nowrap;text-align:right}
+.pay-unified .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end;padding-inline:12px}
+.pay-unified .more-btn{grid-area:more;align-self:end}
+.pay-unified.calm .more-btn{align-self:center}
+.pay-unified.calm{grid-template-areas:"ico title amount more" "ico detail amount more"}
+.pay-unified .more-btn .svg-ico{width:20px;height:20px}
+@media (max-width:360px){
+  .pay-unified{grid-template-columns:30px minmax(0,1fr) auto;
+    grid-template-areas:"ico title more" "ico detail more" "amount amount pay"}
+  .pay-unified.calm{grid-template-areas:"ico title more" "ico detail more" "amount amount amount"}
+  .pay-unified .amount{justify-self:start;text-align:left}
+  .pay-unified .pay-btn{justify-self:end}
+  .pay-unified .more-btn{align-self:center}
+}
+/* «Cerrar el día» elevado: franja compacta, acción inmediata. */
+.work-strip.elevated{padding-top:12px;padding-bottom:12px}
+.work-strip.elevated .work-actions{margin-top:10px}
+/* Pista de presupuesto visible: --surface3, 8px (styles.css) y borde
+   interior para separarla de la tarjeta en ambos temas. */
+.envelope-track{box-shadow:inset 0 0 0 1px var(--hairline)}
+/* Subpantallas push (Ajustes y Resumen del año): cabecera con volver. */
+.sub-top{display:block;margin:0 0 16px}
+.sub-top h1{font-size:min(2.125rem,11vw);line-height:max(41px,1.2em);font-weight:700;margin:2px 0 0}
+.back-btn{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 8px 0 0;
+  background:transparent;color:var(--accent);font-size:1.0625rem;font-weight:600}
+.back-btn .svg-ico{width:20px;height:20px}
+.push-entry{width:100%;text-align:left}
+.push-entry .chev .svg-ico,.set-link .chev .svg-ico{width:18px;height:18px;display:block}
+.set-link .chev{display:grid;place-items:center}
+/* Ayudas de una línea y resto tras ⓘ. */
+.set-hint-row,.set-foot-row{display:flex;align-items:flex-start;gap:4px}
+.set-hint-row .set-hint{flex:1;min-width:0}
+.set-foot-row .set-foot{flex:1;min-width:0}
+.set-info{flex:none}
+.set-info summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;
+  margin:-10px -8px -10px 0;color:var(--dim);cursor:pointer}
+.set-info summary::-webkit-details-marker{display:none}
+.set-info summary .svg-ico{width:18px;height:18px}
+.set-info p{margin:0 16px 12px;font-size:var(--fs-sm);line-height:1.45;color:var(--dim)}
+.set-foot-row .set-info p{margin-left:16px}
+/* «Ir a un mes»: año ‹ 2026 › y rejilla de meses. */
+.mj-year{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px}
+.mj-year .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent)}
+.mj-year .nav-btn .svg-ico{width:22px;height:22px}
+.mj-year-label{font-size:1.25rem;font-weight:700;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
+/* Finanzas: acciones arriba del todo. */
+.quick-actions{margin:0 0 14px}
+.quick-actions button{font-size:min(1rem,4.4vw);white-space:nowrap;padding-inline:6px}
+/* Gráfico 6 meses: cuadrícula con valores a la izquierda, gastos con
+   relleno sólido en punta (forma, no solo color) y atípico marcado. */
+.fin-chart-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:12px}
+.fin-chart-grid{display:flex;flex-direction:column;justify-content:space-between;
+  height:104px;padding-bottom:50px;box-sizing:content-box;
+  font-size:max(12px,var(--fs-xs));color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.fin-chart-bars{margin-top:0}
+.fin-chart-pair{background-image:linear-gradient(var(--hairline),var(--hairline)),linear-gradient(var(--hairline),var(--hairline));
+  background-size:100% 1px;background-repeat:no-repeat;background-position:0 0,0 50%}
+.fin-chart-bar{position:relative}
+.fin-chart-bar.out{clip-path:polygon(50% 0,100% 14px,100% 100%,0 100%,0 14px);border-radius:0}
+.fin-chart-bar.capped::after{content:"";position:absolute;left:0;right:0;top:10px;height:6px;
+  background:repeating-linear-gradient(45deg,var(--surface) 0 4px,transparent 4px 8px)}
+.fin-chart-cap{position:absolute;top:20px;left:50%;transform:translateX(-50%);
+  font-size:max(12px,var(--fs-xs));font-weight:700;color:var(--text);white-space:nowrap;
+  background:var(--surface);padding:1px 5px;border-radius:8px}
+.fin-chart-legend span:last-child::before{clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%);border-radius:0}
+
+/* Subpantalla: el título de grupo que repite el H1 no se pinta. */
+.sub-page[data-sub="dinero"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="turnos"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="apariencia"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="datos"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="cuenta"]>.set-group:first-of-type>h2{display:none}

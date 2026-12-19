@@ -166,6 +166,7 @@
  * @property {Function|object} [exportErrorLog]
  * @property {Function|object} [getAutoBackups]
  * @property {Function|object} [getChartSel]
+ * @property {Function|object} [getSubView]
  * @property {Function|object} [holidaysForYear]
  * @property {Function|object} [openAuthSheet]
  * @property {Function|object} [openDeleteAccountSheet]

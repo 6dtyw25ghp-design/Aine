@@ -36,16 +36,16 @@ const fila = (html, nombre) => {
   return trozos.find(t => t.includes(`<span class="title lg">${nombre}</span>`)) || '';
 };
 
-test('v98 · Finanzas: vencido y de hoy conservan «Apuntar» y «⋯»; lo futuro es una fila tranquila con «›»', () => {
+test('v98 · Finanzas: vencido y de hoy conservan «Apuntar» y menú; lo futuro es una fila tranquila (v195: iconos, sin glifos)', () => {
   const html = vista().renderFinanzas();
   const venc = fila(html, 'Vencido'), hoy = fila(html, 'DeHoy'), fut = fila(html, 'Futuro');
   assert.ok(venc && hoy && fut, 'las tres filas existen');
   for (const f of [venc, hoy]) {
-    assert.match(f, /data-action="pay"/); assert.match(f, />⋯<\/button>/); assert.doesNotMatch(f, /pay-calm/);
+    assert.match(f, /data-action="pay"/); assert.match(f, /more-btn[^>]*><svg/); assert.doesNotMatch(f, /pay-calm/);
   }
-  assert.match(fut, /class="pay-row pay-calm"/);
+  assert.match(fut, /class="pay-row pay-unified calm pay-calm"/);
   assert.doesNotMatch(fut, /data-action="pay"|data-action="pay-other"/);
-  assert.match(fut, /data-action="payment-menu"[^>]*aria-label="Más acciones de Futuro">›<\/button>/);
+  assert.match(fut, /data-action="payment-menu"[^>]*aria-label="Más acciones de Futuro"><svg/);
   assert.match(fut, /Pendiente/); // el estado sigue a la vista
 });
 

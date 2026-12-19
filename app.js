@@ -35,7 +35,6 @@ let storagePersisted = null; // resultado de navigator.storage.persist()
 const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup, hasLegacyCopy, deleteLegacyCopy,
   getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
 
-
 const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
 const errorNotice = createErrorNoticeGate({ origin: location.origin });
@@ -122,6 +121,7 @@ let chartSel = null;
 let prevTabIdx = null;
 const tabScroll = {};  // dirección de la transición entre pestañas
 let pushFrom = null, pushBack = null, popTo = null; // push iOS y vuelta por borde
+let subView = null, subAnim = null, subScroll = 0, pushBackSub = null; // v195 subpantalla push
 let monthSlide = 0;     // -1/1 al cambiar de mes deslizando o con flechas
 let dayRefreshPending = false;
 let skipTypedOnce = false; // importar/deshacer: no resucitar valores tecleados
@@ -170,8 +170,9 @@ const {
   repositionPill, resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
 } = createGestures({
   getTab: () => tab,
-  setTab: next => { tab = next; },
+  setTab: next => { tab = next; subView = null; },
   savePrefs, render, openAddMenu: (...args) => openAddMenu(...args), vibrate,
+  onRetap: () => subView ? (subView = null, subAnim = 'pop', render(), true) : false,
   armGhostClickShield, bumpChainToken, gesturesOff,
   onSwipeMonth: (dir, opts) => {
     monthSlide = opts?.paged ? 0 : dir;
@@ -215,8 +216,6 @@ const categoryOptions = (sel, kind = 'gasto') => {
 const { amountKeypadHTML, bindAmountKeypad } = createAmountKeypad({
   getState: store.getState, vibrate,
 });
-
-
 // ---------- Cabecera ----------
 const TAB_TITLES = { hoy: 'Hoy', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
 function header(title, { dateLine = '', hoy = false, search = true } = {}) {
@@ -224,7 +223,6 @@ function header(title, { dateLine = '', hoy = false, search = true } = {}) {
     <h1${hoy ? ' class="hoy-title"' : ''}>${esc(title)}</h1></div>
     ${search ? `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>` : ''}</header>`;
 }
-
 // Vistas por pestaña y hojas de acción (view-*.js, sheets-*.js; Pasos 8
 // y 9): factories con un único contexto inyectado. El estado se pide
 // fresco con getState(), la navegación con getters/setters y las
@@ -257,7 +255,7 @@ const appCtx = {
   syncStatusText, syncMeta, openAuthSheet, e2eState, syncAlertState, ledgerObservationText,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
-  getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; },
+  getTab: () => tab, setTab: (next, scrollId = null) => { tab = next; pendingScroll = scrollId; subView = null; }, getSubView: () => subView,
   getCalMonth: () => calMonth, setCalMonth: next => { calMonth = next; },
   getHoraShow: () => horaShow,
   getFinMonth: () => finMonth, setFinMonth: next => { finMonth = next; },
@@ -286,9 +284,10 @@ const appCtx = {
     get horaShow() { return horaShow; }, set horaShow(v) { horaShow = v; },
     get chartSel() { return chartSel; }, set chartSel(v) { chartSel = v; },
     get monthSlide() { return monthSlide; }, set monthSlide(v) { monthSlide = v; },
-    get pendingScroll() { return pendingScroll; },
-    set pendingScroll(v) { pendingScroll = v; },
+    get pendingScroll() { return pendingScroll; }, set pendingScroll(v) { pendingScroll = v; },
     get pushFrom() { return pushFrom; }, set pushFrom(v) { pushFrom = v; }, get pushBack() { return pushBack; }, set pushBack(v) { pushBack = v; },
+    get subView() { return subView; }, set subView(v) { subView = v; }, get subAnim() { return subAnim; }, set subAnim(v) { subAnim = v; },
+    get subScroll() { return subScroll; }, set subScroll(v) { subScroll = v; }, get pushBackSub() { return pushBackSub; }, set pushBackSub(v) { pushBackSub = v; },
   },
 };
 // Contexto mínimo por factory (v11 Fase 5.4): cada una recibe solo la
@@ -315,9 +314,9 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
   createViewHoy(pickCtx('getState save render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState'.split(' '))),
-  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell'.split(' '))),
+  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell getSubView'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText'.split(' '))),
+  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu'.split(' '))),
   createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
@@ -337,7 +336,6 @@ const {
   openCategoryMenu, openDeleteCategory, openAddMenu, openSearch,
   exportBackup, exportCSV, exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup,
 } = extracted;
-
 // ---------- Render y acciones ----------
 const seenTabs = new Set();
 let rescueShown = false;
@@ -398,7 +396,8 @@ function renderInner() {
   const monthCls = monthSlide ? (monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
   monthSlide = 0;
   // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
-  const pushAnim = (pushFrom || popTo) && tabDir && !reducedMotion() ? (popTo ? 'pop' : 'push') : null, outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
+  const pushAnim = !reducedMotion() && ((pushFrom || popTo) && tabDir ? (popTo ? 'pop' : 'push') : subAnim);
+  const outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
   if (tab !== 'finanzas') pushBack = null;
   const cb = $('#compact-bar');
   if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[tab]}. Volver arriba">${TAB_TITLES[tab]}</button>${
@@ -409,9 +408,12 @@ function renderInner() {
     : tab === 'finanzas' ? renderFinanzas()
     : renderAjustes()}</div>`;
   if (tabDir) window.scrollTo(0, tabScroll[tab] || 0);
+  else if (subAnim) { const y = subAnim === 'pop' ? subScroll || 0 : 0;
+    window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y)); }
   if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
-  pushFrom = null; popTo = null;
-  if (pushBack && tab === 'finanzas') bindEdgeBack(app, () => { popTo = pushBack; pushBack = null; tab = popTo; savePrefs(); render(); });
+  pushFrom = null; popTo = null; subAnim = null;
+  if (pushBack && tab === 'finanzas') bindEdgeBack(app, () => { popTo = pushBack; pushBack = null; tab = popTo; subView = pushBackSub; pushBackSub = null; savePrefs(); render(); });
+  if (subView) bindEdgeBack(app, () => { subView = null; subAnim = 'pop'; render(); });
   applyGeometry(app);
   document.title = `${TAB_TITLES[tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
@@ -553,7 +555,6 @@ document.addEventListener('keydown', e => {
     else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
   }
 });
-
 $('#compact-bar')?.addEventListener('click', e => {
   if (!e.target.closest('[data-action="search"]')) scrollTopSmooth();
 });

@@ -50,10 +50,10 @@ test('v193 · 1: «1 día natural/laborable» concuerda con el número', () => {
 test('v193 · 1: «1 apuntado / N apuntados» en Ajustes de bolsa', () => {
   const st = seed();
   st.hora = [{ id: 'h1', date: '2026-12-08', minutes: -60, note: 'Debe una hora' }];
-  const one = createViewCalendario(base(st)).renderCalendario();
+  const one = createViewCalendario({ ...base(st), getSubView: () => 'resumen-ano' }).renderCalendario(); // v195: analítica en push
   assert.match(one, /Ajustes de bolsa<span class="fold-count">1 apuntado<\/span>/);
   st.hora.push({ id: 'h2', date: '2026-12-09', minutes: 30, note: 'Extra' });
-  const two = createViewCalendario(base(st)).renderCalendario();
+  const two = createViewCalendario({ ...base(st), getSubView: () => 'resumen-ano' }).renderCalendario();
   assert.match(two, /Ajustes de bolsa<span class="fold-count">2 apuntados<\/span>/);
 });
 
@@ -132,7 +132,7 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 });
 
 test('v193/v194 · versión vigente en constants y sw', () => {
-  // v194 (fase 2) sustituye a la v193 de esta fase 1.
-  assert.match(read('constants.js'), /VERSION = 'aine-v194'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v194'/);
+  // v195 (fase 3) sustituye a la v194 de la fase 2.
+  assert.match(read('constants.js'), /VERSION = 'aine-v195'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v195'/);
 });

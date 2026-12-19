@@ -19,25 +19,39 @@ import { esc, fmtDate, capFirst, icon, sepCorto } from './util.js';
 const tile = (name, color) => `<span class="tile-ico ${color}" aria-hidden="true">${icon(name)}</span>`;
 const group = (title, body, foot = '') =>
   `<section class="set-group"><h2>${title}</h2><div class="card settings-card set-card">${body}</div>${foot}</section>`;
-const foot = (text, id = '') => `<p class="set-foot"${id ? ` id="${id}"` : ''}>${text}</p>`;
+const foot = (text, id = '', more = '') =>
+  `<div class="set-foot-row"><p class="set-foot"${id ? ` id="${id}"` : ''}>${text}</p>${infoFold('esta sección', more)}</div>`;
 const lines = (title, detail) => `<span class="grow"><span class="set-title">${title}</span>${detail ? `<span class="set-detail">${detail}</span>` : ''}</span>`;
 const row = (ico, color, title, detail, control = '') =>
   `<div class="set-row">${tile(ico, color)}${lines(title, detail)}${control}</div>`;
 // Fila que lleva a otra cosa (exportar, importar…): icono, texto y «›».
+const chev = `<span class="chev" aria-hidden="true">${icon('chevR')}</span>`;
 const link = (act, ico, color, title, detail) =>
-  `<button class="set-row set-link" data-action="${act}">${tile(ico, color)}${lines(title, detail)}<span class="chev" aria-hidden="true">›</span></button>`;
+  `<button class="set-row set-link" data-action="${act}">${tile(ico, color)}${lines(title, detail)}${chev}</button>`;
+// v195 (fase 3): ayuda visible de una línea; el resto tras ⓘ.
+const infoFold = (label, text) => text
+  ? `<details class="set-info"><summary aria-label="Más información: ${label}">${icon('info')}</summary><p>${text}</p></details>` : '';
+const hintHtml = (label, hint) => {
+  if (!hint) return '';
+  const [short, long] = Array.isArray(hint) ? hint : [hint, ''];
+  return `<div class="set-hint-row"><p class="set-hint">${short}</p>${infoFold(label, long)}</div>`;
+};
 // Acción de texto (azul; en rojo si es destructiva).
 const action = (act, label, cls = '') =>
   `<button class="set-row set-action${cls ? ' ' + cls : ''}" data-action="${act}">${label}</button>`;
 // Campo en línea: etiqueta a la izquierda, valor a la derecha, ayuda debajo.
+/** @param {string} label @param {string} id @param {string} attrs @param {string} [suffix]
+ *  @param {string|string[]} [hint] @param {boolean} [wide] @param {string} [type]
+ *  @param {string} [ico] @param {string} [color] */
 const inputRow = (label, id, attrs, suffix = '', hint = '', wide = false, type = '', ico = '', color = '') =>
   `<div class="set-item"><label class="set-row" for="${id}">${ico ? tile(ico, color) : ''}<span class="set-label">${label}</span>` +
   `<input class="set-input${wide ? ' wide' : ''}"${type ? ` type="${type}"` : ''} id="${id}" ${attrs}>${suffix ? `<span class="set-suffix">${suffix}</span>` : ''}</label>` +
-  `${hint ? `<p class="set-hint">${hint}</p>` : ''}</div>`;
+  `${hintHtml(label, hint)}</div>`;
+/** @param {string} label @param {string} buttons @param {string|string[]} [hint] @param {string} [cls] */
 const segRow = (label, buttons, hint = '', cls = '') =>
   `<div class="set-item set-seg"><span class="set-label">${label}</span>` +
   `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div>` +
-  `${hint ? `<p class="set-hint">${hint}</p>` : ''}</div>`;
+  `${hintHtml(label, hint)}</div>`;
 const switchRow = (ico, color, title, detail, act, on, label) =>
   row(ico, color, title, detail,
     `<button class="switch${on ? ' on' : ''}" data-action="${act}" role="switch" aria-label="${label}" aria-checked="${!!on}"></button>`);
@@ -45,14 +59,14 @@ const segInlineRow = (label, buttons, cls = '') =>
   `<div class="set-row set-seg-inline"><span class="set-label">${label}</span>` +
   `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${label}">${buttons}</div></div>`;
 const valueLink = (act, ico, color, title, value, scroll = '') =>
-  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>`;
+  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}${chev}</button>`;
 const empty = text => `<p class="set-row set-empty">${text}</p>`;
 const hours = min => (min / 60).toString().replace('.', ',');
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
-    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText, hasLegacyCopy } = ctx;
+    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText, hasLegacyCopy, getSubView } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
     const s = getState().settings;
@@ -72,26 +86,26 @@ export function createViewAjustes(ctx) {
         <div class="set-row">${tile('cloud', 'green')}<span class="grow"><span class="set-title">Sincronización</span>
           <span class="set-detail" aria-live="polite">${esc(syncStatusText())}</span></span></div>
         <div class="set-row enc-line">${tile('lock', 'purple')}${lines('Cifrado de extremo a extremo', e2e !== 'off'
-          ? '<strong>Cifrado de extremo a extremo activado:</strong> lo de la nube va cifrado con tu frase y quien administra el proyecto no puede leerlo.'
-          : '<strong>Sin cifrado de extremo a extremo:</strong> quien administra el proyecto puede leer tus datos; puedes activarlo abajo con una frase tuya.')}</div>
+          ? '<strong>Activado:</strong> la nube va cifrada con tu frase.'
+          : '<strong>Sin cifrar:</strong> puedes activarlo abajo con tu frase.')}</div>
         ${action('sync-now', 'Sincronizar ahora')}
         ${action('sync-e2e', e2e === 'locked' ? 'Desbloquear el cifrado' : e2e === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo')}
         ${action('sync-logout', 'Cerrar sesión', 'danger')}
         ${action('sync-logout-global', 'Cerrar sesión en todos los aparatos', 'danger')}
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
-          <summary>Opciones avanzadas<span class="chev" aria-hidden="true">›</span></summary>
+          <summary>Opciones avanzadas${chev}</summary>
           <p class="desc">Puedes exportar una copia abajo antes de borrar nada. Borrar tus datos de la nube no elimina tu cuenta de acceso; para eso está «Borrar mi cuenta».</p>
           ${action('sync-delete-cloud', 'Borrar mis datos de la nube', 'danger')}
           ${action('sync-delete-account', 'Borrar mi cuenta', 'danger')}
         </details></div>`,
-      foot('Los cambios se sincronizan automáticamente cuando hay conexión. Si el estado indica «pendientes» o «sin conexión», espera a que aparezca «Sincronizado» antes de dar por terminada la copia en la nube. Tus datos locales se conservan aunque cierres sesión. Las demás cuentas no pueden verlos.'))
+      foot('Se sincroniza sola cuando hay conexión.', '',
+        'Si el estado indica «pendientes» o «sin conexión», espera a que aparezca «Sincronizado» antes de dar por terminada la copia en la nube. Tus datos locales se conservan aunque cierres sesión. Las demás cuentas no pueden verlos.'))
       : group('Cuenta y sincronización', `
         ${row('user', 'gray', 'Sin cuenta', 'Tus datos no salen de este aparato')}
         ${action('sync-login', 'Entrar')}
         ${action('sync-signup', 'Crear cuenta')}`,
-      foot(`Con cuenta se guardan también en Supabase y Áine los sincroniza sola entre aparatos. Por defecto
-      sin cifrado de extremo a extremo: quien administra el proyecto puede
-      leerlos; puedes activarlo con una frase tuya tras entrar.`));
+      foot('Con cuenta, tus datos se sincronizan entre aparatos.', '',
+        'Se guardan también en Supabase. Por defecto sin cifrado de extremo a extremo: quien administra el proyecto puede leerlos; puedes activarlo con una frase tuya tras entrar.'));
 
     // ----- Datos -----
     const exportMsg = !lastExport
@@ -102,12 +116,13 @@ export function createViewAjustes(ctx) {
     const datos = group('Datos', `
         ${link('export', 'download', 'blue', 'Exportar copia', '')}
         ${link('import', 'upload', 'orange', 'Importar copia', '')}
-        ${link('import-csv', 'upload', 'green', 'Importar CSV del banco', 'Revisas cada movimiento antes de guardar; lo que ya tienes no se repite.')}
+        ${link('import-csv', 'upload', 'green', 'Importar CSV del banco', 'Revisas cada movimiento antes de guardar.')}
         ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
         ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
         ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}
         ${hasLegacyCopy?.() ? action('delete-legacy-copy', 'Borrar copia antigua de Argent', 'danger') : ''}`,
-    foot('El CSV abre en Excel o Numbers con fecha, categoría, cuenta e importe. La copia completa sigue siendo el JSON. Para importar el CSV de tu banco hacen falta fecha, concepto e importe.')
+    foot('La copia completa es el JSON; el CSV es para Excel o Numbers.', '',
+      'El CSV lleva fecha, categoría, cuenta e importe. Para importar el CSV de tu banco hacen falta fecha, concepto e importe; lo que ya tienes no se repite.')
       + (backups.warning ? foot(esc(backups.warning)) : '')
       + foot('Calculando el espacio que usa Áine…', 'storage-usage'));
     const copias = backupRows.length ? group('Copias automáticas', backupRows.map((r, i) =>
@@ -123,20 +138,20 @@ export function createViewAjustes(ctx) {
         ${inputRow('Vacaciones', 'set-vac', `inputmode="numeric" value="${s.vacationDays}"`, 'días', '', false, '', 'plane', 'cyan')}
         ${inputRow('Contrato semanal', 'set-weekly-contract',
           `inputmode="decimal" value="${s.weeklyContractMinutes ? hours(s.weeklyContractMinutes) : ''}" placeholder="Ninguno"`, 'h/semana',
-          'Si lo pones, Calendario compara tus horas de la semana con tu contrato. Vacío = solo jornada diaria.')}
+          ['Compara tus horas de la semana con tu contrato.', 'Vacío = solo jornada diaria.'])}
         ${inputRow('Hora de cambio de día', 'set-day-cutoff', `inputmode="numeric" value="${s.dayCutoffHour || 0}"`, 'h',
-          'Si tu turno acaba pasada la medianoche, pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.')}
+          ['Para turnos que acaban de madrugada.', 'Pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.'])}
         ${segRow('Cómo cuentan las vacaciones', `
           <button data-action="vac-mode" data-v="laborables" class="${vacMode() === 'laborables' ? 'active' : ''}" aria-pressed="${vacMode() === 'laborables'}">Laborables</button>
           <button data-action="vac-mode" data-v="naturales" class="${vacMode() === 'naturales' ? 'active' : ''}" aria-pressed="${vacMode() === 'naturales'}">Naturales</button>`,
-          'Laborables: fines de semana y festivos no gastan vacaciones. Se guarda al momento, como el resto de ajustes.')}
+          ['Laborables: finde y festivos no gastan.', 'Se guarda al momento, como el resto de ajustes.'])}
         ${segRow('Festivos de referencia', `
           <button data-action="holiday-region" data-v="comunitat-valenciana" class="${region === 'comunitat-valenciana' ? 'active' : ''}" aria-pressed="${region === 'comunitat-valenciana'}">Comunitat Valenciana</button>
           <button data-action="holiday-region" data-v="nacionales" class="${region === 'nacionales' ? 'active' : ''}" aria-pressed="${region === 'nacionales'}">Solo nacionales</button>`,
           region === 'nacionales'
-            ? 'Solo los nacionales, calculados por reglas y marcados como estimados; añade los de tu comunidad o municipio como locales si te faltan.'
-            : 'Comunitat Valenciana: 2026 y 2027 salen del DOGV; de 2028 en adelante son estimados hasta que salga el calendario oficial.')}`,
-    foot('Tu jornada de referencia marca cuánto suma o resta cada turno en la bolsa.'));
+            ? ['Solo nacionales, estimados por reglas.', 'Añade los de tu comunidad o municipio como locales si te faltan.']
+            : ['2026 y 2027 salen del DOGV.', 'De 2028 en adelante son estimados hasta que salga el calendario oficial.'])}`,
+    foot('Tu jornada marca cuánto suma o resta cada turno en la bolsa.'));
     const locales = localHolidayEntries().sort((a, b) => a[0].localeCompare(b[0])).map(([d, n]) =>
       `<div class="set-row">${lines(esc(n), capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })))}
           <button class="chip-del" data-action="del-local-holiday" data-date="${esc(d)}" aria-label="Quitar ${esc(n)}">${icon('trash')}</button></div>`).join('');
@@ -160,16 +175,16 @@ export function createViewAjustes(ctx) {
         ${valueLink('goto', 'tag', 'purple', 'Categorías', '', 'fin-categorias')}
         ${inputRow('Salario (opcional)', 'set-salary',
           `inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"`, '€/mes',
-          'Solo como referencia tuya. Cada mes cobras una cantidad distinta, así que no entra en la previsión.')}
+          ['Solo referencia: no entra en la previsión.', 'Cada mes cobras una cantidad distinta, así que Áine nunca cuenta una nómina media.'])}
         ${segRow('«Puedes gastar» mira hasta', `
           <button data-action="spend-horizon" data-v="month" class="${s.spendHorizon !== 'payday' ? 'active' : ''}" aria-pressed="${s.spendHorizon !== 'payday'}">Fin de mes + 7 días</button>
           <button data-action="spend-horizon" data-v="payday" class="${s.spendHorizon === 'payday' ? 'active' : ''}" aria-pressed="${s.spendHorizon === 'payday'}">Tu próximo cobro</button>`,
-          'Por defecto descuenta también los pagos de los 7 días siguientes a fin de mes, para que el alquiler del día 1 no te pille por sorpresa.')}
+          ['Incluye los 7 días tras fin de mes.', 'Así el alquiler del día 1 no te pilla por sorpresa.'])}
         ${s.spendHorizon === 'payday' ? inputRow('Fecha de tu próximo cobro', 'set-next-pay', `value="${esc(s.nextPayDate || '')}"`, '',
-          '«Puedes gastar» descuenta solo lo que vence antes de ese día. Si la fecha pasa, Áine la rueda al mes siguiente.', false, 'date') : ''}
+          ['Descuenta solo lo que vence antes de ese día.', 'Si la fecha pasa, Áine la rueda al mes siguiente.'], false, 'date') : ''}
         ${switchRow('coins', 'orange', 'El bote cuenta como ingreso', 'Suma en el resumen del mes y entra en Efectivo', 'bote-income', s.boteIncome, 'El bote cuenta como ingreso')}`,
-    foot('El salario es solo una referencia: la previsión nunca cuenta una nómina media. Las cuentas se ajustan desde Hoy o Finanzas.')
-      + foot('Los ajustes se guardan al momento al salir de cada campo.'));
+    foot('Los ajustes se guardan al salir de cada campo.', '',
+      'El salario es solo una referencia: la previsión nunca cuenta una nómina media. Las cuentas se ajustan desde Hoy o Finanzas.'));
 
     // ----- Apariencia -----
     const apariencia = group('Apariencia', `
@@ -178,12 +193,12 @@ export function createViewAjustes(ctx) {
         ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
           `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}" aria-pressed="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v}">${l}</button>`).join(''))}
         ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
-    foot('Oscuro es el modo principal de Áine; el claro queda a un toque.'));
+    foot('Oscuro es el modo principal de Áine.'));
 
     // ----- Privacidad -----
     const privacidad = group('Privacidad, en claro', `
       <div class="set-fold"><details class="privacy-fold">
-        <summary>Sin cuenta, nada sale de este aparato. Con cuenta, se guarda en Supabase; el cifrado de extremo a extremo es opcional.<span class="chev" aria-hidden="true">›</span></summary>
+        <summary>Sin cuenta, nada sale de este aparato. Con cuenta, se guarda en Supabase; el cifrado de extremo a extremo es opcional.${chev}</summary>
         <p class="desc">Sin cuenta, tus datos no salen de este aparato: Áine no los manda a ningún sitio.
         Con cuenta, se guardan también en Supabase. Por defecto sin cifrado de
         extremo a extremo: quien administra el proyecto puede leerlos. Si activas
@@ -206,7 +221,7 @@ export function createViewAjustes(ctx) {
         ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length} caracteres (sin purga)`)}
         ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
         ${switchRow('sliders', 'blue', 'Gestos avanzados',
-          'Cerrar hojas desde el cuerpo y deslizar filas. Si en tu iPhone fallan, apágalos y quedan el asa, la cabecera y el botón ⋯.',
+          'Cerrar hojas desde el cuerpo y deslizar filas.',
           'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`);
     const errores = readErrorLog ? readErrorLog() : [];
     const registro = group('Registro de errores', `
@@ -214,7 +229,7 @@ export function createViewAjustes(ctx) {
           `<div class="set-row">${lines(esc(r.message), `${esc(String(r.at).slice(0, 16).replace('T', ' '))} · ${esc(r.version || '')}`)}</div>`).join('')
           + action('export-error-log', 'Exportar registro') + action('clear-error-log', 'Borrar registro', 'danger')
           : empty('Sin errores registrados en este aparato.')}`,
-    foot('El registro guarda como máximo 50, sin importes ni datos financieros.'));
+    foot('Máximo 50, sin importes ni datos financieros.'));
     const historia = readHistory ? readHistory() : [];
     const acciones = group('Últimas acciones', historia.length
       ? historia.slice(0, 8).map(r => `<div class="set-row">${lines(esc(r.label),
@@ -222,9 +237,29 @@ export function createViewAjustes(ctx) {
         + action('history-clear', 'Borrar histórico', 'danger')
       : empty('Sin acciones registradas en este aparato.'));
 
+    // v195 (fase 3): Ajustes es un índice estilo iOS; cada sección es
+    // una subpantalla push (mismo push/pop y gesto de borde que el
+    // resto) y lo técnico vive en «Avanzado», oculto por defecto.
+    const sub = getSubView ? getSubView() : null;
+    const subHead = title => `<header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><h1>${title}</h1></header>`;
+    if (sub === 'dinero') return `<div class="sub-page" data-sub="dinero">${subHead('Dinero')}${dinero}</div>`;
+    if (sub === 'turnos') return `<div class="sub-page" data-sub="turnos">${subHead('Turnos y bote')}${turnosRef}${festivos}</div>`;
+    if (sub === 'apariencia') return `<div class="sub-page" data-sub="apariencia">${subHead('Apariencia')}${apariencia}</div>`;
+    if (sub === 'datos') return `<div class="sub-page" data-sub="datos">${subHead('Datos y copia')}${datosRef}${copias}${privacidad}</div>`;
+    if (sub === 'cuenta') return `<div class="sub-page" data-sub="cuenta">${subHead('Cuenta y sincronización')}${cuenta}</div>`;
+    if (sub === 'avanzado') return `<div class="sub-page" data-sub="avanzado">${subHead('Avanzado')}${diagnostico}${registro}${acciones}</div>`;
+    const indexRow = (v, ico, color, title, detail) =>
+      `<button class="set-row set-link" data-action="push-view" data-v="${v}">${tile(ico, color)}${lines(title, detail)}${chev}</button>`;
     return `
     ${header('Ajustes', { search: false })}
-    ${dinero}${turnosRef}${apariencia}${datosRef}${cuenta}${copias}${festivos}${privacidad}${diagnostico}${registro}${acciones}
+    <section class="set-group"><div class="card settings-card set-card">
+      ${indexRow('dinero', 'euro', 'green', 'Dinero', 'Cuentas, presupuestos y categorías')}
+      ${indexRow('turnos', 'clock', 'blue', 'Turnos y bote', 'Jornada, vacaciones y festivos')}
+      ${indexRow('apariencia', 'bolt', 'orange', 'Apariencia', 'Tema y calendario')}
+      ${indexRow('datos', 'download', 'purple', 'Datos y copia', 'Exportar, importar y copias')}
+      ${indexRow('cuenta', 'user', 'gray', 'Cuenta y sincronización', session ? esc(session.user.email || 'Sesión iniciada') : 'Sin cuenta')}
+      ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', '')}
+    </div></section>
     <p class="footer-counts">${session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
   }
   return { renderAjustes };

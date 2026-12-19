@@ -284,7 +284,7 @@ test('2.1/2.4 UI: Hoy dice el horizonte, Ajustes lo ofrece y Finanzas omite', as
     monthNav: () => '', getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
     swipeRow: (inner, actions) => inner + actions, getFinShow: () => 120,
     getFinView: () => 'pagos', getFinFiltersOpen: () => false,
-    autoBackupInfo: () => ({ rows: [], warning: '' }) };
+    autoBackupInfo: () => ({ rows: [], warning: '' }), getSubView: () => 'dinero' }; // v195: en su subpantalla push
   const hoy = createViewHoy(ctx).renderHoy();
   assert.match(hoy, /spend-amount selectable\"[^>]*>−300,00/);
   assert.match(hoy, /Incluye 600,00.*del 1 ene/);

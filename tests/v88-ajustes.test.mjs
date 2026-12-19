@@ -30,7 +30,10 @@ const mk = ({ session = null, e2e = 'off', corrupt = {}, st = M.emptyState(), mo
 });
 const stFull = () => { const s = M.emptyState(); Object.assign(s.settings, { spendHorizon: 'payday', nextPayDate: '2027-01-15',
   salaryCents: 123456, weeklyContractMinutes: 2400, municipality: 'Xàtiva "x" <b>' }); return s; };
-const render = o => createViewAjustes(mk(o)).renderAjustes();
+// v195: Ajustes es índice con subpantallas push; el conjunto de
+// acciones/ids se comprueba sobre índice + todas las subpantallas.
+const render = o => [null, 'dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado']
+  .map(sub => createViewAjustes({ ...mk(o), getSubView: () => sub }).renderAjustes()).join('');
 const ESCENARIOS = {
   'con sesión': () => render({ session: { user: { email: 'ana@e.com' } }, st: stFull(), corrupt: { raw: '{' } }),
   'sin sesión': () => render({ st: stFull() }),

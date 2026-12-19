@@ -14,7 +14,7 @@ export function createViewCalendario(ctx) {
   const { getState, render, openSheet, closeSheet, field, header, holidaysForYear,
     vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth,
     setCalMonth, getHoraShow, getChartSel, setMonthSlide, shiftPeriod,
-    dayCell } = ctx;
+    dayCell, getSubView } = ctx;
   // ---------- Calendario ----------
   function monthNav(actionPrefix, period, isCurrent) {
     const fin = actionPrefix === 'fin-';
@@ -131,21 +131,6 @@ export function createViewCalendario(ctx) {
         <p class="empty-title">Sin bote en ${y} todavía</p><p>Cuando apuntes tu primer bote, aquí verás cómo va tu año de un vistazo.</p>
         <button class="btn" data-action="bote-hoy">Apuntar bote</button></div>`}
     </section>
-    <section class="card bolsa-card">
-      <div class="bolsa-head"><h2>Tu bolsa de horas</h2><div class="bolsa-saldo${bank < 0 ? ' bolsa-negative' : ''}">${M.fmtHours(bank)}</div></div>
-      <div class="bolsa-lines">
-        ${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}<br>
-        Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.<br>
-        Vacaciones en ${y}: ${getState().settings.vacationDays ? `${vacUsed} de ${diasConModo(getState().settings.vacationDays, vacMode())} ${getState().settings.vacationDays === 1 ? 'usado' : 'usados'}` : `${diasConModo(vacUsed, vacMode())} ${vacUsed === 1 ? 'marcado' : 'marcados'} (fija tu cupo en Ajustes)`}.${vacSoloSiguiente ? `<br>En ${y} no hay vacaciones marcadas: solo tienes vacaciones marcadas en ${y + 1}.` : ''}
-        ${(() => { const w = M.weeklyContractSummary(getState(), today());
-          return w.contractMinutes ? `<br>Contrato semanal: ${M.fmtHours(w.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(w.contractMinutes).replace('+', '')} (${w.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(w.diffMinutes)).replace('+', '')}).` : ''; })()}
-      </div>
-      <div class="btn-row mt-14">
-        <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>
-        <button class="btn secondary small-btn" data-action="vac-range">Vacaciones por rango</button>
-      </div>
-      <button class="btn secondary small-btn mt-10" data-action="copy-week" data-base="${M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7))}">Copiar esta semana a la siguiente</button>
-    </section>
     ${fold(`Turnos de ${monthName(getCalMonth()).split(' de ')[0]}`, `${monthShifts.length} en el mes`, monthShifts.map(sh =>
       `<button class="row" data-action="day" data-date="${sh.date}">
         <span class="dot8 dot8-${{ trabajado: 'trab', libre: 'libre', vacaciones: 'vac', baja: 'baja', festivo: 'fest', previsto: 'prev' }[sh.type] || 'prev'}"></span>
@@ -164,6 +149,13 @@ export function createViewCalendario(ctx) {
         <span class="amount">${M.fmtHours(h.minutes)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')
       + (horaAll.length > horaRows.length ? `<button class="btn secondary small-btn m-8" data-action="hora-more">Ver más (${horaAll.length - horaRows.length} restantes)</button>` : ''), 'Sin ajustes: tu bolsa se mueve sola con tus turnos.')}
     `;
+    // v195 (fase 3): una sola página (mes, leyenda, festivos y bolsa
+    // arriba) y la analítica en pantalla push «Resumen del año» con
+    // fila de entrada; se reutiliza el push/pop y el gesto de borde.
+    if (getSubView && getSubView() === 'resumen-ano') return `
+    <header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Calendario">${icon('chevL')}Calendario</button>
+      <h1>Resumen del año</h1></header>
+    ${resumen}`;
     return `
     ${header('Calendario', { dateLine: capFirst(monthName(getCalMonth())) })}
     ${main}
@@ -173,7 +165,26 @@ export function createViewCalendario(ctx) {
       <div class="btn-row"><button class="btn secondary" data-action="add-shift-today">Apuntar turno</button>
       <button class="btn" data-action="bote-hoy">Apuntar bote</button></div></section>` : ''}
     ${festivosAviso}${festivosFold}
-    ${resumen}`;
+    <section class="card bolsa-card">
+      <div class="bolsa-head"><h2>Tu bolsa de horas</h2><div class="bolsa-saldo${bank < 0 ? ' bolsa-negative' : ''}">${M.fmtHours(bank)}</div></div>
+      <div class="bolsa-lines">
+        ${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}<br>
+        Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.<br>
+        Vacaciones en ${y}: ${getState().settings.vacationDays ? `${vacUsed} de ${diasConModo(getState().settings.vacationDays, vacMode())} ${getState().settings.vacationDays === 1 ? 'usado' : 'usados'}` : `${diasConModo(vacUsed, vacMode())} ${vacUsed === 1 ? 'marcado' : 'marcados'} (fija tu cupo en Ajustes)`}.${vacSoloSiguiente ? `<br>En ${y} no hay vacaciones marcadas: solo tienes vacaciones marcadas en ${y + 1}.` : ''}
+        ${(() => { const w = M.weeklyContractSummary(getState(), today());
+          return w.contractMinutes ? `<br>Contrato semanal: ${M.fmtHours(w.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(w.contractMinutes).replace('+', '')} (${w.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(w.diffMinutes)).replace('+', '')}).` : ''; })()}
+      </div>
+      <div class="btn-row mt-14">
+        <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>
+        <button class="btn secondary small-btn" data-action="vac-range">Vacaciones por rango</button>
+      </div>
+      <button class="btn secondary small-btn mt-10" data-action="copy-week" data-base="${M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7))}">Copiar esta semana a la siguiente</button>
+    </section>
+    <section class="card list-card push-entry-card"><button class="row push-entry" data-action="push-view" data-v="resumen-ano">
+      <span class="tile-ico blue" aria-hidden="true">${icon('chart')}</span>
+      <span class="grow"><span class="title lg">Resumen del año</span>
+      <span class="detail lg">Gráficos del bote y tu año en cifras</span></span>
+      <span class="chev" aria-hidden="true">${icon('chevR')}</span></button></section>`;
   }
   function miniLine(sh) {
     if (!sh?.start || !sh?.end) return '';
@@ -197,30 +208,34 @@ export function createViewCalendario(ctx) {
     return weeks;
   }
   function openMonthJump() {
-    const [y] = getCalMonth().split('-').map(Number);
+    // v195 (fase 3): solo selector de año (‹ 2026 ›) y rejilla de 12
+    // meses. Fuera el selector nativo de mes y los chips ±1 año:
+    // el año se cambia sin salir de la hoja y el mes se toca directo.
+    let year = Number(getCalMonth().slice(0, 4));
+    const grid = () => Array.from({ length: 12 }, (_, i) => {
+      const period = `${year}-${String(i + 1).padStart(2, '0')}`;
+      return `<button class="chip${period === getCalMonth() ? ' active' : ''}" data-period="${period}"
+        aria-pressed="${period === getCalMonth()}" aria-label="${esc(capFirst(monthName(period)))}">${capFirst(sepCorto(new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(new Date(period + '-15T12:00:00')).replace('.', '')))}</button>`;
+    }).join('');
     openSheet(`<h2>Ir a un mes</h2>
-      ${field('Mes', `<input type="month" id="mj-month" value="${getCalMonth()}" placeholder="AAAA-MM" autocomplete="off">`)}
-      <button class="btn" id="mj-go">Ir</button>
-      <p class="menu-context" id="mj-year-label">${y}</p>
-      <div class="month-grid" role="group" aria-labelledby="mj-year-label">${Array.from({ length: 12 }, (_, i) => {
-        const period = `${y}-${String(i + 1).padStart(2, '0')}`;
-        return `<button class="chip${period === getCalMonth() ? ' active' : ''}" data-period="${period}"
-          aria-pressed="${period === getCalMonth()}" aria-label="${esc(capFirst(monthName(period)))}">${capFirst(sepCorto(new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(new Date(period + '-15T12:00:00')).replace('.', '')))}</button>`;
-      }).join('')}</div>
-      <div class="chips month-years mt-14" role="group" aria-label="Cambiar de año">${[y - 1, y, y + 1].map(yy =>
-        `<button class="chip${yy === y ? ' active' : ''}" data-year="${yy}" aria-pressed="${yy === y}">${yy}</button>`).join('')}</div>`, sheet => {
-      $('#mj-go', sheet).onclick = () => {
-        const v = $('#mj-month', sheet).value;
-        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '0001-01') { setMonthSlide(v > getCalMonth() ? 1 : -1); setCalMonth(clampPeriod(v)); closeSheet(); render(); announce(capFirst(monthName(getCalMonth()))); }
+      <div class="mj-year">
+        <button class="nav-btn" id="mj-prev-year" aria-label="Año anterior">${icon('chevL')}</button>
+        <span class="mj-year-label" id="mj-year-label" aria-live="polite">${year}</span>
+        <button class="nav-btn" id="mj-next-year" aria-label="Año siguiente">${icon('chevR')}</button>
+      </div>
+      <div class="month-grid" id="mj-grid" role="group" aria-labelledby="mj-year-label">${grid()}</div>`, sheet => {
+      const paint = () => {
+        $('#mj-year-label', sheet).textContent = String(year);
+        $('#mj-grid', sheet).innerHTML = grid();
+        sheet.querySelectorAll('[data-period]').forEach(b => b.onclick = () => {
+          setMonthSlide(b.dataset.period > getCalMonth() ? 1 : -1);
+          setCalMonth(clampPeriod(b.dataset.period)); closeSheet(); render();
+          announce(capFirst(monthName(getCalMonth())));
+        });
       };
-      sheet.querySelectorAll('[data-period]').forEach(b => b.onclick = () => {
-        setMonthSlide(b.dataset.period > getCalMonth() ? 1 : -1);
-        setCalMonth(clampPeriod(b.dataset.period)); closeSheet(); render(); announce(capFirst(monthName(getCalMonth())));
-      });
-      sheet.querySelectorAll('[data-year]').forEach(b => b.onclick = () => {
-        setMonthSlide(Number(b.dataset.year) > Number(getCalMonth().slice(0, 4)) ? 1 : -1);
-        setCalMonth(clampPeriod(`${b.dataset.year}-${getCalMonth().slice(5, 7)}`)); closeSheet(); render(); announce(capFirst(monthName(getCalMonth())));
-      });
+      $('#mj-prev-year', sheet).onclick = () => { year = Math.max(1, year - 1); paint(); };
+      $('#mj-next-year', sheet).onclick = () => { year = Math.min(9999, year + 1); paint(); };
+      paint();
     });
   }
   return { monthNav, renderCalendario, miniLine, weekBars, openMonthJump };

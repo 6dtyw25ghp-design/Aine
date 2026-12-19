@@ -84,7 +84,7 @@ const ctx = (st, session, e2e) => ({ getState: () => st, save: () => true, rende
   dias: n => `${n} ${n === 1 ? 'día' : 'días'}`, prefs: {}, corrupt: {},
   safeGet: () => String(Date.now()), syncPill: () => '', syncStatusText: () => 'Al día',
   syncClient: { session }, getCatKind: () => 'gasto', readHistory: () => [], localHolidayEntries: () => [],
-  e2eState: () => e2e });
+  e2eState: () => e2e, getSubView: () => 'cuenta' }); // v195: subpantalla Cuenta
 const st = () => { const s = M.emptyState(); s.onboarded = true; return s; };
 const session = { user: { email: 'ana@example.com' } };
 
@@ -106,11 +106,11 @@ test('3.1 Ajustes con cuenta: acciones destructivas plegadas en «Opciones avanz
 test('3.2 Ajustes con cuenta: el estado del cifrado es visible, no está plegado', () => {
   const sin = createViewAjustes(ctx(st(), session, 'off')).renderAjustes();
   const a = sin.indexOf('<details class="privacy-fold adv-fold">');
-  const i = sin.indexOf('Sin cifrado de extremo a extremo:');
+  const i = sin.indexOf('<strong>Sin cifrar:</strong>'); // v195: detalle de una línea
   assert.ok(i > 0 && i < a, 'aviso de «sin cifrado» antes del plegable');
   const con = createViewAjustes(ctx(st(), session, 'on')).renderAjustes();
-  assert.match(con, /Cifrado de extremo a extremo activado:/);
-  assert.doesNotMatch(con, /Sin cifrado de extremo a extremo:/);
+  assert.match(con, /<strong>Activado:<\/strong> la nube va cifrada/);
+  assert.doesNotMatch(con, /Sin cifrar:/);
 });
 
 test('3.3 Ajustes sin cuenta: sin plegable avanzado y sin acciones de borrado de nube', () => {
