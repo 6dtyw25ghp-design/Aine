@@ -287,7 +287,8 @@ test('[texto] residual v4: roles de pestaña, anuncios, previsión y festivos', 
   assert.match(app, /announce\('Copia de seguridad exportada\.'\)/);
   assert.match(app, /confirmReplace\(next, 'Importar esta copia'/);
   assert.match(app, /Saldo de \$\{a\.name\} ajustado/);
-  assert.match(app, /Cierre previsto[\s\S]*estimación/);
+  assert.match(app, /bote estimado/); // v198: la estimación se rotula en el detalle del hero y con ~ en el tile
+  assert.match(app, /Cierre previsto<\/span>\s*<strong[^>]*>~/);
   assert.match(app, /calculados por reglas \(nacionales y valencianos\)/);
   assert.match(app, /pendientes del DOGV oficial/);
 });

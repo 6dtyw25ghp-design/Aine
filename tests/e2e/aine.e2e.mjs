@@ -1332,7 +1332,7 @@ export const scenarios = [
     const prepared = await page.evaluate(async () => {
       const { createE2ESession, encryptWithSession, decryptLedgerBatch } = await import('/crypto.js');
       const { createLedgerQueue } = await import('/ledger-queue.js');
-      const { enqueueLedgerCommit } = await import('/ledger-commit.js');
+      const { enqueueLedgerCommit } = await import('/experimental/ledger-commit.js');
       const userId = '71000000-0000-4000-8000-000000000001';
       const session = await createE2ESession('browser durable commit integration passphrase');
       const snapshot = await encryptWithSession(session, { v: 1, movements: [], tombstones: [] });

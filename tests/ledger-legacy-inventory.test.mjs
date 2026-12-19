@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   buildAuthorizationRequest, evaluateLegacyInventory,
-} from '../ledger-legacy-inventory.js';
+} from '../experimental/ledger-legacy-inventory.js';
 import { ledgerAccountKey } from '../ledger-rollout.js';
 
 const account = {

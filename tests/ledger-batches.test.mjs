@@ -5,7 +5,7 @@ import {
   LEDGER_BATCH_LIMITS, diffLedgerTombstones, fragmentLedgerTombstones,
   postgresJsonbTextBytes, assertLedgerBatchPayload, validateLedgerBatchPayloads,
   prepareLedgerBatches,
-} from '../ledger-batches.js';
+} from '../experimental/ledger-batches.js';
 
 const row = (c, id, at) => ({ c, id, at });
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { evaluateAccountRehearsal } from '../ledger-rehearsal.js';
+import { evaluateAccountRehearsal } from '../experimental/ledger-rehearsal.js';
 import { ledgerAccountKey } from '../ledger-rollout.js';
 
 const account = {

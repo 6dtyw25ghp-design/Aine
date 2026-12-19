@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createE2ESession, decryptLedgerBatch, encryptLedgerBatch } from '../crypto.js';
 import { emptyState } from '../model.js';
-import { reconcileLedgerCommit } from '../ledger-coordinator.js';
+import { reconcileLedgerCommit } from '../experimental/ledger-coordinator.js';
 
 const USER = 'a1000000-0000-4000-8000-000000000001';
 const OTHER = 'a2000000-0000-4000-8000-000000000002';

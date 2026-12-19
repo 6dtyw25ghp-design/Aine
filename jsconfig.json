@@ -8,5 +8,5 @@
     "noEmit": true,
     "strict": false
   },
-  "include": ["*.js"]
+  "include": ["*.js", "experimental/*.js"]
 }

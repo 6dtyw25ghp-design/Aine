@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createLedgerAuthLifecycle } from '../ledger-auth-lifecycle.js';
+import { createLedgerAuthLifecycle } from '../experimental/ledger-auth-lifecycle.js';
 
 const userA = 'a1000000-0000-4000-8000-000000000001';
 const userB = 'a2000000-0000-4000-8000-000000000002';

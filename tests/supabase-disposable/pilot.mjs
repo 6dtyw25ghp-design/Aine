@@ -29,10 +29,10 @@ import { createSyncClient } from '../../sync.js';
 import { createE2ESession, decryptLedgerBatch, encryptWithSession,
   unlockState } from '../../crypto.js';
 import { emptyState } from '../../model.js';
-import { enqueueLedgerCommit } from '../../ledger-commit.js';
-import { reconcileLedgerCommit } from '../../ledger-coordinator.js';
-import { readLedgerConsistent } from '../../ledger-read.js';
-import { evaluateAccountRehearsal } from '../../ledger-rehearsal.js';
+import { enqueueLedgerCommit } from '../../experimental/ledger-commit.js';
+import { reconcileLedgerCommit } from '../../experimental/ledger-coordinator.js';
+import { readLedgerConsistent } from '../../experimental/ledger-read.js';
+import { evaluateAccountRehearsal } from '../../experimental/ledger-rehearsal.js';
 import { LEDGER_GATES, evaluateLedgerRollout, ledgerAccountKey,
   transitionLedgerPhase } from '../../ledger-rollout.js';
 

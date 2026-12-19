@@ -7,8 +7,8 @@
 //
 // El modo actual (GitHub Pages desde la rama main, raíz) sigue
 // funcionando sin build: esto es el pipeline nuevo, no un requisito.
-// Código muerto, ledger experimental, tests, docs y shims de la raíz
-// quedan fuera de dist aunque sigan en el repo.
+// Código muerto pendiente de borrado, experimental/, tests y docs
+// quedan fuera de dist aunque sigan en el repo (v198).
 //
 // Uso: node scripts/build.mjs [directorio-destino]   (defecto: dist)
 import { createHash } from 'node:crypto';

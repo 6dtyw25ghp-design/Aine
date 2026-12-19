@@ -108,8 +108,8 @@ test('v193 · 4: «Sep» en toda la app, nunca «Sept»', () => {
 });
 
 test('v193 · 4: «Transferencia» en toda la app, no «Mover» visible', () => {
-  // Fuente: design.js es huérfano no servido; sin superficie pintable.
-  for (const f of ['view-finanzas.js', 'sheets-dinero.js', 'design.js']) {
+  // v198: design.js (huérfano) borrado; quedan las superficies vivas.
+  for (const f of ['view-finanzas.js', 'sheets-dinero.js']) {
     const src = read(f);
     assert.doesNotMatch(src, />Mover<|'Mover'|"Mover"|Mover dinero/, f);
     assert.match(src, /Transferencia/, f);
@@ -142,6 +142,6 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 
 test('v193/v194 · versión vigente en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v197'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v197'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v198'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v198'/);
 });

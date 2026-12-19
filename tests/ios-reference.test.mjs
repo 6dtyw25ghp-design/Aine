@@ -60,10 +60,10 @@ test('[texto] referencia iOS: Bienvenida completa sin barra y día con navegaci�
 });
 
 test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde', () => {
-  const navigation = read('navigation.js');
+  const actions = read('actions.js'); // v198: navigation.js huérfano borrado; pushFrom vive aquí
   const gestures = read('gestures.js');
   assert.match(ajustes, /data-push="1"/);
-  assert.match(navigation, /pushFrom/);
+  assert.match(actions, /pushFrom/);
   assert.match(gestures, /push-out/);
   assert.match(gestures, /translateX\(-30%\)/);
   assert.match(gestures, /bindEdgeBack/);

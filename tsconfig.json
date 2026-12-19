@@ -13,6 +13,6 @@
     "maxNodeModuleJsDepth": 0,
     "types": []
   },
-  "include": ["*.js"],
+  "include": ["*.js", "experimental/*.js"],
   "exclude": ["node_modules", "sw.js", "tests", "tests/**"]
 }

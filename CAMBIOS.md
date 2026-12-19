@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v198
+
+## fase 6 auditoría v192: limpieza del repositorio
+
+- Hecho: 1) `views.css` y `forms.css` fuera: no los enlazaba `index.html` ni iban en ASSETS/dist (grafo de `scripts/reachability.mjs`). 2) Huérfanos `demo.js`, `design.js`, `interactions.js`, `navigation.js`, `overview.js`, `profile.js`, `search.js` y `symbols.js` fuera tras confirmar con el grafo de imports y los tests que ningún módulo de runtime los importa (solo se importaban entre ellos); expectativas que leían el huérfano pasan a la superficie viva (`pushFrom` en `actions.js`, «Transferencia» en vistas/hojas, cierre estimado con `~` y «bote estimado» en Hoy). Los ocho `ledger-*.js` no activos (auth-lifecycle, batches, commit, coordinator, legacy-inventory, queue-runner, read, rehearsal) viven ahora en `experimental/` con su README, sin importarse desde runtime y sin activar el ledger; sus tests y el pilot de Supabase desechable importan desde `../experimental/`, el E2E de commit desde `/experimental/ledger-commit.js` y `checkJs` sigue cubriéndolos. La observación (`ledger-observe.js`, `ledger-sync-observer.js`, `ledger-rollout.js`, `ledger-rollout-store.js`, `ledger-capabilities.js`, `ledger-queue.js`) sigue en la raíz, servida y precargada. 3) Fuera los 40 shims `*.test.mjs` de la raíz (una línea que importaba `tests/`) y los 10 scripts duplicados de raíz (`aine.e2e.mjs`, `bench.mjs`, `capturas.mjs`, `check-cache-version.mjs`, `contrast.mjs`, `count-tests.mjs`, `helpers.mjs`, `run.mjs`, `seed.mjs`, `sources.mjs`): una sola copia viva en `tests/` o `tests/e2e/`, que es la que usan CI y los tests; el `check-cache-version.mjs` de raíz era la copia obsoleta. `package.json` de raíz se queda: su `"type": "module"` es lo que hace ESM a los `.js` de la app. 4) Los docs de diseño del ledger ya vivían en `docs/` (`tombstone-ledger-*.md`, `ledger-*.md`); `CHANGELOG.md` queda con lo reciente (v193 en adelante) y v192 y anteriores pasan a `CHANGELOG-archive.md` sin perder historial; README de 469 a 130 líneas con publicación (GitHub Pages y pipeline sin activar), tests y Supabase enlazado. Test de alcance primero en rojo (`tests/v198.test.mjs`, 5 casos) con el inventario exacto de borrados; `reachability` tolera que un pendiente ya no exista y sigue prohibiendo código muerto nuevo. Sin cambio de aspecto ni de comportamiento; cifras y fórmulas intactas.
+- Parcial: borrados en GitHub pendientes de aprobación (una tarjeta por archivo, 68 en total): `views.css`, `forms.css`, los 8 huérfanos `.js`, las 8 copias raíz de los `ledger-*.js` movidos a `experimental/`, los 40 shims `*.test.mjs` y los 10 duplicados de raíz, en ese orden de intento; mientras tanto siguen en el repo sin enlazar ni importar y fuera de ASSETS/dist, fijados por el inventario de `tests/v198.test.mjs`. Siguen también pendientes de la fase 5 `inter.woff2` e `inter-LICENSE.txt`. Verificación solo en Chromium (suite Node 722/722; tsc@5.9 solo los 3 errores preexistentes storage-adapter/theme-boot; E2E Chromium 50/50; 62 capturas 320/375/390/430 claro/oscuro, subpantallas, hojas y zoom 200 % en aine-v198-capturas); WebKit de Playwright no arranca en este entorno y falta el veredicto en el iPhone de Adri.
+- No hecho: resto de fases de la auditoría v192 (solo fase 6); ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
+
 # Cambios · aine-v197
 
 ## fase 5 auditoría v192: CSS y tipografía
@@ -39,59 +47,3 @@
 - Hecho: 1) Plurales: «1 día natural/laborable» concuerda con el número (bolsa y confirmación de vacaciones por rango, helper `diasConModo` en util.js) y «1 apuntado / N apuntados» en Ajustes de bolsa. 2) Movimientos del bote sin repetir «Bote»: si título y categoría coinciden se omiten la categoría y el prefijo «Bote cobrado ·» (la fila queda «Bote / Efectivo»); en bote mixto la categoría tampoco se repite tras el prefijo. 3) Bolsa de horas sin «saldo a …» duplicado (queda una vez, en la línea de la jornada) y vacaciones del año mostrado, sin la heurística que saltaba al año siguiente: si solo hay vacaciones marcadas en el año siguiente, aviso explícito. 4) «Sep» en toda la app (Intl daba «sept»: normalizado en `fmtDate` y en las marcas directas de Calendario, Finanzas, Ajustes y sync) y «Transferencia» en toda la app en vez de «Mover» visible (acción rápida de Finanzas, hoja y segmentado de Nuevo gasto, design.js; el `data-kind="mover"` interno no cambia). 5) Fuera el ternario de ramas idénticas de festivosFold, el bloque `let main=''; {…}`, el parámetro muerto de `pendingItems` y la constante de pestañas repetida (una sola: `TAB_ORDER` en constants.js, usada por app.js y gestures.js). 6) Fuera «Bienvenido, Adri.» fijo (toast «Áine está lista.») y el onboarding termina con 0 días de vacaciones o el campo vacío (validado antes de tocar saldos). 7) Detalle de «Entra» y previsión de bote visibles como línea secundaria en Finanzas, ya no solo en `.visually-hidden`. Test primero en rojo (tests/v193.test.mjs, 9 casos); expectativas de v96 e ios-reference ajustadas a la nueva estructura/texto, sin borrar tests. Cifras y fórmulas intactas.
 - Parcial: verificación solo en Chromium (suite Node 674/674; tsc solo los 3 errores preexistentes; E2E Chromium 46/47, con el mismo rojo preexistente de v192 en el barrido a 320 —«Fes.» a 10,24px por el acotado de v190—, ajeno a esta fase); WebKit de Playwright no arranca en este entorno por librerías del sistema y falta el veredicto en el iPhone de Adri.
 - No hecho: resto de fases de la auditoría v192 (solo fase 1); ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.
-
-# Cambios · aine-v192
-
-## la burbuja ya no se sale por Ajustes en Safari
-
-- Hecho: vídeo de Adri en v191 —la burbuja seguía saliendo por Ajustes en su iPhone aunque en Chromium quedaba dentro—. La composición de la propiedad individual `translate` con `scale` no es fiable en Safari (la traslación puede salir multiplicada por la lente, como en v190) y `overflow-x:clip` tampoco garantiza el recorte allí. Ahora la lente crece por ancho/alto reales (ancho 1,24× en JS, alto 73pt en CSS) y se mueve con un único `transform:translate3d`, sin propiedades individuales que componer en otro orden; el centro sigue 1:1 con el dedo y el límite lateral cuenta el ancho real de la lente. Test primero en rojo; sonda del gesto completo en Chromium (402 raíz 20/23 y 320 raíz 23, arrastrar Hoy→Ajustes manteniendo y soltar): salida máxima −2px, siempre dentro, lente 87×73 a 402.
-- Parcial: falta verificar en el iPhone de Adri; si aún se sale, puede ser que siga en v191 sin aceptar la actualización.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v191
-
-## la burbuja de la barra ya no se sale por Ajustes
-
-- Hecho: captura de Adri en v190 —al deslizar hasta Ajustes la burbuja se salía por la derecha—. Causa raíz medida en Chromium (402px, raíz 23): la cápsula se movía con `transform:translate3d(289px)` y la lente con la propiedad `scale:1,24`, y el navegador multiplica también la traslación por ese scale (289×1,24): asomaba 67px y viajaba por delante del dedo; el límite de v184 era correcto en papel pero no en pantalla. Ahora la cápsula se mueve con la propiedad individual `translate` (la traslación no se escala, lente centrada en su sitio), `currentTranslate` la lee para re-agarrar sin salto, el muelle anima `translate`, al asentarse en un extremo se limita mientras la lente se encoge y luego relaja a reposo exacto, y la barra recorta solo en X como garantía (la lente sigue sobresaliendo por arriba/abajo). Test primero en rojo; sonda del gesto completo (arrastre Hoy→Ajustes manteniendo, soltar, toques a ambos extremos) a 402 raíz 20/23 y 320 raíz 23: salida máxima −2px, siempre dentro.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v190
-
-## texto grande: altos de línea restantes y «Calendario» entero a 320
-
-- Hecho: sonda de superficies no cubiertas (844×390 raíz 23 oscuro y raíz 16 claro, 402/320 raíz 23 claro; 33 superficies: pestañas, Buscar, detalle de Hoy, Cerrar día, Añadir y sus seis hojas, mes/día/bolsa/vacaciones de Calendario, pago fijo/fecha exacta/cuenta/categoría/filtros/movimiento de Finanzas y Ajustes con Cuentas/Presupuestos/Categorías, Entrar, Crear cuenta e importar): sin salidas de pantalla ni desbordes. Quedaban los altos de línea fijos que v189 no tocó, recortando o pegando líneas a raíz 23: etiqueta de barra con `line-height:1` heredado (17,25px de fuente en línea de 17,25 en horizontal, descendentes de «Hoy»/«Ajustes» recortados por el `overflow:hidden`) pasa a 1.18; «Fes.»/«Lib.» del calendario a 17,25px en línea de 12px: palabra acotada por ancho `min(.75rem,3.2vw)` como el importe y línea `max(12px,1.15em)`; título/detalle de las filas de Hoy (21,6px en líneas de 20/18) y título de la hoja de día a `max(px,em)`, mismo valor a tamaño normal. A 320/raíz 23 «Calendario» se elipsaba (61px en columna de 56 a 12px): acotada a 3.4vw y cabe entera, también a 340. Test primero en rojo; sonda repetida sin recortes ni salidas y body exacto.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v189
-
-## horizontal: hoja de día dentro de pantalla
-
-- Hecho: sonda nueva a 844×390 (raíz 16 y 23) y claro 402/320 raíz 23 en pestañas, hoja de día, Añadir y Nuevo gasto. En horizontal la hoja de día salía por arriba (top −30, asa fuera de pantalla) porque su `min-height:420px` supera los 390px de alto: ahora `min(420px,100dvh−12px)`, queda a top 12 con el asa visible y el contenido con scroll. Los altos de línea fijos en px (título 41, importe de Hoy 50, importe de hoja 64, Bienvenida 38) recortaban con texto grande —importe de Hoy a 63px en línea de 50px a raíz 23 en horizontal—: pasan a `max(px,em)`, mismo valor a tamaño normal y crecen con Dynamic Type. Test primero en rojo; sonda repetida sin salidas ni recortes nuevos (solo paneles del carrusel fuera de pantalla).
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v188
-
-## 320px con texto grande: hoja de día y resumen sin desbordes
-
-- Hecho: sonda a 402/320px con raíz 20/23px en hoja de día, Añadir turno (seguido y partido), resumen de Calendario, Finanzas completa y Ajustes>Cuentas/Presupuestos/Categorías; a 402 todo limpio (barra y gráfico ya en v187). A 320/raíz 23: título de la hoja de día letra a letra entre Anterior/Siguiente (botones y título acotados a ≤360px), «Vacaciones por rango» fuera de pantalla con body a 344px (la fila de botones ahora envuelve), botón de búsqueda de Calendario fuera (título acotado `min(2.125rem,11vw)`), importe semanal del gráfico recortado (acotado por ancho), etiqueta de barra elipsada a 16,5px (acotada a 12px exactos a 320) y tabla `visually-hidden` de Finanzas ensanchando el body otra vez (`white-space:normal`, sigue legible para lector de pantalla). Test primero en rojo; sonda repetida sin desbordes ni recortes y body exacto en todas las superficies.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v187
-
-## texto grande: barra y gráfico sin solapar
-
-- Hecho: sonda 320px/raíz 20px y 402px/raíz 23px en pestañas, hojas y subvistas. A 320 con texto grande «Calendario» y «Añadir» se solapaban en la barra inferior (el clamp de la etiqueta tenía mínimo en rem, que crece con Dynamic Type, y el span llevaba overflow:visible): etiqueta a min(.75rem,3.4vw) con elipsis de seguridad, sin cambio a 390-402px. «Mar»/«May»/«Ago»/«Nov» se cortaban en el gráfico anual (.625rem en columna de ~20px): min(.625rem,2.8vw). Test primero en rojo; sonda repetida sin recortes (solo paneles del carrusel fuera de pantalla).
-- Parcial: a 320px con texto grande «Calendario»/«Finanzas» se elipsan en la barra en vez de solaparse; falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
-
-# Cambios · aine-v186
-
-## texto grande: título de hoja sin elipsis
-
-- Hecho: sonda a 402px con raíz 23px en hojas Añadir: «Nuevo gasto» y «Nuevo ingreso» salían «Nuevo …» entre Cancelar y Guardar (nowrap + ellipsis en `.sheet-nav h2`). El título ahora envuelve con `overflow-wrap:anywhere` y la rejilla de la cabecera acota la columna central (`minmax(0,1fr)`), sin tocar cifras. Test primero en rojo.
-- Parcial: falta verificar en el iPhone de Adri.
-- No hecho: ledger sin activar; registro público sin tocar; cifras intactas.
