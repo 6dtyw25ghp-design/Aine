@@ -99,17 +99,39 @@ export function renderCambios(changelog, maxEntries = 12) {
   return out.join('\n').trim() + '\n';
 }
 
+const BUILD_USAGE = [
+  'Uso: node scripts/build.mjs [directorio-destino]',
+  '     node scripts/build.mjs --cambios',
+  '     node scripts/build.mjs --readme-tree',
+  'Sin argumentos construye dist/. Argumentos desconocidos: error 2.',
+].join('\n');
+export function parseBuildArgs(args) {
+  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h'))
+    return { mode: 'help' };
+  if (args.length === 1 && args[0] === '--cambios') return { mode: 'cambios' };
+  if (args.length === 1 && args[0] === '--readme-tree') return { mode: 'readme-tree' };
+  if (args.length === 0) return { mode: 'build', out: null };
+  if (args.length === 1 && !args[0].startsWith('-'))
+    return { mode: 'build', out: args[0] };
+  return { mode: 'error' };
+}
 if (process.argv[1] &&
     process.argv[1].endsWith('scripts/build.mjs')) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  if (process.argv.includes('--cambios')) {
+  const parsed = parseBuildArgs(process.argv.slice(2));
+  if (parsed.mode === 'help') {
+    console.log(BUILD_USAGE);
+  } else if (parsed.mode === 'error') {
+    console.error(BUILD_USAGE);
+    process.exit(2);
+  } else if (parsed.mode === 'cambios') {
     writeFileSync(join(root, 'CAMBIOS.md'),
       renderCambios(read(root, 'CHANGELOG.md')));
     console.log('CAMBIOS.md regenerado desde CHANGELOG.md');
-  } else if (process.argv.includes('--readme-tree')) {
+  } else if (parsed.mode === 'readme-tree') {
     console.log(runtimeFiles(root).map(f => `- \`${f}\``).join('\n'));
   } else {
-    const out = process.argv[2] || join(root, 'dist');
+    const out = parsed.out || join(root, 'dist');
     const m = buildDist(root, out);
     console.log(`dist: ${m.files.length} archivos, ${m.version}, ` +
       `huella ${m.hash}`);

@@ -187,6 +187,6 @@
  */
 
 /** Ventana con las marcas de arranque que boot.js/app.js se pasan.
- * @typedef {Window & {__aineBooted?: boolean, __aineBootTimer?: number}} AineWindow */
+ * @typedef {Window & {__aineBooted?: boolean, __aineBootTimer?: number, __aineFramed?: boolean}} AineWindow */
 
 export {};

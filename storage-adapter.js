@@ -3,6 +3,7 @@
 // Nunca se borra el original en esta etapa.
 export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-data-idb-v1'}){
   let backend='localStorage';
+  /** @type {Promise<unknown>} */
   let tail=Promise.resolve();
   const write=text=>{
     try{local.setItem(key,text);}catch{}

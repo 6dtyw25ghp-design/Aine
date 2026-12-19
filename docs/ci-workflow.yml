@@ -1,0 +1,99 @@
+# CI actualizado (v203 B1): tsc fijado a typescript@5.9.3 (igual que
+# README) y paso explícito de check-cache-version.
+# Estado: SIN aplicar en .github/workflows/ci.yml — escribir ahí
+# devolvió 403 «Resource not accessible by integration» al publicar
+# v203. Paso manual exacto para Adri (una sola vez, en GitHub web):
+#   1. Abre el repo → .github/workflows/ci.yml → lápiz (Edit).
+#   2. Sustituye todo el contenido por este archivo (sin estas líneas
+#      de cabecera no pasa nada si se quedan: son comentarios YAML).
+#   3. Commit a main. El siguiente push ya corre con tsc 5.9.3.
+# CI (v12 Fase 5): suite Node, tsc --checkJs de todos los módulos (*.js
+# en jsconfig.json, lib ES2023 por useGrouping de Intl) y E2E Playwright.
+name: CI
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.mjs
+      - run: node tests/check-cache-version.mjs
+      - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
+  postgres-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull PostgreSQL image (retry transient registry auth failures)
+        run: |
+          docker logout || true
+          for attempt in 1 2 3; do
+            if docker compose -f tests/postgres/docker-compose.yml --profile postgrest pull; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 8
+          done
+      - name: Start isolated PostgreSQL 16 harness
+        run: docker compose -f tests/postgres/docker-compose.yml up -d --wait
+      - name: Verify database and auth test bootstrap
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/smoke.sql
+      - name: Apply test-only tombstone ledger schema
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema.sql
+      - name: Verify ledger schema, RLS, privileges, limits and cascades
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-schema-test.sql
+      - name: Install test-only read RPC
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc.sql
+      - name: Verify authenticated read RPC, isolation and pagination
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-read-rpc-test.sql
+      - name: Verify legacy snapshot backfill, provisioning and rollback
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-backfill-test.sql
+      - name: Verify legacy writes wait for backfill locks
+        run: sh tests/postgres/backfill-concurrency.sh
+      - name: Install legacy write compatibility triggers
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-legacy-compatibility.sql
+      - name: Install test-only commit, reset and capabilities RPCs
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc.sql
+      - name: Verify atomic commit, idempotency, reset, capabilities and isolation
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-write-rpc-test.sql
+      - name: Verify concurrent transactions on independent sessions
+        run: sh tests/postgres/concurrency.sh
+      - name: Verify legacy writes advance snapshot version and fail closed
+        run: docker compose -f tests/postgres/docker-compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d aine_test -f /tests/ledger-legacy-compatibility-test.sql
+      - name: Verify legacy/ledger lock ordering in both directions
+        run: sh tests/postgres/legacy-compatibility-concurrency.sh
+      - name: Verify PostgREST JWT, RPC and table isolation
+        run: sh tests/postgres/postgrest-smoke.sh
+      - name: Stop and remove disposable database
+        if: always()
+        run: docker compose -f tests/postgres/docker-compose.yml down -v
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      AINE_E2E_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd tests/e2e && npm install && npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: cd tests/e2e && npm test
+      - run: cd tests/e2e && node capturas.mjs ../../capturas
+        if: matrix.browser == 'chromium'
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-aine-${{ matrix.browser }}
+          path: capturas/
+          if-no-files-found: ignore

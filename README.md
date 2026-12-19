@@ -29,6 +29,8 @@ pide fresco con `getState()`).
   la raíz, servida, en modo observación.
 - `docs/` — diseño del ledger (`tombstone-ledger-*.md`,
   `ledger-*.md`), propuestas y el workflow de Pages sin activar.
+- `scripts/package-audit.mjs` — zip de auditoría sin dependencias,
+  sin `node_modules`, `dist/` ni PNG de capturas (solo iconos).
 - `scripts/build.mjs` — build sin dependencias: calcula el runtime
   desde el grafo de imports (`scripts/reachability.mjs`), copia solo
   eso a `dist/` e inyecta VERSION/ASSETS/huella. Sin bundler ni
@@ -45,7 +47,7 @@ pide fresco con `getState()`).
 python3 -m http.server 8080   # abre http://localhost:8080
 node --test tests/*.test.mjs
 node tests/count-tests.mjs    # conteo generado: comportamiento vs [texto]
-npx -y -p typescript@5.9 tsc --checkJs --noEmit -p jsconfig.json
+npx -y -p typescript@5.9.3 tsc --checkJs --noEmit -p jsconfig.json
 cd tests/e2e && npm install && npx playwright-core install chromium
 npm test                      # E2E; AINE_E2E_BROWSER=webkit para Safari
 ```
@@ -122,7 +124,9 @@ puede tapar la barra inferior.
   el DOGV; de 2028 en adelante, heurística marcada **estimado** hasta
   que salga el decreto. Los festivos locales se añaden en Ajustes.
   Revisión anual: añadir fecha a fecha la tabla del año siguiente a
-  `HOLIDAYS_OFFICIAL` en `model.js` con la referencia del decreto.
+  `HOLIDAYS_OFFICIAL` en `holidays.js` con la referencia del decreto;
+  `node scripts/check-holidays.mjs` avisa desde octubre si falta y el
+  workflow mensual abre un issue.
 - La previsión no cuenta un salario medio: cada mes cobras una
   cantidad diferente. El cierre previsto de Hoy es una estimación y la
   app lo dice donde lo muestra.

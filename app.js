@@ -345,6 +345,8 @@ function showRescue(err) {
     exportRawText(safeGet(STORE_KEY) || safeGet(LEGACY_STORE_KEY) || corrupt.raw || '', `aine-datos-crudos-${today()}.json`);
 }
 function render() {
+  // Clickjacking (v203 B5): boot.js ya pintó el aviso de marco.
+  if (/** @type {import('./types.js').AineWindow} */ (window).__aineFramed) return;
   try { renderInner(); rescueShown = false; /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
   catch (err) { console.error(err); recordError(err, 'render'); showRescue(err); }
 }

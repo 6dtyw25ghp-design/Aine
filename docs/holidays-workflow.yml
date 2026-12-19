@@ -1,0 +1,55 @@
+# Workflow de festivos (v203 B4) SIN activar: escribir en
+# .github/workflows/ devolvió 403 al publicar v203.
+# Paso manual exacto para Adri (una sola vez, en GitHub web):
+#   1. Repo → Actions → New workflow → «set up a workflow yourself».
+#   2. Nombre del archivo: holidays.yml (queda en
+#      .github/workflows/holidays.yml).
+#   3. Pega todo este contenido y Commit a main.
+# Desde entonces corre cada día 1 de mes y abre el issue si falta la
+# tabla oficial del año siguiente (desde octubre).
+# Festivos (v203 B4): cada mes, desde octubre, si falta la tabla
+# oficial del año siguiente en holidays.js se abre un issue (uno solo:
+# si ya hay uno abierto con ese título, no se duplica). La heurística
+# «estimado» no se toca; la tabla se añade a mano contrastando el DOGV.
+name: Festivos
+on:
+  schedule:
+    - cron: '0 8 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comprobar tabla oficial del año siguiente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          out=$(node scripts/check-holidays.mjs)
+          code=$?
+          set -e
+          echo "$out"
+          if [ "$code" -eq 0 ]; then
+            echo "Tabla oficial presente o aún no es octubre."
+            exit 0
+          fi
+          if [ "$code" -ne 3 ]; then
+            echo "check-holidays falló con código $code"
+            exit "$code"
+          fi
+          title=$(node -e 'console.log(JSON.parse(process.argv[1]).title)' "$out")
+          body=$(node -e 'console.log(JSON.parse(process.argv[1]).body)' "$out")
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq 'length')
+          if [ "$existing" -gt 0 ]; then
+            echo "Ya hay un issue abierto: $title"
+            exit 0
+          fi
+          gh issue create --title "$title" --body "$body"
