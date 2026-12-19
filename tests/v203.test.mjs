@@ -1,4 +1,4 @@
-// aine-v203 · auditoría B: tsc limpio, vigilante de arranque paciente,
+// aine-v204 · auditoría B: tsc limpio, vigilante de arranque paciente,
 // higiene de scripts, aviso de festivos y clickjacking. Rojo primero.
 import test from 'node:test';
 import assert from 'node:assert/strict';
