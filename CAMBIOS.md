@@ -1,5 +1,17 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v209
+
+## Fase 2 interfaz: texto grande sin solapes ni títulos partidos
+
+- Hecho: con el texto grande de Adri (raíz 125 % en Chromium), «Venció hace 14 días» ya no se mete bajo el botón Apuntar en Hoy: el detalle vencido envuelve dentro de su columna (fuera el nowrap de v195) y el detalle de fila baja a 3,1vw acotado por ancho: a tamaño normal «Venció hace 14 días» y «En 9 días · Pendiente» quedan en una línea, con texto grande envuelven sin solapar. La cifra «Puedes gastar» sigue mandando, sin barrita azul y sin acciones duplicadas: el «+» sigue siendo el único alta.
+- Hecho: etiqueta de tile «Cierre previsto» entera con texto grande (3,6vw → 3,35vw, acotada por ancho); cabecera «Lo que viene» y su resumen de vencidos en una línea acotados por vw, sin el margen que la partía.
+- Hecho: título de mes «Diciembre de 2026» en una línea a 390 con texto grande y a 320 (font-size acotado por vw + nowrap); importes de celda del calendario sin cambio (v201: € entero acotado por ancho, completo en hoja del día y aria-label).
+- Hecho: hoja de día con título corto entero entre Anterior y Siguiente («Martes, 1 dic», rejilla 1fr/auto/1fr, nowrap acotado por vw); la fecha completa queda en el aria-label de la hoja. Expectativa de auditoría ajustada explicándolo.
+- Hecho: «Calendario» entero en la barra a 320 (etiqueta 3,4vw → 3,05vw solo ≤340px). Barra sin cambio de altura ni colores: misma en todas las pestañas incluida Ajustes (medida 64px en Chromium), gris WhatsApp rgba(42,42,44,.82), iconos/texto blancos, activo óvalo negro y lente Liquid Glass contenida (clampPillX v192). Test primero en rojo (`tests/v209.test.mjs`, 7 casos).
+- Parcial: verificación en Chromium (390/320 y texto grande raíz 125 %); falta el veredicto en el iPhone de Adri. Con texto grande algunos detalles de fila envuelven en dos líneas dentro de su columna: sin cortarse ni solapar.
+- No hecho: ledger sin activar; registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v208
 
 ## auditoría v206/v207: seq E2E, cuentas, importado y hojas
@@ -69,11 +81,3 @@
 - Hecho: expectativas E2E del importe del calendario ajustadas a la excepción documentada en v201 (suelo 10px acotado por ancho); estaban en rojo desde v201 sin que el CSS cambiara.
 - Parcial: verificación en Chromium/Node (suite y E2E en el informe de entrega; captura de la hoja de cifrado); WebKit de Playwright no arranca en este entorno y falta el veredicto en el iPhone de Adri, en especial la barra de estado en tema claro.
 - No hecho: bloque C sin OK de Adri (ni preparado en rama); bloque D, checklist en su iPhone. Ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v201
-
-## euros del calendario enteros (captura de Adri)
-
-- Hecho: en v200 «41,20€» (6 caracteres) seguía cortado porque solo bajaba el importe de 3 cifras (≥7). Medido en la captura de Adri: el texto mide ~46px en celda de ~49px a 402px con su texto grande (SF Pro tabular ~3,54em a 12,86px), sin margen y con el € contra el borde redondeado. Ahora todo importe del calendario baja acotado por ancho de pantalla, max(10px,min(.72rem,2.75vw)) (~11px a 402, texto ~39px, ~5px de margen por lado; suelo 10px a 320), el de 3 cifras un paso más, max(9.5px,min(.68rem,2.5vw)), y la tarjeta del calendario cede aire lateral (padding 8px 4px) para ensanchar la celda. Excepción documentada al mínimo de 12px de la fase 2 en esta celda: entero antes que grande; el importe completo sigue en la hoja del día y en el aria-label. Test primero en rojo (tests/v201.test.mjs); expectativas de v200/v175 ajustadas explicándolo. Cifras y fórmulas intactas; dinero en céntimos.
-- Parcial: verificación solo en Chromium (suite Node y geometría en el informe de entrega); WebKit de Playwright no arranca en este entorno y falta el veredicto en el iPhone de Adri: euros de 2 y 3 cifras enteros en el calendario con su texto grande.
-- No hecho: ledger sin activar (solo observación); registro público de Supabase sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar.

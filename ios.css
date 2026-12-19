@@ -377,7 +377,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 /* Calendario */
 .month-nav{margin:0 0 8px;gap:4px}
 .month-nav .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent);font-size:1.5rem}
-.month-nav .title{color:var(--accent);font-size:1.0625rem;font-weight:600;text-align:left;flex:1}
+.month-nav .title{color:var(--accent);font-size:min(1.0625rem,4.4vw);white-space:nowrap;font-weight:600;text-align:left;flex:1}
 .month-nav .today-btn{background:transparent;color:var(--accent);font-weight:600;min-height:44px}
 .weekdays{font-size:0.8125rem;font-weight:600;color:var(--dim)}
 
@@ -467,7 +467,6 @@ body.sheet-tall #app{transform:scale(.94);border-radius:28px;transform-origin:to
 
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
-.day-nav-head h2{font-size:0.9375rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px}
 .menu-item{min-height:60px;padding:8px 16px;gap:12px;font-size:1.0625rem;background:var(--surface2);border-radius:0}
 .menu-item:active,.set-row:active,.row:active{background:var(--surface2);transition:background .25s var(--ease-ref)}
 html[data-theme="light"] .menu-item:active{background:var(--surface2)}
@@ -542,8 +541,8 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
    por ancho como los de v183/v185. */
 .btn-row{flex-wrap:wrap}.btn-row>*{flex:1 1 140px;min-width:0}
 .bars.weeks .bar-value{font-size:min(var(--fs-xs),4.6vw)}
-@media (max-width:340px){#tabbar .tab>span:last-child{font-size:min(calc(var(--fs-xs)*.94),3.4vw)}}
-@media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:min(.9375rem,4.4vw)}.day-nav-head h2{font-size:min(.9375rem,5vw)}}
+@media (max-width:340px){#tabbar .tab>span:last-child{font-size:min(calc(var(--fs-xs)*.94),3.05vw)}}
+@media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:min(.9375rem,4.4vw)}}
 
 .home-coming-row .title{line-height:max(20px,1.18em)}.home-coming-row .detail{line-height:max(18px,1.2em)}
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
@@ -686,15 +685,16 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
    ancho (Dynamic Type no la parte ni corta el €). */
 .home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:0 0 14px;grid-template-rows:auto auto auto}
 .home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none;padding-left:10px;padding-right:10px;display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start;row-gap:4px}
-.home-tile>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,min(.8125rem,3.6vw))}
+.home-tile>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,min(.8125rem,3.35vw))}
 .home-tile small{font-size:max(12px,var(--fs-xs));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
 /* Hero con menos aire inferior. */
 .spend-hero{padding:16px 16px 10px}
 .spend-hero details.calc{margin-top:6px}
 .spend-hero details.calc summary{font-size:0.9375rem;font-weight:600;color:var(--dim);margin-top:4px;min-height:44px;display:flex;align-items:center}
-/* «Venció hace 14 días» no se parte: una línea y la fila le da ancho
-   (el título envuelve antes que el detalle). */
-.home-coming-row .detail-overdue,.pay-unified .detail-overdue{white-space:nowrap}
+/* v209: «Venció hace 14 días» envuelve dentro de su columna. Con el
+   texto grande de Adri el importe y «Apuntar» crecen en rem, la
+   columna se estrecha y el nowrap de v195 metía el detalle bajo el
+   botón; a tamaño normal sigue en una línea porque cabe. */
 /* Fila de pago unificada Hoy/Finanzas: icono, título/detalle,
    importe, Apuntar y menú en la misma rejilla; iconos del set, sin
    glifos. Título y detalle son celdas propias (display:contents en
@@ -706,7 +706,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 .pay-unified .tile-ico{grid-area:ico}
 .pay-unified .grow,.pay-unified .pay-main{display:contents}
 .pay-unified .title{grid-area:title;min-width:0}
-.pay-unified .detail{grid-area:detail;min-width:0;font-size:max(12px,min(.9375rem,3.5vw));letter-spacing:-.01em}
+.pay-unified .detail{grid-area:detail;min-width:0;overflow-wrap:anywhere;font-size:max(12px,min(.9375rem,3.1vw));letter-spacing:-.01em}
 .pay-unified .amount{grid-area:amount;white-space:nowrap;text-align:right}
 .pay-unified .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end;padding-inline:12px}
 .pay-unified .more-btn{grid-area:more;align-self:end}
@@ -781,3 +781,14 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 .sub-page[data-sub="apariencia"]>.set-group:first-of-type>h2,
 .sub-page[data-sub="datos"]>.set-group:first-of-type>h2,
 .sub-page[data-sub="cuenta"]>.set-group:first-of-type>h2{display:none}
+
+/* v209 · Fase 2 interfaz: cabecera de «Lo que viene» y título de día
+   en una línea con texto grande, acotados por ancho de pantalla. */
+.pending-head h2{white-space:nowrap;font-size:min(1.25rem,5.2vw)}
+.pending-head .overdue-summary{margin:0;white-space:nowrap;font-size:min(.9375rem,3.9vw)}
+.day-nav-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.day-nav-head .sheet-nav-btn:first-child{justify-self:start}
+.day-nav-head .sheet-nav-btn:last-child{justify-self:end}
+/* Tras .sheet-nav h2 (misma especificidad, ganaba su 1.0625rem en rem
+   y con texto grande el título corto aún envolvía). */
+.day-nav-head h2{font-size:min(1.0625rem,4.3vw);white-space:nowrap;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px;text-align:center}

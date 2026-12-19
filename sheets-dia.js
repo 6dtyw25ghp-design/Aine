@@ -362,7 +362,7 @@ export function createSheetsDia(ctx) {
     const bote = getState().bote.find(b => b.date === date);
     const type = dayType(date);
     const impact = sh ? M.shiftImpact(getState(), sh) : 0;
-    openSheet(`<h2>${capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+    openSheet(`<h2>${capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'short' }))}</h2>
       <div class="day-block ${type || ''}">
         <div class="db-type">${type ? TYPE_LABEL[type] : 'Sin apuntar'}${date === today() ? ' · hoy' : ''}</div>
         <div class="db-detail">${[
@@ -386,7 +386,7 @@ export function createSheetsDia(ctx) {
       if (confirm) confirm.onclick = () => {
         dispatch({ msg: 'Turno confirmado.', mutate: () => M.confirmShift(getState(), date) }) !== false && closeSheet();
       };
-    }, { nav: 'day', detent: 'day' });
+    }, { nav: 'day', detent: 'day', label: capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })) });
   }
   function openContextMenu(title, items) {
     openSheet(`<div class="context-menu">

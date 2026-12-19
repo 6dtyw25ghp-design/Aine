@@ -1760,8 +1760,20 @@ export const scenarios = [
         `importes en la misma línea base: ${tops}`);
       const track = await cs(page, '.envelope-track', ['height', 'backgroundColor']);
       if (track) assert.equal(track.height, '8px', 'pista de presupuesto visible');
-      const overdue = await cs(page, '.detail-overdue', ['whiteSpace']);
-      if (overdue) assert.equal(overdue.whiteSpace, 'nowrap', 'vencido en una línea');
+      // v209: el vencido ya no va en nowrap (con texto grande se metía
+      // bajo «Apuntar»); envuelve en su columna y no solapa el botón.
+      const overdue = await page.evaluate(() => {
+        const d = document.querySelector('.detail-overdue');
+        const b = d?.closest('.pay-unified')?.querySelector('.pay-btn');
+        if (!d || !b) return null;
+        const dr = d.getBoundingClientRect(), br = b.getBoundingClientRect();
+        return { ws: getComputedStyle(d).whiteSpace,
+          overlap: dr.right > br.left + 1 && dr.bottom > br.top && dr.top < br.bottom };
+      });
+      if (overdue) {
+        assert.equal(overdue.ws, 'normal', 'vencido envuelve en su columna');
+        assert.equal(overdue.overlap, false, 'vencido no solapa Apuntar');
+      }
 
       // Calendario: importe legible (v180/v194) y relleno sin doble anillo.
       await page.click('#tab-calendario'); await page.waitForTimeout(400);

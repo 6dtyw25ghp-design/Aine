@@ -16,7 +16,10 @@ test('auditoría · v95–v100 se ejecutan desde tests/ y la raíz no duplica co
 });
 
 test('auditoría · título del día no se corta y filas de Hoy no envuelven importe/Apuntar', () => {
-  assert.match(ios, /\.day-nav-head h2\{[^}]*white-space:normal/);
+  // v209: el título pasa a corto («Martes, 1 dic») y entero en una
+  // línea entre Anterior/Siguiente; la fecha completa va en el
+  // aria-label de la hoja. Ya no envuelve en 2-3 líneas.
+  assert.match(ios, /\.day-nav-head h2\{[^}]*white-space:nowrap/);
   assert.match(ios, /\.home-coming-row\{[^}]*display:grid/);
   assert.match(ios, /\.home-coming-row \.amount\{[^}]*white-space:nowrap/);
   assert.match(ios, /\.home-coming-row \.pay-btn\{[^}]*white-space:nowrap/);
