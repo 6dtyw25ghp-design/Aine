@@ -26,7 +26,9 @@
   var loadError = false;
   window.addEventListener('error', function (e) {
     var target = /** @type {any} */ (e && e.target);
-    if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK'))
+    // v207: un icono/manifest caído no es fallo de arranque ni borra cachés.
+    if (target && (target.tagName === 'SCRIPT' ||
+        (target.tagName === 'LINK' && /stylesheet|modulepreload/.test(target.rel || ''))))
       loadError = true;
   }, true);
   var checked = false;

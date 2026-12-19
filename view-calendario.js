@@ -134,7 +134,7 @@ export function createViewCalendario(ctx) {
     ${fold(`Turnos de ${monthName(getCalMonth()).split(' de ')[0]}`, `${monthShifts.length} en el mes`, monthShifts.map(sh =>
       `<button class="row" data-action="day" data-date="${esc(sh.date)}">
         <span class="dot8 dot8-${{ trabajado: 'trab', libre: 'libre', vacaciones: 'vac', baja: 'baja', festivo: 'fest', previsto: 'prev' }[sh.type] || 'prev'}"></span>
-        <span class="grow"><span class="title lg">${TYPE_LABEL[sh.type]}</span>
+        <span class="grow"><span class="title lg">${TYPE_LABEL[sh.type] || 'Día'}</span>
         <span class="detail lg">${capFirst(fmtDate(sh.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${sh.start ? ` · ${esc(sh.start)}–${esc(sh.end)}` : ''}</span></span>
         <span class="chev" aria-hidden="true">›</span></button>`).join(''), 'Este mes aún no tiene turnos. Toca un día del calendario para marcarlo.')}
     ${fold('Bote del mes', `${monthBotes.length} en el mes`, monthBotes.map(b =>
@@ -213,7 +213,7 @@ export function createViewCalendario(ctx) {
     // el año se cambia sin salir de la hoja y el mes se toca directo.
     let year = Number(getCalMonth().slice(0, 4));
     const grid = () => Array.from({ length: 12 }, (_, i) => {
-      const period = `${year}-${String(i + 1).padStart(2, '0')}`;
+      const period = `${String(year).padStart(4, '0')}-${String(i + 1).padStart(2, '0')}`; // v207: año <1000
       return `<button class="chip${period === getCalMonth() ? ' active' : ''}" data-period="${esc(period)}"
         aria-pressed="${period === getCalMonth()}" aria-label="${esc(capFirst(monthName(period)))}">${capFirst(sepCorto(new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(new Date(period + '-15T12:00:00')).replace('.', '')))}</button>`;
     }).join('');

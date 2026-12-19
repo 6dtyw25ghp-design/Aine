@@ -42,7 +42,13 @@ const defaults = () => ({
  *     ((ui: ReturnType<typeof defaults>) => Partial<ReturnType<typeof defaults>>)) =>
  *     ReturnType<typeof defaults> }}
  */
+/** @type {string[]} */ const TABS = ['hoy', 'calendario', 'finanzas', 'ajustes'];
 export function createUIState(initial = {}) {
+  // v207: tab inválida (null) y claves iniciales desconocidas fuera.
+  for (const key of Object.keys(initial))
+    if (!UI_KEYS.includes(key)) throw new Error(`ui inicial: clave desconocida «${key}»`);
+  if ('tab' in initial && !TABS.includes(String(initial.tab)))
+    throw new Error(`ui inicial: tab no válida «${initial.tab}»`);
   const ui = { ...defaults(), ...initial };
   const setUI = patch => {
     const next = typeof patch === 'function' ? patch(ui) : patch;
@@ -51,6 +57,8 @@ export function createUIState(initial = {}) {
     for (const key of Object.keys(next))
       if (!UI_KEYS.includes(key))
         throw new Error(`setUI: clave de UI desconocida «${key}»`);
+    if ('tab' in next && !TABS.includes(String(next.tab)))
+      throw new Error(`setUI: tab no válida «${next.tab}»`);
     Object.assign(ui, next);
     return ui;
   };

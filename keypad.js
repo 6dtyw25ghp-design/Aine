@@ -79,13 +79,15 @@ export function createAmountKeypad({ getState, vibrate }) {
       }
     });
     // Teclado físico: dígitos, coma y retroceso sin tabular tecla a tecla.
+    // v207: un solo keydown por hoja aunque se enlace dos veces.
+    if (!sheet.dataset?.keypadBound) { if (sheet.dataset) sheet.dataset.keypadBound = '1';
     sheet.addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target.closest('input,select,textarea,[contenteditable="true"]')) return;
       if (/^[0-9]$/.test(e.key)) { pressKey(e.key); e.preventDefault(); }
       else if (e.key === ',' || e.key === '.') { pressKey(','); e.preventDefault(); }
       else if (e.key === 'Backspace') { pressKey('del'); e.preventDefault(); }
-    });
+    }); }
     paintQuick();
     return {
       cents: () => M.parseEUR(text),
