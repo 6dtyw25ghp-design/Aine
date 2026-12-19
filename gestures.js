@@ -67,12 +67,12 @@ export function createGestures(ctx) {
   // la duración completa ni un arrastre lento sale disparado.
   const settleMs = (dist, vel) => Math.round(Math.min(320, Math.max(170, 250 + Math.abs(dist) * .35 - Math.min(Math.abs(vel), 1.4) * 80)));
   // ---------- Barra de pestañas ----------
-  /** @type {Record<string, {label: string, ico: string}>} */
+  /** @type {Record<string, {label: string, ico: string, icoFill?: string}>} */
   const TAB_META = {
-    hoy: { label: 'Hoy', ico: 'home' },
-    calendario: { label: 'Calendario', ico: 'calendar' },
+    hoy: { label: 'Hoy', ico: 'home', icoFill: 'homeFill' },
+    calendario: { label: 'Calendario', ico: 'calendar', icoFill: 'calendarFill' },
     anadir: { label: 'Añadir', ico: 'trisquel' },
-    finanzas: { label: 'Finanzas', ico: 'wallet' },
+    finanzas: { label: 'Finanzas', ico: 'wallet', icoFill: 'walletFill' },
     ajustes: { label: 'Ajustes', ico: 'sliders' },
   };
   // v211 (Adri): sin nombres visibles en la barra; label queda solo
@@ -93,7 +93,7 @@ export function createGestures(ctx) {
     bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
     bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
       `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-         <span class="ico" aria-hidden="true">${icon(t.ico)}</span></button>`).join('')}</div>`;
+         <span class="ico" aria-hidden="true">${icon(i === activeIdx && t.icoFill ? t.icoFill : t.ico)}</span></button>`).join('')}</div>`;
     const pill = $('.pill-bg', bar);
     // Pista real: padding de 4 por lado; el indicador en reposo ocupa un tab casi entero (56pt de alto).
     const tabW = () => (bar.clientWidth - 8) / TABS.length;

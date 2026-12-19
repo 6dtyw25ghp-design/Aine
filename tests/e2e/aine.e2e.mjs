@@ -60,7 +60,7 @@ export const scenarios = [
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await waitText(page, 'Hoy');
-    assert.match(await appText(page), /Saldo total/);
+    assert.match(await appText(page), /Patrimonio total/);
     await sweepUndefined(page, errors);
     // Fase 4: una página por pestaña, sin selectores de sub-vista.
     await page.click('#tab-calendario'); await page.waitForTimeout(300);
@@ -74,7 +74,7 @@ export const scenarios = [
     await page.click('#tab-finanzas'); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() =>
       document.querySelectorAll('[data-action="fin-view"]').length), 0);
-    for (const t of ['Vencidos', 'Por categoría', 'Movimientos', 'Entre todas tus cuentas'])
+    for (const t of ['Vencidos', 'Por categoría', 'Movimientos', 'Puedes gastar'])
       assert.match(await appText(page), new RegExp(t), t);
     assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
     assert.deepEqual(errors, []);
@@ -210,7 +210,7 @@ export const scenarios = [
       }
       try {
           await page.waitForFunction(
-            () => document.querySelector('#app')?.innerText.includes('Saldo total'),
+            () => document.querySelector('#app')?.innerText.includes('Patrimonio total'),
             null,
             { timeout: 20000 }
           );
@@ -1761,7 +1761,7 @@ export const scenarios = [
         assert.equal(t.labelWs, 'nowrap', 'etiqueta tile en una línea');
         assert.ok(t.labelH < t.labelFs * 1.6, `etiqueta sin envolver: ${JSON.stringify(t)}`);
       }
-      const tops = tiles.map(t => t.strongTop);
+      const tops = tiles.slice(1).map(t => t.strongTop); // v213: banner Patrimonio en su fila
       assert.ok(Math.max(...tops) - Math.min(...tops) <= 1,
         `importes en la misma línea base: ${tops}`);
       const track = await cs(page, '.envelope-track', ['height', 'backgroundColor']);
@@ -1861,7 +1861,7 @@ export const scenarios = [
       assert.ok(Math.abs(label.icoW - 30) <= 0.5 && Math.abs(label.icoH - 30) <= 0.5,
         `icono Calendario a 30px: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
-      const tileStrong = await cs(page, '.home-tile strong', ['fontSize']);
+      const tileStrong = await cs(page, '.home-tile:not(.patrimonio-banner) strong', ['fontSize']);
       assert.ok(px(tileStrong.fontSize) <= 320 * 0.042 + 0.1,
         `importe tile acotado por ancho: ${tileStrong.fontSize}`);
       assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del tile sin cortar');

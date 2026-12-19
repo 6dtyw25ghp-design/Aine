@@ -303,8 +303,8 @@ test('[texto] paridad Argent: cápsula solo-icono, iconos y calendario', () => {
   assert.match(css2, /#tabbar\{[^}]*box-shadow:0 18px 44px var\(--[a-z][a-z0-9-]+\),inset 0 1px 0 var\(--[a-z][a-z0-9-]+\)/);
   assert.doesNotMatch(css2, /html\[data-theme="light"\] #tabbar\{box-shadow/);
   assert.match(css2, /--accent-soft:rgba\(76,82,97,\.14\)/);
-  assert.match(app, /M8 14\.5h\.01M12 14\.5h\.01/); // CalendarDays con puntitos
-  assert.match(app, /M4 8h9M17\.5 8H20/); // deslizadores horizontales
+  assert.doesNotMatch(app, /M8 14\.5h\.01/); // v213: SF calendar sin puntitos (Adri)
+  assert.match(app, /M3\.4 6h10\.2/); // v213: slider.horizontal.3 de SF Symbols
   assert.match(css2, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css2, /\.day\.today\{box-shadow:inset 0 0 0 2px/);
 });

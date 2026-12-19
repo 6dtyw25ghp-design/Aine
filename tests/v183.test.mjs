@@ -36,7 +36,7 @@ const finanzasHtml=st=>createViewFinanzas({...base(st),
 
 test('v183: Hoy pinta tiles con etiqueta e importe completos',()=>{
   const html=hoyView(seed()).renderHoy();
-  const tiles=[...html.matchAll(/<button class="home-tile"[^>]*>([\s\S]*?)<\/button>/g)];
+  const tiles=[...html.matchAll(/<button class="home-tile[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
   assert.ok(tiles.length>=3,'tiles presentes');
   for(const [,inner] of tiles){
     assert.match(inner,/<span>[^<]+<\/span>/,'etiqueta entera');

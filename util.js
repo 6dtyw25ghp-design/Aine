@@ -46,11 +46,17 @@ export const capFirst = text => { const t = String(text ?? ''); return t ? t[0].
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const announce = msg => { const a = $('#announcer'); if (a) { a.textContent = ''; setTimeout(() => { a.textContent = msg; }, 30); } };
 export const ICON_PATHS = {
-  home: '<path d="M4 10.5 12 3.5l8 7"/><path d="M6 9.5V20a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 20V9.5"/><path d="M10 21.5v-6h4v6"/>',
-  calendar: '<path d="M8 2.5v3.5M16 2.5v3.5"/><rect x="3" y="4.5" width="18" height="17" rx="3.5"/><path d="M3 10h18"/><path d="M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  // v213 (Adri): iconos de barra como SF Symbols de iOS — house, calendar,
+  // creditcard y slider.horizontal.3 — con su variante .fill en la pestaña
+  // activa, como la tab bar nativa. El trisquel de Añadir no se toca.
+  home: '<path d="M3.6 10.9 12 3.2l8.4 7.7"/><path d="M5.6 9.2V19.6A1.9 1.9 0 0 0 7.5 21.5h9a1.9 1.9 0 0 0 1.9-1.9V9.2"/><path d="M9.9 21.5v-5.4a2.1 2.1 0 0 1 4.2 0v5.4"/>',
+  homeFill: '<path class="sf-fill" fill-rule="evenodd" d="M12 2.4 21.6 11a1.6 1.6 0 0 1-2.2 2.3l-.9-.8v7.1a2.4 2.4 0 0 1-2.4 2.4H7.9a2.4 2.4 0 0 1-2.4-2.4v-7.1l-.9.8A1.6 1.6 0 0 1 2.4 11zM9.9 21.2v-5.1a2.1 2.1 0 0 1 4.2 0v5.1z"/>',
+  calendar: '<path d="M7.6 2.8v3.4M16.4 2.8v3.4"/><rect x="3" y="4.9" width="18" height="16.3" rx="3.2"/><path d="M3 10.1h18"/>',
+  calendarFill: '<path d="M7.6 2.8v3.4M16.4 2.8v3.4"/><path class="sf-fill" fill-rule="evenodd" d="M6.2 4.9h11.6A3.2 3.2 0 0 1 21 8.1v10A3.2 3.2 0 0 1 17.8 21.3H6.2A3.2 3.2 0 0 1 3 18.1v-10A3.2 3.2 0 0 1 6.2 4.9zM3 9.3h18v1.7H3z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  wallet: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 15.5h4"/>',
-  sliders: '<path d="M4 8h9M17.5 8H20"/><circle cx="15" cy="8" r="2.4"/><path d="M4 16h3.5M12 16h8"/><circle cx="9.5" cy="16" r="2.4"/>',
+  wallet: '<rect x="2.8" y="5.4" width="18.4" height="13.2" rx="2.9"/><path d="M2.8 9.7h18.4"/>',
+  walletFill: '<path class="sf-fill" fill-rule="evenodd" d="M5.7 5.4h12.6a2.9 2.9 0 0 1 2.9 2.9v7.4a2.9 2.9 0 0 1-2.9 2.9H5.7a2.9 2.9 0 0 1-2.9-2.9V8.3a2.9 2.9 0 0 1 2.9-2.9zM2.8 9h18.4v1.8H2.8z"/>',
+  sliders: '<path d="M3.4 6h10.2M18.4 6h2.2"/><circle class="sf-fill" cx="16" cy="6" r="2.3"/><path d="M3.4 12h2.2M10.4 12h10.2"/><circle class="sf-fill" cx="8" cy="12" r="2.3"/><path d="M3.4 18h8.2M16.4 18h4.2"/><circle class="sf-fill" cx="14" cy="18" r="2.3"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.4 4.4"/>',
   check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
   euro: '<path d="M17.5 6.2A7 7 0 1 0 17.5 17.8"/><path d="M4 10h8M4 14h7"/>',

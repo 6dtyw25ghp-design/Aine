@@ -84,7 +84,7 @@ test('2.1 Hoy: cabecera, orden, sin duplicados y aviso de copia en una fila', ()
   noUndefined(html);
   assert.match(html, /<h1>Hoy<\/h1>/);
   assert.match(html, /11 de diciembre/i);
-  order(html, ['Puedes gastar', 'Saldo total', 'Lo que viene', 'Este mes', 'Tu semana', 'backup-row']);
+  order(html, ['Puedes gastar', 'Patrimonio total', 'Lo que viene', 'Este mes', 'Tu semana', 'backup-row']);
   // Aviso de copia: una fila compacta con las dos salidas.
   const row = html.slice(html.indexOf('backup-row'));
   assert.match(row, /data-action="export"/);
@@ -170,7 +170,7 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   const html = finView(seed()).renderFinanzas();
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
-  order(html, ['Balance del mes', 'id="fin-pagos"', 'Entre todas tus cuentas',
+  order(html, ['Balance del mes', 'id="fin-pagos"', 'Puedes gastar',
     'Por categoría', 'id="fin-movimientos"']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);

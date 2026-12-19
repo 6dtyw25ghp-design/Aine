@@ -61,6 +61,6 @@ test('v211: iconos más grandes (30px), barra y objetivo táctil sin encoger', (
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v212'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v212'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v213'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v213'/);
 });

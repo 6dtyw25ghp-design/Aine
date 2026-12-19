@@ -1,5 +1,15 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v213
+
+## «Tu semana» abierta, iconos SF Symbols y banners (Adri)
+
+- Hecho: a petición de Adri («En la pestaña de hoy, que por defecto tu semana esté siempre fija» / «abierta por defecto»), el desplegable «Tu semana» de Hoy nace abierto. La preferencia antigua `weekOpen:false` era el defecto viejo guardado sin elegir y se ignora, así que también se abre en aparatos que ya la tenían guardada; si Adri lo cierra desde v213 queda cerrado (`weekClosed`, pref local de este aparato, nunca dato ni sync). Test primero en rojo (`tests/v213.test.mjs`, 3 casos); expectativa de `modules.test` ajustada explicándolo. v205 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Hecho: a petición de Adri, los iconos de la barra son los SF Symbols de iOS —house, calendar (sin puntos), creditcard y slider.horizontal.3 (tres mandos)— con su variante .fill en la pestaña activa como la tab bar nativa; el trisquel de Añadir intacto, sin nombres visibles e iconos a 30px (v211) y barra subida (v212) sin cambio. Expectativas de versión de tests anteriores ajustadas a v213 explicándolo.
+- Hecho: banner «Patrimonio total» en Hoy (sustituye al tile «Saldo total», misma cifra del modelo, sin duplicar) y banner «Puedes gastar» en Finanzas en lugar de «Entre todas tus cuentas» (importe y €/día del forecast vigente; las filas de cuentas quedan debajo para ajustarlas y el ancla fin-cuentas se conserva). Cifras y fórmulas intactas.
+- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v212
 
 ## barra inferior un poquito más arriba (Adri)
@@ -68,11 +78,3 @@
 - Hecho: auditoría completa por áreas (modelo/dinero, sync/cifrado/almacén, UI/gestos, hojas/CSV/CSS) sobre v205, con reproducciones. Corregidos con test primero en rojo (`tests/v206.test.mjs`, 14 casos): IndexedDB más nuevo que el espejo ya no se pisa al arrancar (marca más reciente; espejo corrupto con IndexedDB válido recupera; edición previa sobre espejo viejo no sobrescribe IndexedDB) y el espejo de estado de app.js se refresca tras recuperar; copias automáticas serializadas; listeners de borde duplicados que dejaban pestaña null (un solo listener, handler mutable) y clon push inerte sin ids; en marco ajeno no hay save/hash/sync/SW, solo el aviso; vigilante de arranque respeta load+6 s; cerrar día no trabajado con bote 0 no pisa vacaciones ni crea bote; resumen/sobre por categoría agrupa variantes de grafía; turno partido no eleva la franja en el descanso; `parseEUR`/CSV rechazan €/divisa y espacios en mitad del número y doble signo; CSV con tope de 128 columnas y misma columna no vale fecha+importe; diagnóstico redacta JSON/Bearer/JWT; `hasData` ve vacationDays 49, cuenta borrada/reordenada y categorías reordenadas; firma de vencidos incluye día/nombre/fecha; hoja «nube borrada» puede reabrir tras cerrarla; categoría se recorta antes de duplicados, renombrar a `__proto__` avisa y día de pago fijo estricto; `fmtDate` no corrige fechas imposibles.
 - Parcial: verificación en Node/Chromium; WebKit no arranca aquí y falta el veredicto en el iPhone de Adri (barra en Ajustes, euros calendario, texto grande). Hallazgos que necesitan su OK o diseño aparte, sin aplicar: importar copia vieja sellada como nueva, ediciones durante copia previa de sync, contaminación E2E entre cuentas y código de recuperación heredado, seq E2E quemado antes de subir, restore de tecleados que pisa reseteos, hojas que cierran si guardar falla, y C2/C3/C5.
 - No hecho: ledger sin activar (solo observación); registro público abierto por decisión de Adri, sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas salvo bugs demostrados; dinero en céntimos enteros.
-
-# Cambios · aine-v205
-
-## C1 activado: hasData ve ajustes y cuentas (H1)
-
-- Hecho: con el OK de Adri («Activa C1»), `hasData` en `sync.js` suma la lógica preparada en v204: cuenta como «con datos» todo ajuste distinto del perfil de partida (`boteIncome:false`, `dayCutoffHour`, `weeklyContractMinutes`, `spendHorizon`, `nextPayDate`, `salaryCents:0`, `region`, `vibration`; tema excluido por local) y toda cuenta renombrada, de otro tipo, con `excludeFromSpendable` o con `openingDate`. En un aparato nuevo con solo ajustes, `decideSync` pregunta antes de bajar la nube en vez de pisar en silencio; el estado de partida sigue sin datos. Test primero en rojo (`tests/v205.test.mjs`, 5 casos); expectativas de v204/fase0/sync ajustadas explicándolo. Riesgo asumido: preguntar alguna vez de más. Rollback: revertir este cambio.
-- Parcial: verificación en Node/Chromium (suite, tsc y E2E en el informe de entrega); WebKit no arranca aquí y falta el veredicto en el iPhone de Adri (checklist D).
-- No hecho: C2, C3 y C5 sin activar (cada uno con su OK); C4 registro público abierto por decisión de Adri, sin tocar. Ledger sin activar (solo observación); espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

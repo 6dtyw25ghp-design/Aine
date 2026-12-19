@@ -177,10 +177,14 @@ export function createViewFinanzas(ctx) {
       <table class="visually-hidden"><caption>Ingresos y gastos por mes</caption>
       ${chartRows.map(r=>`<tr><th>${chartLabel(r)}</th><td>Ingresos ${M.fmtEUR(r.entra)}</td><td>Gastos ${M.fmtEUR(r.sale)}</td></tr>`).join('')}</table>
     </section>`;
+    // v213 (Adri): banner «Puedes gastar» en lugar de «Entre todas tus
+    // cuentas»; las filas de cuentas quedan debajo para ajustarlas.
+    const fc = M.forecast(getState(), today());
     const cuentas = `
-    <section class="card section-anchor" id="fin-cuentas">
-      <h2 class="fin-card-title">Entre todas tus cuentas</h2>
-      <div class="big fin">${M.fmtEUR(M.totalBalance(getState()))}</div>
+    <section class="card section-anchor spend-banner" id="fin-cuentas" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar)}">
+      <p class="spend-kicker">Puedes gastar</p>
+      <div class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</div>
+      <p class="spend-sub">≈ ${M.fmtEUR(fc.perDay)}/día hasta el ${fmtDate(fc.horizonMode==='payday'?fc.nextPayDate:fc.horizonDate,{day:'numeric',month:'short'})}</p>
       <div class="mt-16">${getState().accounts.map(a => `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}"${a.confirmed ? '' : ` aria-label="${esc(a.name)}: saldo sin fijar, toca para fijarlo. ${M.fmtEUR(M.accountBalance(getState(), a))}"`}>
         <span class="aname"><span class="aname-main">${esc(a.name)}${M.normalizeText(String(a.name).trim()) !== M.normalizeText(M.ACCOUNT_TYPES[a.type] || 'Otra') ? ` <span class="muted small">· ${M.ACCOUNT_TYPES[a.type] || 'Otra'}</span>` : ''}</span>${a.confirmed ? '' : '<span class="unfixed-pill">sin fijar</span>'}${a.excludeFromSpendable ? '<span class="excluded-tag">fuera de «puedes gastar»</span>' : ''}</span>
         <span class="abal">${M.fmtEUR(M.accountBalance(getState(), a))}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}

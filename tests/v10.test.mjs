@@ -74,7 +74,7 @@ test('1 UI: interruptor en crear/editar, etiqueta y Cómo se calcula nombra excl
   assert.match(hoy, /Cómo se calcula[\s\S]*Ahorro/);
   const fin = createViewFinanzas(base(seed(true))).renderFinanzas();
   assert.match(fin, /fuera de «puedes gastar»/);
-  assert.match(fin, /Entre todas tus cuentas/);
+  assert.match(fin, /Puedes gastar/);
 });
 test('2 chips repetir: rejilla 7 columnas y pie de hoja con aire', () => {
   assert.match(css, /#s-repeat-days\{[^}]*display:grid[^}]*repeat\(7,minmax\(0,1fr\)\)[^}]*gap:6px/);

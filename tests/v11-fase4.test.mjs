@@ -74,7 +74,7 @@ function fin(st) {
 test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→movimientos', () => {
   const html = fin(seed());
   assert.doesNotMatch(html, /fin-view|Vista de finanzas/);
-  order(html, ['Balance del mes', 'id="fin-pagos"', 'Entre todas tus cuentas', 'Por categoría',
+  order(html, ['Balance del mes', 'id="fin-pagos"', 'Puedes gastar', 'Por categoría',
     'id="fin-movimientos"']);
   assert.match(html, /data-action="fin-filters" aria-expanded="false"/);
   assert.match(html, /Gestionar categorías/);
@@ -98,11 +98,11 @@ test('4.2 Calendario: siempre mes, resumen bajo la rejilla, sin semana', () => {
 
 test('4.3 Hoy: Puedes gastar principal, total en una línea, una estimación', () => {
   const html = createViewHoy(base(seed())).renderHoy();
-  order(html, ['Puedes gastar', 'Saldo total', 'Lo que viene', 'Este mes', 'Tu semana']);
+  order(html, ['Puedes gastar', 'Patrimonio total', 'Lo que viene', 'Este mes', 'Tu semana']);
   assert.match(html, /class="card spend-hero"/);
   assert.equal(count(html, 'estimación'), 0);
   assert.doesNotMatch(html, /split-bar|balance-row/);
-  assert.match(html, /data-action="goto"[^>]*data-scroll="fin-cuentas"[\s\S]*?Saldo total/);
+  assert.match(html, /data-action="goto"[^>]*data-scroll="fin-cuentas"[\s\S]*?Patrimonio total/);
   assert.match(html, /data-scroll="fin-pagos"/);
 });
 

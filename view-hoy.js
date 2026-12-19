@@ -133,8 +133,9 @@ export function createViewHoy(ctx) {
     // de siempre en home-model, sin tocar el cálculo) y se rotula
     // «sin vencidos» para que no parezca que faltan.
     return `<section class="home-tiles" aria-label="Datos clave">
-      <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas">
-        <span>Saldo total</span><strong class="selectable">${M.fmtEUR(hm.tiles.total.cents)}</strong>
+      <button class="home-tile patrimonio-banner" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas"
+        aria-label="Patrimonio total: ${M.fmtEUR(hm.tiles.total.cents)}">
+        <span>Patrimonio total</span><strong class="selectable">${M.fmtEUR(hm.tiles.total.cents)}</strong>
         <small>${hm.tiles.total.excludedCount?`+${hm.tiles.total.excludedCount} fuera de «puedes gastar»`:''}</small></button>
       <button class="home-tile" data-action="hero-detail">
         <span>Cierre previsto</span>
