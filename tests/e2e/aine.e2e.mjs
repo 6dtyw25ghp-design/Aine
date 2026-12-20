@@ -1761,7 +1761,8 @@ export const scenarios = [
         'meta[name="apple-mobile-web-app-status-bar-style"]').content),
         'black-translucent', 'barra de estado en oscuro');
       const hero = await cs(page, '.spend-hero', ['paddingTop', 'paddingBottom']);
-      assert.equal(hero.paddingTop, '16px'); assert.equal(hero.paddingBottom, '10px');
+      // v215: tarjeta Patrimonio rediseñada, aire 12/6 (cabecera 44 + desglose).
+      assert.equal(hero.paddingTop, '12px'); assert.equal(hero.paddingBottom, '6px');
       const tiles = await page.evaluate(() =>
         [...document.querySelectorAll('.home-tile')].map(t => {
           const label = t.querySelector('span'), strong = t.querySelector('strong');

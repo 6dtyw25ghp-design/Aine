@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v215
+
+## Tarjeta Patrimonio total rediseñada, nativa iOS (Adri)
+
+- Hecho: a petición de Adri («Rediseña la tarjeta de patrimonio total»), la tarjeta de Hoy pasa a lenguaje nativo iOS: cabecera como fila de Ajustes —icono € en cuadrado verde de sistema, «Patrimonio total» y chevron, tocable a las cuentas de Finanzas—, cifra protagonista y desglose por cuentas como lista agrupada con separadores finos (nombre, nota «fuera del margen»/«sin fijar» cuando toca e importe a la derecha), para ver de un vistazo cuánto hay y dónde. El desglose suma exactamente el total del modelo (`accountBalance` por cuenta) y no duplica acciones: ajustar cuentas sigue en Finanzas; «Cómo se calcula» queda como pie con separador y el aviso de margen cero/negativo se conserva. Sin barra de color bajo la cifra ni degradados; importes acotados por ancho de pantalla (vw) para el texto grande. Test primero en rojo (`tests/v215.test.mjs`, 4 casos); expectativas de versión de tests anteriores ajustadas a v215 explicándolo, sin borrar cobertura. v207 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura Hoy a 402px con raíz 23px en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v214
 
 ## Patrimonio total manda en Hoy; «Puedes gastar» solo en Finanzas (Adri)
@@ -70,11 +78,3 @@
 - Hecho: las hojas de día y dinero ya no cierran como guardado cuando `save()` falla: el cierre va condicionado al resultado de `dispatch` (como ya hacía importar CSV) y la hoja sigue abierta con lo tecleado; el aviso de error y la restauración del estado ya existían.
 - Parcial: verificación en Node/Chromium; falta veredicto iPhone de Adri. Los menús contextuales sin tecleado (desapuntar, omitir) siguen cerrando al tocar, pero sin toast de éxito y con el aviso de error si guardar falla. Quedan de la auditoría, con su OK/diseño aparte: C2/C3/C5 y restore de tecleados que pisa reseteos.
 - No hecho: ledger sin activar; registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v207
-
-## auditoría entera, segunda tanda segura
-
-- Hecho: `ui-state` rechaza tab inválida (null) y claves iniciales desconocidas; el vigilante de arranque solo cuenta como fallo de carga scripts y LINK de stylesheet/modulepreload (un icono caído ya no borra cachés); salto de mes con año <1000 bien formado y tipo de día desconocido con texto de reserva en vez de «undefined»; keypad sin keydown físico duplicado al enlazar dos veces. Test primero en rojo (`tests/v207.test.mjs`, 4 casos).
-- Parcial: verificación en Node/Chromium; falta veredicto iPhone de Adri. Quedan hallazgos con su OK/diseño aparte listados en v206.
-- No hecho: ledger sin activar; registro público abierto sin tocar; espejo intacto; producción Supabase sin tocar. Cifras intactas.

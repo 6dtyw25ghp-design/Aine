@@ -66,11 +66,11 @@ test('v205 C1: aparato nuevo con solo ajustes pregunta, no baja en silencio', ()
   }), 'download');
 });
 
-test('v205: C2, C3 y C5 siguen sin activar; versión aine-v214', () => {
+test('v205: C2, C3 y C5 siguen sin activar; versión aine-v215', () => {
   for (const f of ['app.js', 'sync.js', 'model.js', 'sw.js', 'index.html'])
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(!read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v214'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v214'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v215'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v215'/);
 });

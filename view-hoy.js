@@ -94,13 +94,20 @@ export function createViewHoy(ctx) {
   function heroHtml(hm) {
     // v214 (Adri): el banner principal de Hoy es Patrimonio total;
     // «Puedes gastar» vive en Finanzas (v213) y ya no aparece en Hoy.
+    // v215 (Adri): rediseño nativo iOS de la tarjeta — cabecera con
+    // icono en cuadrado de color de sistema y chevron (como las filas
+    // de Ajustes), cifra que manda y desglose por cuentas con
+    // separadores finos. Sin barra de color ni acciones duplicadas:
+    // el desglose informa; ajustar cuentas sigue en Finanzas.
+    const head = (extra='') => `<span class="tile-ico green patrimonio-ico" aria-hidden="true">${icon('euro')}</span>
+      <span class="patrimonio-title">Patrimonio total</span>${extra}`;
     if (hm.hero.state==='setup') return `<section class="card spend-hero patrimonio-hero" aria-label="Fija el saldo de tus cuentas">
-      <p class="spend-kicker">Patrimonio total</p><h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
+      <div class="patrimonio-head patrimonio-head-static">${head()}</div>
+      <h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
       <p class="muted">Sin tu saldo real, Áine no inventa cifras.</p>
       <button class="btn" data-action="setup">Fijar mi dinero</button></section>`;
     const f = hm.hero.forecast;
     const total = hm.tiles ? hm.tiles.total.cents : f.total;
-    const excludedCount = hm.tiles ? hm.tiles.total.excludedCount : 0;
     const horizonLabel = hm.hero.horizonMode==='payday'
       ? fmtDate(hm.hero.nextPayDate,{day:'numeric',month:'short'})
       : fmtDate(hm.hero.horizonDate,{day:'numeric',month:'short'});
@@ -112,10 +119,22 @@ export function createViewHoy(ctx) {
       : hm.hero.state==='negative'
       ? `<p class="hero-state danger">${icon('bolt')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
     const aria = `Patrimonio total ${M.fmtEUR(total).replace('€','euros')}`;
+    // Desglose por cuentas: suma exactamente el total (misma cifra del
+    // modelo, accountBalance por cuenta); la excluida del margen y la
+    // sin fijar se nombran en su fila, sin línea aparte.
+    const accounts = getState().accounts || [];
+    const breakdown = accounts.length ? `<ul class="patrimonio-accounts" aria-label="Desglose por cuentas">${accounts.map(a => {
+      const bal = M.accountBalance(getState(), a);
+      const note = a.excludeFromSpendable ? 'fuera del margen'
+        : a.confirmed ? '' : 'sin fijar';
+      return `<li class="patrimonio-account">
+        <span class="patrimonio-account-name">${esc(a.name)}${note?` <span class="patrimonio-account-note">${note}</span>`:''}</span>
+        <span class="patrimonio-account-amount selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span></li>`;
+    }).join('')}</ul>` : '';
     return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
-      <p class="spend-kicker">Patrimonio total</p>
-      <button class="spend-amount patrimonio-amount selectable" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${M.fmtEUR(total)}</button>
-      ${excludedCount?`<p class="spend-sub">+${excludedCount} ${excludedCount===1?'cuenta':'cuentas'} fuera del margen</p>`:''}
+      <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
+      <p class="spend-amount patrimonio-amount selectable${total<0?' neg':''}">${M.fmtEUR(total)}</p>
+      ${breakdown}
       ${stateLine}
       <details class="calc" ${prefs.calcOpen?'open':''} id="calc-details">
         <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
