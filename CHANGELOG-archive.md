@@ -2400,3 +2400,13 @@ abajo como deuda consciente, sin forzar.
 ### No hecho (a propósito)
 - Presupuestos, objetivos, notificaciones, estadísticas nuevas e IndexedDB (propuestas de ChatGPT): romperían la sencillez y la paridad con Argent. Plan documentado: si el uso de almacenamiento supera el 70 % de forma sostenida, migrar a IndexedDB con migración verificada; presupuestos/objetivos solo si Adri los pide.
 - Refactor de `app.js` en módulos: riesgo alto sin beneficio visible; se hará por partes si el archivo sigue creciendo.
+
+## aine-v208 · auditoría v206/v207: seq E2E, cuentas, importado y hojas
+
+- Hecho: el seq E2E ya no se quema antes de subir: se sella en meta solo tras una subida confirmada, así una subida fallida no convierte la nube anterior en un falso «replay» (si la respuesta se pierde pero la subida llegó, el seq mayor de la nube se adopta al leerla). Test primero en rojo (`tests/v208.test.mjs`, 6 casos).
+- Hecho: cambiar de cuenta en el mismo aparato limpia todo lo heredado de la anterior —frase, sesión y sobre E2E con su código de recuperación, bandera de cifrado, seq, oferta de cifrado pendiente y marca de importado— y el material E2E en memoria lleva dueño: nunca cifra lo de una cuenta con la frase de otra.
+- Hecho: importar/restaurar una copia ya no la sella como edición nueva (guardado sin sello: las filas conservan sus marcas y no nacen tombstones contra lo actual) y queda marcada como pendiente de decisión: la siguiente sync pregunta qué copia manda, con copia previa de la sustituida, en vez de ganar a la nube o fusionarse en silencio. Deshacer la importación no quita la marca: preguntará una vez, por seguridad.
+- Hecho: editar durante la copia automática previa de una descarga o de una fusión ya no se pisa: se redecide con la edición dentro. Editar con la hoja «¿Qué datos mandan?» abierta también re-pregunta en vez de aplicar la elección sobre datos cambiados.
+- Hecho: las hojas de día y dinero ya no cierran como guardado cuando `save()` falla: el cierre va condicionado al resultado de `dispatch` (como ya hacía importar CSV) y la hoja sigue abierta con lo tecleado; el aviso de error y la restauración del estado ya existían.
+- Parcial: verificación en Node/Chromium; falta veredicto iPhone de Adri. Los menús contextuales sin tecleado (desapuntar, omitir) siguen cerrando al tocar, pero sin toast de éxito y con el aviso de error si guardar falla. Quedan de la auditoría, con su OK/diseño aparte: C2/C3/C5 y restore de tecleados que pisa reseteos.
+- No hecho: ledger sin activar; registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

@@ -115,25 +115,11 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
   assert.equal(manifest.orientation, 'any');
   assert.equal(manifest.theme_color.toLowerCase(), '#000000');
   assert.equal(manifest.background_color.toLowerCase(), '#000000');
-  assert.ok(Array.isArray(manifest.screenshots)
-    && manifest.screenshots.length >= 2, 'screenshots en el manifest');
-  for (const shot of manifest.screenshots) {
-    // SVG con el PNG real embebido: el conector de GitHub solo sube
-    // texto UTF-8, un PNG binario no puede viajar en el push.
-    assert.equal(shot.type, 'image/svg+xml');
-    assert.equal(shot.form_factor, 'narrow');
-    assert.ok(shot.label && shot.label.length > 3, 'label en español');
-    const path = new URL(`../${shot.src}`, import.meta.url);
-    assert.ok(existsSync(path), `${shot.src} servido en el repo`);
-    const svg = readFileSync(path, 'utf8');
-    const m = svg.match(/width="(\d+)" height="(\d+)"/);
-    assert.equal(shot.sizes, `${m[1]}x${m[2]}`, 'sizes = dimensiones reales');
-    assert.match(svg, /data:image\/png;base64,[A-Za-z0-9+/=]{1000,}/,
-      'captura PNG real embebida');
-    // Fuera de ASSETS: las pide la UI de instalación con red, no la app
-    // sin conexión; el dist del build sí las sirve (runtimeFiles).
-    assert.ok(!sw.includes(`'${shot.src}'`), `${shot.src} fuera de ASSETS`);
-  }
+  // v216 F7: sin screenshots en el manifiesto. Chrome ignora SVG en la
+  // UI de instalación y el conector de GitHub solo sube texto UTF-8,
+  // así que un PNG binario no puede viajar en el push; la auditoría
+  // externa daba quitar la clave como alternativa válida.
+  assert.equal(manifest.screenshots, undefined);
   // Meta de arranque iOS coincidiendo con el fondo oscuro.
   assert.match(html, /<meta name="theme-color" content="#000000">/);
   assert.match(html, /apple-mobile-web-app-status-bar-style" content="black-translucent"/);
@@ -142,6 +128,6 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
 });
 
 test('v197 · versión aine-v197 en constants y caché del SW', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v215'/);
-  assert.match(sw, /const CACHE = 'aine-v215'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v216'/);
+  assert.match(sw, /const CACHE = 'aine-v216'/);
 });

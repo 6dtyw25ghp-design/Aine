@@ -59,21 +59,5 @@
         }
       ]
     }
-  ],
-  "screenshots": [
-    {
-      "src": "screenshot-hoy.svg",
-      "sizes": "390x844",
-      "type": "image/svg+xml",
-      "form_factor": "narrow",
-      "label": "Hoy: cuánto puedes gastar y lo que viene"
-    },
-    {
-      "src": "screenshot-calendario.svg",
-      "sizes": "390x844",
-      "type": "image/svg+xml",
-      "form_factor": "narrow",
-      "label": "Calendario: turnos, bote y bolsa de horas"
-    }
   ]
 }

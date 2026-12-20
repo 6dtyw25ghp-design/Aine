@@ -220,7 +220,7 @@ export function createViewAjustes(ctx) {
     const diagnostico = group('Diagnóstico', `
         ${row('pulse', 'gray', `Versión ${VERSION}`,
           `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
-        ${M.holidayTableWarning(new Date().toISOString().slice(0,10)) ? row('pulse','gray','Festivos',M.holidayTableWarning(new Date().toISOString().slice(0,10))) : ''}
+        ${M.holidayTableWarning(M.todayStr()) ? row('pulse','gray','Festivos',M.holidayTableWarning(M.todayStr())) : ''}
         ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length} caracteres (sin purga)`)}
         ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
         ${switchRow('sliders', 'blue', 'Gestos avanzados',

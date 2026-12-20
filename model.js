@@ -1103,16 +1103,19 @@ export function filterMovements(st, { period = null, from = null, to = null,
 // sola definición para modelo y vistas (v11 Fase 5.1).
 export const isBoteMovement = m =>
   !!(m && (m.boteId || m.boteEntryId || m.link?.type === 'bote'));
-const csvCell = v => {
+const csvQuote = t => /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+// Columnas de texto: neutralizar siempre =, +, @ y - iniciales (también
+// -<dígito>: Excel puede leer -2+3+cmd como fórmula, v216 F3). Las
+// hojas ignoran espacios iniciales antes de interpretar la fórmula.
+const csvText = v => {
   let t = String(v ?? '');
-  // Las hojas de cálculo pueden ignorar espacios iniciales antes de
-  // interpretar una fórmula. Examinar el primer carácter significativo
-  // y anteponer apóstrofo sin quitar el texto original.
-  const significant = t.replace(/^[\u0000-\u0020]+/, '');
-  if (/^[=+@]/.test(significant) || /^-(?!\d)/.test(significant))
-    t = "'" + t; // anti-fórmulas; -170,00 numérico no
-  return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  if (/^[=+@-]/.test(t.replace(/^[\u0000-\u0020]+/, ''))) t = "'" + t;
+  return csvQuote(t);
 };
+// Fecha e importes: sin neutralizar, -170,00 sigue numérico.
+const csvCell = v => csvQuote(String(v ?? ''));
+const csvRow = (r, textCols) => r.map((v, i) =>
+  textCols.includes(i) ? csvText(v) : csvCell(v)).join(';');
 const csvEUR = cents => (cents / 100).toFixed(2).replace('.', ',');
 export function movementsCSV(st) {
   const accountName = id => st.accounts.find(a => String(a.id) === String(id))?.name || '';
@@ -1124,7 +1127,7 @@ export function movementsCSV(st) {
       m.category || 'Otros', accountName(m.accountId), m.note || '',
       csvEUR(m.kind === 'ingreso' ? m.amountCents : -m.amountCents)]);
   }
-  return '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+  return '\uFEFF' + rows.map(r => csvRow(r, [1, 2, 3, 4])).join('\r\n') + '\r\n';
 }
 export function boteCSV(st) {
   const rows = [['Fecha', 'Importe (€)', 'Estado', 'Método', 'Efectivo (€)', 'Tarjeta (€)', 'Nota']];
@@ -1133,7 +1136,7 @@ export function boteCSV(st) {
       b.status === 'pendiente' ? 'Pendiente' : 'Cobrado', b.method || 'efectivo',
       Number.isFinite(b.cashCents) ? csvEUR(b.cashCents) : '',
       Number.isFinite(b.cardCents) ? csvEUR(b.cardCents) : '', b.note || '']);
-  return '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+  return '\uFEFF' + rows.map(r => csvRow(r, [2, 3, 6])).join('\r\n') + '\r\n';
 }
 const fmtPeriod = (y, m) => `${y < 0 ? '-' + String(-y).padStart(4, '0') : String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`;
 export const prevPeriod = period => {
@@ -1853,9 +1856,21 @@ const rowContent = row => {
   return text;
 };
 const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
+export const MAX_FUTURE_SKEW_MS = 864e5; // 24 h (v216 F2)
 export function mergeStates(local, cloud, now = Date.now()) {
   const L = cloneJSON(local) || emptyState();
   const C = cloneJSON(cloud) || emptyState();
+  // Un reloj adelantado no gana para siempre: marcas a más de 24 h en
+  // el futuro se tratan como «ahora» al comparar (y así quedan en el
+  // resultado, para que una edición posterior real sí gane).
+  const clamp = t => t > now + MAX_FUTURE_SKEW_MS ? now : t;
+  for (const S of [L, C]) {
+    for (const c of MERGE_COLLECTIONS)
+      for (const r of S[c] || []) if (r?.updatedAt) r.updatedAt = clamp(r.updatedAt);
+    for (const t of S.tombstones || []) if (t?.at) t.at = clamp(t.at);
+    for (const k of Object.keys(S.settingsUpdatedAt || {}))
+      S.settingsUpdatedAt[k] = clamp(S.settingsUpdatedAt[k]);
+  }
   const conflicts = [];
   let changed = 0;
   const out = cloneJSON(L);

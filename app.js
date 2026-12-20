@@ -621,6 +621,19 @@ setInterval(refreshIfNewDay, 60000);
 // El resultado se muestra en Ajustes («Almacenamiento protegido: sí/no»).
 try { navigator.storage?.persist?.()
   .then(v => { storagePersisted = v === true; }).catch(() => {}); } catch { /* sin persistencia */ }
+// v216 M1: en iPhone sin instalar, Safari puede borrar el almacenamiento
+// de sitios sin uso; avisar una vez para añadirla a pantalla de inicio.
+try {
+  const instalada = /** @type {any} */ (navigator).standalone === true ||
+    matchMedia('(display-mode: standalone)').matches;
+  const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (esIOS && !instalada && state.onboarded &&
+      !localStorage.getItem('aine-aviso-instalar-v1')) {
+    localStorage.setItem('aine-aviso-instalar-v1', '1');
+    setTimeout(() => toast('Para que el iPhone no borre tus datos: Compartir → «Añadir a pantalla de inicio». Y exporta una copia en Ajustes.', null, { duration: 9000 }), 2500);
+  }
+} catch { /* aviso opcional */ }
 // Enlace de recuperación del correo: #access_token=…&type=recovery.
 // Se limpia de la URL antes de nada y se pide la contraseña nueva.
 let recoveryPending = false;

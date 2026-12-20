@@ -357,3 +357,11 @@ El endpoint público de ajustes de Auth del proyecto de producción indica
 (confirmación por correo activa). No se cambió nada: cerrar el registro,
 exigir invitación o CAPTCHA es decisión de Adri, porque Áine también puede
 usarla otra persona con sus propios datos.
+
+## Riesgo aceptado: tokens de sesión en localStorage (v216 M5)
+
+Como es habitual con Supabase en el navegador, los tokens de sesión se
+guardan en `localStorage`. Un XSS futuro podría leerlos; lo mitiga la
+CSP estricta sin `unsafe-inline` y la regla del proyecto: **ningún
+`innerHTML` con texto del usuario sin `esc()`** (con test de escaneo en
+la suite). Se acepta el riesgo; no se cambia sin decisión de Adri.

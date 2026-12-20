@@ -308,7 +308,7 @@ export function createSheetsMisc(ctx) {
       const money = M.fmtEUR;
       const nearText = it => {
         const mv = getState().movements.find(x => x.id === it.matchId);
-        return mv ? `Parecido: ${fmtDate(mv.date, { day: 'numeric', month: 'short' })}${mv.note ? ` · ${esc(mv.note)}` : ''}`.slice(0, 48)
+        return mv ? `Parecido: ${fmtDate(mv.date, { day: 'numeric', month: 'short' })}${mv.note ? ` · ${esc(String(mv.note).slice(0, 40))}` : ''}`
           : 'Parecido a uno que ya tienes';
       };
       const rowHTML = (it, i) => {

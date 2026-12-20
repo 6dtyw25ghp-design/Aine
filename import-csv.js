@@ -92,6 +92,10 @@ export function parseCsv(text, delimiter) {
     else if (c === '\n' || c === '\r') { if (c === '\r' && src[i + 1] === '\n') i++; endRow(); }
     else field += c;
   }
+  if (inQuotes) {
+    const line = src.slice(0, src.lastIndexOf('"')).split('\n').length;
+    throw new Error(`El archivo tiene comillas sin cerrar cerca de la línea ${line}: revísalo y vuelve a intentarlo.`);
+  }
   if (field !== '' || row.length) endRow();
   return rows;
 }
