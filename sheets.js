@@ -98,7 +98,7 @@ export function createSheets(ctx) {
       ? m[1].replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g,
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))
       : 'Menú');
-    root.innerHTML = `<div class="scrim"></div><section class="sheet${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
+    root.innerHTML = `<div class="scrim"></div><section class="sheet${/^[a-z][a-z-]*$/.test(opts.className || '') ? ' ' + opts.className : ''}${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
     applyGeometry(root);
     $('.scrim', root).onclick = () => closeSheet();
     $('.scrim', root).addEventListener('touchmove', e => e.preventDefault(), { passive: false });

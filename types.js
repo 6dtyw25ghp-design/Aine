@@ -105,6 +105,7 @@
  * @property {Function|object} [exportCSV]
  * @property {Function|object} [exportRawText]
  * @property {Function|object} [getCalMonth]
+ * @property {Function|object} [getCalWeek]
  * @property {Function|object} [getFinCatKind]
  * @property {Function|object} [getFinFilter]
  * @property {Function|object} [getFinFiltersOpen]

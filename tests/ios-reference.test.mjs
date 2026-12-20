@@ -32,20 +32,21 @@ test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos
   assert.ok(finanzas.indexOf('${acciones}${mes}${pagos}') >= 0); // v195: acciones arriba
 });
 
-test('[texto] referencia iOS: Ajustes empieza Dinero, Turnos y bote, Apariencia, Datos', () => {
-  // v195: índice estilo iOS con ese orden de filas push.
-  const ret = ajustes.slice(ajustes.indexOf("indexRow('dinero'"));
+test('[texto] referencia iOS: Ajustes empieza Cuenta, Datos, Dinero, Turnos, Apariencia', () => {
+  // v217 S5: tarjeta de estado y Cuenta/Datos justo debajo.
+  const ret = ajustes.slice(ajustes.indexOf('settings-status'));
+  assert.ok(ret.indexOf("'cuenta'") < ret.indexOf("'datos'"));
+  assert.ok(ret.indexOf("'datos'") < ret.indexOf("'dinero'"));
   assert.ok(ret.indexOf("'dinero'") < ret.indexOf("'turnos'"));
   assert.ok(ret.indexOf("'turnos'") < ret.indexOf("'apariencia'"));
-  assert.ok(ret.indexOf("'apariencia'") < ret.indexOf("'datos'"));
   assert.match(ajustes, /Presupuestos/);
-  assert.match(ajustes, /Áine guarda tus datos solo en este dispositivo\./);
+  assert.match(ajustes, /Solo en este aparato/);
 });
 
 test('[texto] referencia iOS: Añadir fijo y Nuevo gasto con Transferencia', () => {
-  assert.match(misc, /const order = \['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora'\]/);
-  assert.match(misc, /Lo frecuente/);
-  assert.doesNotMatch(misc, /Lo frecuente en Finanzas/);
+  assert.match(misc, /const dinero = \['gasto', 'ingreso', 'transfer'\]/); // v217 S2
+  assert.match(misc, /const trabajo = \['bote', 'shift', 'hora'\]/);
+  assert.match(misc, />Dinero</); assert.match(misc, />Trabajo</);
   assert.match(dinero, /data-kind="mover">Transferencia</); // v193: visible «Transferencia», kind interno intacto
   assert.match(dinero, /Nuevo gasto/);
   assert.match(dinero, /Guardar gasto/);

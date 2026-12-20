@@ -751,6 +751,39 @@ export function weeklyContractSummary(st, anyDate = todayStr()) {
   return { weekStart, weekEnd, workedMinutes, contractMinutes,
     diffMinutes: contractMinutes === null ? null : workedMinutes - contractMinutes };
 }
+// Vista Semana del Calendario (v217, S4): agrupa lunes-domingo con lo
+// que ya calcula el modelo (turnos, bote, pagos por vencer y contrato
+// semanal). Pura: no muta ni inventa cifras; el festivo llega por
+// opts.holidayName para no acoplar model.js a holidays.js.
+export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
+  const base = isDateStr(anyDate) ? anyDate : todayStr();
+  const today = isDateStr(opts.today) ? opts.today : todayStr();
+  const dow = (new Date(base + 'T12:00:00').getDay() + 6) % 7;
+  const weekStart = addDays(base, -dow);
+  const weekEnd = addDays(weekStart, 6);
+  const due = paymentsUntil(st, today, weekEnd);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(weekStart, i);
+    const shift = (st.shifts || []).find(x => x.date === date) || null;
+    const bote = (st.bote || []).find(x => x.date === date) || null;
+    const holiday = opts.holidayName ? opts.holidayName(date) : null;
+    const payments = due.filter(x => x.date === date);
+    return { date, shift, bote, holiday,
+      type: shift?.type || (holiday ? 'festivo' : null),
+      minutes: shift ? shiftMinutes(shift) : 0,
+      payments, overdue: payments.some(x => x.status === 'vencido') };
+  });
+  const contract = weeklyContractSummary(st, weekStart);
+  const bote = boteInRange(st, weekStart, weekEnd);
+  return { weekStart, weekEnd, days,
+    workedMinutes: contract.workedMinutes,
+    plannedMinutes: days.filter(d => d.type === 'previsto')
+      .reduce((sum, d) => sum + d.minutes, 0),
+    contractMinutes: contract.contractMinutes,
+    diffMinutes: contract.diffMinutes,
+    boteCents: bote.totalCents, boteDays: bote.days,
+    botePending: days.filter(d => d.bote?.status === 'pendiente').length };
+}
 export function hoursBankMinutes(st) {
   let total = st.hora.reduce((s, h) => s + (Number.isFinite(h.minutes) ? h.minutes : 0), 0);
   for (const sh of st.shifts) total += shiftImpact(st, sh);

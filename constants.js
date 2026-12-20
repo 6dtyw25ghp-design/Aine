@@ -11,8 +11,8 @@ export const TYPE_LABEL = Object.freeze({
 // a 12px (suelo Fase 3 v9) es lo que cabe sin recorte en la celda de
 // un móvil de 320px; el nombre completo va en el aria-label.
 export const TYPE_SHORT = Object.freeze({
-  trabajado: 'Trab.', libre: 'Lib.', vacaciones: 'Vac.',
-  baja: 'Baja', festivo: 'Fes.', previsto: 'Prev.',
+  trabajado: 'Trab.', libre: 'Libre', vacaciones: 'Vac.',
+  baja: 'Baja', festivo: 'Fest.', previsto: 'Prev.',
 });
 export const LEGEND = Object.freeze([
   ['trabajado', 'Trabajado', 'var(--p-trab)'], ['previsto', 'Previsto', 'var(--p-prev)'],
@@ -23,7 +23,7 @@ export const LEGEND = Object.freeze([
 // Versión única de la app (v11 Fase 5.11): la misma que la caché del
 // service worker (sw.js la lleva literal porque se registra como
 // worker clásico; un test compara ambas) y la que se ve en Ajustes.
-export const VERSION = 'aine-v216';
+export const VERSION = 'aine-v217';
 
 // Orden único de pestañas de la barra (v193): app.js lo usaba repetido
 // en tres arrays literales y gestures.js definía el suyo; ahora ambos

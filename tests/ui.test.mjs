@@ -54,7 +54,7 @@ test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono',
 test('[texto] calendario: días normales oscuros con punto y palabra Libre en la celda', () => {
   assert.match(css, /\.day\{[^}]*background:color-mix\(in srgb,var\(--surface2\) 40%,transparent\)/);
   assert.match(css, /\.month-nav \.title\{[^}]*white-space:normal;overflow:visible/); // efectivo: parte en dos líneas a 320 (v9 3.7)
-  assert.match(app, /meta word/); assert.match(app, /libre: 'Lib.'/);
+  assert.match(app, /meta word/); assert.match(app, /libre: 'Libre'/);
   assert.doesNotMatch(app, /state-bar/); // barrita eliminada: manda el color
   assert.doesNotMatch(css, /\.day\.today,\.week-row\.today\{box-shadow:inset 0 0 0 2px/);
 });
@@ -315,7 +315,7 @@ test('[texto] calendario igual a Argent: navegación fuera, sin días vecinos, c
   assert.match(app, /const monthPanel = \(period, side = ''\)/);
   assert.doesNotMatch(app, /Array\.from\(\{ length: 42 \}/);
   // Navegación fuera de la tarjeta y mes con mayúscula inicial
-  assert.match(app, /main = `\$\{monthNav\('', getCalMonth\(\), isCurrent\)\}\s*<section class="card cal-card">/);
+  assert.match(app, /viewSwitch\}\$\{monthNav\('', getCalMonth\(\), isCurrent\)\}/); // v217 S4: selector antes del mes
   assert.match(app, /\$\{capFirst\(monthName\(period\)\)\} <span class=\"chev\"/); // «Diciembre de 2026» en Calendario y Finanzas
   assert.doesNotMatch(app, /fin \? capFirst\(monthName\(period\)\) : monthName\(period\)/);
   // Celda de mes: un solo dato (bote si hay, si no horas), formateador único
@@ -594,7 +594,7 @@ test('[texto] pulido fino: Hoy completo, toast por tipo, semana rápida', () => 
   assert.match(app, /week-bote/);
   assert.doesNotMatch(app, /wr-quick/); // semana de Calendario eliminada (Fase 4)
   assert.match(app, /es-bote/);
-  assert.match(app, /También puedes/);
+  assert.match(app, />Trabajo</);
   assert.match(css, /\.toast-check\.error\{/);
   assert.doesNotMatch(css, /\.wr-quick/);
 });

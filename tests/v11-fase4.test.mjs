@@ -81,7 +81,7 @@ test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→mov
   assert.match(html, /id="new-category"/);
 });
 
-test('4.2 Calendario: siempre mes, resumen bajo la rejilla, sin semana', () => {
+test('4.2 Calendario: nace en Mes, resumen bajo la rejilla; Semana pref v217', () => {
   const st = seed();
   const hoy = createViewHoy(base(st));
   const calCtx = { ...base(st), getCalMonth: () => '2026-12',
@@ -92,7 +92,8 @@ test('4.2 Calendario: siempre mes, resumen bajo la rejilla, sin semana', () => {
   // v195: bolsa en la página, analítica en push «Resumen del año».
   const html = createViewCalendario(calCtx).renderCalendario()
     + createViewCalendario({ ...calCtx, getSubView: () => 'resumen-ano' }).renderCalendario();
-  assert.doesNotMatch(html, /calview|Vista del calendario|Copiar semana a la siguiente/);
+  assert.match(html, /Vista del calendario/); assert.match(html, /data-v="semana"/); // v217 S4
+  assert.doesNotMatch(html, /Copiar semana a la siguiente/);
   order(html, ['id="cal-track"', 'class="legend"', 'Tu bolsa de horas', 'El bote por meses']);
 });
 

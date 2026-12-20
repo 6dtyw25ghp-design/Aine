@@ -1,5 +1,19 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v217
+
+## Prompt visual sobre v216: zoom, hojas, calendario Semana y estructura
+
+- Hecho V1: a ≤260px (zoom 200%) las filas de pago pasan a dos líneas sin partir títulos letra a letra ni solapar importe/Apuntar/···, los tiles de Hoy envuelven etiquetas sin «…» y cabeceras/filas de las pestañas y hojas envuelven; la barra ya iba sin nombres por decisión de Adri, así que no hay etiqueta que truncar.
+- Hecho V2: hoja Nuevo gasto/ingreso compacta (filas y teclas a 44px, importe y pie con menos aire) para que la fila de la coma entre completa sobre «Guardar» a 390×844 y 375×667 sin scroll; Guardar de arriba y de abajo siguen haciendo exactamente lo mismo. Sin tocar keypad.js ni el parseo.
+- Hecho V4: leyenda del calendario en rejilla de 3 sin huérfanos, marcadores con forma además de color (círculo, anillo, cuadrado, triángulo, rombo y discontinuo), fin de semana con numeral atenuado y «Libre»/«Fest.» en la celda; paleta pastel, modo puntos/relleno e importes de celda intactos.
+- Hecho V5/V6/V7: Entra en verde y Sale en rojo suave, ambos con signo, en Finanzas y listas; importe de la previsión de bote en negrita sin cambiar texto ni fórmula; separador de tiles a hairline, «···» a pleno contraste, «Transferencia» envuelve sin apretarse, «Apuntar» sobre fondo sólido ≥4,5:1 y bolt solo para «Cerrar el día» (paleta para Apariencia, vibración y alerta con icono propio).
+- Hecho S2/S3/S5: hoja Añadir agrupada en Dinero/Trabajo con los mismos data-menu; «Cerrar el día» elevado como tarjeta destacada con «Tu turno acabó a las HH:MM» y resumen «Día cerrado ✓» sin cambiar cuándo se eleva; vencidos de Finanzas plegables con contador y total; tarjeta de estado en Ajustes (sincronización real y última copia, aviso con el umbral vigente de 30 días) con Cuenta y Datos justo debajo.
+- Hecho S4: vista Semana en Calendario (selector Mes|Semana, nace en Mes en instalaciones existentes y se recuerda como pref local), una fila por día con tipo/festivo, horario y partido, horas, bote y pagos que vencen o vencidos, pie con horas frente a contrato y total de bote, navegación anterior/siguiente/Hoy y la misma hoja del día que Mes. Agrupación pura `calendarWeek` en el modelo con test; sin campos nuevos en el estado sincronizado.
+- Hecho: test primero en rojo (`tests/v217.test.mjs`, 12 casos, 12 en rojo); expectativas de versión ajustadas a v217 explicándolo. v209 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Parcial: V3 (pestaña activa en oscuro) y S1 (botón central diferenciado) no se aplican: Adri pidió la barra igual a su captura de WhatsApp, sin nombres, iconos SF a 30px y trisquel central sin fondo, y eso manda sobre el prompt. El swipe horizontal en Semana no se añade (botones anterior/siguiente/Hoy) para no chocar con el deslizar entre pestañas. Verificación en Node/Chromium con capturas antes/después a 195/260/320/375/390/430 en claro y oscuro (es-ES, Europe/Madrid); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v216
 
 ## Auditoría externa v207 aplicada sobre v215: F2-F7 y M seguros
@@ -69,15 +83,3 @@
 - Hecho: guardas nuevas en `tests/v210.test.mjs` (6 casos, primero en rojo) que garantizan que C2/C3/C5 no están activados: ningún módulo de runtime importa la propuesta, `mergeStates` sigue colapsando sin conflicto (pin del comportamiento vigente), `schema.sql` sin el endurecimiento, sin `.github/workflows/pages.yml` y `dist/` sin el taller. `experimental/README.md` nombra ya `bloque-c-propuestas.js`.
 - Parcial: verificación en Node/Chromium (suite, tsc y E2E en el informe de entrega); la migración C3 no se ha probado contra PostgreSQL en este entorno (sin Docker) y el workflow C5 no se ha corrido en Actions: ambas cosas forman parte de su activación con OK, primero en Aine pruebas. Falta el veredicto en el iPhone de Adri de v209 (texto grande), sin cambios de interfaz en v210.
 - No hecho: activar C2, C3 o C5 (cada uno con su OK); ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; Pages sigue sirviendo la raíz de `main`. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v209
-
-## Fase 2 interfaz: texto grande sin solapes ni títulos partidos
-
-- Hecho: con el texto grande de Adri (raíz 125 % en Chromium), «Venció hace 14 días» ya no se mete bajo el botón Apuntar en Hoy: el detalle vencido envuelve dentro de su columna (fuera el nowrap de v195) y el detalle de fila baja a 3,1vw acotado por ancho: a tamaño normal «Venció hace 14 días» y «En 9 días · Pendiente» quedan en una línea, con texto grande envuelven sin solapar. La cifra «Puedes gastar» sigue mandando, sin barrita azul y sin acciones duplicadas: el «+» sigue siendo el único alta.
-- Hecho: etiqueta de tile «Cierre previsto» entera con texto grande (3,6vw → 3,35vw, acotada por ancho); cabecera «Lo que viene» y su resumen de vencidos en una línea acotados por vw, sin el margen que la partía.
-- Hecho: título de mes «Diciembre de 2026» en una línea a 390 con texto grande y a 320 (font-size acotado por vw + nowrap); importes de celda del calendario sin cambio (v201: € entero acotado por ancho, completo en hoja del día y aria-label).
-- Hecho: hoja de día con título corto entero entre Anterior y Siguiente («Martes, 1 dic», rejilla 1fr/auto/1fr, nowrap acotado por vw); la fecha completa queda en el aria-label de la hoja. Expectativa de auditoría ajustada explicándolo.
-- Hecho: «Calendario» entero en la barra a 320 (etiqueta 3,4vw → 3,05vw solo ≤340px). Barra sin cambio de altura ni colores: misma en todas las pestañas incluida Ajustes (medida 64px en Chromium), gris WhatsApp rgba(42,42,44,.82), iconos/texto blancos, activo óvalo negro y lente Liquid Glass contenida (clampPillX v192). Test primero en rojo (`tests/v209.test.mjs`, 7 casos).
-- Parcial: verificación en Chromium (390/320 y texto grande raíz 125 %); falta el veredicto en el iPhone de Adri. Con texto grande algunos detalles de fila envuelven en dos líneas dentro de su columna: sin cortarse ni solapar.
-- No hecho: ledger sin activar; registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

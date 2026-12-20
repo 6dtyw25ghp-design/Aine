@@ -8,7 +8,7 @@
 // fantasma que nadie lee. Esto es estado de pantalla, nunca datos:
 // no se guarda ni se sincroniza (las prefs siguen en store.js).
 export const UI_KEYS = Object.freeze([
-  'tab', 'pendingScroll', 'calMonth', 'horaShow', 'finCatKind',
+  'tab', 'pendingScroll', 'calMonth', 'calWeek', 'horaShow', 'finCatKind',
   'finFiltersOpen', 'finFilter', 'finShow', 'finMonth', 'chartSel',
   'prevTabIdx', 'tabScroll', 'pushFrom', 'pushBack', 'popTo',
   'subView', 'subAnim', 'subScroll', 'pushBackSub', 'monthSlide',
@@ -19,6 +19,7 @@ const defaults = () => ({
   tab: 'hoy',
   pendingScroll: null, // sección destino al cambiar de pestaña
   calMonth: '',
+  calWeek: '', // lunes de la vista Semana (v217); '' = semana de hoy
   horaShow: 8,
   finCatKind: 'gasto',
   finFiltersOpen: false, // filtros de Movimientos plegados tras «Filtrar»

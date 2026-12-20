@@ -88,7 +88,7 @@ export function createViewHoy(ctx) {
     const extra = a.kind==='corrupt'
       ? `<button class="alert-action secondary" data-action="corrupt-accept">Seguir con lo recuperado</button>` : '';
     return `<section class="critical-alert" role="alert" aria-label="Aviso importante">
-      <span class="critical-icon" aria-hidden="true">${icon('bolt')}</span>
+      <span class="critical-icon" aria-hidden="true">${icon('alert')}</span>
       <span class="grow">${esc(a.text)}</span>${extra}${action}</section>`;
   }
   function heroHtml(hm) {
@@ -117,7 +117,7 @@ export function createViewHoy(ctx) {
     const stateLine = hm.hero.state==='zero'
       ? `<p class="hero-state">Hoy no te queda margen${hm.hero.liberator?`. Lo libera ${esc(hm.hero.liberator.name)} (${relDate(hm.hero.liberator.date,hm.today)})`:''}.</p>`
       : hm.hero.state==='negative'
-      ? `<p class="hero-state danger">${icon('bolt')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
+      ? `<p class="hero-state danger">${icon('alert')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
     const aria = `Patrimonio total ${M.fmtEUR(total).replace('€','euros')}`;
     // Desglose por cuentas: suma exactamente el total (misma cifra del
     // modelo, accountBalance por cuenta); la excluida del margen y la
@@ -239,8 +239,18 @@ export function createViewHoy(ctx) {
     const live = w.elevated && announceKey!==lastElevatedKey
       ? '<span class="visually-hidden" aria-live="polite">Tu turno ya se puede cerrar.</span>' : '';
     lastElevatedKey = announceKey;
-    return `<section class="work-strip${w.elevated?' elevated':''}" aria-label="Trabajo de hoy">${live}
+    // v217 (S3): solo presentación. Cuándo se eleva y qué es cerrable
+    // sigue decidiéndolo home-model; aquí la tarjeta se lee como tal y
+    // el día cerrado deja resumen corto con su marca.
+    const endTime = sh?.shiftMode === 'partido' ? (sh.end2 || sh.end) : sh?.end;
+    const context = w.elevated && endTime
+      ? `<p class="work-elevated-note">Tu turno acabó a las ${esc(endTime)}. Ciérralo con el bote de hoy.</p>`
+      : w.closed
+      ? `<p class="work-closed-note">Día cerrado ✓${sh?.start ? ` · ${esc(sh.start)}${endTime ? '–' + esc(endTime) : ''}` : ''} · ${esc(bote)}</p>`
+      : '';
+    return `<section class="work-strip${w.elevated?' elevated':''}${w.closed?' closed':''}" aria-label="Trabajo de hoy">${live}
       <div class="work-line"><strong>${label}</strong><span class="muted selectable">${esc(bote)}</span></div>
+      ${context}
       <div class="work-actions">
         <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${esc(w.date)}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
         <button data-action="week-bote" data-date="${esc(w.date)}">${icon('coins')}Apuntar bote</button>
@@ -418,7 +428,8 @@ export function createViewHoy(ctx) {
       bote ? (bote.status === 'pendiente' ? 'bote pendiente de cobrar' : `bote ${M.fmtEUR(bote.amountCents)}`) : '',
       overdue.length ? `pago vencido: ${overdue.map(p => `${esc(p.name)} ${M.fmtEUR(p.amountCents)}`).join(', ')}` : '',
     ].filter(Boolean).join(', ');
-    return `<button class="day ${type || ''} ${isToday ? 'today' : ''}${overdue.length ? ' has-overdue' : ''}" data-action="day" data-date="${esc(date)}"
+    const weekend = [0, 6].includes(new Date(date + 'T12:00:00').getDay());
+    return `<button class="day ${type || ''} ${isToday ? 'today' : ''}${weekend ? ' weekend' : ''}${overdue.length ? ' has-overdue' : ''}" data-action="day" data-date="${esc(date)}"
       aria-label="${aria}">
       ${overdue.length ? '<span class="overdue-dot" aria-hidden="true"></span>' : ''}
       ${strip ? `<span class="weekday-letter" aria-hidden="true">${weekdayLetter}</span>` : ''}

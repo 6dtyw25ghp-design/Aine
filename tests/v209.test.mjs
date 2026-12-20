@@ -65,6 +65,6 @@ test('v209: barra WhatsApp y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v216'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v216'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v217'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v217'/);
 });

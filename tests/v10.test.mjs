@@ -92,10 +92,10 @@ test('3 KPI Hoy: sin ellipsis, reparto y etiquetas cortas', () => {
   assert.match(css, /\.home-tiles\{display:grid;grid-template-columns:repeat\(2/);
   assert.match(css, /\.spend-hero \.spend-amount\{[^}]*white-space:nowrap/);
 });
-test('4 Mes: etiquetas visibles Lib./Vac./Fes./Baja en segunda línea', () => {
+test('4 Mes: etiquetas visibles Libre/Vac./Fest./Baja en segunda línea', () => {
   const view = createViewHoy(base(seed()));
-  for (const [d, lab] of [['2026-12-07', 'Lib.'], ['2026-12-20', 'Vac.'],
-    ['2026-12-25', 'Fes.'], ['2026-12-09', 'Baja']])
+  for (const [d, lab] of [['2026-12-07', 'Libre'], ['2026-12-20', 'Vac.'],
+    ['2026-12-25', 'Fest.'], ['2026-12-09', 'Baja']])
     assert.match(view.dayCell(d), new RegExp(`meta word[^<]*>${lab.replace('.', '\\.')}`), d);
   assert.match(view.dayCell('2026-12-12'), /8 h/);
 });

@@ -96,6 +96,24 @@ export function createActions(ctx) {
   'hora-edit': el => openHoraAdjust(getState().hora.find(h => h.id === el.dataset.id)),
   month: el => dispatch({ undo: false, persist: false, mutate: () => { nav.monthSlide = Number(el.dataset.d) > 0 ? 1 : -1; nav.calMonth = shiftPeriod(nav.calMonth, Number(el.dataset.d)); },
     after: () => announce(capFirst(monthName(nav.calMonth))) }),
+  // v217 (S4): Mes|Semana (pref local) y navegación semanal. El mes
+  // mostrado sigue a la semana para que bolsa/resumen no se desalineen.
+  'cal-view': el => dispatch({ undo: false, persist: false, mutate: () => {
+      prefs.calView = el.dataset.v === 'semana' ? 'semana' : 'mes'; savePrefs();
+      if (prefs.calView === 'semana' && !M.isDateStr(nav.calWeek)) {
+        const base = nav.calMonth === today().slice(0, 7) ? today() : `${nav.calMonth}-01`;
+        nav.calWeek = M.addDays(base, -((new Date(base + 'T12:00:00').getDay() + 6) % 7));
+      } } }),
+  'cal-week': el => dispatch({ undo: false, persist: false, mutate: () => {
+      const base = M.isDateStr(nav.calWeek) ? nav.calWeek : today();
+      nav.calWeek = M.addDays(base, Number(el.dataset.d) || 0);
+      nav.calMonth = clampPeriod(nav.calWeek.slice(0, 7)); },
+    after: () => announce(`Semana del ${fmtDate(nav.calWeek, { day: 'numeric', month: 'long' })}`) }),
+  'cal-week-today': el => dispatch({ undo: false, persist: false, mutate: () => {
+      const t = today();
+      nav.calWeek = M.addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7));
+      nav.calMonth = t.slice(0, 7); },
+    after: () => announce('Semana de hoy') }),
   'month-jump': openMonthJump,
   today: el => dispatch({ undo: false, persist: false, mutate: () => { nav.monthSlide = nav.calMonth < today().slice(0, 7) ? 1 : -1; nav.calMonth = today().slice(0, 7); },
     after: () => announce(capFirst(monthName(nav.calMonth))) }),

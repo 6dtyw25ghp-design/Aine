@@ -138,11 +138,11 @@ export function createViewFinanzas(ctx) {
     const mes = `
     <section class="card fin-summary" aria-label="Resumen del mes">
       <h2 class="fin-card-title">El mes de ${monthLabel}, en claro</h2>
-      <div class="fin-flow entra"><span class="flabel"><i class="flow-dot in"></i>Entra</span><span class="fvalue">${fmtSignedEUR(ms.entra, '+')}</span></div>
+      <div class="fin-flow entra"><span class="flabel"><i class="flow-dot in"></i>Entra</span><span class="fvalue pos">${fmtSignedEUR(ms.entra, '+')}</span></div>
       <p class="muted small mt-8">${esc(entraDetail)}</p>
-      <div class="fin-flow sale"><span class="flabel"><i class="flow-dot out"></i>Sale</span><span class="fvalue dim">${fmtSignedEUR(ms.sale, '−')}</span></div>
+      <div class="fin-flow sale"><span class="flabel"><i class="flow-dot out"></i>Sale</span><span class="fvalue neg">${fmtSignedEUR(ms.sale, '−')}</span></div>
       <div class="queda-row"><span class="flabel">Balance del mes</span><span class="fvalue">${M.fmtEUR(ms.queda)}</span></div>
-      ${forecastBote !== null ? `<p class="muted small mt-8">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos ${M.fmtEUR(forecastBote)} de bote.</p>` : ''}
+      ${forecastBote !== null ? `<p class="muted small mt-8">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos <strong class="forecast-amount">${M.fmtEUR(forecastBote)}</strong> de bote.</p>` : ''}
     </section>
 `;
 
@@ -265,11 +265,12 @@ export function createViewFinanzas(ctx) {
     const vencidos = M.pendingPayments(getState(), today()).filter(p => p.status === 'vencido');
     const vencidoKeys = new Set(vencidos.map(p => `${p.type}:${p.id}:${p.period || ''}`));
     const pendientesMes = upcoming.filter(p => !vencidoKeys.has(`${p.type}:${p.id}:${p.period || ''}`));
+    const vencidosTotal = vencidos.filter(p => p.kind === 'gasto').reduce((sum, p) => sum + p.amountCents, 0);
     const pagos = `
     <span class="section-anchor" id="fin-pagos"></span>
     <section class="card list-card">
       ${payments.length || vencidos.length || getState().recurring.length || cuotas.length ? `
-      ${vencidos.length ? `<div class="pay-group-title">Vencidos</div>${vencidos.map(paymentRow).join('')}` : ''}
+      ${vencidos.length ? `<details class="fold overdue-fold"><summary>Vencidos<span class="fold-count">${vencidos.length} ${vencidos.length === 1 ? 'vencido' : 'vencidos'} · ${M.fmtEUR(vencidosTotal)}</span><span class="chev" aria-hidden="true">›</span></summary><div class="fold-body">${vencidos.map(paymentRow).join('')}</div></details>` : ''}
       <div class="pay-group-title">Pendientes</div>
       ${pendientesMes.length ? pendientesMes.map(paymentRow).join('')
         : `<div class="fold-empty fold-empty center">${isCurrent ? 'Todo apuntado este mes.' : 'Todo apuntado en ' + monthLabel + '.'} Nada pendiente, buena señal.</div>`}

@@ -198,7 +198,7 @@ test('0.2 celda de mes: día+color+un dato, sin barrita, letra ≥11px', async (
   assert.match(previsto, /8 h/);
   assert.equal((previsto.match(/class="meta/g) || []).length, 1);
   const libre = hoy.dayCell('2026-12-08'); // v10: etiqueta visible, no solo color
-  assert.match(libre, /class="meta word">Lib\.</);
+  assert.match(libre, /class="meta word">Libre</);
   assert.doesNotMatch(conBote + previsto + libre, /state-bar/);
   assert.doesNotMatch(css, /\.day \.state-bar/);
   // Ningún texto de celda por debajo de 11px.

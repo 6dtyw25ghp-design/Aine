@@ -103,7 +103,9 @@ export function createStore(ctx) {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
     if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) prefs = {};
     if (!['hoy','calendario','finanzas','ajustes'].includes(prefs.tab)) prefs.tab = 'hoy';
-    delete prefs.calView; // v11 Fase 4: Calendario siempre es el mes
+    // v217 (S4): Mes|Semana es pref local; instalaciones existentes
+    // nacen en Mes (sin pref guardada) y nunca es dato ni sync.
+    prefs.calView = prefs.calView === 'semana' ? 'semana' : 'mes';
     // Recordatorio de copia (Fase 2): pref local, nunca dato ni sync.
     if (!Number.isFinite(prefs.backupRemindAt) || prefs.backupRemindAt < 0) prefs.backupRemindAt = 0;
     // v213: «Tu semana» abierta por defecto (Adri). La clave antigua
@@ -457,7 +459,7 @@ export function createStore(ctx) {
     return { localChars, idbChars, backend: autoBackend, primaryBackend: primaryStorage.backend(), warning: autoWarning,
       localLimit: measureLocalStorageLimit(), estimate };
   };
-  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', backupRemindAt: prefs.backupRemindAt || 0, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
+  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,

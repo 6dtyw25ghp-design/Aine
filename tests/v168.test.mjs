@@ -14,8 +14,8 @@ test('[texto] v168 · Hoy: tarjetas separadas 14px, ninguna pegada', () => {
 });
 
 test('[texto] v168 · grupos de hoja redondeados como iOS (Añadir y día)', () => {
-  assert.match(misc, /<div class="sheet-group">\$\{order\.slice\(0, 4\)/);
-  assert.match(misc, /<div class="sheet-group">\$\{order\.slice\(4\)/);
+  assert.match(misc, /<div class="sheet-group">\$\{dinero\.map/); // v217 S2
+  assert.match(misc, /<div class="sheet-group">\$\{trabajo\.map/);
   assert.match(dia, /<div class="sheet-group">\s*<button class="menu-item" id="d-bote">/);
 });
 

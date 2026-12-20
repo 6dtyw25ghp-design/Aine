@@ -26,7 +26,7 @@
 ✔ v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)
 ✔ v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica
 ✔ v75 Calendario: gráfico anual de 12 meses sin recorte (375/390/430)
-✔ v75 barra inferior: etiquetas completas de 320 a 430
+✔ v75 barra inferior: sin nombres visibles, iconos enteros de 320 a 430 (v211)
 ✔ v75 hoja Añadir y Ajustes: sin descripción en Cerrar el día y ayudas atenuadas
 ✔ v93 importar CSV del banco: revisar, importar sin repetir, mantener el saldo y deshacer
 ✔ ledger: cola IndexedDB durable, idempotente y recuperable tras recarga
@@ -37,7 +37,10 @@
 ✔ v194 a 320: mínimo 12px y objetivos táctiles ≥44
 ✔ geometría v180-v195: barra, calendario, texto grande y lente (sustituye regex CSS)
 ✔ v199 geometría: gráfico y Transferencia sin pegarse a 320 con raíz 23
-✔ v199 barra (Adri): pegada abajo, iconos y etiquetas enteros a 402 raíz 23 tras scroll
+✔ v199 barra (Adri): pegada abajo e iconos enteros a 402 raíz 23 tras scroll (v211 sin etiquetas, v212 hueco 18)
+✔ v217 V1 estrecho 195/260: sin desborde horizontal ni solape título-importe
+✔ v217 V2 teclado: la coma se ve entera y cambia el importe
+✔ v217 S4 Semana: cambiar, navegar, abrir día y volver a Mes
 ✔ cola ledger: migración IDB v2, supersesión atómica y confirmación durable
 ✔ cola ledger: cadena de reemplazos A→B→C e inspect durable
 ✔ cola ledger: filas corruptas bloquean recuperación y nunca cuentan como cero
@@ -50,4 +53,4 @@
 ✔ cola ledger: enqueue plano no recicla batch_id de otra operación
 ✔ cola ledger: contadores sin incremento posible no se persisten
 ✔ rollout ledger: persistencia por cuenta, CAS entre pestañas y corrupción
-E2E chromium: 52 en verde, 0 en rojo, 0 saltados de 52.
+E2E chromium: 55 en verde, 0 en rojo, 0 saltados de 55.

@@ -205,7 +205,7 @@ export function createSheetsDinero(ctx) {
           } else if (!existing) getState().movements.push({ id: M.uid(), ...data, origin: 'manual', link: null });
         } }) !== false && closeSheet();
       };
-    }, { nav: 'cancel-save', detent: 'tall' });
+    }, { nav: 'cancel-save', detent: 'tall', className: 'movement-sheet' });
   }
   function openRecurringSheet(existing = null) {
     const r = existing || { name: '', amountCents: 0, day: 1, kind: 'gasto', accountId: M.bankAccount(getState()).id, category: 'Otros', endDate: null, everyMonths: 1, anchorPeriod: getFinMonth() };

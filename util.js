@@ -62,6 +62,11 @@ export const ICON_PATHS = {
   euro: '<path d="M17.5 6.2A7 7 0 1 0 17.5 17.8"/><path d="M4 10h8M4 14h7"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   bolt: '<path d="M13 2.5 4.5 13.5H11L9.8 21.5 18.5 10H12z"/>',
+  // v217 (V7): bolt solo para «Cerrar el día»; Apariencia, vibración y
+  // avisos críticos tienen icono propio, mismo trazo 24x24 del set.
+  palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.7-.5-1.2-.5-1.9 0-.8.7-1.4 1.6-1.4H17a4.5 4.5 0 0 0 4.5-4.5C21.5 6.6 17.2 3.5 12 3.5z"/><circle cx="7.5" cy="10" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16.5" cy="10" r="1.1"/>',
+  vibrate: '<rect x="9" y="4" width="6" height="16" rx="2"/><path d="M5.5 8.5v7M18.5 8.5v7M2.8 10.5v3M21.2 10.5v3"/>',
+  alert: '<path d="M12 4 21 20H3z"/><path d="M12 10v4.5M12 17.2h.01"/>',
   arrowDown: '<path d="M12 4v13M6 12l6 6 6-6"/>',
   arrowUp: '<path d="M12 20V7M6 12l6-6 6 6"/>',
   transfer: '<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5 7 16l3.5 3.5"/>',

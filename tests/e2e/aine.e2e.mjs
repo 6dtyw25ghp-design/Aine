@@ -147,6 +147,7 @@ export const scenarios = [
     const before = M.totalBalance(await storedState(page));
     await page.click('#tab-finanzas'); await page.waitForTimeout(300);
     await waitText(page, 'Vencidos');
+    await page.locator('.overdue-fold summary').click(); await page.waitForTimeout(300); // v217 S3: vencidos plegables
     // El primer «Apuntar» es la acción oculta del swipe (aria-hidden); el
     // visible de la fila es el que toca una persona.
     await page.locator('[data-action="pay"][data-id="seed-vencido"]:not([aria-hidden="true"])').first().click();
@@ -430,7 +431,7 @@ export const scenarios = [
         const cell = document.querySelector('.cal .day:not([data-side-day])');
         return { labels, cellW: cell?.getBoundingClientRect().width };
       });
-      for (const lab of ['Lib.', 'Vac.', 'Baja'])
+      for (const lab of ['Libre', 'Vac.', 'Baja']) // v217 V4
         assert.ok(cal.labels.some(([t]) => t === lab), `${width} falta ${lab}: ${JSON.stringify(cal.labels)}`);
       for (const [t, fs, sw2, cw] of cal.labels) {
         assert.ok(fs >= 12, `${width} ${t} ${fs}px`);
@@ -2037,6 +2038,80 @@ export const scenarios = [
       assert.ok(g.pillL >= g.barL - 0.5 && g.pillR <= g.barR + 0.5,
         `${tab}: lente dentro ${JSON.stringify(g)}`);
     }
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v217 V1 estrecho 195/260: sin desborde horizontal ni solape título-importe',
+  async (browser, baseURL) => {
+    for (const width of [195, 260]) {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width });
+      for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes']) {
+        await page.evaluate(t => document.querySelector('#tab-' + t)?.click(), tab);
+        await page.waitForTimeout(350);
+        const g = await page.evaluate(() => ({
+          doc: document.documentElement.scrollWidth - innerWidth,
+          body: document.body.scrollWidth - innerWidth }));
+        assert.ok(g.doc <= 1 && g.body <= 1, `${width} ${tab}: desborde ${JSON.stringify(g)}`);
+      }
+      await page.evaluate(() => document.querySelector('#tab-hoy')?.click());
+      await page.waitForTimeout(350);
+      const overlap = await page.evaluate(() => {
+        let bad = 0;
+        for (const row of document.querySelectorAll('.home-coming-row,.pay-row')) {
+          const t = row.querySelector('.title')?.getBoundingClientRect();
+          const a = row.querySelector('.amount')?.getBoundingClientRect();
+          if (t && a && t.left < a.right && a.left < t.right && t.top < a.bottom && a.top < t.bottom) bad++;
+        }
+        return bad;
+      });
+      assert.equal(overlap, 0, `${width}: filas con título e importe solapados`);
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
+  ['v217 V2 teclado: la coma se ve entera y cambia el importe',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+    await page.click('#tab-anadir');
+    await waitText(page, '¿Qué apuntas?', '#sheet-root');
+    await page.locator('#sheet-root [data-menu="gasto"]').click();
+    await page.waitForSelector('#sheet-root [data-key=","]');
+    const geo = await page.evaluate(() => {
+      const k = document.querySelector('#sheet-root [data-key=","]').getBoundingClientRect();
+      const save = document.querySelector('#m-save').getBoundingClientRect();
+      return { kBottom: k.bottom, saveTop: save.top, vh: innerHeight };
+    });
+    assert.ok(geo.kBottom <= geo.saveTop + 1, `coma tapada por Guardar: ${JSON.stringify(geo)}`);
+    await keypad(page, ['7', ',', '5']);
+    assert.match(await sheetText(page), /7,50|7,5/);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  ['v217 S4 Semana: cambiar, navegar, abrir día y volver a Mes',
+  async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+    await page.click('#tab-calendario'); await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() =>
+      document.querySelector('[data-action="cal-view"][data-v="mes"]')?.getAttribute('aria-pressed')), 'true');
+    await page.locator('[data-action="cal-view"][data-v="semana"]').click();
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() =>
+      document.querySelectorAll('.week-day-row').length), 7);
+    const first = await page.evaluate(() =>
+      document.querySelector('.week-day-row')?.dataset.date);
+    await page.locator('[data-action="cal-week"][data-d="7"]').click();
+    await page.waitForTimeout(400);
+    const next = await page.evaluate(() =>
+      document.querySelector('.week-day-row')?.dataset.date);
+    assert.notEqual(next, first);
+    await page.locator('[data-action="cal-week-today"]').click();
+    await page.waitForTimeout(400);
+    await page.locator('.week-day-row').first().click();
+    await page.waitForTimeout(500);
+    assert.ok(await sheetOpen(page), 'la fila de Semana abre la hoja del día');
+    await page.mouse.click(195, 36); // la hoja del día se cierra tocando fuera
+    await page.waitForFunction(() => !document.querySelector('#sheet-root .sheet'));
+    await page.locator('[data-action="cal-view"][data-v="mes"]').click();
+    await page.waitForTimeout(400);
+    assert.ok(await page.evaluate(() => !!document.querySelector('#cal-track')),
+      'vuelve a Mes');
     assert.deepEqual(errors, []); await ctx.close();
   }],
 ]

@@ -20,10 +20,10 @@ test('[texto] Fase 4 Hoy: bote por cobrar destacado y previsión como estimació
 test('[texto] Fase 4 Calendario: mes único con etiqueta tipo+bote+turno y salto mes/año', () => {
   assert.match(app, /const aria = \[fmtDate/);
   assert.match(app, /bote pendiente de cobrar' : `bote /);
-  assert.doesNotMatch(app, /Vista del calendario|getCalView/); // v11 Fase 4: sin sub-vistas
+  assert.match(app, /Vista del calendario/); // v217 S4: selector Mes|Semana, nace en Mes
   assert.match(app, /class="month-grid"/);
   assert.match(app, /data-period=\"\$\{esc\(period\)\}\"/); // v196: esc() en atributos
-  assert.match(css, /\.legend\{font-size:var\(--fs-xs\);gap:6px 10px\}/);
+  assert.match(css, /\.legend\{font-size:var\(--fs-xs\);gap:6px 10px\}/); // v217 V4: rejilla 3 en ios.css (v217.test)
 });
 
 test('[texto] Fase 4 Hojas: Tab cicla dentro y cifras con aria-live', () => {

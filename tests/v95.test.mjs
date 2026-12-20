@@ -42,9 +42,9 @@ for (const [theme, T] of Object.entries(THEMES)) {
   });
 }
 
-test('[texto] v95 · gastos y «Sale» en --text; el rojo no se toca en vencidos, sobres ni avisos', () => {
-  assert.match(v95, /^\.neg\{color:var\(--text\)\}$/m);
-  assert.match(v95, /^\.fin-flow\.sale \.fvalue\{color:var\(--text\)\}$/m);
+test('[texto] v95 · gastos y «Sale» en rojo suave desde v217 V5, signo siempre', () => {
+  assert.match(ios, /^\.neg\{color:var\(--danger\)\}$/m);
+  assert.match(v95, /^\.fin-flow\.sale \.fvalue\{color:var\(--danger\)\}$/m);
   assert.doesNotMatch(v95, /\.pill\.bad|\.envelope-track|\.critical-alert|\.overdue/);
   // La vista sigue marcando el gasto con .neg y el ingreso con .pos (el color es solo CSS).
   assert.match(read('view-finanzas.js'), /m\.kind === 'gasto' \? 'neg' : 'pos'/);

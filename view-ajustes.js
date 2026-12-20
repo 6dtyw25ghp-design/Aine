@@ -195,7 +195,7 @@ export function createViewAjustes(ctx) {
           `<button data-action="theme" data-v="${v}" class="${(prefs?.theme || s.theme) === v ? 'active' : ''}" aria-pressed="${(prefs?.theme || s.theme) === v}">${l}</button>`).join(''), 'seg-3')}
         ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
           `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}" aria-pressed="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v}">${l}</button>`).join(''))}
-        ${'vibrate' in navigator ? switchRow('bolt', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
+        ${'vibrate' in navigator ? switchRow('vibrate', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
     foot('Oscuro es el modo principal de Áine.'));
 
     // ----- Privacidad -----
@@ -253,17 +253,35 @@ export function createViewAjustes(ctx) {
     if (sub === 'avanzado') return `<div class="sub-page" data-sub="avanzado">${subHead('Avanzado')}${diagnostico}${registro}${acciones}</div>`;
     const indexRow = (v, ico, color, title, detail) =>
       `<button class="set-row set-link" data-action="push-view" data-v="${v}">${tile(ico, color)}${lines(title, detail)}${chev}</button>`;
+    // v217 (S5): estado real arriba (sync + última copia) y Cuenta/Datos
+    // justo debajo. La fecha sale de la marca local de exportación y de
+    // las copias automáticas ya existentes; el aviso reusa el umbral
+    // vigente de 30 días, no crea otro recordatorio.
+    const autoAt = Math.max(0, ...backupRows.map(r => Number(r.at) || 0));
+    const copyAt = Math.max(Number(lastExport) || 0, autoAt);
+    const copyDays = copyAt ? Math.floor((Date.now() - copyAt) / 864e5) : null;
+    const copyWarn = !copyAt || copyDays > 30;
+    const statusCard = `<section class="card settings-status" aria-label="Estado de sincronización y copia">
+      <div class="settings-status-row">${tile(session ? 'cloud' : 'user', session ? 'green' : 'gray')}
+        <span class="grow"><span class="set-title">${session ? 'Sincronización' : 'Sin cuenta'}</span>
+        <span class="set-detail" aria-live="polite">${session ? esc(syncStatusText()) : 'Solo en este aparato: nada sale de aquí.'}</span></span></div>
+      <div class="settings-status-row">${tile('download', copyWarn ? 'orange' : 'blue')}
+        <span class="grow"><span class="set-title">Última copia</span>
+        <span class="set-detail${copyWarn ? ' status-warn' : ''}">${copyAt
+          ? `${fmtDate(M.todayStr(new Date(copyAt)))} · hace ${copyDays} ${copyDays === 1 ? 'día' : 'días'}${copyWarn ? ' · conviene exportar una nueva' : ''}`
+          : 'Nunca exportada en este aparato · conviene exportar una'}</span></span></div>
+    </section>`;
     return `
     ${header('Ajustes', { search: false })}
+    ${statusCard}
     <section class="set-group"><div class="card settings-card set-card">
+      ${indexRow('cuenta', 'user', 'gray', 'Cuenta y sincronización', session ? esc(session.user.email || 'Sesión iniciada') : 'Sin cuenta')}
+      ${indexRow('datos', 'download', 'purple', 'Datos y copia', 'Exportar, importar y copias')}
       ${indexRow('dinero', 'euro', 'green', 'Dinero', 'Cuentas, presupuestos y categorías')}
       ${indexRow('turnos', 'clock', 'blue', 'Turnos y bote', 'Jornada, vacaciones y festivos')}
-      ${indexRow('apariencia', 'bolt', 'orange', 'Apariencia', 'Tema y calendario')}
-      ${indexRow('datos', 'download', 'purple', 'Datos y copia', 'Exportar, importar y copias')}
-      ${indexRow('cuenta', 'user', 'gray', 'Cuenta y sincronización', session ? esc(session.user.email || 'Sesión iniciada') : 'Sin cuenta')}
+      ${indexRow('apariencia', 'palette', 'orange', 'Apariencia', 'Tema y calendario')}
       ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', '')}
-    </div></section>
-    <p class="footer-counts">${session ? 'Áine guarda tus datos en este dispositivo y los sincroniza con tu cuenta.' : 'Áine guarda tus datos solo en este dispositivo.'}</p>`;
+    </div></section>`;
   }
   return { renderAjustes };
 }

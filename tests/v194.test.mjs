@@ -73,7 +73,7 @@ test('v194 · 1: un solo dato por celda; el resto va en el aria-label y la hoja 
   assert.match(worked, /aria-label="[^"]*turno 09:00 a 17:00[^"]*bote 58,60/);
   const libre = view.dayCell('2026-12-12');
   assert.equal(count(libre, 'class="meta'), 1, libre);
-  assert.match(libre, />Lib\.</);
+  assert.match(libre, />Libre</);
 });
 
 test('v194 · 2: objetivos táctiles ≥44 (medida real en E2E v194 a 320)', () => {
@@ -137,6 +137,6 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v216'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v216'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v217'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v217'/);
 });

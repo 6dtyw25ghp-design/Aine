@@ -15,7 +15,7 @@
   --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
   --overdue-dot:var(--sys-red);
   /* Materiales: un solo desenfoque y una sola sombra para la barra compacta y la de pestañas. */
-  --material-blur:blur(24px) saturate(1.8);--contrast-dim:#c7c7cc;--contrast-hairline:rgba(255,255,255,.4);--bar-shadow:0 8px 30px rgba(0,0,0,.28);
+  --material-blur:blur(24px) saturate(1.8);--contrast-dim:#c7c7cc;--contrast-hairline:rgba(255,255,255,.4);--bar-shadow:0 8px 30px rgba(0,0,0,.28);--pay-btn-bg:var(--surface2);
 }
 html[data-theme="light"]{
   --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.2);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
@@ -265,8 +265,8 @@ html:not([data-cal="relleno"]) #app .day{background:transparent;color:var(--text
 html:not([data-cal="relleno"]) #app .week-strip .day{background:var(--surface2)}
 html:not([data-cal="relleno"]) #app .day .meta{opacity:1}
 html:not([data-cal="relleno"]) #app .day .meta.word{color:var(--dim)}
-html:not([data-cal="relleno"]) #app .day::after{content:"";position:absolute;left:50%;top:0;width:18px;height:3px;
-  margin-left:-9px;border-radius:0 0 3px 3px;background:var(--day-bar)}
+html:not([data-cal="relleno"]) #app .day::after{content:"";position:absolute;left:50%;top:0;width:20px;height:5px;
+  margin-left:-10px;border-radius:0 0 4px 4px;background:var(--day-bar)}
 html:not([data-cal="relleno"]) #app .day.trabajado{--day-bar:var(--p-trab-d)}
 html:not([data-cal="relleno"]) #app .day.libre{--day-bar:var(--p-libre-d)}
 html:not([data-cal="relleno"]) #app .day.vacaciones{--day-bar:var(--p-vac-d)}
@@ -306,8 +306,7 @@ html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;bord
    queda para lo vencido, el sobre superado y los avisos, y los ingresos siguen en verde. Las tarjetas
    que aún llevaban radios de la paleta antigua (30 y 24 px) pasan a --radius, como el resto. La hoja
    de un día, en «Puntos», es una pastilla neutra con la barrita de color a la izquierda. */
-.neg{color:var(--text)}
-.fin-flow.sale .fvalue{color:var(--text)}
+.fin-flow.sale .fvalue{color:var(--danger)}
 .fin-summary,.cal-card{border-radius:var(--radius)}
 
 html:not([data-cal="relleno"]) .day-block{background:var(--surface2);color:var(--dim);box-shadow:inset 4px 0 0 var(--day-bar,transparent)}
@@ -356,7 +355,7 @@ html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .tile-ico,.menu-item .ico{width:30px;height:30px;border-radius:8px}
 .tile-ico .svg-ico,.menu-item .ico .svg-ico{width:18px;height:18px}
 .tile-ico.cyan{background:var(--sys-cyan)}
-.pay-btn{min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:rgba(10,132,255,.18);color:var(--accent);font-weight:600;font-size:0.9375rem}
+.pay-btn{min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:var(--pay-btn-bg);color:var(--accent);font-weight:600;font-size:0.9375rem}
 html[data-theme="light"] .pay-btn{color:var(--accent)}
 .btn{box-shadow:none;min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
 .btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97);opacity:.85}
@@ -367,7 +366,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .spend-hero .spend-amount{font-size:min(2.75rem,11.5vw);line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:0.9375rem;color:var(--dim);margin-top:2px}
 
-.home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline);border-left:.5px solid var(--hairline)}
+.home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline);border-left:0}
 .home-tile span{font-size:0.8125rem;font-weight:600;color:var(--dim)}
 
 .home-coming-row,.pay-row{min-height:60px;padding:8px 16px;gap:12px}
@@ -386,7 +385,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
 .day .meta{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;line-height:max(12px,1.15em)}
-.legend{font-size:0.8125rem;gap:8px 14px;margin:10px 16px 14px}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:0.8125rem;gap:8px 10px;margin:10px 16px 14px;align-items:center}
 
 .mini-stats .card{border-radius:20px;padding:16px}
 .mini-stats .label{font-size:0.8125rem;font-weight:600;color:var(--dim)}
@@ -531,7 +530,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .day-nav-head .sheet-nav-btn{font-size:0.9375rem;white-space:nowrap}
 .mini-stats{grid-template-columns:1fr 1fr}
 html:not([data-cal="relleno"]) .day.previsto{border:0;background:transparent;box-shadow:none}
-.legend .dot{width:6px;height:6px;border-radius:50%;flex:none}
+.legend .dot{flex:none;width:14px;height:14px;margin-right:0;border-radius:50%}
 
 .pay-row .pay-btn{grid-column:2;justify-self:end}.pay-row .more-btn{grid-column:3;grid-row:1/3}
 
@@ -724,7 +723,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
   .pay-unified .more-btn{align-self:center}
 }
 /* «Cerrar el día» elevado: franja compacta, acción inmediata. */
-.work-strip.elevated{padding-top:12px;padding-bottom:12px}
+.work-strip.elevated{padding-top:12px;padding-bottom:12px;border:1.5px solid var(--accent);border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 1px var(--accent-soft)}
 .work-strip.elevated .work-actions{margin-top:10px}
 /* Pista de presupuesto visible: --surface3, 8px (styles.css) y borde
    interior para separarla de la tarjeta en ambos temas. */
@@ -758,7 +757,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 .quick-actions{margin:0 0 14px}
 /* 3,9vw (v199): a 4,4vw «Transferencia» tocaba los bordes a 320/375
    con texto grande; a 320 quedan 12,5px, sobre el suelo de 12. */
-.quick-actions button{border-radius:16px;font-size:min(1rem,3.9vw);white-space:nowrap;padding-inline:6px}
+.quick-actions button{border-radius:16px;font-size:min(1rem,3.9vw);white-space:normal;overflow-wrap:anywhere;line-height:1.15;min-height:68px;padding-inline:6px}
 /* Gráfico 6 meses: cuadrícula con valores a la izquierda, gastos con
    relleno sólido en punta (forma, no solo color) y atípico marcado. */
 .fin-chart-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:12px}
@@ -827,3 +826,110 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-rad
 .patrimonio-account-amount{flex:none;font-size:min(1.0625rem,4.6vw);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .patrimonio-hero details.calc{margin-top:0;border-top:1px solid var(--hairline)}
 .patrimonio-hero details.calc summary{margin-top:0}
+
+/* v217 · prompt visual sobre v216. Preferencias de Adri intactas: barra
+   WhatsApp sin nombres con trisquel sin fondo (V3/S1 no se aplican),
+   Patrimonio manda en Hoy y «Puedes gastar» solo en Finanzas. */
+/* V7/V5: contraste y regla de color simétrica (signo siempre visible). */
+.more-btn{color:var(--text)}
+.neg{color:var(--danger)}
+.pos{color:var(--ok)}
+.forecast-amount{color:var(--text);font-weight:700}
+
+/* V2: hoja Gasto/Ingreso compacta. Filas y teclas a 44px (mínimo Apple)
+   para que la fila de la coma entre sobre el pie sin scroll a
+   390x844 y 375x667; el pie sigue fuera del scroll (sheets.js). */
+.movement-sheet .sheet-scroll{padding-bottom:8px}
+.movement-sheet .segmented button{min-height:44px}
+.movement-sheet .amount-display{font-size:min(2.5rem,12vw);line-height:1.05;margin:4px 0 8px}
+.movement-sheet .sheet-row{min-height:44px;padding-block:6px}
+.movement-sheet .quick-amounts button{min-height:44px}
+.movement-sheet .keypad{gap:6px;margin-bottom:2px}
+.movement-sheet .keypad button{min-height:44px;height:44px;font-size:1.375rem}
+.movement-sheet .sheet-foot{padding-top:10px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+@media (max-height:700px){
+  .movement-sheet .amount-display{font-size:min(2rem,10vw);margin:0 0 4px}
+  .movement-sheet .sheet-row{min-height:44px;padding-block:2px}
+}
+
+/* V4: leyenda en rejilla de 3 sin huérfanos y símbolos con forma además
+   de color. La paleta pastel y el modo puntos/relleno no cambian. */
+.legend span{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.legend span:last-child{grid-column:1/-1;justify-content:center}
+.legend .dot.dot-trab{background:var(--p-trab-d);border-radius:50%}
+.legend .dot.dot-libre{background:transparent;border:3px solid var(--p-libre-d);border-radius:50%;box-sizing:border-box}
+.legend .dot.dot-vac{background:var(--p-vac-d);border-radius:2px}
+.legend .dot.dot-baja{background:var(--p-baja-d);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.legend .dot.dot-festivo{background:var(--p-fest-d);border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.legend .dot.dot-prev{background:transparent;border:2px dashed var(--dim);border-radius:3px;box-sizing:border-box}
+.legend .dot.overdue-legend-dot{width:10px;height:10px}
+/* Marcador de celda (puntos): más grande y con forma por tipo. */
+html:not([data-cal="relleno"]) #app .day.libre::after{background:transparent;border:2px solid var(--p-libre-d);top:1px;height:7px;box-sizing:border-box}
+html:not([data-cal="relleno"]) #app .day.vacaciones::after{width:10px;margin-left:-5px;height:8px;border-radius:0 0 2px 2px}
+html:not([data-cal="relleno"]) #app .day.baja::after{clip-path:polygon(50% 100%,0 0,100% 0);height:8px;border-radius:0}
+html:not([data-cal="relleno"]) #app .day.festivo::after{width:10px;height:10px;margin-left:-5px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
+html:not([data-cal="relleno"]) #app .day.previsto::after{background:transparent;border:2px dashed var(--dim);top:1px;height:8px;box-sizing:border-box}
+#app .day.weekend:not(.today) .num{color:var(--dim)}
+html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1px var(--hairline)}
+
+/* S3: Cerrar el día elevado como tarjeta destacada; cerrado con marca. */
+.work-strip.elevated .work-actions button.primary{min-height:52px;font-size:1.0625rem}
+.work-elevated-note,.work-closed-note{margin:8px 0 0;color:var(--dim);font-size:.9375rem;line-height:1.35;overflow-wrap:anywhere}
+.work-closed-note{color:var(--ok);font-weight:600}
+.overdue-fold{margin:0}
+.overdue-fold summary{min-height:52px}
+.overdue-fold .fold-body{padding:0}
+
+/* S5: tarjeta de estado de Ajustes. */
+.settings-status{padding:6px 16px;margin:0 0 18px}
+.settings-status-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.settings-status-row+.settings-status-row{border-top:1px solid var(--hairline)}
+.settings-status .status-warn{color:var(--amber);font-weight:600}
+
+/* S4: vista Semana. */
+.cal-view-switch{margin:0 0 12px}
+.cal-view-switch button{min-height:44px}
+.week-nav{align-items:center}
+.week-range{flex:1;min-width:0;text-align:left;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.week-card{padding:0;overflow:hidden}
+.week-day-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;text-align:left}
+.week-day-row+.week-day-row{border-top:1px solid var(--hairline)}
+.week-day-row.today{background:var(--accent-soft)}
+.week-day-row.weekend .week-day-date{color:var(--dim)}
+.week-day-date{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.week-day-date span{font-size:max(12px,var(--fs-xs));font-weight:600;text-transform:capitalize}
+.week-day-date strong{font-size:1.25rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.week-day-row .detail{overflow-wrap:anywhere}
+.week-foot{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-top:1px solid var(--hairline);color:var(--dim);font-size:.9375rem}
+.week-foot strong{color:var(--text);font-variant-numeric:tabular-nums}
+
+/* V1: zoom 200% / anchos ≤260px. Nada de una letra por línea, solapes
+   ni «…»: la fila pasa a dos líneas y las etiquetas envuelven. La barra
+   ya va sin nombres (Adri), así que no hay etiqueta que truncar. */
+@media (max-width:260px){
+  #app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .pay-unified{grid-template-columns:30px minmax(0,1fr) 36px;grid-template-areas:"ico title more" "detail detail detail" "amount amount amount" "pay pay pay";column-gap:8px;padding-inline:10px}
+  .pay-unified.calm{grid-template-areas:"ico title more" "detail detail detail" "amount amount amount"}
+  .pay-unified .title{overflow-wrap:normal;hyphens:none}
+  .pay-unified .detail{overflow-wrap:normal;font-size:max(12px,min(.9375rem,7vw))}
+  .pay-unified .amount{justify-self:start;text-align:left;white-space:nowrap}
+  .pay-unified .pay-btn{justify-self:end;max-width:100%;white-space:nowrap;padding-inline:10px}
+  .pay-unified .more-btn{justify-self:end}
+  .home-tile>span,.home-tile small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .home-tile strong{white-space:normal;overflow-wrap:anywhere}
+  .pending-head{flex-wrap:wrap;gap:4px 8px}
+  .pending-head h2,.pending-head .overdue-summary{white-space:normal;overflow-wrap:anywhere}
+  .row .grow,.menu-item .grow,.set-row .grow{min-width:0}
+  .row .title,.row .detail,.menu-item .grow{overflow-wrap:anywhere}
+  .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .quick-actions button{padding-inline:4px;font-size:min(.9375rem,6vw);hyphens:auto}
+  .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .week-day-row{padding-inline:10px;gap:8px}
+  .week-day-date{width:36px}
+  .settings-status{padding-inline:12px}
+  .fin-flow .fvalue{overflow-wrap:anywhere;text-align:right}
+  .month-nav{flex-wrap:wrap}
+  .work-actions{flex-wrap:wrap}
+  .work-actions button{min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
+  .month-nav .title{white-space:normal;overflow-wrap:anywhere}
+}

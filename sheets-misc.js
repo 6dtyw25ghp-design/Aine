@@ -39,15 +39,17 @@ export function createSheetsMisc(ctx) {
       transfer: item('transfer', 'arrowLeftRight', 'Transferencia'),
       hora: item('hora', 'clock', 'Ajuste de bolsa'),
     };
-    const order = ['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora'];
+    // v217 (S2): agrupado por dominio; data-menu y acciones intactos.
+    const dinero = ['gasto', 'ingreso', 'transfer'];
+    const trabajo = ['bote', 'shift', 'hora'];
     openSheet(`<h2>¿Qué apuntas?</h2>
       <button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
         <span class="grow">Cerrar el día</span>
         <span class="chev text-inherit" aria-hidden="true">›</span></button>
-      <p class="menu-context">Lo frecuente</p>
-      <div class="sheet-group">${order.slice(0, 4).map(k => all[k]).join('')}</div>
-      <p class="menu-context secondary">También puedes</p>
-      <div class="sheet-group">${order.slice(4).map(k => all[k]).join('')}</div>`, sheet => {
+      <p class="menu-context">Dinero</p>
+      <div class="sheet-group">${dinero.map(k => all[k]).join('')}</div>
+      <p class="menu-context secondary">Trabajo</p>
+      <div class="sheet-group">${trabajo.map(k => all[k]).join('')}</div>`, sheet => {
       sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
         chainSheet(() => ({
           'close-day': () => openCloseDay(today()),

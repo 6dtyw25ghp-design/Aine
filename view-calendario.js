@@ -14,7 +14,7 @@ export function createViewCalendario(ctx) {
   const { getState, render, openSheet, closeSheet, field, header, holidaysForYear,
     vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth,
     setCalMonth, getHoraShow, getChartSel, setMonthSlide, shiftPeriod,
-    dayCell, getSubView } = ctx;
+    dayCell, getSubView, prefs, holidayName, getCalWeek } = ctx;
   // ---------- Calendario ----------
   function monthNav(actionPrefix, period, isCurrent) {
     const fin = actionPrefix === 'fin-';
@@ -24,6 +24,49 @@ export function createViewCalendario(ctx) {
       <button class="nav-btn" data-action="${actionPrefix}month" data-d="1" aria-label="Mes siguiente">${icon('chevR')}</button>
       ${fin ? '' : `<button class="today-btn ${isCurrent ? '' : 'away'}" data-action="${actionPrefix}today">Hoy</button>`}
     </div>`;
+  }
+  // v217 (S4): vista Semana. Reutiliza calendarWeek (modelo puro) y la
+  // misma hoja del día que Mes (data-action="day"); la elección Mes|
+  // Semana es pref local y nace en Mes en instalaciones existentes.
+  function weekHtml() {
+    const mondayOf = d => M.addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));
+    const base = getCalWeek && M.isDateStr(getCalWeek()) ? getCalWeek()
+      : mondayOf(getCalMonth() === today().slice(0, 7) ? today() : `${getCalMonth()}-01`);
+    const w = M.calendarWeek(getState(), base, { today: today(), holidayName });
+    const hours = mins => M.fmtHours(mins).replace('+', '');
+    const range = `${fmtDate(w.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDate(w.weekEnd, { day: 'numeric', month: 'short' })}`;
+    const rows = w.days.map(d => {
+      const sh = d.shift;
+      const schedule = sh?.start ? `${esc(sh.start)}${sh.end ? '–' + esc(sh.end) : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${esc(sh.start2)}${sh.end2 ? '–' + esc(sh.end2) : ''}` : ''}` : '';
+      const typeLabel = d.type ? TYPE_LABEL[d.type] : 'Sin apuntar';
+      const detail = [schedule, d.minutes ? hours(d.minutes) : '',
+        d.bote ? (d.bote.status === 'pendiente' ? 'Bote pendiente de cobrar' : `Bote ${M.fmtEUR(d.bote.amountCents)}`) : '',
+        ...d.payments.map(pay => `${pay.status === 'vencido' ? 'Pago vencido' : 'Vence'}: ${esc(pay.name)} ${M.fmtEUR(pay.amountCents)}`),
+      ].filter(Boolean).join(' · ');
+      const aria = [fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+        typeLabel, d.holiday ? `festivo: ${esc(d.holiday)}` : '', detail,
+        d.date === today() ? 'hoy' : ''].filter(Boolean).join(', ');
+      const weekend = [0, 6].includes(new Date(d.date + 'T12:00:00').getDay());
+      return `<button class="row week-day-row ${esc(d.type || '')}${d.date === today() ? ' today' : ''}${weekend ? ' weekend' : ''}"
+        data-action="day" data-date="${esc(d.date)}" aria-label="${aria}">
+        <span class="week-day-date" aria-hidden="true"><span>${capFirst(fmtDate(d.date, { weekday: 'short' }).replace('.', ''))}</span><strong>${Number(d.date.split('-').pop())}</strong></span>
+        <span class="grow"><span class="title lg">${esc(d.holiday && d.type === 'festivo' ? d.holiday : typeLabel)}</span>
+        <span class="detail lg">${detail || 'Toca para marcar el día'}</span></span>
+        ${d.overdue ? '<span class="pill bad">Vencido</span>' : ''}
+        <span class="chev" aria-hidden="true">›</span></button>`;
+    }).join('');
+    return `<div class="month-nav week-nav">
+        <button class="nav-btn" data-action="cal-week" data-d="-7" aria-label="Semana anterior">${icon('chevL')}</button>
+        <span class="week-range" aria-live="polite">${range}</span>
+        <button class="nav-btn" data-action="cal-week" data-d="7" aria-label="Semana siguiente">${icon('chevR')}</button>
+        <button class="today-btn ${w.weekStart === mondayOf(today()) ? '' : 'away'}" data-action="cal-week-today">Hoy</button>
+      </div>
+      <section class="card list-card week-card" aria-label="Semana del ${range}">${rows}
+        <div class="week-foot">
+          <span>Horas trabajadas <strong>${hours(w.workedMinutes)}</strong>${w.contractMinutes ? ` de ${hours(w.contractMinutes)} de contrato (${w.diffMinutes >= 0 ? '+' : '−'}${hours(Math.abs(w.diffMinutes))})` : ''}${w.plannedMinutes ? ` · previstas ${hours(w.plannedMinutes)}` : ''}</span>
+          <span>Bote <strong>${M.fmtEUR(w.boteCents)}</strong>${w.botePending ? ` · ${w.botePending} pendiente${w.botePending === 1 ? '' : 's'}` : ''}</span>
+        </div>
+      </section>`;
   }
   function renderCalendario() {
     const [y, m] = getCalMonth().split('-').map(Number);
@@ -64,11 +107,16 @@ export function createViewCalendario(ctx) {
     const cmp = M.sameSpanComparison(getState());
     const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
 
-    const main = `${monthNav('', getCalMonth(), isCurrent)}
+    const calView = prefs?.calView === 'semana' ? 'semana' : 'mes';
+    const viewSwitch = `<div class="segmented cal-view-switch" role="group" aria-label="Vista del calendario">
+      <button data-action="cal-view" data-v="mes" class="${calView === 'mes' ? 'active' : ''}" aria-pressed="${calView === 'mes'}">Mes</button>
+      <button data-action="cal-view" data-v="semana" class="${calView === 'semana' ? 'active' : ''}" aria-pressed="${calView === 'semana'}">Semana</button>
+    </div>`;
+    const main = calView === 'semana' ? `${viewSwitch}${weekHtml()}` : `${viewSwitch}${monthNav('', getCalMonth(), isCurrent)}
       <section class="card cal-card">
         <div class="cal-viewport"><div class="cal-track" id="cal-track">${monthPanel(shiftPeriod(getCalMonth(), -1), 'prev')}${monthPanel(getCalMonth())}${monthPanel(shiftPeriod(getCalMonth(), 1), 'next')}</div></div>
       </section>
-      <div class="legend">
+      <div class="legend" aria-label="Leyenda del calendario">
         ${LEGEND.map(([key, label]) => `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`).join('')}
         <span><i class="dot overdue-legend-dot"></i>Pago vencido</span>
       </div>`;

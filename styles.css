@@ -322,7 +322,6 @@ details.fold .fold-empty{color:var(--dim);font-size:var(--fs-body);padding:14px 
 
 /* ---------- Ajustes ---------- */
 .settings-card .desc{color:var(--dim);font-size:var(--fs-body);margin:0 0 14px;line-height:1.5}
-.footer-counts{color:var(--dim);font-size:var(--fs-body);text-align:center;margin:20px 0 0;line-height:1.6}
 
 /* ---------- Bienvenida ---------- */
 .welcome{padding:26px 22px}
