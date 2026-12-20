@@ -26,10 +26,10 @@ test('v212: altura, iconos y colores sin cambio', () => {
   assert.match(ios, /#tabbar \.tabs\{min-height:64px;padding:4px\}/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px;stroke-width:1\.7\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.16\)/);
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v217'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v217'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v218'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v218'/);
 });

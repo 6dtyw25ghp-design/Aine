@@ -61,10 +61,10 @@ test('v209: cabecera «Lo que viene» en una línea con texto grande', () => {
     /\.pending-head \.overdue-summary\{margin:0;white-space:nowrap;font-size:min\(\.9375rem,3\.9vw\)\}/);
 });
 
-test('v209: barra WhatsApp y cifra sin barrita se conservan; versión', () => {
+test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.16\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v217'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v217'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v218'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v218'/);
 });

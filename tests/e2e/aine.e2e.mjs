@@ -1156,7 +1156,7 @@ export const scenarios = [
       assert.deepEqual(barra.map(b => b.nombre),
         ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
       assert.ok(barra.every(b => b.texto === ''), `sin nombres visibles a ${width}`);
-      assert.ok(barra.every(b => Math.abs(b.ico - 30) <= 0.5), `iconos a 30px a ${width}: ${JSON.stringify(barra)}`);
+      assert.ok(barra.every(b => Math.abs(b.ico - (b.nombre === 'Añadir' ? 26 : 30)) <= 0.5), `iconos 30px y trisquel 26px en círculo (v218 S1) a ${width}: ${JSON.stringify(barra)}`);
       assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
       await ctx.close();
     }
@@ -1738,7 +1738,7 @@ export const scenarios = [
     }, [sel, props]);
     const px = v => parseFloat(v);
 
-    // --- 390 oscuro: barra WhatsApp (v182), hero/tiles/sobre (v195),
+    // --- 390 oscuro: barra V3+S1 (v218), hero/tiles/sobre (v195),
     // barra de estado (v177) y lente sin propiedades individuales (v192).
     {
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
@@ -1750,10 +1750,10 @@ export const scenarios = [
       // sigue dentro por clampPillX y se verifica en el escenario v199.
       assert.equal(bar.overflowX, 'visible'); assert.equal(bar.overflowY, 'visible');
       const tab = await cs(page, '#tab-hoy', ['color']);
-      assert.equal(tab.color, 'rgb(255, 255, 255)');
+      assert.equal(tab.color, 'rgb(102, 176, 255)', 'activa en acento (v218 V3)');
       const pill = await cs(page, '#tabbar .pill-bg',
         ['backgroundColor', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
-      assert.equal(pill.backgroundColor, 'rgb(0, 0, 0)', 'óvalo negro activo');
+      assert.equal(pill.backgroundColor, 'rgba(255, 255, 255, 0.16)', 'cápsula clara activa (v218 V3)');
       assert.equal(pill.borderTopLeftRadius, '28px');
       assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
       assert.equal(pill.scale, 'none', 'sin scale individual (v192)');

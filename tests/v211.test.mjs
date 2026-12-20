@@ -47,7 +47,7 @@ test('v211: iconos más grandes (30px), barra y objetivo táctil sin encoger', (
   assert.match(ios, /#tabbar \.tab\{[^}]*grid-template-rows:1fr[^}]*place-items:center[^}]*min-height:56px/);
   assert.match(ios, /#tabbar \.tab \.ico\{width:32px;height:32px/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px;stroke-width:1\.7\}/);
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:30px;height:30px;stroke-width:1\.4\}/);
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:26px;height:26px;stroke-width:1\.4\}/);
   // Misma altura de barra que v199-v210: no se mueve en Ajustes.
   assert.match(ios, /#tabbar \.tabs\{min-height:64px;padding:4px\}/);
   assert.match(ios, /#tabbar\{left:16px;[^}]*min-height:64px/);
@@ -55,12 +55,12 @@ test('v211: iconos más grandes (30px), barra y objetivo táctil sin encoger', (
   // (ahora es el último span): fuera los span:last-child de la barra.
   assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
   assert.doesNotMatch(src('styles.css'), /#tabbar \.tab>span:last-child/);
-  // Colores WhatsApp y óvalo negro intactos.
+  // Colores WhatsApp y cápsula clara v218 (V3, Adri).
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.16\)/);
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v217'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v217'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v218'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v218'/);
 });

@@ -64,7 +64,7 @@ test('spec · fila de pago sale con fundido y colapso sin retrasar el dato', () 
   assert.match(ios, /@media \(prefers-reduced-motion:reduce\)\{[^}]*\.pay-row-exit\{display:none\}/s);
 });
 
-test('ui · trisquel sin fondo ni sombra y título de hoja sin recuadro de foco', () => {
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:transparent[^}]*box-shadow:none[^}]*border:0/);
+test('ui · trisquel en círculo de acento sin sombra (v218 S1, Adri) y título de hoja sin recuadro de foco', () => {
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:var\(--ios-fill\)[^}]*box-shadow:none[^}]*border:0/);
   assert.match(ios, /\.sheet-head h2:focus-visible\{outline:none\}/);
 });

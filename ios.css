@@ -430,7 +430,7 @@ html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,
    la misma barra de 64px; objetivo táctil de 56px intacto. */
 #tabbar .tab{grid-template-rows:1fr;place-items:center;gap:0;font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0}
 #tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none}
-#tabbar .tab.add>.ico{background:transparent;color:inherit;box-shadow:none;border:0}
+#tabbar .tab.add>.ico{width:44px;height:44px;border-radius:50%;background:var(--ios-fill);color:rgb(255,255,255);box-shadow:none;border:0}/* v218 S1 */
 #tabbar .tab .svg-ico{width:30px;height:30px;stroke-width:1.7}
 #tabbar .tab.active{color:var(--accent);font-weight:500}
 #tabbar .tab.active .ico{transform:none}
@@ -521,7 +521,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
   .btn:active,.pay-btn:active,.day:active{transform:none}
 }
 @keyframes fade-only{from{opacity:0}to{opacity:1}}
-#tabbar .tab.add .svg-ico{width:30px;height:30px;stroke-width:1.4}
+/* v218 S1: el trisquel va a 26px dentro del círculo (regla v218 arriba). */
 
 .segmented{border:0;background:var(--surface2);border-radius:10px;padding:2px;grid-auto-flow:column;grid-auto-columns:1fr}
 .movement-kind{grid-template-columns:repeat(3,1fr)}
@@ -626,11 +626,16 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
 /* v181 · Hoy: importe de tile en px acotado, Dynamic Type no corta el € */
 
 .home-tile strong{font-size:1.0625rem;font-weight:600;font-size:min(1.0625rem,4.2vw);letter-spacing:-.02em;white-space:nowrap}
-/* v182 · barra como WhatsApp (captura de Adri): gris oscuro, blanco, activo negro ovalado */
+/* v218 · V3+S1 (Adri: «Quiero V3 y S1 aunque cambien mi barra
+   actual»): en oscuro la activa va en acento sobre cápsula clara y
+   las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
+   casi invisible); Añadir es un círculo relleno de acento con el
+   trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
 html:not([data-theme="light"]) #tabbar{background:rgba(42,42,44,.82)}
-html:not([data-theme="light"]) #tabbar .tab{color:rgb(255,255,255)}
-html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(255,255,255)}
-html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,0,0);border-radius:28px}
+html:not([data-theme="light"]) #tabbar .tab{color:rgba(255,255,255,.62)}
+html:not([data-theme="light"]) #tabbar .tab.active{color:var(--accent)}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16);border-radius:28px}
+#tabbar .tab.add .svg-ico{width:26px;height:26px;stroke-width:1.4}
 
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
 .row .detail,.home-coming-row .detail{overflow-wrap:anywhere;overflow:visible;text-overflow:clip}

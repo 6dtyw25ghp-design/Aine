@@ -1,5 +1,15 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v218
+
+## V3+S1: pestaña activa visible y botón central Añadir (Adri)
+
+- Hecho V3: a petición expresa de Adri («Quiero V3 y S1 aunque cambien mi barra actual»), en oscuro la pestaña activa va en azul de acento sobre cápsula clara (rgba(255,255,255,.16), contraste acento/cápsula ≈4,2:1 y acento/barra ≈6,9:1) y las inactivas quedan atenuadas al 62 %; se retira el óvalo negro con icono blanco de v182, que apenas se distinguía. En claro se mantiene el criterio que ya había (acento sobre cápsula gris). Animación de cápsula/lente y gestos sin cambio.
+- Hecho S1: «Añadir» se lee como acción: círculo relleno de 44px en color de acento (--ios-fill, el relleno con blanco ≥4,5:1) con el trisquel blanco de 26px dentro, en claro y oscuro. Sigue abriendo la hoja sin cambiar de página, con aria-haspopup="dialog" y nombre accesible «Añadir»; al arrastrar la lente sobre él se agranda como antes. Sin nombres visibles, iconos a 30px, barra de 64px subida (v211/v212) y trisquel intacto como motivo.
+- Hecho: test primero en rojo (tests/v218.test.mjs, 4 casos: 3 en rojo); expectativas de versión de tests anteriores ajustadas a v218 explicándolo. v210 archivada en CHANGELOG-archive.md (≤8 entradas).
+- Parcial: verificación en Node/Chromium con captura de la barra en claro y oscuro; falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v217
 
 ## Prompt visual sobre v216: zoom, hojas, calendario Semana y estructura
@@ -71,15 +81,3 @@
 - Hecho accesibilidad: el nombre de cada pestaña se conserva como nombre accesible (`aria-label`, con `aria-current` en la activa y `aria-haspopup` en Añadir), así VoiceOver sigue anunciando Hoy/Calendario/Añadir/Finanzas/Ajustes; el icono va `aria-hidden`. Objetivo táctil intacto: 56px de alto por pestaña (≥44). Fuera las reglas CSS de etiqueta (`span:last-child`), que sin nombre caerían sobre el icono. Test primero en rojo (`tests/v211.test.mjs`, 3 casos); expectativas de v75/v89/v96/v182/v190/v209, auditoría, referencia iOS y E2E ajustadas explicándolo (etiqueta visible → nombre accesible, icono 25→30px), sin borrar cobertura. v203 archivada en `CHANGELOG-archive.md` (≤8 entradas).
 - Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura en el informe de entrega); falta el veredicto en el iPhone de Adri: iconos a 30px sin nombres con su texto grande y lente al deslizar hasta Ajustes. Nada declarado «verificado en iPhone».
 - No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v210
-
-## Fase 3 bloque C: C2/C3/C5 preparados sin activar
-
-- Hecho: vigencia del bloque C revisada tras v208/v209 y preparación completada sin cambiar el comportamiento (solo sube la versión, como en v204). C1 sigue activado desde v205 y no se rehace; C4 sigue abierto por decisión de Adri. Diseño reescrito en `docs/bloque-c-diseno.md` con activación, verificación, rollback y recomendación en llano por punto: C3 primero (probado antes en Aine pruebas), C5 cuando Adri haga los pasos manuales en GitHub, C2 solo como guarda en `mergeStates` y sin prisa. Cada punto necesita su OK explícito aparte.
-- Hecho C2: el informe de duplicados (`experimental/bloque-c-propuestas.js`) distingue copias que difieren de verdad (`distintos`, contando `updatedAt`) de idénticas, informa las filas sin clave que también colapsan en el `Map` de `mergeStates` (`sinClave`, antes se saltaban) y dice cuál sobreviviría hoy (`sobrevive`: la última del array, aunque su marca sea más vieja, verificado con reproducción). Documentado por qué el riesgo actual es bajo: `sync-ui.js` fusiona sobre `normalizeState(cloud.data)` y la normalización ya resuelve duplicados; activar revisando la nube en crudo no se recomienda sin un caso real. Expectativas de v204 ajustadas al informe enriquecido.
-- Hecho C3: migración propuesta con preflight y verificación de solo lectura comentados y `lock_timeout` de 5 s, y rollback preparado en `docs/bloque-c-migracion-rollback.sql` (deshace force y CHECK sin re-conceder nada a `anon`/`public`). Nada ejecutado contra producción ni contra ningún proyecto.
-- Hecho C5: cabecera de `docs/pages-workflow.yml` con los pasos manuales exactos y en orden seguro (crear el workflow, variable, Source, verificar; rollback a la rama `main`); `dist/` verificado limpio (48 archivos de runtime, sin tests/docs/experimental/`schema.sql`, misma URL y CSP estricta intacta).
-- Hecho: guardas nuevas en `tests/v210.test.mjs` (6 casos, primero en rojo) que garantizan que C2/C3/C5 no están activados: ningún módulo de runtime importa la propuesta, `mergeStates` sigue colapsando sin conflicto (pin del comportamiento vigente), `schema.sql` sin el endurecimiento, sin `.github/workflows/pages.yml` y `dist/` sin el taller. `experimental/README.md` nombra ya `bloque-c-propuestas.js`.
-- Parcial: verificación en Node/Chromium (suite, tsc y E2E en el informe de entrega); la migración C3 no se ha probado contra PostgreSQL en este entorno (sin Docker) y el workflow C5 no se ha corrido en Actions: ambas cosas forman parte de su activación con OK, primero en Aine pruebas. Falta el veredicto en el iPhone de Adri de v209 (texto grande), sin cambios de interfaz en v210.
-- No hecho: activar C2, C3 o C5 (cada uno con su OK); ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; Pages sigue sirviendo la raíz de `main`. Cifras y fórmulas intactas; dinero en céntimos enteros.

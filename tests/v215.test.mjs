@@ -76,8 +76,8 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
   assert.doesNotMatch(block, /linear-gradient\(90deg|height:4px|height:3px/);
 });
 
-test('v215 · versión y caché aine-v217', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v217'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v217'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v217$/m);
+test('v215 · versión y caché aine-v218', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v218'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v218'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v218$/m);
 });
