@@ -61,6 +61,8 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await waitText(page, 'Hoy');
     assert.match(await appText(page), /Patrimonio total/);
+    // v214 (Adri): en Hoy no aparece «Puedes gastar» (vive en Finanzas).
+    assert.doesNotMatch(await appText(page), /Puedes gastar/);
     await sweepUndefined(page, errors);
     // Fase 4: una página por pestaña, sin selectores de sub-vista.
     await page.click('#tab-calendario'); await page.waitForTimeout(300);
@@ -369,9 +371,12 @@ export const scenarios = [
     seed.accounts.push({ id: 'ahorro', name: 'Ahorro', type: 'otra', openingCents: 420000,
       openingDate: today, openingBaselineCents: 0, confirmed: true });
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
-    const before = await appText(page);
+    // v214 (Adri): Patrimonio manda en Hoy; excluir Ahorro mueve el
+    // «Puedes gastar» de Finanzas, no el patrimonio de Hoy.
+    const patrimonioBefore = await page.locator('.patrimonio-amount').innerText();
     await page.locator('[data-scroll="fin-cuentas"]').click();
     await page.waitForTimeout(600);
+    const puedesBefore = await page.locator('#fin-cuentas .big').innerText();
     await page.locator('.account-row[data-id="ahorro"]').click();
     await page.waitForSelector('#a-exclude');
     await page.click('#a-exclude');
@@ -379,11 +384,13 @@ export const scenarios = [
     await page.waitForTimeout(600);
     const st = await storedState(page);
     assert.equal(st.accounts.find(a => a.id === 'ahorro').excludeFromSpendable, true);
+    assert.notEqual(await page.locator('#fin-cuentas .big').innerText(), puedesBefore);
     await page.click('#tab-hoy'); await page.waitForTimeout(400);
     await page.locator('#calc-details summary').click(); await page.waitForTimeout(300);
     const after = await appText(page);
-    assert.match(after, /Fuera de «puedes gastar»: Ahorro/);
-    assert.notEqual(after.match(/Puedes gastar\s*([^\n]+)/)?.[1], before.match(/Puedes gastar\s*([^\n]+)/)?.[1]);
+    assert.match(after, /Fuera del margen: Ahorro/);
+    assert.doesNotMatch(after, /Puedes gastar/);
+    assert.equal(await page.locator('.patrimonio-amount').innerText(), patrimonioBefore);
     assert.deepEqual(errors, []); await ctx.close();
   }],
 
@@ -653,13 +660,20 @@ export const scenarios = [
   ['v13 Hoy: pagar vencido desde Lo que viene actualiza el hero', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await waitText(page, 'Lo que viene');
-    const heroBefore = await page.locator('.spend-amount').innerText();
+    // v214 (Adri): el hero de Hoy es Patrimonio; el «Puedes gastar»
+    // que ya descontaba el vencido vive en Finanzas.
+    await page.click('#tab-finanzas'); await page.waitForTimeout(400);
+    const puedesBefore = await page.locator('#fin-cuentas .big').innerText();
+    await page.click('#tab-hoy'); await page.waitForTimeout(400);
+    const heroBefore = await page.locator('.patrimonio-amount').innerText();
     await page.locator('.home-coming [data-action="pay"][data-id="seed-vencido"]').first().click();
     await page.waitForSelector('#pay-confirm'); await page.click('#pay-confirm');
     await page.waitForTimeout(600);
     const st = await storedState(page);
     assert.ok(st.scheduled.find(p => p.id === 'seed-vencido').paidMovementId);
-    assert.equal(await page.locator('.spend-amount').innerText(), heroBefore); // el vencido ya estaba descontado
+    assert.notEqual(await page.locator('.patrimonio-amount').innerText(), heroBefore); // el pago sale del patrimonio
+    await page.click('#tab-finanzas'); await page.waitForTimeout(400);
+    assert.equal(await page.locator('#fin-cuentas .big').innerText(), puedesBefore); // el vencido ya estaba descontado
     assert.deepEqual(errors, []); await ctx.close();
   }],
   ['v13 Hoy: primer uso sin saldo fijado no pinta ceros engañosos', async (browser, baseURL) => {
@@ -1756,12 +1770,12 @@ export const scenarios = [
             labelFs: parseFloat(getComputedStyle(label).fontSize),
             strongTop: strong.getBoundingClientRect().top };
         }));
-      assert.ok(tiles.length >= 3);
+      assert.equal(tiles.length, 2); // v214: Cierre y Próx. 7 días; Patrimonio es el hero
       for (const t of tiles) {
         assert.equal(t.labelWs, 'nowrap', 'etiqueta tile en una línea');
         assert.ok(t.labelH < t.labelFs * 1.6, `etiqueta sin envolver: ${JSON.stringify(t)}`);
       }
-      const tops = tiles.slice(1).map(t => t.strongTop); // v213: banner Patrimonio en su fila
+      const tops = tiles.map(t => t.strongTop); // v214: los dos tiles comparten fila
       assert.ok(Math.max(...tops) - Math.min(...tops) <= 1,
         `importes en la misma línea base: ${tops}`);
       const track = await cs(page, '.envelope-track', ['height', 'backgroundColor']);
@@ -1861,7 +1875,7 @@ export const scenarios = [
       assert.ok(Math.abs(label.icoW - 30) <= 0.5 && Math.abs(label.icoH - 30) <= 0.5,
         `icono Calendario a 30px: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
-      const tileStrong = await cs(page, '.home-tile:not(.patrimonio-banner) strong', ['fontSize']);
+      const tileStrong = await cs(page, '.home-tile strong', ['fontSize']); // v214: sin tile Patrimonio
       assert.ok(px(tileStrong.fontSize) <= 320 * 0.042 + 0.1,
         `importe tile acotado por ancho: ${tileStrong.fontSize}`);
       assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del tile sin cortar');

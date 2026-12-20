@@ -92,35 +92,38 @@ export function createViewHoy(ctx) {
       <span class="grow">${esc(a.text)}</span>${extra}${action}</section>`;
   }
   function heroHtml(hm) {
-    if (hm.hero.state==='setup') return `<section class="card spend-hero" aria-label="Fija el saldo de tus cuentas">
-      <p class="spend-kicker">Puedes gastar</p><h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
+    // v214 (Adri): el banner principal de Hoy es Patrimonio total;
+    // «Puedes gastar» vive en Finanzas (v213) y ya no aparece en Hoy.
+    if (hm.hero.state==='setup') return `<section class="card spend-hero patrimonio-hero" aria-label="Fija el saldo de tus cuentas">
+      <p class="spend-kicker">Patrimonio total</p><h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
       <p class="muted">Sin tu saldo real, Áine no inventa cifras.</p>
       <button class="btn" data-action="setup">Fijar mi dinero</button></section>`;
     const f = hm.hero.forecast;
+    const total = hm.tiles ? hm.tiles.total.cents : f.total;
+    const excludedCount = hm.tiles ? hm.tiles.total.excludedCount : 0;
     const horizonLabel = hm.hero.horizonMode==='payday'
       ? fmtDate(hm.hero.nextPayDate,{day:'numeric',month:'short'})
       : fmtDate(hm.hero.horizonDate,{day:'numeric',month:'short'});
-    const extra = f.horizonExtra?.length
-      ? `Incluye ${M.fmtEUR(f.horizonExtra.reduce((sum,p)=>sum+p.amountCents,0))} ${f.horizonExtra.length===1
-        ? `del ${fmtDate(f.horizonExtra[0].date,{day:'numeric',month:'short'})}`
-        : `en pagos hasta el ${fmtDate(f.horizonDate,{day:'numeric',month:'short'})}`}` : '';
+    // El aviso de margen cero/negativo se queda: es una alerta, no el
+    // banner; la línea €/día y el extra del horizonte se van con el
+    // banner a Finanzas.
     const stateLine = hm.hero.state==='zero'
       ? `<p class="hero-state">Hoy no te queda margen${hm.hero.liberator?`. Lo libera ${esc(hm.hero.liberator.name)} (${relDate(hm.hero.liberator.date,hm.today)})`:''}.</p>`
       : hm.hero.state==='negative'
       ? `<p class="hero-state danger">${icon('bolt')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
-    const aria = `Puedes gastar ${M.fmtEUR(hm.hero.puedesGastar).replace('€','euros')}, unos ${M.fmtEUR(Math.abs(hm.hero.perDay)).replace('€','euros')} al día hasta el ${fmtDate(hm.hero.horizonMode==='payday'?hm.hero.nextPayDate:hm.hero.horizonDate,{day:'numeric',month:'long'})}`;
-    return `<section class="card spend-hero" aria-label="${aria}">
-      <p class="spend-kicker">Puedes gastar</p>
-      <button class="spend-amount selectable" data-action="hero-detail" aria-label="${esc(aria)}. Ver cómo se calcula">${M.fmtEUR(hm.hero.puedesGastar)}</button>
-      <p class="spend-sub">≈ ${M.fmtEUR(hm.hero.perDay)}/día hasta el ${horizonLabel}</p>${extra?`<p class="spend-extra">${extra}</p>`:``}
+    const aria = `Patrimonio total ${M.fmtEUR(total).replace('€','euros')}`;
+    return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
+      <p class="spend-kicker">Patrimonio total</p>
+      <button class="spend-amount patrimonio-amount selectable" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${M.fmtEUR(total)}</button>
+      ${excludedCount?`<p class="spend-sub">+${excludedCount} ${excludedCount===1?'cuenta':'cuentas'} fuera del margen</p>`:''}
       ${stateLine}
       <details class="calc" ${prefs.calcOpen?'open':''} id="calc-details">
         <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
         <p class="muted small calc-text">${M.excludedFromSpendable(getState()).length
-          ? `Fuera de «puedes gastar»: ${M.excludedFromSpendable(getState()).map(a=>esc(a.name)).join(', ')} (${M.fmtEUR(f.excludedCents)}), que sí suma en tu total. Lo que cuenta (${M.fmtEUR(f.spendable)}) menos los pagos`
-          : `Tu total (${M.fmtEUR(f.total)}) menos los pagos`}
-        pendientes (${M.fmtEUR(f.horizonPendingCents)}, incluidos vencidos y hoy) da lo que puedes gastar.
-        El cierre suma ingresos apuntados (${M.fmtEUR(f.pendingIncomeCents||0)}), bote pendiente
+          ? `Fuera del margen: ${M.excludedFromSpendable(getState()).map(a=>esc(a.name)).join(', ')} (${M.fmtEUR(f.excludedCents)}), que sí suma en tu patrimonio. Lo que cuenta para el margen (${M.fmtEUR(f.spendable)}) menos los pagos`
+          : `Tu patrimonio (${M.fmtEUR(f.total)}) menos los pagos`}
+        pendientes (${M.fmtEUR(f.horizonPendingCents)}, incluidos vencidos y hoy) da tu margen hasta el ${horizonLabel}.
+        El cierre previsto suma ingresos apuntados (${M.fmtEUR(f.pendingIncomeCents||0)}), bote pendiente
         (${M.fmtEUR(f.pendingBoteCents||0)}) y bote estimado (${M.fmtEUR(f.projectedBote)}).
         Sin contar la nómina: cada mes cobras una cantidad distinta.</p>
       </details></section>`;
@@ -133,10 +136,6 @@ export function createViewHoy(ctx) {
     // de siempre en home-model, sin tocar el cálculo) y se rotula
     // «sin vencidos» para que no parezca que faltan.
     return `<section class="home-tiles" aria-label="Datos clave">
-      <button class="home-tile patrimonio-banner" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas"
-        aria-label="Patrimonio total: ${M.fmtEUR(hm.tiles.total.cents)}">
-        <span>Patrimonio total</span><strong class="selectable">${M.fmtEUR(hm.tiles.total.cents)}</strong>
-        <small>${hm.tiles.total.excludedCount?`+${hm.tiles.total.excludedCount} fuera de «puedes gastar»`:''}</small></button>
       <button class="home-tile" data-action="hero-detail">
         <span>Cierre previsto</span>
         <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong><small></small></button>

@@ -70,7 +70,10 @@ test('1 UI: interruptor en crear/editar, etiqueta y Cómo se calcula nombra excl
   assert.match(app, /Útil para ahorro o dinero que no quieres tocar/);
   assert.match(app, /excludeFromSpendable/);
   const hoy = createViewHoy(base(seed(true))).renderHoy();
-  assert.match(hoy, /Fuera de «puedes gastar»: Ahorro/);
+  // v214 (Adri): en Hoy la frase «puedes gastar» ya no aparece; la
+  // excluida se nombra como fuera del margen y sí suma en Patrimonio.
+  assert.doesNotMatch(hoy, /puedes gastar/i);
+  assert.match(hoy, /Fuera del margen: Ahorro/);
   assert.match(hoy, /Cómo se calcula[\s\S]*Ahorro/);
   const fin = createViewFinanzas(base(seed(true))).renderFinanzas();
   assert.match(fin, /fuera de «puedes gastar»/);
@@ -85,7 +88,8 @@ test('3 KPI Hoy: sin ellipsis, reparto y etiquetas cortas', () => {
   const hoy = createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(hoy, /Vacaciones|Bolsa de horas/); // v13: salen de Hoy
   assert.match(hoy, /Horas y vacaciones/);
-  assert.match(css, /\.home-tiles\{display:grid;grid-template-columns:repeat\(3/);
+  // v214: dos tiles (Cierre y Próx. 7 días); Patrimonio es el hero.
+  assert.match(css, /\.home-tiles\{display:grid;grid-template-columns:repeat\(2/);
   assert.match(css, /\.spend-hero \.spend-amount\{[^}]*white-space:nowrap/);
 });
 test('4 Mes: etiquetas visibles Lib./Vac./Fes./Baja en segunda línea', () => {

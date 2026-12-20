@@ -286,8 +286,13 @@ test('2.1/2.4 UI: Hoy dice el horizonte, Ajustes lo ofrece y Finanzas omite', as
     getFinView: () => 'pagos', getFinFiltersOpen: () => false,
     autoBackupInfo: () => ({ rows: [], warning: '' }), getSubView: () => 'dinero' }; // v195: en su subpantalla push
   const hoy = createViewHoy(ctx).renderHoy();
-  assert.match(hoy, /spend-amount selectable\"[^>]*>−300,00/);
-  assert.match(hoy, /Incluye 600,00.*del 1 ene/);
+  // v214 (Adri): Hoy manda Patrimonio (300,00) y «Puedes gastar»
+  // (−300,00, con su horizonte) vive en Finanzas; el extra del
+  // horizonte ya no se pinta en Hoy.
+  assert.match(hoy, /Patrimonio total[\s\S]*?patrimonio-amount selectable\"[^>]*>300,00/);
+  assert.doesNotMatch(hoy, /puedes gastar|Incluye 600,00/i);
+  const finBanner = createViewFinanzas(ctx).renderFinanzas();
+  assert.match(finBanner, /Puedes gastar[\s\S]*?−300,00/);
   const ajustes = createViewAjustes(ctx).renderAjustes();
   assert.match(ajustes, /Fin de mes \+ 7 días/);
   assert.match(ajustes, /Tu próximo cobro/);

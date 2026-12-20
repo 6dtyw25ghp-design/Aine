@@ -37,7 +37,7 @@ const finanzasHtml=st=>createViewFinanzas({...base(st),
 test('v183: Hoy pinta tiles con etiqueta e importe completos',()=>{
   const html=hoyView(seed()).renderHoy();
   const tiles=[...html.matchAll(/<button class="home-tile[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.ok(tiles.length>=3,'tiles presentes');
+  assert.equal(tiles.length,2,'tiles presentes'); // v214: Cierre y Próx. 7 días; Patrimonio es el hero
   for(const [,inner] of tiles){
     assert.match(inner,/<span>[^<]+<\/span>/,'etiqueta entera');
     assert.match(inner,/<strong[^>]*>[^<]*€<\/strong>/,'importe entero con €');

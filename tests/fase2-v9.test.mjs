@@ -84,7 +84,9 @@ test('2.1 Hoy: cabecera, orden, sin duplicados y aviso de copia en una fila', ()
   noUndefined(html);
   assert.match(html, /<h1>Hoy<\/h1>/);
   assert.match(html, /11 de diciembre/i);
-  order(html, ['Puedes gastar', 'Patrimonio total', 'Lo que viene', 'Este mes', 'Tu semana', 'backup-row']);
+  // v214 (Adri): Patrimonio manda en Hoy y «Puedes gastar» ya no aparece ahí (vive en Finanzas).
+  assert.doesNotMatch(html, /puedes gastar/i);
+  order(html, ['Patrimonio total', 'Cierre previsto', 'Próx. 7 días', 'Lo que viene', 'Este mes', 'Tu semana', 'backup-row']);
   // Aviso de copia: una fila compacta con las dos salidas.
   const row = html.slice(html.indexOf('backup-row'));
   assert.match(row, /data-action="export"/);
