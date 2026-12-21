@@ -357,7 +357,7 @@ export function createSheetsDia(ctx) {
       };
     });
   }
-  function openDaySheet(date) {
+  function openDaySheet(date, slideDir = 0) {
     const sh = getState().shifts.find(s => s.date === date);
     const bote = getState().bote.find(b => b.date === date);
     const type = dayType(date);
@@ -380,13 +380,13 @@ export function createSheetsDia(ctx) {
       $('#d-bote', sheet).onclick = go(() => openBoteSheet(date));
       $('#d-shift', sheet).onclick = go(() => openShiftSheet(date));
       $('#d-close', sheet).onclick = go(() => openCloseDay(date));
-      sheet.querySelector('[data-sheet-prev]').onclick = go(() => openDaySheet(M.addDays(date, -1)));
-      sheet.querySelector('[data-sheet-next]').onclick = go(() => openDaySheet(M.addDays(date, 1)));
+      sheet.querySelector('[data-sheet-prev]').onclick = () => openDaySheet(M.addDays(date, -1), -1); // v223: en sitio, deslizando
+      sheet.querySelector('[data-sheet-next]').onclick = () => openDaySheet(M.addDays(date, 1), 1);
       const confirm = $('#d-confirm', sheet);
       if (confirm) confirm.onclick = () => {
         dispatch({ msg: 'Turno confirmado.', mutate: () => M.confirmShift(getState(), date) }) !== false && closeSheet();
       };
-    }, { nav: 'day', detent: 'day', label: capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })) });
+    }, { nav: 'day', detent: 'day', slide: slideDir, label: capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })) });
   }
   function openContextMenu(title, items) {
     openSheet(`<div class="context-menu">

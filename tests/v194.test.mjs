@@ -68,7 +68,7 @@ test('v194 · 1: un solo dato por celda; el resto va en el aria-label y la hoja 
     openDaySheet: () => {}, swipeRow: inner => inner, syncAlertState: () => ({}) });
   const worked = view.dayCell('2026-12-10');
   assert.equal(count(worked, 'class="meta'), 1, worked);
-  assert.match(worked, /58,60€/);
+  assert.match(worked, /58,6\u00A0€/); // v223: compacto de celda, no «58,60€» cortado
   assert.doesNotMatch(worked, />8 h</);
   assert.match(worked, /aria-label="[^"]*turno 09:00 a 17:00[^"]*bote 58,60/);
   const libre = view.dayCell('2026-12-12');
@@ -137,6 +137,6 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v222'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v222'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v223'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v223'/);
 });

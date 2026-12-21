@@ -15,7 +15,7 @@ const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'
 test('euros del calendario: todo importe acotado por ancho, con margen', () => {
   const ios = read('ios.css');
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\);letter-spacing:-\.06em\}/);
+  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\);letter-spacing:-\.06em\}/); // v223
   // La tarjeta cede aire lateral para ensanchar la celda.
   assert.match(ios, /\.cal-card\{padding:8px 4px\}/);
 });

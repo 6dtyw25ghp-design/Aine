@@ -2238,4 +2238,101 @@ export const scenarios = [
       assert.deepEqual(errors,[]);await ctx.close();
     }
   }],
+  // v223 (Adri): bote de 100 € cortado en el calendario/horario.
+  // Celda Mes y tira de Hoy con 100 € y 127,55 € a 402 raíz 23:
+  // el importe entero dentro de su celda, sin corte.
+  ['v223 bote 100 y 127,55 enteros en celda calendario y tira Hoy', async (browser, baseURL) => {
+    const seed = seedState();
+    const month = today.slice(0, 7);
+    const other = `${month}-${today.endsWith('-15') ? '16' : '15'}`;
+    M.upsertBote(seed, { date: today, amountCents: 10000, status: 'cobrado', method: 'efectivo' });
+    M.upsertBote(seed, { date: other, amountCents: 12755, status: 'cobrado', method: 'efectivo' });
+    const { ctx, page, errors } = await newPage(browser, baseURL, { seed, width: 402, height: 874 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
+    const measure = () => page.evaluate(() => [...document.querySelectorAll('.day .meta.amt')]
+      .filter(e => /100|127/.test(e.textContent)).map(e => {
+        const cell = e.closest('.day').getBoundingClientRect();
+        const r = document.createRange(); r.selectNodeContents(e);
+        const t = r.getBoundingClientRect();
+        return { text: e.textContent, left: t.left - cell.left, right: cell.right - t.right,
+          fs: parseFloat(getComputedStyle(e).fontSize) };
+      }));
+    await page.waitForTimeout(400);
+    let g = await measure(); // tira Tu semana en Hoy (100 € de hoy)
+    assert.ok(g.length >= 1 && g.every(x => x.left >= -0.5 && x.right >= -0.5),
+      `Hoy tira: importe cortado ${JSON.stringify(g)}`);
+    await page.click('#tab-calendario'); await page.waitForTimeout(500);
+    g = await measure(); // Mes: 100 € y 127,55 €
+    assert.ok(g.length >= 2 && g.every(x => x.left >= -0.5 && x.right >= -0.5),
+      `Calendario Mes: importe cortado ${JSON.stringify(g)}`);
+    assert.ok(g.some(x => x.text.includes('100')), `falta 100: ${JSON.stringify(g)}`);
+    // Semana (horario): detalle con bote completo sin corte horizontal.
+    await page.locator('[data-action="cal-view"][data-v="semana"]').click();
+    await page.waitForTimeout(500);
+    const week = await page.evaluate(() => [...document.querySelectorAll('.week-day-row .detail')]
+      .map(e => ({ text: e.textContent, clip: e.scrollWidth - e.clientWidth })));
+    assert.ok(week.every(x => x.clip <= 1), `Semana detalle cortado ${JSON.stringify(week)}`);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
+  // v223: Tu semana abre/cierra con altura animada (no salto) y
+  // cambiar de día en la hoja desliza sin parpadeo de scrim.
+  ['v223 animaciones Tu semana y cambiar día', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402, height: 874 });
+    await page.waitForTimeout(400);
+    const heights = await page.evaluate(async () => {
+      const det = document.querySelector('#week-details');
+      const sum = det.querySelector('summary');
+      const sample = async () => {
+        const hs = [];
+        const t0 = performance.now();
+        while (performance.now() - t0 < 320) {
+          hs.push(det.getBoundingClientRect().height);
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        return hs;
+      };
+      const openH = det.getBoundingClientRect().height;
+      sum.click();
+      const closing = await sample();
+      const closedH = det.getBoundingClientRect().height;
+      const closedOpen = det.open;
+      sum.click();
+      const opening = await sample();
+      return { openH, closedH, closedOpen, reopened: det.open,
+        closingMid: closing.some(h => h > closedH + 4 && h < openH - 4),
+        openingMid: opening.some(h => h > closedH + 4 && h < openH - 4),
+        aria: sum.getAttribute('aria-expanded') };
+    });
+    assert.ok(heights.closedH < heights.openH - 20, JSON.stringify(heights));
+    assert.equal(heights.closedOpen, false);
+    assert.equal(heights.reopened, true);
+    assert.ok(heights.closingMid && heights.openingMid,
+      `sin altura intermedia (salto): ${JSON.stringify(heights)}`);
+    assert.equal(heights.aria, 'true');
+    // Cambiar de día: título cambia, scrim estático, clase de slide.
+    await page.locator('.week-strip .day.today, .week-strip .day').first().click();
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() =>
+      document.querySelector('#sheet-root .sheet-head h2')?.textContent);
+    await page.locator('[data-sheet-next]').click();
+    await page.waitForTimeout(120);
+    const mid = await page.evaluate(() => ({
+      title: document.querySelector('#sheet-root .sheet-head h2')?.textContent,
+      cls: document.querySelector('#sheet-root .sheet')?.className,
+      scrim: document.querySelector('#sheet-root .scrim')?.className,
+      opacity: getComputedStyle(document.querySelector('#sheet-root .scrim')).opacity }));
+    assert.notEqual(mid.title, before, JSON.stringify(mid));
+    assert.match(mid.cls, /day-slide-next/);
+    assert.match(mid.scrim, /static/);
+    assert.equal(mid.opacity, '1');
+    await page.waitForTimeout(400);
+    await page.locator('[data-sheet-prev]').click();
+    await page.waitForTimeout(120);
+    const back = await page.evaluate(() => ({
+      title: document.querySelector('#sheet-root .sheet-head h2')?.textContent,
+      cls: document.querySelector('#sheet-root .sheet')?.className }));
+    assert.equal(back.title, before);
+    assert.match(back.cls, /day-slide-prev/);
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
 ]

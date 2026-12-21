@@ -109,6 +109,52 @@ export const currentTranslate = el => {
 };
 export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
 
+// v223 (Adri: animaciones de abrir/cerrar mal): todo <details> de la
+// app y las hojas (Tu semana, vencidos, categorías, fecha, privacidad…)
+// anima su altura al abrir/cerrar en vez del salto brusco nativo.
+// Interrumpible: tocar a mitad revierte desde la altura actual.
+// Con reduced-motion se deja el comportamiento nativo instantáneo.
+export function animateFolds(root) {
+  root.querySelectorAll?.('details').forEach(det => {
+    if (det.dataset.foldAnim) return;
+    const summary = det.querySelector(':scope > summary');
+    if (!summary) return;
+    det.dataset.foldAnim = '1';
+    summary.setAttribute('aria-expanded', String(det.open));
+    let anim = null, target = det.open;
+    summary.addEventListener('click', e => {
+      if (reducedMotion() || !det.animate) return; // nativo instantáneo
+      if (e.target.closest('button,a,input,select,textarea')) return;
+      e.preventDefault();
+      const opening = !target;
+      target = opening;
+      summary.setAttribute('aria-expanded', String(opening));
+      const from = det.getBoundingClientRect().height;
+      anim?.cancel();
+      if (opening) det.open = true;
+      const full = det.scrollHeight;
+      const to = opening ? full : Math.min(from, summary.offsetHeight
+        + (parseFloat(getComputedStyle(det).paddingTop) || 0)
+        + (parseFloat(getComputedStyle(det).paddingBottom) || 0)
+        + (parseFloat(getComputedStyle(det).borderTopWidth) || 0)
+        + (parseFloat(getComputedStyle(det).borderBottomWidth) || 0));
+      det.classList.add('fold-animating');
+      det.classList.toggle('fold-closing', !opening);
+      det.style.height = `${from}px`;
+      anim = det.animate(
+        [{ height: `${from}px` }, { height: `${to}px` }],
+        { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)' });
+      anim.onfinish = anim.oncancel = () => {
+        if (target !== opening) return; // revertido a mitad: manda el nuevo
+        det.style.height = '';
+        det.classList.remove('fold-animating', 'fold-closing');
+        if (!opening) det.open = false;
+        anim = null;
+      };
+    });
+  });
+}
+
 // Geometría dinámica (barras, sobres, mini-líneas): las plantillas llevan
 // data-w/data-h/data-left/data-i y aquí se aplica por CSSOM. Así no hace
 // falta style="" en el HTML ni 'unsafe-inline' en style-src.

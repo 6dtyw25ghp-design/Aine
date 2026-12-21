@@ -1,5 +1,5 @@
 import * as M from './model.js';
-import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
+import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry, animateFolds } from './util.js';
 import { createStore } from './store.js';
 import { createSyncUI } from './sync-ui.js';
 import { createSheets } from './sheets.js';
@@ -443,6 +443,7 @@ function renderInner() {
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   });
+  animateFolds(app);
   const weekFold = $('#week-details', app);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const usage = $('#storage-usage', app);

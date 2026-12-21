@@ -33,9 +33,9 @@ test('v181: importe de bote en celda termina en € sin espacio',()=>{
   const st=seed();
   st.bote.push({id:'b1',date:'2026-12-10',amountCents:1234,status:'recibido'});
   const cell=hoyView(st).dayCell('2026-12-10');
-  const amt=cell.match(/<span class="meta amt">([^<]+)<\/span>/)[1];
+  const amt=cell.match(/<span class="meta amt(?: amt-long)?">([^<]+)<\/span>/)[1];
   assert.ok(amt.endsWith('€'),amt);
-  assert.ok(!amt.endsWith(' €'),'sin espacio antes del €: '+amt);
+  assert.equal(amt,'12,34\u00A0€','v223 compacto de celda: '+amt);
 });
 test('v181: bote pendiente se rotula «pend.» en la celda',()=>{
   const st=seed();

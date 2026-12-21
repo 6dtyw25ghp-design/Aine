@@ -400,8 +400,11 @@ export function createViewHoy(ctx) {
     // Un solo dato por celda: bote si lo hay, si no las horas y, en
     // libre/vacaciones/festivo/baja, la etiqueta corta visible (v10:
     // el tipo no se distingue solo por color).
+    // v223 (Adri: bote de 100 € cortado en el calendario): compacto
+    // de celda («100 €», «58,9 €»), no fmtEUR completo («100,00€» se
+    // cortaba a 12px). Exacto bajo 1.000 €; completo en aria/hoja.
     const amount = bote
-      ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEUR(bote.amountCents).replace(/\s€$/,'€')) : '';
+      ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEURCell(bote.amountCents)) : '';
     const meta = amount ? `<span class="meta amt${amount.length >= 7 ? ' amt-long' : ''}">${esc(amount)}</span>`
       : hours ? `<span class="meta">${esc(hours)}</span>`
       : type ? `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>` : '';

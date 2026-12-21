@@ -4,7 +4,7 @@
 // render para el refresco pendiente al cerrar y consumeDayRefresh para
 // leer/limpiar ese aviso sin capturar estado de app.js. chainToken vive
 // aquí; fuera solo se invalida con bumpChainToken().
-import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry } from './util.js';
+import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry, animateFolds } from './util.js';
 
 export function createSheets(ctx) {
   const { render, consumeDayRefresh, gesturesOff = () => false } = ctx;
@@ -69,6 +69,10 @@ export function createSheets(ctx) {
     chainToken++; // abrir otra hoja cancela un encadenado pendiente
     if (sheetClosing) { clearTimeout(sheetClosing); sheetClosing = null; } // que el cierre anterior no borre esta hoja
     const chained = nextSheetChained || !!$('#sheet-root').innerHTML;
+    // v223: cambiar de día reutiliza la hoja: sin cierre/apertura ni
+    // parpadeo de scrim; se recuerda la altura para morph suave.
+    const slide = opts.slide && chained && !reducedMotion() ? opts.slide : 0;
+    const prevSheetH = slide ? $('.sheet', $('#sheet-root'))?.getBoundingClientRect().height : 0;
     nextSheetChained = false;
     closeSheet(false, true, true); // reutiliza la entrada de historial, no apila otra
     const root = $('#sheet-root');
@@ -98,8 +102,15 @@ export function createSheets(ctx) {
       ? m[1].replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g,
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))
       : 'Menú');
-    root.innerHTML = `<div class="scrim"></div><section class="sheet${/^[a-z][a-z-]*$/.test(opts.className || '') ? ' ' + opts.className : ''}${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
+    root.innerHTML = `<div class="scrim${slide ? ' static' : ''}"></div><section class="sheet${/^[a-z][a-z-]*$/.test(opts.className || '') ? ' ' + opts.className : ''}${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${slide ? ` day-slide-${slide > 0 ? 'next' : 'prev'}` : chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
     applyGeometry(root);
+    if (slide && prevSheetH) {
+      const el = $('.sheet', root);
+      const toH = el.getBoundingClientRect().height;
+      if (el.animate && Math.abs(toH - prevSheetH) > 2)
+        el.animate([{ height: `${prevSheetH}px` }, { height: `${toH}px` }],
+          { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' });
+    }
     $('.scrim', root).onclick = () => closeSheet();
     $('.scrim', root).addEventListener('touchmove', e => e.preventDefault(), { passive: false });
     const closeBtn = $('[data-sheet-close]', root);
@@ -357,6 +368,7 @@ export function createSheets(ctx) {
     labelGroups(sheetEl);
     bindSignButtons(sheetEl);
     onMount?.(sheetEl);
+    animateFolds(sheetEl);
     syncPressed(sheetEl);
     sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
   }

@@ -516,6 +516,20 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
 @keyframes sheet-in-chained{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes context-in{from{transform:translateY(22px) scale(.985);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(16px) scale(.985);opacity:0}}
+/* v223: cambiar de día en la hoja desliza en su dirección, sin
+   cerrar/reabrir ni parpadeo del scrim. */
+@keyframes day-in-next{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes day-in-prev{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.sheet.day-slide-next{animation:day-in-next 240ms var(--ease-ios) both}
+.sheet.day-slide-prev{animation:day-in-prev 240ms var(--ease-ios) both}
+.scrim.static{animation:none}
+/* v223: plegables con altura animada (animateFolds); el chevron
+   acompaña también al cerrar y en los que no lo tenían. */
+details.fold-animating{overflow:hidden}
+details[open].fold-closing summary .chev{transform:rotate(0deg)}
+.close-details summary .chev{transition:transform .22s var(--ease-ios)}
+.csv-map summary .chev{transition:transform .22s var(--ease-ios)}
+.csv-map[open] summary .chev{transform:rotate(90deg)}
 /* Segmentados, interruptor, chips: muelle corto */
 /* Filas deslizables y calendario: asentamiento con muelle suave */
 #cal-grid{will-change:auto;transition:none;}

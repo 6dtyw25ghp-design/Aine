@@ -600,7 +600,10 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
    mide ~42px y la celda cede su aire lateral (.cal-card 4px); el
    importe de 3 cifras aprieta el tracking en vez de encoger la
    letra. El importe completo sigue en la hoja del día y el aria. */
-.day .meta.amt.amt-long{font-size:max(12px,min(.75rem,3.2vw));letter-spacing:-.06em}
+.day .meta.amt.amt-long{font-size:min(12px,2.85vw);letter-spacing:-.06em}
+/* v223: excepción documentada al suelo de 12px solo para el importe
+   largo de celda («127,55 €»): entero y legible antes que grande y
+   cortado (Adri, 2026-12-21); a 402px son ~11,5px. */
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
    desbordaba por su ancho intrínseco en iOS). */

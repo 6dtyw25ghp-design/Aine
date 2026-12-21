@@ -62,7 +62,7 @@ test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', (
       if (literal) assert.ok(Number(literal[1]) >= 12, `${name}: font-size ${v}`);
       const floor = v.match(/^max\((\d+(?:\.\d+)?)px,/);
       if (floor) assert.ok(Number(floor[1]) >= 12, `${name}: suelo ${v}`);
-      if (/^min\(/.test(v) && /vw/.test(v))
+      if (/^min\(/.test(v) && /vw/.test(v) && v !== 'min(12px,2.85vw)') // v223 excepción celda
         assert.fail(`${name}: min(vw) sin suelo 12px -> font-size:${v}`);
       if (/^clamp\(/.test(v))
         assert.match(v, /^clamp\((?:12px|max\(12px,|var\(--fs-)/,
@@ -78,7 +78,7 @@ test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', (
   // El importe de celda deja la excepción v201 (<12px): suelo 12 y el
   // € entero lo garantiza el E2E de etiquetas, no encoger la letra.
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
+  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\)/); // v223: excepción documentada, importe largo entero
 });
 
 test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', () => {

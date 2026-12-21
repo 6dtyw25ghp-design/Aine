@@ -43,6 +43,6 @@ test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () 
   const hoy = read('view-hoy.js');
   assert.match(hoy, /meta amt\$\{amount\.length >= 7 \? ' amt-long' : ''\}/);
   const ios = read('ios.css');
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\);letter-spacing:-\.06em\}/);
+  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\);letter-spacing:-\.06em\}/); // v223: escala por vw, entero antes que cortado
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
 });
