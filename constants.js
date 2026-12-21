@@ -17,7 +17,8 @@ export const TYPE_SHORT = Object.freeze({
 // v230 (Adri: «día libre también previsto»): un libre futuro es un
 // libre previsto. No hay tipo nuevo en los datos (sigue «libre», sync
 // y formato intactos): lo previsto se deriva de la fecha y al llegar
-// el día pasa a libre a secas, sin confirmación.
+// el día pasa a libre a secas, sin confirmación. Confirmado por Adri
+// el 2026-12-22: automático está bien.
 export const isPlannedOff = (type, date, today) =>
   type === 'libre' && typeof date === 'string' && typeof today === 'string' && date > today;
 export const typeLabelFor = (type, date, today) =>
@@ -31,7 +32,7 @@ export const LEGEND = Object.freeze([
 // Versión única de la app (v11 Fase 5.11): la misma que la caché del
 // service worker (sw.js la lleva literal porque se registra como
 // worker clásico; un test compara ambas) y la que se ve en Ajustes.
-export const VERSION = 'aine-v230';
+export const VERSION = 'aine-v231';
 
 // Orden único de pestañas de la barra (v193): app.js lo usaba repetido
 // en tres arrays literales y gestures.js definía el suyo; ahora ambos

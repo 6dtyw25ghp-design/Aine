@@ -37,6 +37,21 @@ export function settlePillX(resting, barWidth, pillWidth, scaleX = 1) {
     ? clampPillX(resting, barWidth, pillWidth, scaleX) : resting;
 }
 
+// v231 · Muelle físico de la cápsula (rediseño de la barra, Adri):
+// integración semi-implícita con subpasos; rigidez y amortiguación
+// tipo iOS (respuesta ~0,35 s, un pelín de sobrepaso con inercia y
+// asentamiento sin rebote visible). La velocidad viaja con el dedo
+// al soltar y el muelle es interrumpible: agarrar a mitad parte de
+// la posición y velocidad visuales, sin salto. Solo transform.
+export function springStep(s, target, dt) {
+  const k = 340, c = 2 * 0.86 * Math.sqrt(k);
+  let { x, v } = s;
+  const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+  const h = Math.min(dt, 0.05) / steps;
+  for (let i = 0; i < steps; i++) { v += (-k * (x - target) - c * v) * h; x += v * h; }
+  return { x, v };
+}
+
 export function createGestures(ctx) {
   const {
     getTab, setTab, savePrefs, render, openAddMenu, vibrate, onRetap,
@@ -79,181 +94,201 @@ export function createGestures(ctx) {
   // como nombre accesible (aria-label) para VoiceOver.
   const TABS = TAB_ORDER.map(id => ({ id, ...TAB_META[id] }));
   let repositionPill = null;
+  // v231 · Barra rediseñada (Adri: «por completo, animación incluida»):
+  // DOM persistente (antes se recreaba en cada render y el muelle
+  // nacía de cero), cápsula con muelle físico interrumpible que
+  // hereda la velocidad del dedo, lente que crece solo con transform
+  // (sin tocar width/height/top: cero layout por frame), iconos que
+  // se funden/escalan con la cápsula y háptica al cruzar de pestaña
+  // arrastrando. Funciones intactas: 5 pestañas sin nombres visibles,
+  // Añadir círculo de acento con trisquel, activa en acento, arrastre
+  // manteniendo el dedo, re-tocar sube, aria y teclado como siempre.
+  const barState = { built: false, pill: null, btns: [], x: null, v: 0,
+    raf: 0, target: 0, dragging: false, activeIdx: 0 };
   function renderTabbar() {
     const bar = $('#tabbar');
-    const oldPill = $('.pill-bg', bar);
-    const visualPillX = oldPill ? currentTranslate(oldPill).x : null;
-    const visualPillOpacity = oldPill ? getComputedStyle(oldPill).opacity : null;
-    // Scale de la lente al repintar (soltar el arrastre): la cápsula nueva
-    // nace a scale 1, pero el asentamiento debe contar el crecimiento que
-    // aún se está encogiendo para no asomar por Hoy/Ajustes.
-    const visualPillW = oldPill ? oldPill.getBoundingClientRect().width : null;
-    const visualPillH = oldPill ? oldPill.getBoundingClientRect().height : null;
+    if (!bar) return;
     const activeIdx = Math.max(0, TABS.findIndex(t => t.id === getTab()));
-    bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
-    bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
-      `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-         <span class="ico" aria-hidden="true">${icon(i === activeIdx && t.icoFill ? t.icoFill : t.ico)}</span></button>`).join('')}</div>`;
-    const pill = $('.pill-bg', bar);
-    // Pista real: padding de 4 por lado; el indicador en reposo ocupa un tab casi entero (56pt de alto).
+    barState.activeIdx = activeIdx;
     const tabW = () => (bar.clientWidth - 8) / TABS.length;
     const pillW = () => Math.max(0, tabW() - 2);
-    let relaxTimer = null;
-    const place = (idx, fromScale) => {
-      clearTimeout(relaxTimer);
-      const w = tabW(), pw = pillW();
-      const resting = 4 + idx * w + (w - pw) / 2;
-      const scale = reducedMotion() ? 1
-        : (fromScale ?? Math.min(PILL_LENS_SCALE_X, Math.max(1,
-            (pill.getBoundingClientRect().width || pw) / pw)));
-      const x = settlePillX(resting, bar.clientWidth, pw, scale);
-      pill.style.width = `${pw}px`;
-      pill.style.height = ''; pill.style.top = '';
-      pill.style.opacity = TABS[idx]?.id === 'anadir' ? '0' : '1';
-      pill.style.transform = `translate3d(${x}px,0,0)`;
-      // Limitada por la lente: cuando se encoge (220ms), a reposo exacto.
-      if (x !== resting) relaxTimer = setTimeout(() => {
-        if (pill.isConnected && !bar.classList.contains('dragging')) place(idx, 1);
-      }, 240);
+    const restingX = idx => 4 + idx * tabW() + (tabW() - pillW()) / 2;
+    const paint = (scale = 1) => {
+      const pill = barState.pill; if (!pill) return;
+      pill.style.transform = scale === 1
+        ? `translate3d(${barState.x}px,0,0)`
+        : `translate3d(${barState.x}px,0,0) scale(${scale})`;
     };
-    pill.style.transition = 'none';
-    const pillStartX = lastPillX ?? visualPillX;
-    if (pillStartX !== null) {
-      pill.style.width = `${visualPillW || pillW()}px`;
-      if (visualPillH) { pill.style.height = `${visualPillH}px`;
-        pill.style.top = `${(64 - visualPillH) / 2}px`; }
-      pill.style.transform = `translate3d(${pillStartX}px,0,0)`;
-      if (visualPillOpacity !== null && lastPillX === null) pill.style.opacity = visualPillOpacity;
-    } else {
-      place(lastPillIdx ?? activeIdx);
-    }
-    if (reducedMotion()) { pill.style.transition = ''; place(activeIdx); }
-    else requestAnimationFrame(() => requestAnimationFrame(() => {
-      // Doble rAF: pinta la posición de partida y luego el muelle viaja.
-      pill.style.transition = '';
-      place(activeIdx, visualPillW
-        ? Math.min(PILL_LENS_SCALE_X, Math.max(1, visualPillW / pillW())) : 1);
-    }));
-    lastPillIdx = activeIdx; lastPillX = null;
-
-    let dragging = false, moved = false, startX = 0, curIdx = activeIdx, grabOffset = 0;
-    const track = tracker();
-    let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
-    const indexAt = clientX => {
-      const rect = bar.getBoundingClientRect();
-      const x = Math.min(Math.max(clientX - rect.left, 0), Math.max(0, rect.width - 1));
-      return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 4) / tabW()))); // 4 de padding
-    };
-    const selectTab = target => {
-      bumpChainToken();
-      if (!target) { place(activeIdx); return; }
-      if (target === 'anadir') { lastPillX = null; place(activeIdx);
-        bar.querySelectorAll('.tab').forEach((el, i) => { el.classList.toggle('active', i === activeIdx); el.classList.remove('focused'); });
-        openAddMenu(); return; }
-      if (target === getTab()) { if (!onRetap?.()) scrollTopSmooth(); place(activeIdx); return; } // v195: re-tocar vuelve al índice
-      setTab(target); savePrefs(); render();
-    };
-
-    bar.onpointerdown = e => {
-      if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      const btn = e.target.closest?.('[data-tab]');
-      downIdx = btn ? Number(btn.dataset.index) : indexAt(e.clientX);
-      downTab = TABS[downIdx]?.id || null;
-      curIdx = downIdx;
-      dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
-      clearTimeout(relaxTimer); // la relajación a reposo no mueve la cápsula bajo el dedo
-      bar.classList.add('dragging'); // la lente Liquid Glass se forma al tocar, como en iOS
-      track.start(e.clientX, e.clientY);
-      // Al formarse la lente crece: si la pestaña activa es la primera o la
-      // última, recolocar dentro de la barra para que no asome por el borde.
-      const pw0 = pillW();
-      const lensW0 = reducedMotion() ? pw0 : pw0 * PILL_LENS_SCALE_X;
-      const center0 = currentTranslate(pill).x
-        + (pill.getBoundingClientRect().width || pw0) / 2;
-      if (!reducedMotion()) {
-        const clamped = clampPillX(center0 - pw0 / 2, bar.clientWidth, pw0);
-        pill.style.width = `${lensW0}px`;
-        pill.style.transform = `translate3d(${clamped - (lensW0 - pw0) / 2}px,0,0)`;
+    const stopSpring = () => { if (barState.raf) cancelAnimationFrame(barState.raf); barState.raf = 0; };
+    const springTo = (target, vel = null) => {
+      barState.target = target;
+      if (vel !== null) barState.v = vel;
+      if (reducedMotion() || barState.x === null) {
+        stopSpring(); barState.x = target; barState.v = 0; paint(); return;
       }
-      grabOffset = center0 - (e.clientX - bar.getBoundingClientRect().left);
-      try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue funcionando sin captura */ }
+      if (barState.raf) return; // ya viaja: solo cambia el destino
+      let last = performance.now();
+      const frame = now => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+        const s = springStep({ x: barState.x, v: barState.v }, barState.target, dt);
+        barState.x = s.x; barState.v = s.v;
+        // Nunca fuera de la barra, ni con el sobrepaso del muelle.
+        const pw = pillW();
+        barState.x = clampPillX(barState.x, bar.clientWidth, pw, 1, 2);
+        paint();
+        if (Math.abs(barState.x - barState.target) < 0.15 && Math.abs(barState.v) < 8) {
+          barState.x = barState.target; barState.v = 0; barState.raf = 0; paint(); return;
+        }
+        barState.raf = requestAnimationFrame(frame);
+      };
+      barState.raf = requestAnimationFrame(frame);
     };
-    bar.onpointermove = e => {
-      if (!dragging || e.pointerId !== pointerId) return;
-      if (Math.abs(e.clientX - startX) > 6) moved = true;
-      if (!moved) return;
-      e.preventDefault();
-      track.move(e.clientX, e.clientY);
-      const rect = bar.getBoundingClientRect();
-      const w = tabW(), pw = pillW();
-      const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
-      // 1:1 con el dedo (centro de la lente) y tope seco dentro de la
-      // barra: la goma anterior (14px) más el crecimiento de la lente
-      // sacaban la burbuja por los extremos al deslizar hasta Hoy/Ajustes.
-      const lensW = reducedMotion() ? pw : pillW() * PILL_LENS_SCALE_X;
-      const px = clampPillX(x + grabOffset - pw / 2, bar.clientWidth, pw,
-        reducedMotion() ? 1 : PILL_LENS_SCALE_X);
-      const lensLeft = px - (lensW - pw) / 2;
-      pill.style.width = `${lensW}px`;
-      pill.style.transform = `translate3d(${lensLeft}px,0,0)`;
-      curIdx = indexAt(e.clientX);
-      // Fundido continuo al pasar sobre Añadir, no un corte de opacidad.
-      const addCenter = 4 + 2 * w + w / 2;
-      pill.style.opacity = String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
-      bar.querySelectorAll('.tab').forEach((el, i) => {
-        el.classList.toggle('active', i === curIdx);
-        el.classList.toggle('focused', i === curIdx && TABS[i].id === 'anadir');
+    const paintTabs = focusIdx => {
+      barState.btns.forEach((el, i) => {
+        const on = i === focusIdx;
+        el.classList.toggle('active', on);
+        el.classList.toggle('focused', on && TABS[i].id === 'anadir');
+        if (on && TABS[i].id !== 'anadir') el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+        const icoName = on && TABS[i].icoFill ? TABS[i].icoFill : TABS[i].ico;
+        if (el.dataset.ico !== icoName) {
+          el.dataset.ico = icoName;
+          const ico = el.querySelector('.ico'); if (ico) ico.innerHTML = icon(icoName);
+        }
       });
+      if (barState.pill)
+        barState.pill.style.opacity = TABS[focusIdx]?.id === 'anadir' ? '0' : '1';
     };
-    const finish = e => {
-      if (!dragging || e.pointerId !== pointerId) return;
-      if (moved) lastPillX = currentTranslate(pill).x;
-      // Momento iOS: un flick proyecta la cápsula y elige la pestaña de
-      // destino con esa inercia, no solo la que hay bajo el dedo al soltar.
-      const vel = moved ? track.vel() : 0;
-      const projected = moved && Math.abs(vel) > .25
-        ? indexAt(e.clientX + vel * 110) : curIdx;
-      const target = moved ? TABS[projected]?.id : (downTab || TABS[indexAt(e.clientX)]?.id);
-      dragging = false; pointerId = null; bar.classList.remove('dragging');
-      barSuppressUntil = Date.now() + 450;
-      // La acción va en pointerup y el click sintético llega después: se
-      // consume ese click para que no caiga en la hoja/página recién puesta
-      // bajo el dedo (el menú de Añadir encadenaba Ingreso/Transferencia).
-      armGhostClickShield(e.clientX, e.clientY);
-      selectTab(target);
-    };
-    bar.onpointerup = finish;
-    bar.onpointercancel = e => {
-      if (e.pointerId !== pointerId) return;
-      dragging = false; pointerId = null; bar.classList.remove('dragging');
-      bar.querySelectorAll('.tab').forEach((el, i) => {
-        el.classList.toggle('active', i === activeIdx); el.classList.remove('focused');
+
+    if (!barState.built) {
+      bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
+      bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
+        `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
+           <span class="ico" aria-hidden="true">${icon(i === activeIdx && t.icoFill ? t.icoFill : t.ico)}</span></button>`).join('')}</div>`;
+      if (bar.dataset) bar.dataset.built = '1';
+      barState.built = true;
+      barState.pill = $('.pill-bg', bar);
+      barState.btns = [...bar.querySelectorAll('[data-tab]')];
+      barState.btns.forEach((el, i) => {
+        el.dataset.ico = i === activeIdx && TABS[i].icoFill ? TABS[i].icoFill : TABS[i].ico;
       });
-      place(activeIdx);
-    };
-    // Respaldo para teclado, lectores de pantalla y navegadores sin Pointer Events.
-    bar.onclick = e => {
-      if (Date.now() < barSuppressUntil) return;
-      const btn = e.target.closest?.('[data-tab]');
-      if (btn) selectTab(btn.dataset.tab);
-    };
-    bar.onkeydown = e => {
-      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
-      const btns = [...bar.querySelectorAll('[data-tab]')];
-      const cur = btns.indexOf(document.activeElement);
-      if (cur < 0) return;
-      e.preventDefault();
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? btns.length - 1
-        : (cur + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
-      btns[next].focus();
-    };
-    repositionPill = () => { if (!dragging) place(activeIdx); };
-    // Perder la captura implícita (botón -> barra en Safari) no cancela
-    // el arrastre: los pointermove siguen burbujeando hasta la barra y
-    // el dedo puede deslizar entre pestañas hasta soltar.
-    bar.onlostpointercapture = () => {};
-    bar.ontouchmove = e => e.preventDefault();
-    bar.oncontextmenu = e => e.preventDefault();
+      if (barState.pill) barState.pill.style.width = `${pillW()}px`;
+      barState.x = restingX(activeIdx); paint();
+
+      let moved = false, startX = 0, curIdx = activeIdx, grabOffset = 0;
+      let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
+      const track = tracker();
+      const indexAt = clientX => {
+        const rect = bar.getBoundingClientRect();
+        const x = Math.min(Math.max(clientX - rect.left, 0), Math.max(0, rect.width - 1));
+        return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 4) / tabW())));
+      };
+      const selectTab = (target, vel = 0) => {
+        bumpChainToken();
+        const cur = barState.activeIdx;
+        if (!target) { springTo(restingX(cur), vel); return; }
+        if (target === 'anadir') {
+          paintTabs(cur); springTo(restingX(cur), vel); openAddMenu(); return;
+        }
+        if (target === getTab()) {
+          if (!onRetap?.()) scrollTopSmooth();
+          paintTabs(cur); springTo(restingX(cur), vel); return;
+        }
+        setTab(target); savePrefs(); render(); // renderTabbar hereda x/v y sigue el muelle
+      };
+      bar.onpointerdown = e => {
+        if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const btn = e.target.closest?.('[data-tab]');
+        downIdx = btn ? Number(btn.dataset.index) : indexAt(e.clientX);
+        downTab = TABS[downIdx]?.id || null;
+        curIdx = downIdx;
+        barState.dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
+        stopSpring(); // agarrar a mitad: parte de la posición visual
+        bar.classList.add('dragging');
+        track.start(e.clientX, e.clientY);
+        const pw = pillW();
+        if (barState.pill) barState.pill.style.width = `${pw}px`;
+        grabOffset = (barState.x + pw / 2) - (e.clientX - bar.getBoundingClientRect().left);
+        paintTabs(downIdx);
+        if (!reducedMotion()) paint(1.07);
+        try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue sin captura */ }
+      };
+      bar.onpointermove = e => {
+        if (!barState.dragging || e.pointerId !== pointerId) return;
+        if (Math.abs(e.clientX - startX) > 6) moved = true;
+        if (!moved) return;
+        e.preventDefault();
+        track.move(e.clientX, e.clientY);
+        const rect = bar.getBoundingClientRect();
+        const w = tabW(), pw = pillW();
+        const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
+        // 1:1 con el dedo; la lente (scale en el mismo transform) se
+        // cuenta en el clamp para que nunca asome por Hoy/Ajustes.
+        const px = clampPillX(x + grabOffset - pw / 2, bar.clientWidth, pw,
+          reducedMotion() ? 1 : 1.07);
+        barState.x = px;
+        paint(reducedMotion() ? 1 : 1.07);
+        const next = indexAt(e.clientX);
+        if (next !== curIdx) { curIdx = next; vibrate('tap'); }
+        const addCenter = 4 + 2 * w + w / 2;
+        if (barState.pill) barState.pill.style.opacity =
+          String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
+        paintTabs(curIdx);
+        if (barState.pill && TABS[curIdx]?.id !== 'anadir')
+          barState.pill.style.opacity =
+            String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
+      };
+      const finish = e => {
+        if (!barState.dragging || e.pointerId !== pointerId) return;
+        const vel = moved ? track.vel() * 1000 : 0; // px/ms -> px/s
+        const projected = moved && Math.abs(track.vel()) > .25
+          ? indexAt(e.clientX + track.vel() * 110) : curIdx;
+        const target = moved ? TABS[projected]?.id : (downTab || TABS[indexAt(e.clientX)]?.id);
+        barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
+        barSuppressUntil = Date.now() + 450;
+        armGhostClickShield(e.clientX, e.clientY);
+        selectTab(target, vel);
+      };
+      bar.onpointerup = finish;
+      bar.onpointercancel = e => {
+        if (e.pointerId !== pointerId) return;
+        barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
+        paintTabs(barState.activeIdx);
+        springTo(restingX(barState.activeIdx), 0);
+      };
+      bar.onclick = e => {
+        if (Date.now() < barSuppressUntil) return;
+        const btn = e.target.closest?.('[data-tab]');
+        if (btn) selectTab(btn.dataset.tab);
+      };
+      bar.onkeydown = e => {
+        if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+        const btns = barState.btns;
+        const cur = btns.indexOf(document.activeElement);
+        if (cur < 0) return;
+        e.preventDefault();
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? btns.length - 1
+          : (cur + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
+        btns[next].focus();
+      };
+      bar.onlostpointercapture = () => {};
+      bar.ontouchmove = e => e.preventDefault();
+      bar.oncontextmenu = e => e.preventDefault();
+      repositionPill = () => {
+        if (barState.dragging) return;
+        if (barState.pill) barState.pill.style.width = `${pillW()}px`;
+        springTo(restingX(barState.activeIdx));
+      };
+      return;
+    }
+    // Re-render: mismo DOM, solo estado. La cápsula viaja desde donde
+    // esté (con su velocidad) hasta la pestaña nueva.
+    if (barState.pill && !barState.dragging)
+      barState.pill.style.width = `${pillW()}px`;
+    if (!barState.dragging) {
+      paintTabs(activeIdx);
+      springTo(restingX(activeIdx));
+    }
   }
 
   // ---------- Gestos: pulsación larga y filas deslizables ----------

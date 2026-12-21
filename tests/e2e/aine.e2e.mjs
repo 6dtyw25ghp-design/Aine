@@ -1155,7 +1155,7 @@ export const scenarios = [
       assert.deepEqual(barra.map(b => b.nombre),
         ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
       assert.ok(barra.every(b => b.texto === ''), `sin nombres visibles a ${width}`);
-      assert.ok(barra.every(b => Math.abs(b.ico - (b.nombre === 'Añadir' ? 26 : 30)) <= 0.5), `iconos 30px y trisquel 26px en círculo (v218 S1) a ${width}: ${JSON.stringify(barra)}`);
+      assert.ok(barra.every(b => Math.abs(b.ico - (b.nombre === 'Añadir' ? 26 : 30)) <= 3), `iconos 30px (activa escala 1,09 en v231) y trisquel 26px en círculo a ${width}: ${JSON.stringify(barra)}`);
       assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
       await ctx.close();
     }
@@ -1742,7 +1742,7 @@ export const scenarios = [
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
-      assert.equal(bar.backgroundColor, 'rgba(42, 42, 44, 0.82)', 'barra gris WhatsApp');
+      assert.equal(bar.backgroundColor, 'rgba(36, 36, 40, 0.78)', 'barra cristal v231');
       // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
       // cortar iconos/etiquetas por abajo con texto grande; la lente
       // sigue dentro por clampPillX y se verifica en el escenario v199.
@@ -1750,8 +1750,8 @@ export const scenarios = [
       const tab = await cs(page, '#tab-hoy', ['color']);
       assert.equal(tab.color, 'rgb(102, 176, 255)', 'activa en acento (v218 V3)');
       const pill = await cs(page, '#tabbar .pill-bg',
-        ['backgroundColor', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
-      assert.equal(pill.backgroundColor, 'rgba(255, 255, 255, 0.16)', 'cápsula clara activa (v218 V3)');
+        ['backgroundColor', 'backgroundImage', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
+      assert.match(pill.backgroundImage, /linear-gradient/, 'cápsula clara activa (v218 V3, cristal v231)');
       assert.equal(pill.borderTopLeftRadius, '28px');
       assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
       assert.equal(pill.scale, 'none', 'sin scale individual (v192)');
@@ -1961,7 +1961,7 @@ export const scenarios = [
       });
       assert.ok(lens.l >= lens.barL - 0.5 && lens.r <= lens.barR + 0.5,
         `lente dentro de la barra: ${JSON.stringify(lens)}`);
-      assert.ok(Math.abs(lens.h - 73) <= 1, `lente a alto real 73: ${lens.h}`);
+      assert.ok(Math.abs(lens.h - 60) <= 1.5, `lente scale 1,07 sobre 56 (v231): ${lens.h}`);
       assert.equal(lens.translate, 'none'); assert.equal(lens.scale, 'none');
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await cdp.detach(); await page.waitForTimeout(500);

@@ -49,14 +49,15 @@ const ev=x=>({isPrimary:true,pointerType:'touch',pointerId:1,clientX:x,clientY:1
 
 // v196 (fase 4): el arrastre real con DOM falso sustituye las regex
 // sobre gestures.js/ios.css; la geometría en navegador vive en el E2E.
-test('v191 · al arrastrar a Ajustes la lente crece por tamaño real y no se sale',()=>{
+test('v191/v231 · al arrastrar a Ajustes la lente crece (scale en el transform) y no se sale',()=>{
   const {bar,pill}=fakeBar('hoy');
   bar.onpointerdown(ev(40));
   bar.onpointermove(ev(360));
   const w=parseFloat(pill.style.width);
   const x=parseFloat(pill.style.transform.match(/translate3d\(([\d.-]+)px/)[1]);
-  assert.ok(w>70.4,'la lente crece por ancho real: '+w);
-  assert.ok(x+w<=370-2+0.01,`borde derecho dentro: ${x+w}`);
+  const scale=parseFloat(pill.style.transform.match(/scale\(([\d.]+)\)/)[1]);
+  assert.ok(scale>1,'la lente crece con scale en el mismo transform: '+scale);
+  assert.ok(x+w+(w*(scale-1))/2<=370-2+0.01,`borde derecho dentro: ${x+w}`);
   assert.equal(pill.style.translate,undefined,'sin translate individual');
   assert.equal(pill.style.scale,undefined,'sin scale individual');
 });
@@ -65,5 +66,7 @@ test('v191 · al arrastrar a Hoy la lente tampoco se sale por la izquierda',()=>
   bar.onpointerdown(ev(330));
   bar.onpointermove(ev(5));
   const x=parseFloat(pill.style.transform.match(/translate3d\(([\d.-]+)px/)[1]);
-  assert.ok(x>=2-0.01,`borde izquierdo dentro: ${x}`);
+  const w=parseFloat(pill.style.width);
+  const scale=parseFloat(pill.style.transform.match(/scale\(([\d.]+)\)/)[1]);
+  assert.ok(x-(w*(scale-1))/2>=2-0.01,`borde izquierdo dentro: ${x}`);
 });

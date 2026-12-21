@@ -83,7 +83,7 @@ test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el de
   // Mantener y deslizar: captura en la barra, seguimiento 1:1 y selección al soltar.
   assert.match(gestures, /setPointerCapture/);
   assert.match(gestures, /bar\.onpointermove/);
-  assert.match(gestures, /curIdx = indexAt\(e\.clientX\)/);
+  assert.match(gestures, /const next = indexAt\(e\.clientX\)/);
   assert.match(gestures, /bar\.onpointerup = finish/);
   // Perder la captura implícita no cancela un arrastre ya en curso.
   assert.doesNotMatch(gestures, /onlostpointercapture[\s\S]{0,200}onpointercancel/);
@@ -93,16 +93,16 @@ test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, l
   const gestures = read('gestures.js');
   // Cápsula flotante de 64pt, inset 16, radio = mitad de la altura, sin borde lateral:
   // solo hairlines especulares arriba/abajo, como la barra de iOS 26 medida en dispositivo.
-  assert.match(ios, /#tabbar\{left:16px;right:16px;[^}]*min-height:64px;border-radius:32px/);
+  assert.match(ios, /#tabbar\{left:16px;right:16px;[^}]*min-height:64px;border-radius:34px/ /* v231 */);
   assert.match(ios, /#tabbar\{[^}]*border:0;overflow:visible/); // v199: sin clip (Safari cortaba iconos con texto grande); la lente queda dentro por clampPillX
   assert.match(ios, /--material-blur:blur\(24px\) saturate\(1\.8\)/);
   assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 \.5px 0 rgba\(255,255,255,\.28\),inset 0 -\.5px 0 rgba\(255,255,255,\.18\)/);
   // En reposo el indicador NO es cristal: inset oscuro y plano de 56pt, sin gradiente ni brillo.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:rgba\(0,0,0,\.30\);border-radius:28px;box-shadow:none/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:linear-gradient\(180deg,rgba\(255,255,255,\.24\)/ /* v231 */);
   // Al mantener el dedo se forma la lente: 73pt (56 x 1.30) sobresaliendo 4,5pt por arriba/abajo
   // y un tab + 16pt de ancho, con borde especular arriba/abajo y laterales oscuros.
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*height:73px;top:-4.5px/);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.55\),inset 0 -1px 0 rgba\(255,255,255,\.35\)/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:56px;top:4px/ /* v231: lente por scale, sin layout */);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.62\),inset 0 -1px 0 rgba\(255,255,255,\.30\)/);
   // La lente se forma al tocar (no solo al arrastrar) y la geometría es un tab casi entero.
   assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
   assert.match(gestures, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);

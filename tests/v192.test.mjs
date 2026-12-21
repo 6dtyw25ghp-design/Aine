@@ -35,16 +35,16 @@ const ev=x=>({isPrimary:true,pointerType:'touch',pointerId:1,clientX:x,clientY:1
 
 // v196 (fase 4): comportamiento con DOM falso en vez de regex de
 // fuente; el arrastre mantenido en Chromium vive en el E2E.
-test('v192 · un solo transform: sin scale ni translate individuales al arrastrar',()=>{
+test('v192/v231 · un solo transform: scale dentro del translate3d, sin propiedades individuales',()=>{
   const {bar,pill}=fakeBar('hoy');
   bar.onpointerdown(ev(40));
   bar.onpointermove(ev(200));
-  assert.match(pill.style.transform,/^translate3d\([\d.-]+px,0,0\)$/);
+  assert.match(pill.style.transform,/^translate3d\([\d.-]+px,0,0\) scale\([\d.]+\)$/);
   assert.equal(pill.style.translate,undefined);
   assert.equal(pill.style.scale,undefined);
   const pw=(370-8)/5-2;
-  assert.ok(Math.abs(parseFloat(pill.style.width)-pw*PILL_LENS_SCALE_X)<0.01,
-    'ancho real de lente: '+pill.style.width);
+  assert.ok(Math.abs(parseFloat(pill.style.width)-pw)<0.01,
+    'ancho fijo, la lente es scale: '+pill.style.width);
 });
 test('v192 · con la lente a tamaño real, el borde queda dentro de la barra', () => {
   const barW = 370, pw = 70.4, lensW = pw * PILL_LENS_SCALE_X;

@@ -405,7 +405,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
    56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
    sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
    dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
-#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;bottom:max(18px,calc(env(safe-area-inset-bottom) - 7px));min-height:64px;border-radius:32px;transform:translateZ(0);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.01)),rgba(44,44,46,.55);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
+#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;bottom:max(18px,calc(env(safe-area-inset-bottom) - 7px));min-height:64px;border-radius:34px;transform:translateZ(0);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 42%,rgba(255,255,255,.02)),rgba(36,36,40,.72);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
      lente sobresale por arriba/abajo como la nativa al arrastrar. */
   /* v199 (captura de Adri, iPhone con texto grande): el recorte solo en X
      con Y visible puede computar en Safari como recorte
@@ -415,20 +415,20 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
      el contenido crece con Dynamic Type, y translateZ(0) para que
      fixed+backdrop-filter tenga capa propia y no se corte al bajar. */
   border:0;overflow:visible;box-shadow:inset 0 .5px 0 rgba(255,255,255,.28),inset 0 -.5px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
-html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.25) 45%,rgba(255,255,255,.12)),rgba(249,249,251,.55);box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),inset 0 -.5px 0 rgba(255,255,255,.5),0 10px 28px rgba(20,20,40,.16)}
+html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.38) 45%,rgba(255,255,255,.22)),rgba(248,248,252,.66);box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 -.5px 0 rgba(255,255,255,.55),0 14px 34px rgba(20,20,40,.18)}
 #tabbar .tabs{min-height:64px;padding:4px}
 /* v211 (Adri): sin nombres, icono más grande (25→30px) centrado en
    la misma barra de 64px; objetivo táctil de 56px intacto. */
-#tabbar .tab{grid-template-rows:1fr;place-items:center;gap:0;font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0}
-#tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none}
+#tabbar .tab{grid-template-rows:1fr;place-items:center;gap:0;font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0;transition:color .22s ease-out}
+#tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:transform .32s cubic-bezier(.28,1.25,.36,1)}
 #tabbar .tab.add>.ico{width:44px;height:44px;border-radius:50%;background:var(--ios-fill);color:rgb(255,255,255);box-shadow:none;border:0}/* v218 S1 */
 #tabbar .tab .svg-ico{width:30px;height:30px;stroke-width:1.7}
 #tabbar .tab.active{color:var(--accent);font-weight:500}
-#tabbar .tab.active .ico{transform:none}
-#tabbar .pill-bg{top:4px;height:56px;background:rgba(0,0,0,.30);border-radius:28px;box-shadow:none;border:0;filter:none;transition:transform 250ms var(--spring),opacity .2s ease-out}
-#tabbar.dragging .pill-bg{height:73px;top:-4.5px;border-radius:37px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 50%,rgba(255,255,255,.12)),rgba(44,44,46,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.35),inset 3px 0 7px rgba(0,0,0,.22),inset -3px 0 7px rgba(0,0,0,.22);transition:none}
-html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.14)}
-html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 50%,rgba(255,255,255,.45)),rgba(249,249,251,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.7),inset 3px 0 7px rgba(60,60,67,.14),inset -3px 0 7px rgba(60,60,67,.14)}
+#tabbar .tab.active .ico{transform:scale(1.09)}
+#tabbar .pill-bg{top:4px;height:56px;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.14));border-radius:28px;box-shadow:inset 0 .5px 0 rgba(255,255,255,.42),inset 0 -.5px 0 rgba(255,255,255,.12);border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
+#tabbar.dragging .pill-bg{height:56px;top:4px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12) 52%,rgba(255,255,255,.20)),rgba(52,52,58,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 -1px 0 rgba(255,255,255,.30),inset 3px 0 8px rgba(0,0,0,.20),inset -3px 0 8px rgba(0,0,0,.20);transition:opacity .12s ease-out}
+html[data-theme="light"] #tabbar .pill-bg{background:linear-gradient(180deg,rgba(60,60,67,.16),rgba(60,60,67,.10));box-shadow:inset 0 .5px 0 rgba(255,255,255,.65)}
+html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.34) 52%,rgba(255,255,255,.52)),rgba(240,240,246,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.7),inset 3px 0 8px rgba(60,60,67,.14),inset -3px 0 8px rgba(60,60,67,.14)}
 #tabbar,#tabbar .tab{touch-action:none}
 #tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}
@@ -613,10 +613,10 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
    casi invisible); Añadir es un círculo relleno de acento con el
    trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
-html:not([data-theme="light"]) #tabbar{background:rgba(42,42,44,.82)}
+html:not([data-theme="light"]) #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 42%,rgba(255,255,255,.02)),rgba(36,36,40,.78)}
 html:not([data-theme="light"]) #tabbar .tab{color:rgba(255,255,255,.62)}
 html:not([data-theme="light"]) #tabbar .tab.active{color:var(--accent)}
-html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16);border-radius:28px}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.14));border-radius:28px}
 #tabbar .tab.add .svg-ico{width:26px;height:26px;stroke-width:1.4}
 
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
@@ -1014,3 +1014,21 @@ html[data-cal="relleno"] #app .day.libre-previsto{border:1.5px dashed var(--p-li
 html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dashed}
 .day-block.libre-previsto{border:1.5px dashed var(--p-libre-d)}
 .legend .dot.dot-libre-prev{background:transparent;border:2px dashed var(--p-libre-d);border-radius:50%;box-sizing:border-box}
+
+/* v231 · Barra inferior rediseñada (Adri: «por completo, animación
+   incluida»). Cristal flotante con borde especular, cápsula clara en
+   oscuro / tinta suave en claro, lente al arrastrar solo con
+   transform (scale en el mismo translate3d, ver gestures.js: sin
+   width/height/top por frame y sin backdrop-filter mientras el dedo
+   mueve, que Safari repintaba el cristal en cada frame). Iconos
+   30px sin nombres, activa en acento, Añadir círculo de acento con
+   trisquel blanco: lo aprobado se conserva, cambia el tacto. */
+#tabbar.dragging{-webkit-backdrop-filter:none;backdrop-filter:none}
+#tabbar .tab.add .ico{box-shadow:0 6px 18px rgba(0,102,214,.38),inset 0 .5px 0 rgba(255,255,255,.45)}
+#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:scale(1.14)}
+#tabbar.dragging .tab.active .ico{transform:scale(1.14)}
+#tabbar.dragging .tab.add.focused .ico{transform:scale(1.2)}
+@media (prefers-reduced-motion:reduce){
+  #tabbar .tab .ico{transition:none}
+  #tabbar .tab.active .ico,#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none}
+}

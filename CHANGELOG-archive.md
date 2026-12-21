@@ -1,3 +1,10 @@
+## aine-v223 · Bote entero en calendario y animaciones de Tu semana/día (Adri)
+
+- Hecho: a petición de Adri («El número de dinero del bote en el horario está cortado, y cuando pones por ejemplo 100 euros también»), la celda del calendario (Mes y tira «Tu semana») pinta el bote en formato compacto de celda («100 €», «58,9 €», «127,55 €») en vez del importe completo sin espacio («100,00€») que se cortaba a 12px; exacto bajo 1.000 € y completo en aria/hoja del día. El importe largo escala por ancho de pantalla (excepción documentada al suelo de 12px: entero antes que cortado). Test primero en rojo (`tests/v223.test.mjs`) y E2E de geometría a 402 raíz 23 con 100 € y 127,55 €.
+- Hecho: a petición de Adri («animaciones Tu semana abrir/cerrar cambiar día mal, revisa corrige todas»), todo plegable (Tu semana, vencidos, categorías, fecha, privacidad y hojas) anima su altura al abrir/cerrar, interrumpible a mitad y con `aria-expanded`; reduced-motion conserva el nativo instantáneo. Cambiar de día con Anterior/Siguiente en la hoja ya no cierra/reabre: desliza en su dirección con morph de altura y scrim fijo sin parpadeo. Chevron de «Más detalles»/CSV con transición.
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez real). Nada declarado «verificado en iPhone».
+- No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros. v215 archivada (≤8 entradas).
+
 ## aine-v222 · Tests sin cancelados, vencidos visibles y pulidos 195/hoja
 
 - Hecho 1: fuera `unref()` de `storage-adapter.js` y `toast.js`; temporizadores inyectables en el adaptador y CI que falla si hay fallos/cancelados o baja el total. Suite con desglose completo en RESULTADOS.md.

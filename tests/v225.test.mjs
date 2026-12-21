@@ -18,7 +18,7 @@ test('v225 ninguna animación anima layout/pintura cara', () => {
   const ios = read('ios.css');
   const pill = ios.match(/#tabbar \.pill-bg\{[^}]+\}/)[0];
   assert.doesNotMatch(pill, /transition:[^}]*\b(width|height|top|box-shadow|background)/);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*transition:none/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*transition:opacity/ /* v231: solo opacity */);
   assert.doesNotMatch(ios, /\.sheet\{[^}]*transition:transform \.5s/);
   assert.doesNotMatch(ios, /var\\\(--ease-ref\\\)/);
   assert.doesNotMatch(read('sheets-dinero.js'), /height: '0px'/);
@@ -28,7 +28,7 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v230', () => {
-  assert.match(read('constants.js'), /aine-v230/);
-  assert.match(read('sw.js'), /aine-v230/);
+test('v225 versión aine-v231', () => {
+  assert.match(read('constants.js'), /aine-v231/);
+  assert.match(read('sw.js'), /aine-v231/);
 });

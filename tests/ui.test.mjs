@@ -61,7 +61,7 @@ test('[texto] calendario: días normales oscuros con punto y palabra Libre en la
 
 test('[texto] animaciones: muelle de cápsula; página instantánea sin slide (v224)', () => {
   assert.match(app, /let lastPillIdx = null/);
-  assert.match(app, /place\(lastPillIdx \?\? activeIdx\)/);
+  assert.match(app, /springTo\(restingX\(activeIdx\)\)/ /* v231: DOM persistente + muelle */);
   assert.doesNotMatch(app, /tab-in-(right|left)/); // v224: sin slide de página
   assert.doesNotMatch(css, /\.page\.tab-in-right\{animation/);
   assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
@@ -225,7 +225,7 @@ test('[texto] auditoría interfaz 3: multitáctil, pinch y re-agarrar animacione
   assert.match(app, /const currentTranslate = el =>/);
   assert.match(app, /baseDx = currentTranslate\(content\)\.x/);
   assert.match(app, /baseDy = Math\.max\(0, currentTranslate\(sheetEl\)\.y\)/);
-  assert.match(app, /grabOffset = center0/);
+  assert.match(app, /grabOffset = \(barState\.x \+ pw \/ 2\)/);
   assert.match(app, /e\.pointerId !== pid/);
   assert.match(app, /lostpointercapture/);
   assert.match(app, /suppressClickUntil = Date\.now\(\) \+ 450;/);
@@ -347,7 +347,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
   assert.match(app, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
   assert.match(app, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
-  assert.match(app, /const resting = 4 \+ idx \* w \+ \(w - pw\) \/ 2/); // v192: un solo transform, lente por tamaño real
+  assert.match(app, /const restingX = idx => 4 \+ idx \* tabW\(\)/); // v192: un solo transform, lente por tamaño real
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
   const nav = app.slice(app.indexOf('function monthNav'), app.indexOf('function renderCalendario'));
@@ -545,7 +545,7 @@ test('[texto] ghost tap del +: el click sintético no encadena hojas', () => {
   assert.equal(fire('click', true).stopped, true);
   // Cableado real: barra arma antes de seleccionar; fondo inerte hasta
   // terminar el cierre; raíz de hojas modal desde el primer instante.
-  assert.match(app, /armGhostClickShield\(e\.clientX, e\.clientY\);\s*\n\s*selectTab\(target\);/);
+  assert.match(app, /armGhostClickShield\(e\.clientX, e\.clientY\);\s*\n\s*selectTab\(target, vel\);/);
   assert.match(app, /El fondo sigue inerte durante toda la salida/);
   assert.match(css, /#sheet-root\{position:fixed;inset:0;z-index:var\(--z-scrim\);pointer-events:none\}/);
   assert.match(css, /body\.sheet-open #app,body\.sheet-open #tabbar,body\.sheet-open #compact-bar\{pointer-events:none!important\}/);
@@ -703,13 +703,13 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   assert.match(app, /reducedMotion\(\) \? 0 : 80/);
   // Continuidad al interrumpir: posición visual actual en cápsula,
   // segmentados, hojas y toast; gestos 1:1 con goma y velocidad suavizada.
-  assert.match(app, /visualPillX = oldPill \? currentTranslate\(oldPill\)\.x/);
+  assert.match(app, /dataset\.built/ /* v231: la barra no se recrea */);
   assert.match(app, /prevSegX/);
   assert.match(app, /const y = Math\.max\(0, currentTranslate\(sheet\)\.y\)/);
   assert.match(app, /clampPillX\(x \+ grabOffset - pw \/ 2, bar\.clientWidth, pw/); // v184: burbuja dentro de la barra, sin goma que la saque
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/);
   assert.match(app, /rubber\(baseX \+ mx, -page, page, 28\)/); // 1:1 hasta el panel vecino
-  assert.match(app, /vel \* 110/); // momento de la cápsula al soltar
+  assert.match(app, /track\.vel\(\) \* 110/); // momento de la cápsula al soltar
   assert.match(app, /cubic-bezier\(\.28,1\.03,\.36,1\)/); // latido del importe
 });
 

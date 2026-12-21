@@ -56,11 +56,11 @@ test('v211: iconos más grandes (30px), barra y objetivo táctil sin encoger', (
   assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
   assert.doesNotMatch(src('styles.css'), /#tabbar \.tab>span:last-child/);
   // Colores WhatsApp y cápsula clara v218 (V3, Adri).
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.16\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:linear-gradient/ /* v231 cristal */);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:linear-gradient\(180deg,rgba\(255,255,255,\.24\)/);
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v230'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v230'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v231'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v231'/);
 });
