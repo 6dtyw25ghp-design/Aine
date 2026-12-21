@@ -82,8 +82,8 @@ test('v220 · turno que termina 3:00 de madrugada: cerrar ayer desde las 3', () 
   assert.equal(at(15).date, '2026-12-11');
 });
 
-test('v220 · versión y caché aine-v220', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v220'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v220'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v220$/m);
+test('v220 · versión y caché aine-v221', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v221'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v221'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v221$/m);
 });

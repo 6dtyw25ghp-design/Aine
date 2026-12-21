@@ -142,6 +142,6 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 
 test('v193/v194 · versión vigente en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v220'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v220'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v221'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v221'/);
 });

@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v221
+
+## Números del finde igual que el resto (Adri)
+
+- Hecho: a petición de Adri («Los números de los días del finde semana ponlos igual que el resto»), fuera el atenuado (`--dim`) del numeral de sábado y domingo en el calendario: vista Mes (`.day.weekend .num`, que también cubre la tira de «Tu semana» en Hoy) y vista Semana (`.week-day-row.weekend .week-day-date`). El número se pinta ahora como el de cualquier otro día; se conserva el borde de celda del finde en modo relleno y los marcadores con forma, paleta e importes intactos. Test primero en rojo (`tests/v221.test.mjs`, 2 casos); expectativas de versión de tests anteriores ajustadas a v221 explicándolo, sin borrar cobertura. v213 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura Calendario con texto grande en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v220
 
 ## Hoy: Mi dinero, Este mes y Tu semana debajo (Adri)
@@ -73,13 +81,3 @@
 - Hecho: corrección de v213 a petición literal de Adri («El banner de puedes gastar en inicio sustitúyelo por mi patrimonio total, para tener una vista clara de cuánto tengo, en la pestaña finanzas quita el banner de entre todas tus cuentas y sustitúyelo por el de puedes gastar de la pantalla de inicio»). En v213 el banner principal de Hoy seguía siendo «Puedes gastar» y Patrimonio quedaba debajo como tile ancho, duplicado con Finanzas. Ahora el banner principal de Hoy es Patrimonio total (misma cifra del modelo, tocable a las cuentas de Finanzas como el tile anterior), sin tile Saldo/Patrimonio duplicado debajo: quedan Cierre previsto y Próx. 7 días en dos columnas, también a 320. «Puedes gastar» no aparece en Hoy, ni en el estado sin saldo fijado ni con «Cómo se calcula» abierto (la cuenta excluida se nombra «fuera del margen» y el cálculo habla del margen y del cierre previsto). La línea €/día y el extra del horizonte se van con el banner; el aviso de margen cero/negativo se queda como alerta. En Finanzas, «Puedes gastar» sigue sustituyendo a «Entre todas tus cuentas» como en v213, con las filas de cuentas debajo y el ancla fin-cuentas intacta. Test primero en rojo (`tests/v214.test.mjs`, 4 casos: 3 en rojo y el de Finanzas ya verde); expectativas de fase2-v9, v10, v11-fase2, v11-fase4, E2E y versión ajustadas explicándolo, sin borrar cobertura. «Tu semana» abierta por defecto e iconos SF de la barra (trisquel intacto, sin nombres, 30px, barra subida) sin cambio. v206 archivada en `CHANGELOG-archive.md` (≤8 entradas).
 - Parcial: verificación en Node/Chromium (suite 821/821, tsc 0 errores, E2E Chromium 52/52 y capturas Hoy/Finanzas a 402px con raíz 23px en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
 - No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync/cifrado/almacenamiento sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v213
-
-## «Tu semana» abierta, iconos SF Symbols y banners (Adri)
-
-- Hecho: a petición de Adri («En la pestaña de hoy, que por defecto tu semana esté siempre fija» / «abierta por defecto»), el desplegable «Tu semana» de Hoy nace abierto. La preferencia antigua `weekOpen:false` era el defecto viejo guardado sin elegir y se ignora, así que también se abre en aparatos que ya la tenían guardada; si Adri lo cierra desde v213 queda cerrado (`weekClosed`, pref local de este aparato, nunca dato ni sync). Test primero en rojo (`tests/v213.test.mjs`, 3 casos); expectativa de `modules.test` ajustada explicándolo. v205 archivada en `CHANGELOG-archive.md` (≤8 entradas).
-- Hecho: a petición de Adri, los iconos de la barra son los SF Symbols de iOS —house, calendar (sin puntos), creditcard y slider.horizontal.3 (tres mandos)— con su variante .fill en la pestaña activa como la tab bar nativa; el trisquel de Añadir intacto, sin nombres visibles e iconos a 30px (v211) y barra subida (v212) sin cambio. Expectativas de versión de tests anteriores ajustadas a v213 explicándolo.
-- Hecho: banner «Patrimonio total» en Hoy (sustituye al tile «Saldo total», misma cifra del modelo, sin duplicar) y banner «Puedes gastar» en Finanzas en lugar de «Entre todas tus cuentas» (importe y €/día del forecast vigente; las filas de cuentas quedan debajo para ajustarlas y el ancla fin-cuentas se conserva). Cifras y fórmulas intactas.
-- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
-- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.

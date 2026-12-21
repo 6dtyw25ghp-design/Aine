@@ -855,7 +855,7 @@ html:not([data-cal="relleno"]) #app .day.vacaciones::after{width:10px;margin-lef
 html:not([data-cal="relleno"]) #app .day.baja::after{clip-path:polygon(50% 100%,0 0,100% 0);height:8px;border-radius:0}
 html:not([data-cal="relleno"]) #app .day.festivo::after{width:10px;height:10px;margin-left:-5px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
 html:not([data-cal="relleno"]) #app .day.previsto::after{background:transparent;border:2px dashed var(--dim);top:1px;height:8px;box-sizing:border-box}
-#app .day.weekend:not(.today) .num{color:var(--dim)}
+/* v221 (Adri): el número del finde igual que el resto, sin atenuar. */
 html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1px var(--hairline)}
 
 /* S3: Cerrar el día elevado como tarjeta destacada; cerrado con marca. */
@@ -881,7 +881,6 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 .week-day-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;text-align:left}
 .week-day-row+.week-day-row{border-top:1px solid var(--hairline)}
 .week-day-row.today{background:var(--accent-soft)}
-.week-day-row.weekend .week-day-date{color:var(--dim)}
 .week-day-date{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .week-day-date span{font-size:max(12px,var(--fs-xs));font-weight:600;text-transform:capitalize}
 .week-day-date strong{font-size:1.25rem;line-height:1.1;font-variant-numeric:tabular-nums}
