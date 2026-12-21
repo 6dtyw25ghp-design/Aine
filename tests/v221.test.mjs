@@ -21,8 +21,8 @@ test('v221 · el número del finde no va atenuado en Mes ni en Semana', () => {
   assert.match(all, /data-cal="relleno"\] #app \.day\.weekend:not\(\.today\)\{box-shadow/);
 });
 
-test('v221 · versión y caché aine-v227', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v227'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v227'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v227$/m);
+test('v221 · versión y caché aine-v228', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v228'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v228'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v228$/m);
 });

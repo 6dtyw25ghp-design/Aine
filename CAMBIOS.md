@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v228
+
+## Build de Pages en verde: CI preparada sin fingirla activa
+
+- Hecho: el run de Pages de v227 salió rojo y la causa no era C5: en un checkout limpio, los tests v219/v222 exigían en `.github/workflows/ci.yml` la guardia de cancelados, tsc 5.9.3, check-cache-version y build, pero ese contenido solo vivía en local/`docs/` —la integración no puede escribir workflows (403) y el `ci.yml` real sigue antiguo—. Reproducido en local con el `ci.yml` real y Node 22: 900/902, exactamente esos 2 fallos.
+- Hecho: expectativas corregidas explicándolo, sin borrar cobertura: la guardia se exige donde sí está (`docs/ci-workflow.yml` preparada y `pages.yml` creado por Adri, que sí falla con cancelados) y el `ci.yml` local del checkout queda igualado al real para que un verde local no vuelva a mentir. Test primero en rojo (`tests/v228.test.mjs`, 2 casos). v220 archivada (≤8 entradas).
+- Parcial: actualizar el `ci.yml` real sigue siendo paso manual de Adri (pegar `docs/ci-workflow.yml`); hasta entonces CI corre la suite sin guardia y con tsc 5.6.3, aunque Pages sí lleva guardia. C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions tras build en verde. Nada declarado «verificado en iPhone».
+- No hecho: C2 sigue sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v227
 
 ## C5 en curso: workflow de Pages creado, test corregido (Adri)
@@ -62,12 +71,4 @@
 
 - Hecho: a petición de Adri («Los números de los días del finde semana ponlos igual que el resto»), fuera el atenuado (`--dim`) del numeral de sábado y domingo en el calendario: vista Mes (`.day.weekend .num`, que también cubre la tira de «Tu semana» en Hoy) y vista Semana (`.week-day-row.weekend .week-day-date`). El número se pinta ahora como el de cualquier otro día; se conserva el borde de celda del finde en modo relleno y los marcadores con forma, paleta e importes intactos. Test primero en rojo (`tests/v221.test.mjs`, 2 casos); expectativas de versión de tests anteriores ajustadas a v221 explicándolo, sin borrar cobertura. v213 archivada en `CHANGELOG-archive.md` (≤8 entradas).
 - Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura Calendario con texto grande en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
-- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v220
-
-## Hoy: Mi dinero, Este mes y Tu semana debajo (Adri)
-
-- Hecho: a petición de Adri («Cambio el nombre de la tarjeta mi patrimonio por Mi dinero, la tarjeta de debajo quítala, este mes y tu semana ponlos debajo de mi dinero» y «quita Cómo se calcula, debajo Banco cuánto puedo gastar»), la tarjeta principal de Hoy se llama «Mi dinero» (también en su nombre accesible), desaparece la tarjeta de debajo (Cierre previsto / Próx. 7 días) y el orden de Hoy queda Mi dinero → Este mes → Tu semana → Lo que viene. Fuera el desplegable «Cómo se calcula» y su cableado muerto (`hero-detail`/`calc-details`). Un turno que termina de madrugada (19:00–03:00) sigue siendo el día de ayer pasada la medianoche y «Cerrar el día» se eleva al terminar, a las 3:00. Bajo Banco, en el desglose, va «Puedo gastar» con la misma cifra del forecast (`puedesGastar`), sin fórmula nueva; el banner de Finanzas no se toca. Test primero en rojo (`tests/v220.test.mjs`, 3 casos); expectativas anteriores ajustadas explicándolo, sin borrar cobertura. v212 archivada en `CHANGELOG-archive.md` (≤8 entradas).
-- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura Hoy con texto grande en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
 - No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

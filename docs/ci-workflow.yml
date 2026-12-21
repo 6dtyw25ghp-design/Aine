@@ -1,13 +1,17 @@
 # CI actualizado (v203 B1): tsc fijado a typescript@5.9.3 (igual que
-# README) y paso explícito de check-cache-version.
-# Estado v219: .github/workflows/ci.yml local ya lleva este mismo
-# contenido (TS 5.9.3 + check-cache-version + build). Si al publicar
-# GitHub devuelve 403 «Resource not accessible by integration» al
-# escribir en .github/workflows (pasó en v203), paso manual para Adri:
+# README), guardia de fallos/cancelados y paso explícito de
+# check-cache-version + build.
+# Estado v228: el .github/workflows/ci.yml real SIGUE antiguo (suite
+# sin guardia y tsc 5.6.3) porque escribir en .github/workflows
+# devuelve 403 a la integración. Los tests ya no exigen este
+# contenido en el ci.yml real —eso ponía rojo todo checkout limpio y
+# bloqueaba el build de Pages—; la guardia sí vive en pages.yml.
+# Paso manual para Adri, cuando quiera actualizar CI:
 #   1. Abre el repo → .github/workflows/ci.yml → lápiz (Edit).
 #   2. Sustituye todo el contenido por este archivo (sin estas líneas
 #      de cabecera no pasa nada si se quedan: son comentarios YAML).
-#   3. Commit a main. El siguiente push ya corre con tsc 5.9.3.
+#   3. Commit a main. El siguiente push ya corre con la guardia y
+#      tsc 5.9.3.
 # CI (v12 Fase 5): suite Node, tsc --checkJs de todos los módulos (*.js
 # en jsconfig.json, lib ES2023 por useGrouping de Intl) y E2E Playwright.
 name: CI
