@@ -107,6 +107,9 @@ export function createViewCalendario(ctx) {
     const cmp = M.sameSpanComparison(getState());
     const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
 
+    // v219 A3: leyenda en 2 filas equilibradas (4+3 por ancho
+    // natural) sin «Pago vencido» huérfano en una tercera fila.
+    const legendOrder = ['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones'];
     const calView = prefs?.calView === 'semana' ? 'semana' : 'mes';
     const viewSwitch = `<div class="segmented cal-view-switch" role="group" aria-label="Vista del calendario">
       <button data-action="cal-view" data-v="mes" class="${calView === 'mes' ? 'active' : ''}" aria-pressed="${calView === 'mes'}">Mes</button>
@@ -117,7 +120,8 @@ export function createViewCalendario(ctx) {
         <div class="cal-viewport"><div class="cal-track" id="cal-track">${monthPanel(shiftPeriod(getCalMonth(), -1), 'prev')}${monthPanel(getCalMonth())}${monthPanel(shiftPeriod(getCalMonth(), 1), 'next')}</div></div>
       </section>
       <div class="legend" aria-label="Leyenda del calendario">
-        ${LEGEND.map(([key, label]) => `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`).join('')}
+        ${legendOrder.map(key => { const label = LEGEND.find(([k]) => k === key)[1];
+          return `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`; }).join('')}
         <span><i class="dot overdue-legend-dot"></i>Pago vencido</span>
       </div>`;
     const monthShifts = getState().shifts.filter(s => s.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
@@ -204,8 +208,10 @@ export function createViewCalendario(ctx) {
     <header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Calendario">${icon('chevL')}Calendario</button>
       <h1>Resumen del año</h1></header>
     ${resumen}`;
-    return `
-    ${header('Calendario', { dateLine: capFirst(monthName(getCalMonth())) })}
+    // v219 C: cabecera baja — el mes ya lo dice la navegación de mes,
+    // no se duplica como línea de fecha sobre el título.
+    return `<div class="cal-index">
+    ${header('Calendario')}
     ${main}
     ${monthShifts.length === 0 && monthBotes.length === 0 && isCurrent ? `<section class="card empty-card">
       <p class="empty-title">Este mes aún está en blanco</p>
@@ -232,7 +238,7 @@ export function createViewCalendario(ctx) {
       <span class="tile-ico blue" aria-hidden="true">${icon('chart')}</span>
       <span class="grow"><span class="title lg">Resumen del año</span>
       <span class="detail lg">Gráficos del bote y tu año en cifras</span></span>
-      <span class="chev" aria-hidden="true">${icon('chevR')}</span></button></section>`;
+      <span class="chev" aria-hidden="true">${icon('chevR')}</span></button></section></div>`;
   }
   function miniLine(sh) {
     if (!sh?.start || !sh?.end) return '';

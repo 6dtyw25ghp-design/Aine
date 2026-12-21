@@ -271,7 +271,7 @@ export function createViewAjustes(ctx) {
           ? `${fmtDate(M.todayStr(new Date(copyAt)))} · hace ${copyDays} ${copyDays === 1 ? 'día' : 'días'}${copyWarn ? ' · conviene exportar una nueva' : ''}`
           : 'Nunca exportada en este aparato · conviene exportar una'}</span></span></div>
     </section>`;
-    return `
+    return `<div class="ajustes-index">
     ${header('Ajustes', { search: false })}
     ${statusCard}
     <section class="set-group"><div class="card settings-card set-card">
@@ -280,8 +280,8 @@ export function createViewAjustes(ctx) {
       ${indexRow('dinero', 'euro', 'green', 'Dinero', 'Cuentas, presupuestos y categorías')}
       ${indexRow('turnos', 'clock', 'blue', 'Turnos y bote', 'Jornada, vacaciones y festivos')}
       ${indexRow('apariencia', 'palette', 'orange', 'Apariencia', 'Tema y calendario')}
-      ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', '')}
-    </div></section>`;
+      ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', 'Opciones técnicas de la app')}
+    </div></section></div>`;
   }
   return { renderAjustes };
 }

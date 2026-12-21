@@ -179,6 +179,8 @@ export function createViewFinanzas(ctx) {
     </section>`;
     // v213 (Adri): banner «Puedes gastar» en lugar de «Entre todas tus
     // cuentas»; las filas de cuentas quedan debajo para ajustarlas.
+    // v219 B: el banner sube arriba, tras las acciones rápidas y
+    // antes del resumen del mes y de Pagos (antes quedaba enterrado).
     const fc = M.forecast(getState(), today());
     const cuentas = `
     <section class="card section-anchor spend-banner" id="fin-cuentas" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar)}">
@@ -269,6 +271,7 @@ export function createViewFinanzas(ctx) {
     const pagos = `
     <span class="section-anchor" id="fin-pagos"></span>
     <section class="card list-card">
+      <h2 class="fin-card-title pay-card-title">Pagos</h2>
       ${payments.length || vencidos.length || getState().recurring.length || cuotas.length ? `
       ${vencidos.length ? `<details class="fold overdue-fold"><summary>Vencidos<span class="fold-count">${vencidos.length} ${vencidos.length === 1 ? 'vencido' : 'vencidos'} · ${M.fmtEUR(vencidosTotal)}</span><span class="chev" aria-hidden="true">›</span></summary><div class="fold-body">${vencidos.map(paymentRow).join('')}</div></details>` : ''}
       <div class="pay-group-title">Pendientes</div>
@@ -296,7 +299,7 @@ export function createViewFinanzas(ctx) {
     return `
     ${header('Finanzas', { dateLine: capFirst(monthName(getFinMonth())) })}
     ${monthNav('fin-', getFinMonth(), isCurrent)}
-    ${acciones}${mes}${pagos}${cuentas}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
+    ${acciones}${cuentas}${mes}${pagos}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
   }
   return { paymentRow, allPaymentsForMonth, renderFinanzas };
 }

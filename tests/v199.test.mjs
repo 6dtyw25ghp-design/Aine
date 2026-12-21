@@ -90,7 +90,7 @@ test('H8/H9: etiquetas acotadas por ancho (gráfico y Transferencia)', () => {
   assert.match(read('styles.css'),
     /\.fin-chart-col button\{[^}]*font-size:max\(12px,min\(var\(--fs-xs\),3\.9vw\)\)/);
   assert.match(read('ios.css'),
-    /\.quick-actions button\{[^}]*font-size:min\(1rem,3\.9vw\)/);
+    /\.quick-actions button\{[^}]*font-size:clamp\(12px,3\.9vw,1rem\)/); // v219: suelo 12px
 });
 
 test('H10: en CI, E2E sin navegador es rojo, no verde', () => {

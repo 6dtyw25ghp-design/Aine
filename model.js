@@ -35,9 +35,13 @@ export const todayStr = (d = new Date()) => {
   const ys = y < 0 ? '-' + String(-y).padStart(4, '0') : String(y).padStart(4, '0');
   return `${ys}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
-export const isDateStr = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
-  !Number.isNaN(Date.parse(s + 'T12:00:00')) &&
-  todayStr(new Date(s + 'T12:00:00')) === s;
+// v219 D2: misma validez que parsear/reformatear, sin dos Date por fila.
+export const isDateStr = s => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  return m >= 1 && m <= 12 && d >= 1 && d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+};
 export const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return todayStr(d); };
 // Día efectivo para cerrar la jornada (v12 Fase 2): con hora de cambio
 // de día (p. ej. 4), a la 1:30 aún se cierra «ayer», que es cuando
@@ -148,7 +152,17 @@ export const numericValue = v => {
 // Redondeo mitad alejándose del cero, también con negativos (-12,5 → -13).
 export const roundHalfAway = v => Math.sign(v) * Math.round(Math.abs(v));
 export const isTimeStr = s => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
-export const normalizeText = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const normalizeTextCache = new Map(); // v219 D2: textos cortos repetidos
+export const normalizeText = s => {
+  const text = String(s ?? '');
+  if (text.length > 80) return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let out = normalizeTextCache.get(text);
+  if (out === undefined) {
+    if (normalizeTextCache.size >= 512) normalizeTextCache.clear();
+    normalizeTextCache.set(text, out = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+  }
+  return out;
+};
 
 /** @returns {import('./types.js').AineState} */
 export function emptyState() {
@@ -1870,96 +1884,134 @@ const mergeKeyOf = (c, row) =>
 // JSON canónico: claves ordenadas en cada nivel. jsonb de Postgres reordena
 // las claves al guardar, así que comparar con JSON.stringify daba falsos
 // conflictos (budgets, paidPeriods) tras pasar por la nube.
-const stable = v => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
-  : v && typeof v === 'object'
-    ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined)
-        .map(k => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`
-    : (JSON.stringify(v) ?? 'null');
+const stableKeysCache = new Map(); // v219 D2: claves por forma de fila
+const stable = v => {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (!v || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
+  const shape = Object.keys(v).join('\0');
+  let sorted = stableKeysCache.get(shape);
+  if (!sorted) {
+    if (stableKeysCache.size >= 256) stableKeysCache.clear();
+    stableKeysCache.set(shape, sorted = Object.keys(v).sort());
+  }
+  const parts = [];
+  for (const k of sorted) if (v[k] !== undefined) parts.push(`${JSON.stringify(k)}:${stable(v[k])}`);
+  return `{${parts.join(',')}}`;
+};
 const rowContentCache = new WeakMap();
 const sameJSONValue = (a,b) => a===b || (a && b && typeof a==='object' && typeof b==='object' &&
   Array.isArray(a)===Array.isArray(b) && Object.keys(a).length===Object.keys(b).length &&
   Object.keys(a).every(k=>sameJSONValue(a[k],b[k])));
+// v219 D1: conteo de cálculos reales de rowContent (test de tocadas).
+let rowContentComputations = 0;
+export const rowContentStats = () => ({ computations: rowContentComputations });
 const rowContent = row => {
   if (!row || typeof row !== 'object') return '';
   const { updatedAt, ...rest } = row;
   const cached=rowContentCache.get(row);
   if(cached && sameJSONValue(cached.snapshot,rest)) return cached.text;
+  rowContentComputations++;
   const text=stable(rest);
   rowContentCache.set(row,{snapshot:JSON.parse(JSON.stringify(rest)),text});
   return text;
+};
+const rowUnchanged = row => {
+  if (!row || typeof row !== 'object') return false;
+  const { updatedAt, ...rest } = row, cached = rowContentCache.get(row);
+  return !!cached && sameJSONValue(cached.snapshot, rest);
 };
 const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
 export const MAX_FUTURE_SKEW_MS = 864e5; // 24 h (v216 F2)
 export function mergeStates(local, cloud, now = Date.now()) {
   const L = cloneJSON(local) || emptyState();
   const C = cloneJSON(cloud) || emptyState();
-  // Un reloj adelantado no gana para siempre: marcas a más de 24 h en
-  // el futuro se tratan como «ahora» al comparar (y así quedan en el
-  // resultado, para que una edición posterior real sí gane).
-  const clamp = t => t > now + MAX_FUTURE_SKEW_MS ? now : t;
+  // A4 (v219): marcas >24 h futuras se recortan a «ahora» (mismo
+  // formato), desempate determinista: +12/+23/+24 ganan a now; +36
+  // pierde contra now y contra edición tolerada (+1 h), gana a
+  // anteriores; la causal (vista+1) gana. Empate sin recorte: conflicto.
+  const metaOf = t => t > 0 ? { orig: t,
+    eff: t > now + MAX_FUTURE_SKEW_MS ? now : t,
+    clamped: t > now + MAX_FUTURE_SKEW_MS } : null;
+  const cmpStamp = (a, b) => {
+    if (!a || !b) return a ? 1 : b ? -1 : 0;
+    if (a.clamped && b.clamped) return Math.sign(a.orig - b.orig);
+    if (a.clamped !== b.clamped) {
+      const clamped = a.clamped ? a : b, other = a.clamped ? b : a, sign = a.clamped ? 1 : -1;
+      // Contra tolerada solo gana la de frontera (cap+1, causal +24 h).
+      if (other.eff > now)
+        return sign * (clamped.orig <= now + MAX_FUTURE_SKEW_MS + 1 ? 1 : -1);
+      if (other.eff === now) return -sign; // recortada pierde el empate a now
+      return sign; // recortada gana a marcas anteriores a now
+    }
+    return Math.sign(a.eff - b.eff);
+  };
+  const rowMeta = new WeakMap(), settingsMeta = new Map();
   for (const S of [L, C]) {
     for (const c of MERGE_COLLECTIONS)
-      for (const r of S[c] || []) if (r?.updatedAt) r.updatedAt = clamp(r.updatedAt);
-    for (const t of S.tombstones || []) if (t?.at) t.at = clamp(t.at);
-    for (const k of Object.keys(S.settingsUpdatedAt || {}))
-      S.settingsUpdatedAt[k] = clamp(S.settingsUpdatedAt[k]);
+      for (const r of S[c] || []) if (r?.updatedAt) {
+        const meta = metaOf(r.updatedAt);
+        if (meta) { rowMeta.set(r, meta); r.updatedAt = meta.eff; }
+      }
+    const byKey = new Map();
+    for (const k of Object.keys(S.settingsUpdatedAt || {})) {
+      const meta = metaOf(S.settingsUpdatedAt[k]);
+      if (meta) { byKey.set(k, meta); S.settingsUpdatedAt[k] = meta.eff; }
+    }
+    settingsMeta.set(S, byKey);
   }
-  const conflicts = [];
-  let changed = 0;
-  const out = cloneJSON(L);
-  // Tombstones: unión quedándose con el más reciente por fila y purga.
-  const tomb = new Map();
+  const conflicts = []; let changed = 0; const out = { ...L }; // D2: sin tercer clon; L/C ya son clones
+  const contentMemo = new WeakMap();
+  const contentOf = row => contentMemo.get(row) ??
+    (contentMemo.set(row, rowContent(row)), contentMemo.get(row));
+  const tomb = new Map(), tombMeta = new Map(); // unión, el más reciente
   for (const t of [...(L.tombstones || []), ...(C.tombstones || [])]) {
     if (!t || !MERGE_COLLECTIONS.includes(t.c) || !t.id || !(t.at > 0)) continue;
     // Sin purga por antigüedad (v12 Fase 1.6): un aparato que vuelve
     // tras >90 días sin sincronizar no debe resucitar lo borrado. Un
     // tombstone son ~50 caracteres; conservarlos es barato y seguro.
-    const key = t.c + ':' + t.id;
-    if (!tomb.has(key) || t.at > tomb.get(key).at)
-      tomb.set(key, { c: t.c, id: String(t.id), at: Math.round(t.at) });
+    const key = t.c + ':' + t.id, meta = metaOf(t.at);
+    if (!tomb.has(key) || cmpStamp(meta, tombMeta.get(key)) > 0) {
+      tomb.set(key, { c: t.c, id: String(t.id), at: Math.round(meta.eff) });
+      tombMeta.set(key, meta);
+    }
   }
   for (const c of MERGE_COLLECTIONS) {
     const localRows = new Map((L[c] || []).map(r => [mergeKeyOf(c, r), r]));
-    const cloudRows = new Map((C[c] || []).map(r => [mergeKeyOf(c, r), r]));
-    const merged = [];
+    const cloudRows = new Map((C[c] || []).map(r => [mergeKeyOf(c, r), r])), merged = [];
     for (const key of new Set([...localRows.keys(), ...cloudRows.keys()])) {
       const l = localRows.get(key), cl = cloudRows.get(key);
       let winner = null, fromCloud = false;
+      const lContent = l ? contentOf(l) : null, clContent = cl ? contentOf(cl) : null;
       if (l && cl) {
-        if (rowContent(l) === rowContent(cl)) {
-          winner = (cl.updatedAt || 0) > (l.updatedAt || 0) ? cl : l;
+        const cmp = cmpStamp(rowMeta.get(cl), rowMeta.get(l));
+        if (lContent === clContent) {
+          winner = cmp > 0 ? cl : l;
           fromCloud = winner === cl && (cl.updatedAt || 0) !== (l.updatedAt || 0);
-        } else if (l.updatedAt && cl.updatedAt && l.updatedAt !== cl.updatedAt) {
-          winner = cl.updatedAt > l.updatedAt ? cl : l;
-          fromCloud = winner === cl;
+        } else if (rowMeta.has(l) && rowMeta.has(cl) && cmp !== 0) {
+          winner = cmp > 0 ? cl : l; fromCloud = winner === cl;
         } else {
           conflicts.push({ c, id: key, local: l, cloud: cl });
           winner = l; // provisional: quien llama pregunta antes de aplicar
         }
-      } else if (cl) { winner = cl; fromCloud = true; }
-      else winner = l;
+      } else if (cl) { winner = cl; fromCloud = true; } else winner = l;
       if (!winner) continue;
       // Borrado posterior (o fila legada sin marca frente a tombstone):
       // la fila no resucita. Edición posterior al borrado: se queda.
-      const t = tomb.get(c + ':' + key) ||
-        (winner.id != null ? tomb.get(c + ':' + winner.id) : null);
-      if (t && (!winner.updatedAt || t.at >= winner.updatedAt)) {
-        if (l && !fromCloud) changed += 0; // borrado ya conocido en local
-        else if (cl && fromCloud) changed++;
+      const tombKey = tomb.has(c + ':' + key) ? c + ':' + key
+        : (winner.id != null && tomb.has(c + ':' + winner.id) ? c + ':' + winner.id : null);
+      if (tombKey && (!rowMeta.has(winner) ||
+          cmpStamp(tombMeta.get(tombKey), rowMeta.get(winner)) >= 0)) {
+        if (cl && fromCloud) changed++;
         continue;
       }
-      if (fromCloud && (!l || rowContent(l) !== rowContent(winner) ||
-          (l.updatedAt || 0) !== (winner.updatedAt || 0))) changed++;
+      if (fromCloud && (!l || lContent !== contentOf(winner) || (l.updatedAt || 0) !== (winner.updatedAt || 0))) changed++;
       merged.push(winner);
     }
     out[c] = merged;
   }
-  // Ajustes por clave (categories cuenta como una clave más).
-  const lAt = L.settingsUpdatedAt || {}, cAt = C.settingsUpdatedAt || {};
-  out.settings = { ...(L.settings || {}) };
-  out.settingsUpdatedAt = { ...lAt };
-  const settingKeys = new Set([...Object.keys(L.settings || {}),
-    ...Object.keys(C.settings || {}), 'categories']);
+  const lAt = L.settingsUpdatedAt || {}, cAt = C.settingsUpdatedAt || {}; // ajustes por clave
+  out.settings = { ...(L.settings || {}) }; out.settingsUpdatedAt = { ...lAt };
+  const settingKeys = new Set([...Object.keys(L.settings || {}), ...Object.keys(C.settings || {}), 'categories']);
   settingKeys.delete('theme'); // v172: tema local de cada aparato, no sync
   for (const k of settingKeys) {
     const lv = k === 'categories' ? L.categories : L.settings?.[k];
@@ -1969,16 +2021,15 @@ export function mergeStates(local, cloud, now = Date.now()) {
       if (at) out.settingsUpdatedAt[k] = at;
       continue;
     }
-    if (lAt[k] && cAt[k] && lAt[k] === cAt[k]) {
-      conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv });
-      continue;
+    const cmp = cmpStamp(settingsMeta.get(C).get(k), settingsMeta.get(L).get(k));
+    if (lAt[k] && cAt[k] && cmp === 0) {
+      conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv }); continue;
     }
-    if ((cAt[k] || 0) > (lAt[k] || 0)) {
+    if (cAt[k] && cmp > 0) {
       if (k === 'categories') out.categories = cloneJSON(cv);
       else if (cv === undefined) delete out.settings[k];
       else out.settings[k] = cloneJSON(cv);
-      out.settingsUpdatedAt[k] = cAt[k];
-      changed++;
+      out.settingsUpdatedAt[k] = cAt[k]; changed++;
     } else if (!lAt[k] && !cAt[k] && cv !== undefined && lv !== undefined) {
       // Legado sin marcas y valores distintos: conflicto, no adivinanza.
       conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv });
@@ -2029,47 +2080,83 @@ export function mergeStates(local, cloud, now = Date.now()) {
   return { state: normalized, conflicts, changed, oversized };
 }
 
-// Sella lo que cambió entre lo último guardado y el estado nuevo:
-// filas nuevas o editadas reciben updatedAt=now, las borradas dejan
-// tombstone y los ajustes cambiados marcan su clave. Lo llama store.js
-// en cada save(); deshacer también pasa por aquí (es una edición más:
-// resucitar una fila la sella más nueva que su tombstone).
-export function stampStateChanges(prev, next, now = Date.now()) {
+// --- D1 (v219): sellado por tocadas con fallback diff ---
+// Baseline = identidad+contenido al guardar (debe corresponder a
+// `prev`; store.js lo garantiza por texto). Duplicadas/sin baseline:
+// colección omitida → diff completo, resultado idéntico (v219-core).
+export function createStampBaseline(state) {
+  const rows = new Map(); for (const c of MERGE_COLLECTIONS) {
+    const byKey = new Map(); let duplicate = false;
+    for (const row of state?.[c] || []) {
+      const key = mergeKeyOf(c, row);
+      if (byKey.has(key)) duplicate = true;
+      byKey.set(key, { row, text: rowContent(row) });
+    }
+    rows.set(c, duplicate ? null : byKey);
+  }
+  return { rows };
+}
+export function touchedSinceStamp(baseline, next) {
+  const touched = {}; if (!baseline?.rows || !next) return touched;
+  for (const c of MERGE_COLLECTIONS) {
+    const byKey = baseline.rows.get(c);
+    if (!byKey) continue; // duplicadas en baseline: fallback diff
+    const keys = new Set(), seenKeys = new Set(); let duplicate = false;
+    for (const row of next[c] || []) {
+      const key = mergeKeyOf(c, row);
+      if (seenKeys.has(key)) { duplicate = true; break; }
+      seenKeys.add(key);
+      const base = byKey.get(key);
+      if (!base) keys.add(key);
+      else if (base.row === row && rowUnchanged(row)) continue;
+      // Identidad nueva: solo su contenido; si coincide, intacta.
+      else if (rowContent(row) !== base.text) keys.add(key);
+    }
+    if (duplicate) continue; // fallback diff de esta colección
+    for (const key of byKey.keys()) if (!seenKeys.has(key)) keys.add(key);
+    touched[c] = keys;
+  }
+  return touched;
+}
+
+// Sella lo cambiado (updatedAt=now, tombstones, ajustes). Lo llama
+// store.js en cada save(); deshacer también. `touched` (D1): Set por
+// colección; las omitidas van por diff completo (fallback).
+export function stampStateChanges(prev, next, now = Date.now(), touched = null) {
   if (!prev || !next || typeof next !== 'object') return 0;
-  // Reloj híbrido (v12 Fase 1.2): la marca de una edición es
-  // max(ahora, mayor marca ya vista + 1). Así, editar una fila que
-  // vino de un aparato con la hora adelantada gana a esa marca futura
-  // (causalidad), y ese aparato no gana siempre: en cuanto el otro
-  // descarga y edita, su marca supera a la futura. Sin estado nuevo:
-  // la mayor marca vista se lee de las propias filas y tombstones.
+  // Reloj híbrido (v12 1.2): marca = max(ahora, mayor vista + 1).
   let seen = 0;
   for (const st of [prev, next]) {
     for (const c of MERGE_COLLECTIONS)
       for (const r of st[c] || []) seen = Math.max(seen, Number(r?.updatedAt) || 0);
     for (const t of st.tombstones || []) seen = Math.max(seen, Number(t?.at) || 0);
-    for (const v of Object.values(st.settingsUpdatedAt || {}))
-      seen = Math.max(seen, Number(v) || 0);
+    for (const v of Object.values(st.settingsUpdatedAt || {})) seen = Math.max(seen, Number(v) || 0);
   }
-  now = Math.max(now, seen + 1);
-  let changed = 0;
+  now = Math.max(now, seen + 1); let changed = 0;
   const tomb = new Map((next.tombstones || []).map(t => [t.c + ':' + t.id, t]));
   for (const c of MERGE_COLLECTIONS) {
     const before = new Map((prev[c] || []).map(r => [mergeKeyOf(c, r), r]));
-    const afterKeys = new Set();
+    const after = new Map(), afterKeys = new Set(); let duplicate = false;
     for (const row of next[c] || []) {
       const key = mergeKeyOf(c, row);
-      afterKeys.add(key);
-      const old = before.get(key);
-      if (!old || rowContent(old) !== rowContent(row)) {
-        row.updatedAt = now;
-        changed++;
-      }
+      if (afterKeys.has(key)) duplicate = true;
+      afterKeys.add(key); after.set(key, row);
     }
-    for (const [key, old] of before) {
-      if (afterKeys.has(key)) continue;
-      const id = (c === 'shifts' || c === 'bote') ? key : String(old.id ?? key);
-      tomb.set(c + ':' + id, { c, id, at: now });
-      changed++;
+    const hint = touched?.[c]; // con hint solo tocadas; sin él, diff completo
+    const keys = hint instanceof Set && !duplicate ? hint : new Set([...afterKeys, ...before.keys()]);
+    if (duplicate && !(hint instanceof Set))
+      for (const row of next[c] || []) {
+        const old = before.get(mergeKeyOf(c, row));
+        if (!old || rowContent(old) !== rowContent(row)) { row.updatedAt = now; changed++; }
+      }
+    for (const key of keys) {
+      const row = after.get(key), old = before.get(key);
+      if (row && !duplicate) {
+        if (!old || rowContent(old) !== rowContent(row)) { row.updatedAt = now; changed++; }
+      } else if (!row && old) {
+        const id = (c === 'shifts' || c === 'bote') ? key : String(old.id ?? key);
+        tomb.set(c + ':' + id, { c, id, at: now }); changed++;
+      }
     }
   }
   const prevSettings = { ...(prev.settings || {}), categories: prev.categories };
@@ -2078,13 +2165,11 @@ export function stampStateChanges(prev, next, now = Date.now()) {
     if(k==='theme') continue; // v172: preferencia local
     if (stable(prevSettings[k]) === stable(nextSettings[k])) continue;
     next.settingsUpdatedAt = next.settingsUpdatedAt || {};
-    next.settingsUpdatedAt[k] = now;
-    changed++;
+    next.settingsUpdatedAt[k] = now; changed++;
   }
   // Sin purga por antigüedad también al guardar (v12 Fase 1.6).
   const kept = [...tomb.values()];
-  if (kept.length) next.tombstones = kept.sort((a, b) => a.at - b.at);
-  else delete next.tombstones;
+  if (kept.length) next.tombstones = kept.sort((a, b) => a.at - b.at); else delete next.tombstones;
   return changed;
 }
 

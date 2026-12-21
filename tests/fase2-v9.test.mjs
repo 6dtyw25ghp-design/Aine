@@ -93,12 +93,12 @@ test('2.1 Hoy: cabecera, orden, sin duplicados y aviso de copia en una fila', ()
   assert.match(row, /data-action="backup-remind"/);
   assert.match(row, /Recordármelo en 7 días/);
   assert.doesNotMatch(html, /Exportar copia ahora|alert-card/);
-  // Primarias dentro de Tu día; secundarias solo en el + (sin duplicar).
+  // v219 B: la franja lleva una sola acción; «Apuntar bote» no se
+  // duplica ahí (cerrar el día ya lo pide; sigue en Añadir).
   const dia = html.slice(html.indexOf('work-strip'));
   assert.match(dia, /Cerrar el día/);
-  assert.match(dia, /Apuntar bote/);
+  assert.doesNotMatch(dia, /Apuntar bote/);
   assert.equal(count(html, 'data-action="close-day"'), 1);
-  assert.ok(count(html, 'data-action="week-bote"') >= 1);
   assert.doesNotMatch(html, /add-shift-today|quick-gasto/);
   // Cada dato una vez: fuera tarjetas El mes/Bote y el próximo pago repetido.
   assert.doesNotMatch(html, /<h2[^>]*>El mes<\/h2>|<h2[^>]*>Bote<\/h2>|Próximo pago|Bote por cobrar/);
@@ -172,7 +172,8 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   const html = finView(seed()).renderFinanzas();
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
-  order(html, ['Balance del mes', 'id="fin-pagos"', 'Puedes gastar',
+  // v219 B: «Puedes gastar» arriba, antes del mes y de Pagos.
+  order(html, ['Puedes gastar', 'Balance del mes', 'id="fin-pagos"',
     'Por categoría', 'id="fin-movimientos"']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);

@@ -38,11 +38,11 @@ test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () 
   // Adri (iPhone, texto grande): «127,00€» se cortaba en la celda.
   // En Chromium a 402/raíz 23 el importe a 12,86px mide 45,9px en
   // celda de 48,9: 1,5px de margen por lado, que SF Pro se come.
-  // Solo el importe largo (>=7 caracteres) baja, acotado por vw como
-  // en v181; el corto conserva el mínimo de 12px de la fase 2.
+  // v219 A5: suelo 12px sin excepción; el largo aprieta el tracking
+  // en vez de encoger la letra bajo el suelo.
   const hoy = read('view-hoy.js');
   assert.match(hoy, /meta amt\$\{amount\.length >= 7 \? ' amt-long' : ''\}/);
   const ios = read('ios.css');
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(9\.5px,min\(\.68rem,2\.5vw\)\)/); // v201: un paso más
-  assert.match(ios, /\.day \.meta\.amt\{font-size:max\(10px,min\(\.72rem,2\.75vw\)\)/); // v201: también el corto
+  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\);letter-spacing:-\.06em\}/);
+  assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
 });

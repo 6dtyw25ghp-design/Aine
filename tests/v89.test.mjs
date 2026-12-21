@@ -61,7 +61,7 @@ const px = (rem, r = ROOT) => rem * r;
 
 test('v89 · tokens de título y cifra: tope por ancho que no actúa a 17 px desde 320 px', () => {
   const rootBlock = css.slice(0, css.indexOf('}', css.indexOf('--fs-34')) + 1);
-  const capped = [...rootBlock.matchAll(/--fs-(34|30|29|32|40):min\(([\d.]+)rem,([\d.]+)vw\)/g)];
+  const capped = [...rootBlock.matchAll(/--fs-(34|30|29|32|40):max\(12px,min\(([\d.]+)rem,([\d.]+)vw\)\)/g)]; // v219 suelo 12px
   assert.equal(capped.length, 5, 'los cinco tokens llevan min(rem, vw)');
   for (const [, n, rem, vw] of capped)
     for (const w of [320, 360, 375, 390, 430])
@@ -72,9 +72,9 @@ test('v89 · tokens de título y cifra: tope por ancho que no actúa a 17 px des
 
 const clamp = (min, v, max) => Math.max(min, Math.min(v, max));
 test('v89 · --fs-display y «Puedes gastar»: iguales al diseño anterior a 17 px, topados a 33 px', () => {
-  assert.match(css, /--fs-display:min\(clamp\(2rem,10\.6vw,2\.5rem\),12\.5vw\);/);
-  assert.match(css, /font-size:min\(clamp\(2rem,11vw,var\(--fs-display\)\),11vw\);font-weight:850/);
-  assert.match(css, /\.spend-hero \.spend-amount\{font-size:min\(var\(--fs-spend-amount\),10vw\)\}/);
+  assert.match(css, /--fs-display:max\(12px,min\(clamp\(2rem,10\.6vw,2\.5rem\),12\.5vw\)\);/);
+  assert.match(css, /font-size:max\(12px,min\(clamp\(2rem,11vw,var\(--fs-display\)\),11vw\)\);font-weight:850/); // v219 suelo
+  assert.match(css, /\.spend-hero \.spend-amount\{font-size:max\(12px,min\(var\(--fs-spend-amount\),10vw\)\)\}/);
   const antes = (w, r) => clamp(2 * r, 11 * w / 100, clamp(2 * r, 10.6 * w / 100, 2.5 * r));
   const ahora = (w, r) => {
     const disp = Math.min(clamp(2 * r, 10.6 * w / 100, 2.5 * r), 12.5 * w / 100);

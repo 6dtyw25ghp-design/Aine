@@ -71,10 +71,11 @@ function fin(st) {
     getFinShow: () => 120 }).renderFinanzas();
 }
 
-test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→movimientos', () => {
+test('4.1 Finanzas: una página, orden cuentas→mes→pagos→categorías→movimientos', () => {
   const html = fin(seed());
   assert.doesNotMatch(html, /fin-view|Vista de finanzas/);
-  order(html, ['Balance del mes', 'id="fin-pagos"', 'Puedes gastar', 'Por categoría',
+  // v219 B: «Puedes gastar» (cuentas) sube arriba del todo.
+  order(html, ['Puedes gastar', 'Balance del mes', 'id="fin-pagos"', 'Por categoría',
     'id="fin-movimientos"']);
   assert.match(html, /data-action="fin-filters" aria-expanded="false"/);
   assert.match(html, /Gestionar categorías/);

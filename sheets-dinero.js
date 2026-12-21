@@ -16,15 +16,32 @@ export function createSheetsDinero(ctx) {
     openContextMenu } = ctx;
   function openTransferSheet() {
     const [first, second] = getState().accounts;
+    // v219 A1: misma hoja que Gasto/Ingreso (segmentado, importe
+    // grande y teclado propio), no un formulario con input decimal:
+    // el teclado completo entra sin scroll a 375×667 y el importe se
+    // teclea igual en las tres. La mutación no cambia.
     openSheet(`<h2>Transferencia</h2>
-      ${field('Desde', `<select id="t-from">${accountOptions(first?.id)}</select>`)}
-      ${field('Hasta', `<select id="t-to">${accountOptions(second?.id || first?.id)}</select>`)}
-      ${field('Importe (€)', `<input id="t-amount" inputmode="decimal" placeholder="0,00">`)}
-      ${field('Fecha', `<input type="date" id="t-date" value="${today()}">`)}
+      <div class="segmented movement-kind"><button type="button" data-kind="gasto">Gasto</button>
+        <button type="button" data-kind="ingreso">Ingreso</button>
+        <button type="button" data-kind="mover" class="active">Transferencia</button></div>
+      ${amountKeypadHTML('t', { compact: true, part: 'display' })}
+      <div class="sheet-group movement-fields">
+        <label class="sheet-row"><span>Desde</span><select id="t-from" aria-label="Desde">${accountOptions(first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Hasta</span><select id="t-to" aria-label="Hasta">${accountOptions(second?.id || first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Fecha</span><input type="date" id="t-date" value="${today()}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
+      </div>
+      ${amountKeypadHTML('t', { compact: true, part: 'keys' })}
       <button class="btn" id="t-save">Hacer transferencia</button>`, sheet => {
+      const amount = bindAmountKeypad(sheet, 't', { initialCents: 0, source: 'gasto' });
+      const topSave = sheet.querySelector('[data-sheet-save]');
+      if (topSave) topSave.onclick = () => $('#t-save', sheet)?.click();
+      sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
+        if (b.dataset.kind !== 'mover')
+          openSheetAfterClose(() => openMovementSheet(null, b.dataset.kind));
+      });
       $('#t-save', sheet).onclick = () => {
         const from = $('#t-from', sheet).value, to = $('#t-to', sheet).value;
-        const cents = M.parseEUR($('#t-amount', sheet).value);
+        const cents = amount.cents();
         const date = $('#t-date', sheet).value;
         if (from === to) { toast('Elige dos cuentas distintas.', null, { kind: 'error' }); return; }
         if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
@@ -37,7 +54,7 @@ export function createSheetsDinero(ctx) {
           );
         } }) !== false && closeSheet();
       };
-    });
+    }, { nav: 'cancel-save', detent: 'tall', className: 'movement-sheet' });
   }
   function openAddAccount() {
     let type = 'tarjeta';

@@ -30,7 +30,7 @@ test('v209: etiqueta de tile entera con texto grande (acotada por vw)', () => {
 
 test('v209: título de mes en una línea, acotado por ancho', () => {
   assert.match(ios,
-    /\.month-nav \.title\{[^}]*font-size:min\(1\.0625rem,4\.4vw\)[^}]*white-space:nowrap/);
+    /\.month-nav \.title\{[^}]*font-size:max\(12px,min\(1\.0625rem,4\.4vw\)\)[^}]*white-space:nowrap/);
 });
 
 test('v209: hoja de día, título corto entero entre Anterior y Siguiente', () => {
@@ -44,7 +44,7 @@ test('v209: hoja de día, título corto entero entre Anterior y Siguiente', () =
   assert.match(ios,
     /\.day-nav-head\{display:grid;grid-template-columns:1fr auto 1fr/);
   assert.match(ios,
-    /\.day-nav-head h2\{[^}]*font-size:min\(1\.0625rem,4\.3vw\)[^}]*white-space:nowrap/);
+    /\.day-nav-head h2\{[^}]*font-size:max\(12px,min\(1\.0625rem,4\.3vw\)\)[^}]*white-space:nowrap/);
 });
 
 test('v209: «Calendario» en la barra a 320 (v211: sin nombre visible)', () => {
@@ -56,15 +56,15 @@ test('v209: «Calendario» en la barra a 320 (v211: sin nombre visible)', () => 
 
 test('v209: cabecera «Lo que viene» en una línea con texto grande', () => {
   assert.match(ios,
-    /\.pending-head h2\{white-space:nowrap;font-size:min\(1\.25rem,5\.2vw\)\}/);
+    /\.pending-head h2\{white-space:nowrap;font-size:max\(12px,min\(1\.25rem,5\.2vw\)\)\}/);
   assert.match(ios,
-    /\.pending-head \.overdue-summary\{margin:0;white-space:nowrap;font-size:min\(\.9375rem,3\.9vw\)\}/);
+    /\.pending-head \.overdue-summary\{margin:0;white-space:nowrap;font-size:max\(12px,min\(\.9375rem,3\.9vw\)\)\}/);
 });
 
 test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.16\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v218'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v218'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v219'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v219'/);
 });

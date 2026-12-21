@@ -60,8 +60,10 @@ test('v217 V2: hoja de movimiento compacta, coma alcanzable sobre el botón', ()
   assert.match(dinero, /topSave\.onclick = \(\) => \$\('#m-save', sheet\)\?\.click\(\)/);
 });
 
-test('v217 V4: leyenda en rejilla de 3 y marcadores con forma, no solo color', () => {
-  assert.match(css, /\.legend\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+test('v217 V4: leyenda y marcadores con forma, no solo color', () => {
+  // v219 A3: la rejilla de 3 dejaba «Pago vencido» huérfano; ahora
+  // flex 4+3 equilibrado (geometría en el E2E v219).
+  assert.match(css, /\.legend\{display:flex;flex-wrap:wrap;justify-content:space-between/);
   for (const shape of ['dot-trab', 'dot-libre', 'dot-vac', 'dot-baja', 'dot-festivo', 'dot-prev'])
     assert.match(css, new RegExp(`\\.legend \\.dot\\.${shape}\\{`));
   assert.match(css, /clip-path:polygon\(50% 0,100% 50%,50% 100%,0 50%\)/); // rombo festivo
@@ -142,5 +144,5 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Patrimonio total/);
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /rgba\(42,42,44,\.82\)/);
-  assert.match(read('constants.js'), /aine-v218/);
+  assert.match(read('constants.js'), /aine-v219/);
 });

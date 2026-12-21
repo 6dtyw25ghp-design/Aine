@@ -49,8 +49,8 @@ export async function startServer() {
 // Página nueva con seed (y sesión/nube falsas si se piden). Devuelve
 // también los errores de página y las peticiones a Supabase registradas.
 export async function newPage(browser, baseURL, { seed = seedState(),
-    session = null, cloud = null, blockSW = true, width = 390 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 844 },
+    session = null, cloud = null, blockSW = true, width = 390, height = 844 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height },
     isMobile: true, hasTouch: true,
     serviceWorkers: blockSW ? 'block' : 'allow' });
   if (routeMode) {

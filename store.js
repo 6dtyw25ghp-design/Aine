@@ -97,6 +97,15 @@ export function createStore(ctx) {
   const initialSaved = lastSaved;
   let primaryReady = false, pendingPrimary = null, primaryRecovered = false, primaryBlocked = false;
   let pendingLocalFailed = false; // el pendiente no entró en el espejo: IndexedDB decide
+  // D1 (v219): baseline de sellado por filas tocadas. Solo vale si su
+  // texto es exactamente lo último guardado (prev); si IndexedDB falla
+  // y la base revierte, la guarda no cuadra y se hace diff completo.
+  let stampBaseline = null, stampBaselineText = null;
+  // D3 (v219): aviso «el espejo no cabe» para Ajustes › Datos. Se expone
+  // en autoBackupInfo().mirrorWarning y dentro de .warning, que la vista
+  // ya pinta como pie de Datos: no hace falta tocar view-ajustes.js.
+  let mirrorWarning = '';
+  const MIRROR_WARNING = 'El espejo local no cabe en este aparato: tus datos se guardan en IndexedDB. Exporta una copia de vez en cuando por seguridad.';
   let pendingPrevSaved = null, pendingPrevSavedState = null;
   let prefs = {};
   const loadPrefs = () => {
@@ -133,7 +142,11 @@ export function createStore(ctx) {
     let serialized;
     try {
       if (stamp && lastSaved) {
-        try { M.stampStateChanges(lastSavedState, state); } catch { /* sellar nunca bloquea guardar */ }
+        try {
+          const touched = stampBaseline && stampBaselineText === lastSaved
+            ? M.touchedSinceStamp(stampBaseline, state) : null;
+          M.stampStateChanges(lastSavedState, state, Date.now(), touched);
+        } catch { /* sellar nunca bloquea guardar */ }
       }
       serialized = JSON.stringify(state);
     } catch {
@@ -145,6 +158,15 @@ export function createStore(ctx) {
     // El espejo no se retira: cuando cabe, sigue siendo arranque/fallback.
     let localOk = true;
     try { localStorage.setItem(STORE_KEY, serialized); } catch { localOk = false; }
+    mirrorWarning = localOk ? '' : MIRROR_WARNING;
+    // Baseline para el próximo sellado por tocadas (solo si este
+    // guardado se acepta: bloqueado+cuota revierte y no debe contar).
+    if (!primaryBlocked || localOk) {
+      try {
+        stampBaseline = M.createStampBaseline(state);
+        stampBaselineText = serialized;
+      } catch { stampBaseline = null; stampBaselineText = null; }
+    }
     const prevSaved = lastSaved, prevSavedState = lastSavedState;
     const willAttemptIdb = !primaryReady || !primaryBlocked;
     // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
@@ -295,7 +317,9 @@ export function createStore(ctx) {
               if (corrupt.decisionPending) { corrupt.decisionPending = false; corrupt.raw = null; }
               lastSaved = JSON.stringify(state);
               lastSavedState = JSON.parse(lastSaved);
-              try { localStorage.setItem(STORE_KEY, lastSaved); } catch {}
+              try { localStorage.setItem(STORE_KEY, lastSaved); mirrorWarning = ''; }
+              catch { mirrorWarning = MIRROR_WARNING; }
+              stampBaseline = null; stampBaselineText = null;
               primaryRecovered = true;
               recovered = true;
             } catch (e) {
@@ -421,7 +445,9 @@ export function createStore(ctx) {
     if (autoBackend === 'localStorage') autoCache = localAutoRows();
     return autoCache.map(r => ({ ...r }));
   };
-  const autoBackupInfo = () => ({ backend: autoBackend, warning: autoWarning,
+  const autoBackupInfo = () => ({ backend: autoBackend,
+    warning: [autoWarning, mirrorWarning].filter(Boolean).join(' '),
+    mirrorWarning,
     rows: autoCache.map(r => ({ at: r.at || '' })) });
   const measureLocalStorageLimit = () => {
     const cached = Number(safeGet('aine-storage-limit-v1'));
@@ -456,7 +482,8 @@ export function createStore(ctx) {
       ? autoCache.reduce((n, r) => n + (r.text?.length || 0) + (r.at?.length || 0), 0) : 0;
     let estimate=null;
     try { estimate = await navigator.storage?.estimate?.() || null; } catch {}
-    return { localChars, idbChars, backend: autoBackend, primaryBackend: primaryStorage.backend(), warning: autoWarning,
+    return { localChars, idbChars, backend: autoBackend, primaryBackend: primaryStorage.backend(),
+      warning: [autoWarning, mirrorWarning].filter(Boolean).join(' '), mirrorWarning,
       localLimit: measureLocalStorageLimit(), estimate };
   };
   const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
@@ -471,6 +498,8 @@ export function createStore(ctx) {
     setState: next => { state = next; return state; },
     // Otra pestaña guardó y este estado ya es lo guardado: la base de
     // comparación se pone al día para no re-sellar sus filas como nuevas.
-    adoptBaseline: () => { lastSaved = JSON.stringify(state); lastSavedState = JSON.parse(lastSaved); },
+    adoptBaseline: () => { lastSaved = JSON.stringify(state); lastSavedState = JSON.parse(lastSaved);
+      try { stampBaseline = M.createStampBaseline(state); stampBaselineText = lastSaved; }
+      catch { stampBaseline = null; stampBaselineText = null; } },
   };
 }

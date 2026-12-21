@@ -27,9 +27,10 @@ test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {
 });
 
 test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos', () => {
-  assert.match(calendario, /header\('Calendario', \{ dateLine: capFirst\(monthName\(getCalMonth\(\)\)\) \}\)/);
+  // v219 C: Calendario sin línea de mes duplicada (la da monthNav).
+  assert.match(calendario, /header\('Calendario'\)/);
   assert.match(finanzas, /header\('Finanzas', \{ dateLine: capFirst\(monthName\(getFinMonth\(\)\)\) \}\)/);
-  assert.ok(finanzas.indexOf('${acciones}${mes}${pagos}') >= 0); // v195: acciones arriba
+  assert.ok(finanzas.indexOf('${acciones}${cuentas}${mes}${pagos}') >= 0); // v219: Puedes gastar arriba
 });
 
 test('[texto] referencia iOS: Ajustes empieza Cuenta, Datos, Dinero, Turnos, Apariencia', () => {

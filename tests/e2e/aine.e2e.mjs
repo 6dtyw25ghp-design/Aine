@@ -1646,9 +1646,8 @@ export const scenarios = [
         if (!el || el.closest('script,style,svg,[aria-hidden="true"],[inert],.visually-hidden')) continue;
         if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         const fs = parseFloat(getComputedStyle(el).fontSize);
-        // Excepción v201: el importe del calendario baja a suelo 10px
-        // acotado por ancho para que el € entre entero con texto grande.
-        if (fs < 12 && !el.classList.contains('amt'))
+        // v219 A5: suelo 12px sin excepción, también el importe.
+        if (fs < 12)
           out.set(`${el.className}|${fs}`, `${el.className} ${fs}px «${t.slice(0, 24)}»`);
       }
       return [...out.values()];
@@ -1762,8 +1761,8 @@ export const scenarios = [
         'meta[name="apple-mobile-web-app-status-bar-style"]').content),
         'black-translucent', 'barra de estado en oscuro');
       const hero = await cs(page, '.spend-hero', ['paddingTop', 'paddingBottom']);
-      // v215: tarjeta Patrimonio rediseñada, aire 12/6 (cabecera 44 + desglose).
-      assert.equal(hero.paddingTop, '12px'); assert.equal(hero.paddingBottom, '6px');
+      // v219 B: Patrimonio compacto, aire 10/2.
+      assert.equal(hero.paddingTop, '10px'); assert.equal(hero.paddingBottom, '2px');
       const tiles = await page.evaluate(() =>
         [...document.querySelectorAll('.home-tile')].map(t => {
           const label = t.querySelector('span'), strong = t.querySelector('strong');
@@ -1801,8 +1800,8 @@ export const scenarios = [
       await page.click('#tab-calendario'); await page.waitForTimeout(400);
       const amt = await cs(page, '.cal .day .meta.amt', ['fontSize', 'letterSpacing']);
       if (amt) {
-        // Suelo 10px desde v201 (excepción documentada: entero antes que grande).
-        assert.ok(px(amt.fontSize) >= 10, `importe calendario ${amt.fontSize}`);
+        // v219 A5: suelo 12px también para el importe de celda.
+        assert.ok(px(amt.fontSize) >= 12, `importe calendario ${amt.fontSize}`);
         assert.ok(px(amt.letterSpacing) <= -0.2, `tracking ${amt.letterSpacing}`);
       }
       const card = await cs(page, '.cal-card', ['paddingLeft']);
@@ -1896,8 +1895,8 @@ export const scenarios = [
           lh: parseFloat(getComputedStyle(el).lineHeight),
           clip: el.scrollWidth - el.clientWidth })));
       for (const m of metas) {
-        // Importe: suelo 10px v201; palabra/horas: mínimo 12px.
-        assert.ok(m.fs >= (m.amt ? 10 : 12) && m.clip <= 1 && m.lh >= m.fs,
+        // v219 A5: mínimo 12px para toda meta, importe incluido.
+        assert.ok(m.fs >= 12 && m.clip <= 1 && m.lh >= m.fs,
           `meta calendario raíz23: ${JSON.stringify(m)}`);
       }
       assert.deepEqual(errors, []); await ctx.close();
@@ -1911,7 +1910,8 @@ export const scenarios = [
       await page.click('#tab-anadir'); await page.waitForTimeout(450);
       await page.click('[data-menu="gasto"]'); await page.waitForTimeout(600);
       const h2 = await cs(page, '.sheet-nav h2', ['whiteSpace', 'textOverflow']);
-      assert.equal(h2.whiteSpace, 'normal', 'título de hoja envuelve');
+      // v219: título acotado por vw, cabe en una línea sin partir.
+      assert.equal(h2.whiteSpace, 'nowrap', 'título de hoja en una línea');
       assert.notEqual(h2.textOverflow, 'ellipsis');
       assert.ok(h2.scrollW <= h2.clientW + 1, '«Nuevo gasto» entero');
       await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
@@ -2113,5 +2113,120 @@ export const scenarios = [
     assert.ok(await page.evaluate(() => !!document.querySelector('#cal-track')),
       'vuelve a Mes');
     assert.deepEqual(errors, []); await ctx.close();
+  }],
+  // v219 A1: la hoja de dinero entra entera a 375×667 (también con la
+  // raíz 23 del texto grande de Adri): teclado completo visible sin
+  // scroll y separación entre bloques/teclas de al menos 8px.
+  ['v219 A1 teclado completo sin scroll a 375x667 (gasto/ingreso/transferencia)',
+  async (browser, baseURL) => {
+    for (const root of [null, 23]) {
+      const { ctx, page, errors } = await newPage(browser, baseURL,
+        { width: 375, height: 667 });
+      if (root) await page.evaluate(r => {
+        document.documentElement.style.fontSize = r + 'px';
+      }, root);
+      for (const menu of ['gasto', 'ingreso', 'transfer']) {
+        await page.click('#tab-anadir');
+        await waitText(page, '¿Qué apuntas?', '#sheet-root');
+        await page.locator(`#sheet-root [data-menu="${menu}"]`).click();
+        await page.waitForSelector('#sheet-root .keypad [data-key=","]');
+        await page.waitForTimeout(450);
+        const g = await page.evaluate(() => {
+          const sc = document.querySelector('#sheet-root .sheet-scroll');
+          const keys = [...document.querySelectorAll('#sheet-root .keypad button')];
+          const blocks = ['.segmented', '.amount-display', '.movement-fields', '.keypad']
+            .map(s => document.querySelector('#sheet-root ' + s)?.getBoundingClientRect());
+          const save = document.querySelector('#sheet-root .sheet-foot .btn')
+            ?.getBoundingClientRect();
+          return { scrollH: sc.scrollHeight, clientH: sc.clientHeight,
+            keys: keys.length,
+            keyBottom: Math.max(...keys.map(k => k.getBoundingClientRect().bottom)),
+            keyRowGap: keys[3].getBoundingClientRect().top
+              - keys[0].getBoundingClientRect().bottom,
+            gaps: blocks.slice(1).map((b, i) => b.top - blocks[i].bottom),
+            saveTop: save?.top, vh: innerHeight,
+            title: document.querySelector('#sheet-root .sheet-head h2')?.textContent };
+        });
+        assert.equal(g.keys, 12, `${menu} raíz ${root}: teclado completo`);
+        assert.ok(g.scrollH <= g.clientH + 1,
+          `${menu} raíz ${root}: sin scroll (${g.scrollH} > ${g.clientH})`);
+        assert.ok(g.keyBottom <= g.saveTop - 7 && g.keyBottom <= g.vh,
+          `${menu} raíz ${root}: última fila visible ${JSON.stringify(g)}`);
+        assert.ok(g.keyRowGap >= 7.5, `${menu}: hueco entre teclas ${g.keyRowGap}`);
+        for (const gap of g.gaps)
+          assert.ok(gap >= 7.5, `${menu} raíz ${root}: separación ${gap} < 8`);
+        await page.locator('#sheet-root [data-sheet-close]').first().click();
+        await page.waitForFunction(() => !document.querySelector('#sheet-root .sheet'));
+        await page.waitForTimeout(200);
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
+  // v219 A2/A3/A5: barrido de etiquetas a 320-430 — «Transferencia»
+  // en una línea (segmentado y acciones de Finanzas), leyenda en 2
+  // filas sin huérfano y ninguna letra visible bajo 12px.
+  ['v219 barrido 320-430: Transferencia, leyenda sin huérfano y fuente ≥12',
+  async (browser, baseURL) => {
+    for (const width of [320, 360, 375, 390, 430]) {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width });
+      for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes']) {
+        await page.evaluate(t => document.querySelector('#tab-' + t)?.click(), tab);
+        await page.waitForTimeout(350);
+        const small = await page.evaluate(() => {
+          const out = [];
+          for (const el of document.querySelectorAll('#app *')) {
+            if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+              continue;
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            const fs = parseFloat(getComputedStyle(el).fontSize);
+            if (fs < 11.99) out.push([el.className || el.tagName,
+              el.textContent.trim().slice(0, 24), fs]);
+          }
+          return out;
+        });
+        assert.deepEqual(small, [], `${width} ${tab}: letra bajo 12px`);
+        if (tab === 'calendario') {
+          const rows = await page.evaluate(() => {
+            const tops = [...document.querySelectorAll('.legend > *')]
+              .map(el => Math.round(el.getBoundingClientRect().top));
+            const byRow = {};
+            for (const t of tops) byRow[t] = (byRow[t] || 0) + 1;
+            return Object.values(byRow);
+          });
+          assert.ok(rows.length <= 2 && rows.every(n => n > 1),
+            `${width}: leyenda con huérfano ${JSON.stringify(rows)}`);
+        }
+        if (tab === 'finanzas') {
+          const t = await page.evaluate(() => {
+            const b = document.querySelector('.quick-actions [data-action="transfer"]');
+            const r = document.createRange();
+            r.selectNode([...b.childNodes].find(n => n.nodeType === 3
+              && n.textContent.trim()));
+            const rect = r.getBoundingClientRect();
+            return { textW: rect.width, textH: rect.height, cw: b.clientWidth,
+              fs: parseFloat(getComputedStyle(b).fontSize) };
+          });
+          assert.ok(t.textW <= t.cw + 1 && t.textH <= t.fs * 2.6,
+            `${width}: Transferencia parte en Finanzas ${JSON.stringify(t)}`);
+        }
+      }
+      await page.evaluate(() => document.querySelector('#tab-anadir')?.click());
+      await page.waitForTimeout(400);
+      await page.locator('#sheet-root [data-menu="gasto"]').click();
+      await page.waitForSelector('#sheet-root .movement-kind');
+      await page.waitForTimeout(450);
+      const seg = await page.evaluate(() => {
+        const b = [...document.querySelectorAll('#sheet-root .movement-kind button')]
+          .find(x => x.textContent.trim() === 'Transferencia');
+        const r = document.createRange(); r.selectNodeContents(b);
+        const rect = r.getBoundingClientRect();
+        return { textW: rect.width, textH: rect.height, cw: b.clientWidth,
+          fs: parseFloat(getComputedStyle(b).fontSize) };
+      });
+      assert.ok(seg.textW <= seg.cw + 1 && seg.textH <= seg.fs * 1.5,
+        `${width}: Transferencia parte en el segmentado ${JSON.stringify(seg)}`);
+      assert.deepEqual(errors, []); await ctx.close();
+    }
   }],
 ]

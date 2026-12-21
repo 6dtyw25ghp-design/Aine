@@ -248,13 +248,17 @@ export function createViewHoy(ctx) {
       : w.closed
       ? `<p class="work-closed-note">Día cerrado ✓${sh?.start ? ` · ${esc(sh.start)}${endTime ? '–' + esc(endTime) : ''}` : ''} · ${esc(bote)}</p>`
       : '';
+    // v219 B: franja compacta — estado y única acción en la misma
+    // línea. «Apuntar bote» no se repite aquí: cerrar el día ya pide
+    // el bote y la acción sigue en Añadir y en Lo que viene.
     return `<section class="work-strip${w.elevated?' elevated':''}${w.closed?' closed':''}" aria-label="Trabajo de hoy">${live}
-      <div class="work-line"><strong>${label}</strong><span class="muted selectable">${esc(bote)}</span></div>
-      ${context}
-      <div class="work-actions">
-        <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${esc(w.date)}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
-        <button data-action="week-bote" data-date="${esc(w.date)}">${icon('coins')}Apuntar bote</button>
+      <div class="work-main">
+        <div class="work-line"><strong>${label}</strong><span class="muted selectable">${esc(bote)}</span></div>
+        <div class="work-actions">
+          <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${esc(w.date)}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
+        </div>
       </div>
+      ${context}
       <details class="week-fold" id="week-details" ${w.weekOpen?'open':''}>
         <summary>Tu semana <span class="count">${fmtDate(w.monday,{day:'numeric',month:'short'})} – ${fmtDate(M.addDays(w.monday,6),{day:'numeric',month:'short'})}</span><span class="chev" aria-hidden="true">›</span></summary>
         <div class="week-strip">${w.week.map(d=>dayCell(d,true)).join('')}</div>

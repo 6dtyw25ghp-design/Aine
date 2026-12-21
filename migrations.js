@@ -211,30 +211,35 @@ export function buildState(src) {
     const valid = links.filter(Boolean);
     return valid.length === 1 && links.length === 1 ? valid[0] : null;
   };
-  countDropped('movements', pick(src, ['movements', 'money_movements', 'moneyMovements', 'movimientos']),
-    m => m && dateOf(m.date || m.fecha));
-  st.movements = pick(src, ['movements', 'money_movements', 'moneyMovements', 'movimientos'])
-    .filter(m => m && dateOf(m.date || m.fecha))
-    .map(m => ({
-      id: idOf(m.id), date: dateOf(m.date || m.fecha),
+  // D2 (v219): una sola pasada (antes countDropped+filter+map y
+  // movementLink/kindOf/dateOf repetidos por fila); mismo resultado,
+  // mismo informe de descartados y mismo orden.
+  st.movements = [];
+  for (const m of pick(src, ['movements', 'money_movements', 'moneyMovements', 'movimientos'])) {
+    const date = m && dateOf(m.date || m.fecha);
+    if (!date) { report.dropped.movements++; continue; }
+    const link = movementLink(m);
+    const explicitKind = (m.kind || m.tipo) ? kindOf(m.kind || m.tipo) : null;
+    st.movements.push({
+      id: idOf(m.id), date,
       // origin (v11 Fase 2.5): 'cierre-dia' es el gasto de Cerrar el día y
       // 'manual' un movimiento apuntado a mano con esa misma nota. Los
       // antiguos sin origin y con la nota exacta se marcan al cargar.
       ...((m.origin === 'cierre-dia' || m.origin === 'manual')
         ? { origin: m.origin }
-        : (!movementLink(m) && (m.kind || m.tipo ? kindOf(m.kind || m.tipo) : 'gasto') === 'gasto' &&
+        : (!link && (explicitKind || 'gasto') === 'gasto' &&
            str(m.note || m.nota || m.name) === 'Gasto del día'
           ? { origin: 'cierre-dia' } : {})),
       // Sin tipo explícito, una pata de bote es un ingreso (Argent a veces
       // no trae kind); con tipo explícito manda el tipo, aunque descuadre.
-      kind: (m.kind || m.tipo) ? kindOf(m.kind || m.tipo)
-        : (movementLink(m)?.type === 'bote' ||
-           normalizeText(m.category || m.categoria) === 'bote') ? 'ingreso' : 'gasto',
+      kind: explicitKind || (link?.type === 'bote' ||
+           normalizeText(m.category || m.categoria) === 'bote' ? 'ingreso' : 'gasto'),
       amountCents: Math.abs(centsOf(m)), accountId: accountId(m.accountId ?? m.account_id),
       _rawAccountId: m.accountId ?? m.account_id,
       category: str(m.category || m.categoria, LIMITS.MAX_NAME_CHARS) || 'Otros', note: str(m.note || m.nota || m.name),
-      link: movementLink(m), ...upd(m),
-    }));
+      link, ...upd(m),
+    });
+  }
   dedupe(st.movements);
   const movementGroups = origGroups(st.movements);
   // Referencia a un id de movimiento repetido en la copia: se elige el que

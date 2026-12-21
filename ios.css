@@ -345,7 +345,7 @@ button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none
 input,select,textarea{font-size:max(16px,1rem)}
 header.top{margin:0 0 16px;align-items:flex-start}
 header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 0 2px}
-header.top h1,header.top h1.hoy-title{font-size:min(2.125rem,11vw);line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
+header.top h1,header.top h1.hoy-title{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
 header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
 html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .card{border-radius:20px;background:var(--surface);box-shadow:none;border:0}
@@ -363,7 +363,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 /* Hoy */
 
 .spend-hero .spend-kicker{font-size:0.9375rem;font-weight:600;color:var(--dim)}
-.spend-hero .spend-amount{font-size:min(2.75rem,11.5vw);line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
+.spend-hero .spend-amount{font-size:max(12px,min(2.75rem,11.5vw));line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:0.9375rem;color:var(--dim);margin-top:2px}
 
 .home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline);border-left:0}
@@ -376,7 +376,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 /* Calendario */
 .month-nav{margin:0 0 8px;gap:4px}
 .month-nav .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent);font-size:1.5rem}
-.month-nav .title{color:var(--accent);font-size:min(1.0625rem,4.4vw);white-space:nowrap;font-weight:600;text-align:left;flex:1}
+.month-nav .title{color:var(--accent);font-size:max(12px,min(1.0625rem,4.4vw));white-space:nowrap;font-weight:600;text-align:left;flex:1}
 .month-nav .today-btn{background:transparent;color:var(--accent);font-weight:600;min-height:44px}
 .weekdays{font-size:0.8125rem;font-weight:600;color:var(--dim)}
 
@@ -385,7 +385,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
 .day .meta{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;line-height:max(12px,1.15em)}
-.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:0.8125rem;gap:8px 10px;margin:10px 16px 14px;align-items:center}
+.legend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 10px;margin:10px 0 14px;font-size:clamp(12px,3.75vw,0.8125rem)}
 
 .mini-stats .card{border-radius:20px;padding:16px}
 .mini-stats .label{font-size:0.8125rem;font-weight:600;color:var(--dim)}
@@ -483,8 +483,8 @@ html[data-theme="light"] .sheet-group{background:var(--white)}
 .sheet-row select{appearance:none;-webkit-appearance:none}.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:1.0625rem;text-align:right;min-height:44px;max-width:55%}
 .sheet-row input::placeholder{color:var(--dim)}
 .amount-display{padding:12px 0}
-.amount-display .amt{font-size:min(3.5rem,15vw);line-height:max(64px,1.14em);font-weight:700;letter-spacing:0}
-.amount-display .eur{font-size:min(3.5rem,15vw);font-weight:700;color:var(--dim)}
+.amount-display .amt{font-size:max(12px,min(3.5rem,15vw));line-height:max(64px,1.14em);font-weight:700;letter-spacing:0}
+.amount-display .eur{font-size:max(12px,min(3.5rem,15vw));font-weight:700;color:var(--dim)}
 .keypad{gap:8px}.keypad button{min-height:52px;height:52px;border-radius:12px;background:var(--surface2);font-size:1.5rem;transition:background .2s var(--ease-ref)}
 .keypad button:active{background:var(--key-active)}
 html[data-theme="light"] .keypad button{background:var(--white)}
@@ -543,8 +543,8 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
    La fila de botones envuelve en vez de salirse; importe semanal acotado
    por ancho como los de v183/v185. */
 .btn-row{flex-wrap:wrap}.btn-row>*{flex:1 1 140px;min-width:0}
-.bars.weeks .bar-value{font-size:min(var(--fs-xs),4.6vw)}
-@media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:min(.9375rem,4.4vw)}}
+.bars.weeks .bar-value{font-size:max(12px,min(var(--fs-xs),4.6vw))}
+@media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:max(12px,min(.9375rem,4.4vw))}}
 
 .home-coming-row .title{line-height:max(20px,1.18em)}.home-coming-row .detail{line-height:max(18px,1.2em)}
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
@@ -603,15 +603,13 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
    el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
 .cal-card{padding:8px 4px}
 .day{min-height:58px;padding-left:0;padding-right:0}
-.day .meta.amt{font-size:max(10px,min(.72rem,2.75vw));font-weight:600;letter-spacing:-.04em;max-width:100%}
-/* v201 (Adri, texto grande): «41,20€» (6 caracteres) seguía cortado
-   en v200, que solo encogía el de 3 cifras. En su captura el texto
-   mide ~46px en celda de ~49px a 402 (SF Pro tabular ~3,54em a
-   12,86px): sin margen. Todo importe baja acotado por vw (~11px a
-   402, ~39px de texto, ~5px por lado); el de 3 cifras, un paso más.
-   Excepción al mínimo 12px de la fase 2: entero antes que grande;
-   el importe completo va en la hoja del día y en el aria-label. */
-.day .meta.amt.amt-long{font-size:max(9.5px,min(.68rem,2.5vw));letter-spacing:-.04em}
+.day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.04em;max-width:100%;white-space:nowrap}
+/* v219 A5: suelo 12px también aquí; se retira la excepción v201 que
+   bajaba a 9,5-10px para que el € no se cortara. A 12px «41,20€»
+   mide ~42px y la celda cede su aire lateral (.cal-card 4px); el
+   importe de 3 cifras aprieta el tracking en vez de encoger la
+   letra. El importe completo sigue en la hoja del día y el aria. */
+.day .meta.amt.amt-long{font-size:max(12px,min(.75rem,3.2vw));letter-spacing:-.06em}
 /* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
    redondeado igual a izquierda y derecha (el control nativo de mes
    desbordaba por su ancho intrínseco en iOS). */
@@ -625,7 +623,7 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
 
 /* v181 · Hoy: importe de tile en px acotado, Dynamic Type no corta el € */
 
-.home-tile strong{font-size:1.0625rem;font-weight:600;font-size:min(1.0625rem,4.2vw);letter-spacing:-.02em;white-space:nowrap}
+.home-tile strong{font-size:1.0625rem;font-weight:600;font-size:max(12px,min(1.0625rem,4.2vw));letter-spacing:-.02em;white-space:nowrap}
 /* v218 · V3+S1 (Adri: «Quiero V3 y S1 aunque cambien mi barra
    actual»): en oscuro la activa va en acento sobre cápsula clara y
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
@@ -642,7 +640,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
 .home-coming-row .title,.home-coming-row .detail{grid-column:2;min-width:0}
 
 /* v185 · texto grande: importe de «Este mes» acotado por ancho, no se corta el € */
-.home-month-stats strong{font-size:min(1rem,4vw)}
+.home-month-stats strong{font-size:max(12px,min(1rem,4vw))}
 
 /* v194 · Fase 2 auditoría v192: accesibilidad.
    1) «media €/día» sin el 0,83em del <small> del navegador (10,8px). */
@@ -735,7 +733,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
 .envelope-track{box-shadow:inset 0 0 0 1px var(--hairline)}
 /* Subpantallas push (Ajustes y Resumen del año): cabecera con volver. */
 .sub-top{display:block;margin:0 0 16px}
-.sub-top h1{font-size:min(2.125rem,11vw);line-height:max(41px,1.2em);font-weight:700;margin:2px 0 0}
+.sub-top h1{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;margin:2px 0 0}
 .back-btn{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 8px 0 0;
   background:transparent;color:var(--accent);font-size:1.0625rem;font-weight:600}
 .back-btn .svg-ico{width:20px;height:20px}
@@ -762,7 +760,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
 .quick-actions{margin:0 0 14px}
 /* 3,9vw (v199): a 4,4vw «Transferencia» tocaba los bordes a 320/375
    con texto grande; a 320 quedan 12,5px, sobre el suelo de 12. */
-.quick-actions button{border-radius:16px;font-size:min(1rem,3.9vw);white-space:normal;overflow-wrap:anywhere;line-height:1.15;min-height:68px;padding-inline:6px}
+.quick-actions button{border-radius:16px;font-size:max(12px,min(1rem,3.9vw));white-space:normal;overflow-wrap:anywhere;line-height:1.15;min-height:68px;padding-inline:6px}
 /* Gráfico 6 meses: cuadrícula con valores a la izquierda, gastos con
    relleno sólido en punta (forma, no solo color) y atípico marcado. */
 .fin-chart-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:12px}
@@ -790,14 +788,14 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
 
 /* v209 · Fase 2 interfaz: cabecera de «Lo que viene» y título de día
    en una línea con texto grande, acotados por ancho de pantalla. */
-.pending-head h2{white-space:nowrap;font-size:min(1.25rem,5.2vw)}
-.pending-head .overdue-summary{margin:0;white-space:nowrap;font-size:min(.9375rem,3.9vw)}
+.pending-head h2{white-space:nowrap;font-size:max(12px,min(1.25rem,5.2vw))}
+.pending-head .overdue-summary{margin:0;white-space:nowrap;font-size:max(12px,min(.9375rem,3.9vw))}
 .day-nav-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .day-nav-head .sheet-nav-btn:first-child{justify-self:start}
 .day-nav-head .sheet-nav-btn:last-child{justify-self:end}
 /* Tras .sheet-nav h2 (misma especificidad, ganaba su 1.0625rem en rem
    y con texto grande el título corto aún envolvía). */
-.day-nav-head h2{font-size:min(1.0625rem,4.3vw);white-space:nowrap;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px;text-align:center}
+.day-nav-head h2{font-size:max(12px,min(1.0625rem,4.3vw));white-space:nowrap;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px;text-align:center}
 /* v213 (Adri): banner Puedes gastar en Finanzas.
    v214 (Adri): en Hoy manda Patrimonio total como banner principal
    (hero) y debajo quedan solo Cierre previsto y Próx. 7 días en dos
@@ -814,21 +812,21 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
    degradados: tarjeta --surface sobre --bg, como el resto. Todos
    los importes acotados por ancho de pantalla (vw), no solo en rem,
    para que con el texto grande de Adri no se corte ningún €. */
-.patrimonio-hero{padding:12px 16px 6px}
-.patrimonio-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;text-align:left}
+.patrimonio-hero{padding:10px 16px 2px}
+.patrimonio-head{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;text-align:left}
 .patrimonio-head:active{opacity:.55;transform:none}
 .patrimonio-head-static{min-height:36px;margin:0 0 6px}
 .patrimonio-ico{width:30px;height:30px;border-radius:8px}
 .patrimonio-ico .svg-ico{width:17px;height:17px;stroke-width:2.1}
-.patrimonio-title{flex:1;min-width:0;font-size:min(1.0625rem,4.6vw);font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.patrimonio-title{flex:1;min-width:0;font-size:max(12px,min(1.0625rem,4.6vw));font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .patrimonio-chev{flex:none;display:grid;place-items:center;color:var(--chev)}
 .patrimonio-chev .svg-ico{width:18px;height:18px;stroke-width:2.4}
-.patrimonio-amount{font-size:min(2.75rem,11.5vw);line-height:max(52px,1.12em);font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+.patrimonio-amount{font-size:max(12px,min(2.375rem,10.5vw));line-height:max(44px,1.08em);font-weight:700;letter-spacing:-.02em;margin:0 0 2px}
 .patrimonio-accounts{list-style:none;margin:4px 0 2px;padding:0}
-.patrimonio-account{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--hairline)}
-.patrimonio-account-name{flex:1;min-width:0;font-size:min(1rem,4.4vw);font-weight:500;overflow-wrap:anywhere}
+.patrimonio-account{display:flex;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--hairline)}
+.patrimonio-account-name{flex:1;min-width:0;font-size:max(12px,min(1rem,4.4vw));font-weight:500;overflow-wrap:anywhere}
 .patrimonio-account-note{display:block;font-size:max(12px,min(.8125rem,3.5vw));font-weight:400;color:var(--dim);margin-top:1px}
-.patrimonio-account-amount{flex:none;font-size:min(1.0625rem,4.6vw);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.patrimonio-account-amount{flex:none;font-size:max(12px,min(1.0625rem,4.6vw));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .patrimonio-hero details.calc{margin-top:0;border-top:1px solid var(--hairline)}
 .patrimonio-hero details.calc summary{margin-top:0}
 
@@ -846,21 +844,21 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
    390x844 y 375x667; el pie sigue fuera del scroll (sheets.js). */
 .movement-sheet .sheet-scroll{padding-bottom:8px}
 .movement-sheet .segmented button{min-height:44px}
-.movement-sheet .amount-display{font-size:min(2.5rem,12vw);line-height:1.05;margin:4px 0 8px}
-.movement-sheet .sheet-row{min-height:44px;padding-block:6px}
+.movement-sheet .amount-display{font-size:max(12px,min(2.5rem,12vw));line-height:1.05;margin:0 0 8px;padding:4px 0}
+.movement-sheet .sheet-row{min-height:44px;padding-block:0;font-size:max(12px,min(1.0625rem,4.6vw))}
 .movement-sheet .quick-amounts button{min-height:44px}
-.movement-sheet .keypad{gap:6px;margin-bottom:2px}
+.movement-sheet .keypad{gap:8px;margin-bottom:0}
 .movement-sheet .keypad button{min-height:44px;height:44px;font-size:1.375rem}
 .movement-sheet .sheet-foot{padding-top:10px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 @media (max-height:700px){
-  .movement-sheet .amount-display{font-size:min(2rem,10vw);margin:0 0 4px}
-  .movement-sheet .sheet-row{min-height:44px;padding-block:2px}
+  .movement-sheet .amount-display{font-size:max(12px,min(2rem,10vw));margin:0 0 8px}
+  .movement-sheet .sheet-row{min-height:44px;padding-block:0}
 }
 
-/* V4: leyenda en rejilla de 3 sin huérfanos y símbolos con forma además
-   de color. La paleta pastel y el modo puntos/relleno no cambian. */
-.legend span{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
-.legend span:last-child{grid-column:1/-1;justify-content:center}
+/* V4: símbolos de leyenda con forma además de color. La paleta
+   pastel y el modo puntos/relleno no cambian. (v219 A3: la rejilla
+   de 3 con el último a todo el ancho se sustituye por 4+3 flex.) */
+.legend span{display:inline-flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
 .legend .dot.dot-trab{background:var(--p-trab-d);border-radius:50%}
 .legend .dot.dot-libre{background:transparent;border:3px solid var(--p-libre-d);border-radius:50%;box-sizing:border-box}
 .legend .dot.dot-vac{background:var(--p-vac-d);border-radius:2px}
@@ -882,7 +880,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 .work-elevated-note,.work-closed-note{margin:8px 0 0;color:var(--dim);font-size:.9375rem;line-height:1.35;overflow-wrap:anywhere}
 .work-closed-note{color:var(--ok);font-weight:600}
 .overdue-fold{margin:0}
-.overdue-fold summary{min-height:52px}
+.overdue-fold summary{min-height:52px;padding-inline:16px}
 .overdue-fold .fold-body{padding:0}
 
 /* S5: tarjeta de estado de Ajustes. */
@@ -927,7 +925,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .row .grow,.menu-item .grow,.set-row .grow{min-width:0}
   .row .title,.row .detail,.menu-item .grow{overflow-wrap:anywhere}
   .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .quick-actions button{padding-inline:4px;font-size:min(.9375rem,6vw);hyphens:auto}
+  .quick-actions button{padding-inline:4px;font-size:max(12px,min(.9375rem,6vw));hyphens:auto}
   .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
   .week-day-row{padding-inline:10px;gap:8px}
   .week-day-date{width:36px}
@@ -937,4 +935,57 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .work-actions{flex-wrap:wrap}
   .work-actions button{min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
   .month-nav .title{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* v219 visual (A1-A3, A5, B, C): solo presentación. Barra V3/S1,
+   Patrimonio en Hoy, «Puedes gastar» en Finanzas, semana, Entra/Sale,
+   marcadores y Semana intactos; sin subnav. */
+/* C: título de hoja centrado también sin nav (X a la derecha). */
+.sheet-head:not(.sheet-nav){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-bottom:12px}
+.sheet-head:not(.sheet-nav) h2{grid-column:2;text-align:center;font-size:max(12px,min(1.25rem,5.2vw))}
+.sheet-head:not(.sheet-nav) .sheet-close{grid-column:3;justify-self:end}
+/* A2: «Transferencia» en una línea de 320 a 430, suelo 12px (A5). */
+@media (min-width:300px){
+  .movement-kind button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,4vw,0.9375rem);padding-inline:4px}
+  .quick-actions button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,3.9vw,1rem)}
+}
+/* A1: hoja de dinero — bloques y teclas separados ≥8px. */
+.movement-sheet .segmented{margin-bottom:8px}
+.movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(12px,min(2.5rem,12vw));line-height:1.05}
+.movement-sheet .movement-fields{margin-bottom:8px}
+.movement-sheet .sheet-nav-btn{font-size:max(12px,min(1.0625rem,4.6vw))}
+.movement-sheet .sheet-nav h2{font-size:max(12px,min(1.0625rem,4.6vw));white-space:nowrap}
+.movement-sheet .sheet-foot .btn{font-size:max(12px,min(1.0625rem,4.6vw));min-height:50px}
+.movement-sheet .sheet-row select,.movement-sheet .sheet-row input{font-size:max(12px,min(1.0625rem,4.6vw));min-height:44px}
+@media (max-height:740px){
+  /* 375×667: la hoja alta usa casi toda la altura y el teclado
+     entero entra sin scroll, también con raíz 23 (la letra de la
+     hoja va acotada por vw con suelo 12px, no crece con la raíz). */
+  .sheet.movement-sheet.detent-tall{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding-top:6px}
+  .movement-sheet .grab{margin:6px auto 2px}
+  .movement-sheet .sheet-nav{min-height:48px}
+  .movement-sheet .amount-display{padding:2px 0;margin-bottom:8px}
+  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(12px,min(2rem,10vw))}
+  .movement-sheet .sheet-foot{padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+}
+/* B: Hoy — franja compacta en una línea y Patrimonio compacto. */
+.work-strip{padding-block:12px}
+.work-main{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.work-main .work-line{flex:1 1 140px;min-width:0;flex-direction:column;align-items:flex-start;gap:2px}
+.work-main .work-actions{margin-top:0;flex:none}
+.work-main .work-actions button{flex:none;min-height:44px;padding-inline:14px;white-space:nowrap;font-size:max(12px,min(1rem,4.4vw))}
+.work-strip.elevated .work-main{flex-direction:column;align-items:stretch}
+.work-strip.elevated .work-actions button{width:100%}
+/* B: Finanzas — título Pagos y grupos alineados a 16px. */
+.pay-card-title{margin:16px 16px 4px}
+.pay-group-title{margin:14px 16px 6px}
+/* C: cabeceras bajas de Calendario y Ajustes. */
+.cal-index header.top{margin-bottom:8px}
+.cal-index .cal-view-switch{margin-bottom:8px}
+.cal-index .month-nav{margin-bottom:4px}
+.ajustes-index header.top{margin-bottom:12px}
+@media (max-width:260px){
+  .work-main{flex-direction:column;align-items:stretch}
+  .work-main .work-line{flex-basis:auto}
+  .work-main .work-actions button{width:100%;white-space:normal}
 }

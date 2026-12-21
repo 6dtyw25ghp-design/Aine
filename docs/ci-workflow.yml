@@ -1,8 +1,9 @@
 # CI actualizado (v203 B1): tsc fijado a typescript@5.9.3 (igual que
 # README) y paso explícito de check-cache-version.
-# Estado: SIN aplicar en .github/workflows/ci.yml — escribir ahí
-# devolvió 403 «Resource not accessible by integration» al publicar
-# v203. Paso manual exacto para Adri (una sola vez, en GitHub web):
+# Estado v219: .github/workflows/ci.yml local ya lleva este mismo
+# contenido (TS 5.9.3 + check-cache-version + build). Si al publicar
+# GitHub devuelve 403 «Resource not accessible by integration» al
+# escribir en .github/workflows (pasó en v203), paso manual para Adri:
 #   1. Abre el repo → .github/workflows/ci.yml → lápiz (Edit).
 #   2. Sustituye todo el contenido por este archivo (sin estas líneas
 #      de cabecera no pasa nada si se quedan: son comentarios YAML).
@@ -23,6 +24,9 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: node tests/check-cache-version.mjs
       - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
+      # Build de despliegue verificado en CI (sin publicar: Pages
+      # sigue desde main hasta que Adri active Actions).
+      - run: node scripts/build.mjs dist
   postgres-harness:
     runs-on: ubuntu-latest
     timeout-minutes: 5

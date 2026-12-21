@@ -41,6 +41,8 @@
 ✔ v217 V1 estrecho 195/260: sin desborde horizontal ni solape título-importe
 ✔ v217 V2 teclado: la coma se ve entera y cambia el importe
 ✔ v217 S4 Semana: cambiar, navegar, abrir día y volver a Mes
+✔ v219 A1 teclado completo sin scroll a 375x667 (gasto/ingreso/transferencia)
+✔ v219 barrido 320-430: Transferencia, leyenda sin huérfano y fuente ≥12
 ✔ cola ledger: migración IDB v2, supersesión atómica y confirmación durable
 ✔ cola ledger: cadena de reemplazos A→B→C e inspect durable
 ✔ cola ledger: filas corruptas bloquean recuperación y nunca cuentan como cero
@@ -53,4 +55,4 @@
 ✔ cola ledger: enqueue plano no recicla batch_id de otra operación
 ✔ cola ledger: contadores sin incremento posible no se persisten
 ✔ rollout ledger: persistencia por cuenta, CAS entre pestañas y corrupción
-E2E chromium: 55 en verde, 0 en rojo, 0 saltados de 55.
+E2E chromium: 57 en verde, 0 en rojo, 0 saltados de 57.
