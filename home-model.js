@@ -109,14 +109,26 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const yesterday = M.addDays(calendarToday,-1);
   const yShift = (st.shifts||[]).find(s=>s.date===yesterday) || null;
   const closedFor = date => (st.bote||[]).some(b=>b.date===date);
-  if (madrugada && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday)) {
+  // v220 (Adri): un turno que termina de madrugada (p. ej. 19:00–03:00)
+  // sigue siendo el día de ayer pasada la medianoche, sin depender de
+  // la hora de cambio de día: la franja apunta a ayer y solo se eleva
+  // cuando el turno termina (a las 3:00 en ese ejemplo).
+  const shiftEnd = sh => {
+    if (!sh) return null;
+    const partido = sh.shiftMode === 'partido';
+    const end = mins(partido ? sh.end2 : sh.end), start = mins(partido ? sh.start2 : sh.start);
+    return end !== null && start !== null && end <= start ? end : null;
+  };
+  const nightEnd = now.getHours() < 12 && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday)
+    ? shiftEnd(yShift) : null;
+  if ((madrugada || nightEnd !== null) && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday)) {
     workDate = yesterday; shift = yShift;
   }
   const closed = closedFor(workDate);
   const nowMins = now.getHours()*60+now.getMinutes();
   let elevated = false;
   if (shift && ['previsto','trabajado'].includes(shift.type) && !closed) {
-    if (workDate < calendarToday) elevated = madrugada;
+    if (workDate < calendarToday) elevated = nightEnd !== null ? nowMins >= nightEnd : madrugada;
     else {
       // v206: en partido manda el fin del segundo tramo; sin end2, como sin fin.
       const partido = shift.shiftMode === 'partido';
@@ -149,12 +161,12 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const liberator = heroState==='zero'
     ? (comingAll.find(x=>x.kind==='ingreso' && x.amountCents>0) || null) : null;
 
-  const sections = ['header','hero'];
+  // v220 (Adri): sin tarjeta bajo Mi dinero; «Este mes» y «Tu
+  // semana» (work) van justo debajo, y «Lo que viene» después.
+  const sections = ['header','hero','month'];
   if (alert) sections.unshift('alert');
-  if (!setup) sections.push('tiles');
-  if (elevated && !setup) sections.push('work');
-  sections.push('coming','month');
-  if (!elevated && !setup) sections.push('work');
+  if (!setup) sections.push('work');
+  sections.push('coming');
   if (opts.backup?.stale) sections.push('soft');
 
   return {

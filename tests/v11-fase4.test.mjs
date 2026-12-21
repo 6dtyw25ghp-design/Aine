@@ -98,16 +98,16 @@ test('4.2 Calendario: nace en Mes, resumen bajo la rejilla; Semana pref v217', (
   order(html, ['id="cal-track"', 'class="legend"', 'Tu bolsa de horas', 'El bote por meses']);
 });
 
-test('4.3 Hoy: Patrimonio principal, sin Puedes gastar, una estimación', () => {
-  // v214 (Adri): el banner principal es Patrimonio total; «Puedes
-  // gastar» se mudó a Finanzas y no aparece en Hoy.
+test('4.3 Hoy: Mi dinero principal y Este mes/Tu semana debajo', () => {
+  // v220 (Adri): Mi dinero manda, sin tarjeta debajo; Este mes y
+  // Tu semana justo debajo, Lo que viene después.
   const html = createViewHoy(base(seed())).renderHoy();
-  assert.doesNotMatch(html, /puedes gastar/i);
-  order(html, ['Patrimonio total', 'Cierre previsto', 'Próx. 7 días', 'Lo que viene', 'Este mes', 'Tu semana']);
+  assert.doesNotMatch(html, /Patrimonio total|Cierre previsto|Cómo se calcula/);
+  order(html, ['Mi dinero', 'Este mes', 'Tu semana', 'Lo que viene']);
   assert.match(html, /class="card spend-hero patrimonio-hero"/);
   assert.equal(count(html, 'estimación'), 0);
   assert.doesNotMatch(html, /split-bar|balance-row/);
-  assert.match(html, /Patrimonio total[\s\S]*?data-action="goto"[^>]*data-scroll="fin-cuentas"/);
+  assert.match(html, /Mi dinero[\s\S]*?data-action="goto"[^>]*data-scroll="fin-cuentas"/);
   assert.match(html, /data-scroll="fin-pagos"/);
 });
 

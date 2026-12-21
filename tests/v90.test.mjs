@@ -24,7 +24,7 @@ test('[texto] v90 · títulos equilibrados y textos de apoyo sin huérfanas', ()
 
 test('[texto] v90 · cifras tabulares en detalles, frases y avisos con importes', () => {
   const rule = ios.match(/([^{}]*)\{\s*font-variant-numeric:tabular-nums\s*\}/)?.[1] || '';
-  for (const sel of ['.spend-sub', '.budget-line', '.row .detail', '.toast-msg', '.home-tile small'])
+  for (const sel of ['.spend-sub', '.budget-line', '.row .detail', '.toast-msg', '.home-budget small'])
     assert.ok(rule.includes(sel), `falta ${sel}`);
 });
 

@@ -34,12 +34,8 @@ const finanzasHtml=st=>createViewFinanzas({...base(st),
   getFinFilter:()=>({accountId:'',category:'',range:'mes',pendingOnly:false}),
   swipeRow:i=>i,getFinShow:()=>120,getFinFiltersOpen:()=>false}).renderFinanzas();
 
-test('v183: Hoy pinta tiles con etiqueta e importe completos',()=>{
+test('v183: Hoy sin tiles bajo Mi dinero (v220)',()=>{
   const html=hoyView(seed()).renderHoy();
-  const tiles=[...html.matchAll(/<button class="home-tile[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.equal(tiles.length,2,'tiles presentes'); // v214: Cierre y Próx. 7 días; Patrimonio es el hero
-  for(const [,inner] of tiles){
-    assert.match(inner,/<span>[^<]+<\/span>/,'etiqueta entera');
-    assert.match(inner,/<strong[^>]*>[^<]*€<\/strong>/,'importe entero con €');
-  }
+  assert.equal([...html.matchAll(/home-tile/g)].length,0,'sin tiles');
+  assert.match(html,/Mi dinero[\s\S]*?Puedo gastar[\s\S]*?€/,'importe entero con €');
 });

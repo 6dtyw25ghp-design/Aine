@@ -54,7 +54,7 @@ const finanzasHtml = st => createViewFinanzas({ ...base(st),
   getFinFiltersOpen: () => false }).renderFinanzas();
 const ajustesHtml = (st, sub = null) => createViewAjustes(base(st, sub)).renderAjustes();
 
-test('v195 · Hoy: tiles en una línea y «Próx. 7 días» sin vencidos, rotulado', () => {
+test('v195 · Hoy: cálculo próximos 7 días sin vencidos (sin tile desde v220)', () => {
   const st = seed();
   // Un vencido de gasto y uno dentro de los próximos 7 días: la cifra
   // de siempre solo suma el segundo (decisión documentada, sin tocar
@@ -72,9 +72,7 @@ test('v195 · Hoy: tiles en una línea y «Próx. 7 días» sin vencidos, rotula
   ];
   assert.equal(hm.tiles.next7.cents, 3000, 'el cálculo no cambia: sin vencidos');
   const html = hoyHtml(st);
-  assert.match(html, /Próx\. 7 días/);
-  assert.match(html, /sin vencidos/);
-  assert.doesNotMatch(html, />Próximos 7 días</);
+  assert.doesNotMatch(html, /Próx\. 7 días|home-tiles/); // v220: tarjeta fuera, cálculo intacto
   // v196: medida real en el E2E «geometría v180-v195».
 });
 
@@ -84,8 +82,8 @@ test('v195 · Hoy: menos aire bajo el hero, «Cerrar el día» elevado y vencido
   st.shifts = [{ id: 's1', date: real, type: 'previsto', start: '00:00', end: '00:01' }];
   st.scheduled = [{ id: 'v1', name: 'Taller', date: M.addDays(real, -14), amountCents: 12113, kind: 'gasto' }];
   const html = hoyHtml(st);
-  // La franja de trabajo sube justo bajo los tiles, antes de «Lo que viene».
-  assert.ok(html.indexOf('home-tiles') < html.indexOf('Cerrar el día'));
+  // v220: Tu semana/Cerrar el día va tras Este mes, antes de Lo que viene.
+  assert.ok(html.indexOf('Este mes') < html.indexOf('Cerrar el día'));
   assert.ok(html.indexOf('Cerrar el día') < html.indexOf('Lo que viene'));
   assert.match(html, /Venció hace 14 días/);
   // v196: medida real en el E2E «geometría v180-v195».
@@ -198,6 +196,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v219'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v219'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v220'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v220'/);
 });

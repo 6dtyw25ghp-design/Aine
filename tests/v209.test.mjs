@@ -25,7 +25,7 @@ test('v209: el detalle vencido envuelve en su columna, nunca bajo Apuntar', () =
 
 test('v209: etiqueta de tile entera con texto grande (acotada por vw)', () => {
   assert.match(ios,
-    /\.home-tile>span\{[^}]*font-size:max\(12px,min\(\.8125rem,3\.35vw\)\)/);
+    /\.patrimonio-account-name\{[^}]*font-size:max\(12px,min\(1rem,4\.4vw\)\)/); // v220: sin home-tile
 });
 
 test('v209: título de mes en una línea, acotado por ancho', () => {
@@ -65,6 +65,6 @@ test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(42,42,44,\.82\)\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.16\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v219'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v219'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v220'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v220'/);
 });

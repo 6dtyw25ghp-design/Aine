@@ -289,8 +289,8 @@ test('2.1/2.4 UI: Hoy dice el horizonte, Ajustes lo ofrece y Finanzas omite', as
   // v214 (Adri): Hoy manda Patrimonio (300,00) y «Puedes gastar»
   // (−300,00, con su horizonte) vive en Finanzas; el extra del
   // horizonte ya no se pinta en Hoy.
-  assert.match(hoy, /Patrimonio total[\s\S]*?patrimonio-amount selectable\"[^>]*>300,00/);
-  assert.doesNotMatch(hoy, /puedes gastar|Incluye 600,00/i);
+  assert.match(hoy, /Mi dinero[\s\S]*?patrimonio-amount selectable\"[^>]*>300,00/); // v220
+  assert.doesNotMatch(hoy, /Patrimonio total|Incluye 600,00/i);
   const finBanner = createViewFinanzas(ctx).renderFinanzas();
   assert.match(finBanner, /Puedes gastar[\s\S]*?−300,00/);
   const ajustes = createViewAjustes(ctx).renderAjustes();

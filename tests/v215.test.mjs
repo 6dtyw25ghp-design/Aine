@@ -34,18 +34,19 @@ const base = st => ({ getState: () => st, save: () => true, render: () => {}, to
   safeGet: () => String(Date.now()), syncClient: { session: null },
   swipeRow: inner => inner });
 const heroOf = html => html.slice(html.indexOf('data-home-section="hero"'),
-  html.indexOf('data-home-section="tiles"'));
+  html.indexOf('data-home-section="month"')); // v220: sin tiles, sigue Este mes
 
 test('v215 · cabecera nativa: icono, título y chevron tocables a las cuentas', () => {
   const st = seed();
   const hero = heroOf(createViewHoy(base(st)).renderHoy());
   assert.match(hero, /class="patrimonio-head"[^>]*data-action="goto"[^>]*data-tab="finanzas"[^>]*data-scroll="fin-cuentas"/);
   assert.match(hero, /tile-ico green patrimonio-ico/);
-  assert.match(hero, /patrimonio-title">Patrimonio total</);
+  assert.match(hero, /patrimonio-title">Mi dinero</); // v220: renombrada
   assert.match(hero, /patrimonio-chev[^>]*aria-hidden="true"/);
   // La cifra sigue siendo la del modelo, entera y seleccionable.
   assert.ok(hero.includes(M.fmtEUR(M.forecast(st, TODAY).total)));
-  assert.doesNotMatch(hero, /puedes gastar/i);
+  assert.match(hero, /Puedo gastar/); // v220: bajo Banco
+  assert.doesNotMatch(hero, /Cómo se calcula/);
 });
 
 test('v215 · desglose por cuentas que suma el total, excluida marcada', () => {
@@ -76,8 +77,8 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
   assert.doesNotMatch(block, /linear-gradient\(90deg|height:4px|height:3px/);
 });
 
-test('v215 · versión y caché aine-v219', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v219'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v219'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v219$/m);
+test('v215 · versión y caché aine-v220', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v220'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v220'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v220$/m);
 });

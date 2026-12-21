@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v220
+
+## Hoy: Mi dinero, Este mes y Tu semana debajo (Adri)
+
+- Hecho: a petición de Adri («Cambio el nombre de la tarjeta mi patrimonio por Mi dinero, la tarjeta de debajo quítala, este mes y tu semana ponlos debajo de mi dinero» y «quita Cómo se calcula, debajo Banco cuánto puedo gastar»), la tarjeta principal de Hoy se llama «Mi dinero» (también en su nombre accesible), desaparece la tarjeta de debajo (Cierre previsto / Próx. 7 días) y el orden de Hoy queda Mi dinero → Este mes → Tu semana → Lo que viene. Fuera el desplegable «Cómo se calcula» y su cableado muerto (`hero-detail`/`calc-details`). Un turno que termina de madrugada (19:00–03:00) sigue siendo el día de ayer pasada la medianoche y «Cerrar el día» se eleva al terminar, a las 3:00. Bajo Banco, en el desglose, va «Puedo gastar» con la misma cifra del forecast (`puedesGastar`), sin fórmula nueva; el banner de Finanzas no se toca. Test primero en rojo (`tests/v220.test.mjs`, 3 casos); expectativas anteriores ajustadas explicándolo, sin borrar cobertura. v212 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura Hoy con texto grande en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v219
 
 ## Auditoría v218: correcciones, tipografía, pantallas, rendimiento e higiene
@@ -74,12 +82,4 @@
 - Hecho: a petición de Adri, los iconos de la barra son los SF Symbols de iOS —house, calendar (sin puntos), creditcard y slider.horizontal.3 (tres mandos)— con su variante .fill en la pestaña activa como la tab bar nativa; el trisquel de Añadir intacto, sin nombres visibles e iconos a 30px (v211) y barra subida (v212) sin cambio. Expectativas de versión de tests anteriores ajustadas a v213 explicándolo.
 - Hecho: banner «Patrimonio total» en Hoy (sustituye al tile «Saldo total», misma cifra del modelo, sin duplicar) y banner «Puedes gastar» en Finanzas en lugar de «Entre todas tus cuentas» (importe y €/día del forecast vigente; las filas de cuentas quedan debajo para ajustarlas y el ancla fin-cuentas se conserva). Cifras y fórmulas intactas.
 - Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
-- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v212
-
-## barra inferior un poquito más arriba (Adri)
-
-- Hecho: a petición de Adri («Sube la barra inferior un poquito»), el hueco bajo la barra crece 6px en todas las pestañas, incluida Ajustes: de `max(12px, safe-area-13px)` a `max(18px, safe-area-7px)`, en el anclaje 100dvh de v200 y en su respaldo con `bottom`. Altura (64px), iconos de 30px sin nombres (v211), colores WhatsApp, óvalo negro y lente contenida intactos. Test primero en rojo (`tests/v212.test.mjs`, 3 casos); expectativas de v200 (hueco) y de versión ajustadas explicándolo, sin borrar cobertura. v204 archivada en `CHANGELOG-archive.md` (≤8 entradas).
-- Parcial: verificación en Node/Chromium (suite, tsc, E2E y geometría en el informe de entrega); falta el veredicto en el iPhone de Adri de si ese poquito es el que quería. Nada declarado «verificado en iPhone».
 - No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.

@@ -31,12 +31,12 @@ test('v176: Hoy sin frase de gasto ni extra del horizonte (v214)',()=>{
     accountId:'banco',category:'Transporte',createdAt:M.addDays(today,-90),
     endDate:null,paidPeriods:paid});
   const html=hoyHtml(st);
-  assert.match(html,/Patrimonio total/,'Patrimonio manda en Hoy');
-  assert.doesNotMatch(html,/puedes gastar|spend-extra|Incluye /i,'sin banner ni extra en Hoy');
-  assert.match(html,/da tu margen hasta el /,'el horizonte sigue en el cálculo');
+  assert.match(html,/Mi dinero/,'Mi dinero manda en Hoy'); // v220
+  assert.doesNotMatch(html,/Patrimonio total|spend-extra|Incluye |Cómo se calcula/i,'sin banner ni cálculo en Hoy');
+  assert.match(html,/Puedo gastar/,'bajo Banco, cuánto puede gastar');
 });
 test('v176: sin pagos del horizonte no hay párrafo extra vacío',()=>{
   const html=hoyHtml(seed());
-  assert.match(html,/Patrimonio total[\s\S]*?2\.000,00/,'patrimonio entero');
-  assert.doesNotMatch(html,/spend-extra|puedes gastar/i);
+  assert.match(html,/Mi dinero[\s\S]*?2\.000,00/,'Mi dinero entero'); // v220
+  assert.doesNotMatch(html,/spend-extra|Patrimonio total/i);
 });

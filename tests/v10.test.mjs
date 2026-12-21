@@ -65,16 +65,15 @@ test('1 bandera: export/import, normalize e import antiguo la conservan', () => 
   assert.equal(M.forecast(v9, TODAY, []).puedesGastar, 547285);
   assert.ok(!v9.accounts.some(x => x.excludeFromSpendable));
 });
-test('1 UI: interruptor en crear/editar, etiqueta y Cómo se calcula nombra excluidas', () => {
+test('1 UI: interruptor en crear/editar, etiqueta y excluidas fuera del margen', () => {
   assert.match(app, /No contar en «puedes gastar»/);
   assert.match(app, /Útil para ahorro o dinero que no quieres tocar/);
   assert.match(app, /excludeFromSpendable/);
   const hoy = createViewHoy(base(seed(true))).renderHoy();
-  // v214 (Adri): en Hoy la frase «puedes gastar» ya no aparece; la
-  // excluida se nombra como fuera del margen y sí suma en Patrimonio.
-  assert.doesNotMatch(hoy, /puedes gastar/i);
-  assert.match(hoy, /Fuera del margen: Ahorro/);
-  assert.match(hoy, /Cómo se calcula[\s\S]*Ahorro/);
+  // v220 (Adri): fuera «Cómo se calcula»; la excluida se nombra
+  // fuera del margen en el desglose de Mi dinero.
+  assert.doesNotMatch(hoy, /Cómo se calcula/);
+  assert.match(hoy, /Ahorro[\s\S]*?fuera del margen/);
   const fin = createViewFinanzas(base(seed(true))).renderFinanzas();
   assert.match(fin, /fuera de «puedes gastar»/);
   assert.match(fin, /Puedes gastar/);
@@ -88,8 +87,8 @@ test('3 KPI Hoy: sin ellipsis, reparto y etiquetas cortas', () => {
   const hoy = createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(hoy, /Vacaciones|Bolsa de horas/); // v13: salen de Hoy
   assert.match(hoy, /Horas y vacaciones/);
-  // v214: dos tiles (Cierre y Próx. 7 días); Patrimonio es el hero.
-  assert.match(css, /\.home-tiles\{display:grid;grid-template-columns:repeat\(2/);
+  // v220: sin tiles bajo Mi dinero.
+  assert.doesNotMatch(css, /\.home-tiles\{/);
   assert.match(css, /\.spend-hero \.spend-amount\{[^}]*white-space:nowrap/);
 });
 test('4 Mes: etiquetas visibles Libre/Vac./Fest./Baja en segunda línea', () => {
@@ -106,7 +105,7 @@ test('5 Hoy: sin chip Sin apuntar redundante y Este mes legible', () => {
   assert.match(hoy, /<h2>Este mes<\/h2>/);
   assert.match(hoy, />Diciembre</);
   assert.match(hoy, /home-month-stats/);
-  assert.match(hoy, /Cierre previsto/);
+  assert.match(hoy, /Puedo gastar/); // v220: bajo Banco
 });
 test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto', () => {
   const html = createViewAjustes({ ...base(seed()), getSubView: () => 'datos' }).renderAjustes(); // v195: subpantalla Datos y copia

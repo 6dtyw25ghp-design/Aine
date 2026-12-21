@@ -9,8 +9,7 @@ const dia = read('sheets-dia.js');
 const dinero = read('sheets-dinero.js');
 
 test('[texto] v168 · Hoy: tarjetas separadas 14px, ninguna pegada', () => {
-  assert.match(ios, /\.home-tiles\{[^}]*margin:0 0 14px[;}]/);
-  assert.doesNotMatch(ios, /\.home-tiles\{[^}]*margin:12px 0 0\}/);
+  assert.doesNotMatch(ios, /\.home-tiles\{/); // v220: tarjeta bajo Mi dinero fuera
 });
 
 test('[texto] v168 · grupos de hoja redondeados como iOS (Añadir y día)', () => {

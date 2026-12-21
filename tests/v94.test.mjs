@@ -156,8 +156,7 @@ test('v94 · Hoy: «Apuntar» solo en vencidos y en lo de hoy; lo demás es una 
 
 test('[texto] v94 · Hoy: tarjeta agrupada para las tres cifras y «Evolución» con indicio de botón', () => {
   const bloque = ios.slice(ios.indexOf('/* v94 · Hoy'));
-  assert.match(bloque, /\.home-tiles\{gap:0;background:var\(--surface\)/);
-  assert.match(bloque, /\.home-tile\+\.home-tile\{box-shadow:inset 1px 0 0 var\(--hairline\);/);
+  assert.doesNotMatch(bloque, /\.home-tiles?\{/); // v220: tarjeta bajo Mi dinero fuera
   assert.doesNotMatch(bloque, /\.evolution-title/);
   assert.match(bloque, /\.home-coming-row\.calm \.more-btn\{grid-column:4/);
 });

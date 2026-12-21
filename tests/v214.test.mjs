@@ -48,24 +48,23 @@ const base = st => ({ getState: () => st, save: () => true, render: () => {}, to
   swipeRow: inner => inner, getFinShow: () => 120, getFinFiltersOpen: () => false });
 const count = (html, needle) => html.split(needle).length - 1;
 
-test('v214 · Hoy: banner principal Patrimonio total, sin «Puedes gastar» ni tile duplicado', () => {
+test('v214 · Hoy: banner principal Mi dinero (v220), sin tile duplicado', () => {
   const st = seed();
   const f = M.forecast(st, TODAY);
   const html = createViewHoy(base(st)).renderHoy();
-  assert.doesNotMatch(html, /puedes gastar/i);
-  // El banner principal (hero) es Patrimonio con la cifra del modelo.
+  assert.doesNotMatch(html, /Patrimonio total|Cierre previsto|Cómo se calcula/); // v220
   const hero = html.slice(html.indexOf('data-home-section="hero"'),
-    html.indexOf('data-home-section="tiles"'));
-  assert.match(hero, /Patrimonio total/);
+    html.indexOf('data-home-section="month"'));
+  assert.match(hero, /Mi dinero/);
+  assert.match(hero, /Banco[\s\S]*?Puedo gastar/); // v220: bajo Banco
   assert.ok(hero.includes(M.fmtEUR(f.total)), `hero con ${M.fmtEUR(f.total)}`);
   assert.match(hero, /data-action="goto"[^>]*data-tab="finanzas"[^>]*data-scroll="fin-cuentas"/);
-  // Debajo solo quedan Cierre previsto y Próx. 7 días: dos tiles,
-  // sin tile Saldo/Patrimonio duplicado.
-  assert.equal(count(html, 'class="home-tile"'), 2);
+  // v220: sin tarjeta debajo; Este mes y Tu semana van debajo.
+  assert.equal(count(html, 'class="home-tile"'), 0);
   assert.doesNotMatch(html, /patrimonio-banner|Saldo total/);
-  assert.ok(html.indexOf('Patrimonio total') < html.indexOf('Cierre previsto'));
-  assert.ok(html.indexOf('Cierre previsto') < html.indexOf('Próx. 7 días'));
-  assert.ok(html.indexOf('Próx. 7 días') < html.indexOf('Lo que viene'));
+  assert.ok(html.indexOf('Mi dinero') < html.indexOf('Este mes'));
+  assert.ok(html.indexOf('Este mes') < html.indexOf('Tu semana'));
+  assert.ok(html.indexOf('Tu semana') < html.indexOf('Lo que viene'));
   // «Tu semana» sigue abierta por defecto (v213).
   assert.match(html, /<details class="week-fold" id="week-details" open>/);
 });
@@ -75,8 +74,8 @@ test('v214 · Hoy sin saldo fijado tampoco anuncia «Puedes gastar»', () => {
   st.accounts = st.accounts.map(a => ({ ...a, openingDate: null, openingCents: 0 }));
   st.movements = [];
   const html = createViewHoy(base(st)).renderHoy();
-  assert.doesNotMatch(html, /puedes gastar/i);
-  assert.match(html, /Patrimonio total/);
+  assert.doesNotMatch(html, /Puedo gastar|Patrimonio total/); // v220: sin saldo, sin cifra inventada
+  assert.match(html, /Mi dinero/);
   assert.match(html, /Fija el saldo de tus cuentas/);
 });
 
@@ -94,7 +93,7 @@ test('v214 · Finanzas: «Puedes gastar» sustituye a «Entre todas tus cuentas�
 });
 
 test('v214 · versión y caché aine-v214', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v219'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v219'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v219$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v220'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v220'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v220$/m);
 });

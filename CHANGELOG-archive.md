@@ -1,3 +1,9 @@
+## aine-v212 · barra inferior un poquito más arriba (Adri)
+
+- Hecho: a petición de Adri («Sube la barra inferior un poquito»), el hueco bajo la barra crece 6px en todas las pestañas, incluida Ajustes: de `max(12px, safe-area-13px)` a `max(18px, safe-area-7px)`, en el anclaje 100dvh de v200 y en su respaldo con `bottom`. Altura (64px), iconos de 30px sin nombres (v211), colores WhatsApp, óvalo negro y lente contenida intactos. Test primero en rojo (`tests/v212.test.mjs`, 3 casos); expectativas de v200 (hueco) y de versión ajustadas explicándolo, sin borrar cobertura. v204 archivada en `CHANGELOG-archive.md` (≤8 entradas).
+- Parcial: verificación en Node/Chromium (suite, tsc, E2E y geometría en el informe de entrega); falta el veredicto en el iPhone de Adri de si ese poquito es el que quería. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v211 · barra inferior sin nombres e iconos más grandes (Adri)
 
 - Hecho: a petición de Adri («Quita el nombre de los iconos de la barra inferior y haz los iconos más grandes»), la barra ya no pinta Hoy/Calendario/Añadir/Finanzas/Ajustes bajo los iconos y estos suben de 25 a 30px (trisquel de Añadir incluido, mismo trazo), centrados en la misma barra de 64px: ni la altura ni la posición cambian en ninguna pestaña, incluida Ajustes, y el óvalo negro, los colores WhatsApp y la lente sin salirse quedan intactos.

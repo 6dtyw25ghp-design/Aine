@@ -167,7 +167,7 @@ test('3.11 palabra corta de la tira cabe a 12px en la celda de 320', async () =>
 
 test('3.10 sin desborde 320-390 por construcción y caché subida', () => {
   assert.match(css, /html,body\{max-width:100%;overflow-x:clip\}/);
-  assert.match(fase3, /\.grid2>\*,\.mini-stats \.card,\.home-tile\{min-width:0\}/);
+  assert.match(fase3, /\.grid2>\*,\.mini-stats \.card\{min-width:0\}/); // v220: sin home-tile
   assert.match(fase3, /details\.date-fold summary\{[^}]*min-height:44px/);
   assert.doesNotMatch(sw, /aine-v57/);
   assert.match(sw, /const CACHE = 'aine-v[0-9]+';/);

@@ -60,7 +60,7 @@ export const scenarios = [
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await waitText(page, 'Hoy');
-    assert.match(await appText(page), /Patrimonio total/);
+    assert.match(await appText(page), /Mi dinero/); // v220
     // v214 (Adri): en Hoy no aparece «Puedes gastar» (vive en Finanzas).
     assert.doesNotMatch(await appText(page), /Puedes gastar/);
     await sweepUndefined(page, errors);
@@ -213,7 +213,7 @@ export const scenarios = [
       }
       try {
           await page.waitForFunction(
-            () => document.querySelector('#app')?.innerText.includes('Patrimonio total'),
+            () => document.querySelector('#app')?.innerText.includes('Mi dinero'),
             null,
             { timeout: 20000 }
           );
@@ -387,10 +387,9 @@ export const scenarios = [
     assert.equal(st.accounts.find(a => a.id === 'ahorro').excludeFromSpendable, true);
     assert.notEqual(await page.locator('#fin-cuentas .big').innerText(), puedesBefore);
     await page.click('#tab-hoy'); await page.waitForTimeout(400);
-    await page.locator('#calc-details summary').click(); await page.waitForTimeout(300);
     const after = await appText(page);
-    assert.match(after, /Fuera del margen: Ahorro/);
-    assert.doesNotMatch(after, /Puedes gastar/);
+    assert.match(after, /Ahorro[\s\S]*?fuera del margen/); // v220: en el desglose, sin «Cómo se calcula»
+    assert.match(after, /Puedo gastar/); // v220: bajo Banco
     assert.equal(await page.locator('.patrimonio-amount').innerText(), patrimonioBefore);
     assert.deepEqual(errors, []); await ctx.close();
   }],
@@ -1763,22 +1762,8 @@ export const scenarios = [
       const hero = await cs(page, '.spend-hero', ['paddingTop', 'paddingBottom']);
       // v219 B: Patrimonio compacto, aire 10/2.
       assert.equal(hero.paddingTop, '10px'); assert.equal(hero.paddingBottom, '2px');
-      const tiles = await page.evaluate(() =>
-        [...document.querySelectorAll('.home-tile')].map(t => {
-          const label = t.querySelector('span'), strong = t.querySelector('strong');
-          return { labelWs: getComputedStyle(label).whiteSpace,
-            labelH: label.getBoundingClientRect().height,
-            labelFs: parseFloat(getComputedStyle(label).fontSize),
-            strongTop: strong.getBoundingClientRect().top };
-        }));
-      assert.equal(tiles.length, 2); // v214: Cierre y Próx. 7 días; Patrimonio es el hero
-      for (const t of tiles) {
-        assert.equal(t.labelWs, 'nowrap', 'etiqueta tile en una línea');
-        assert.ok(t.labelH < t.labelFs * 1.6, `etiqueta sin envolver: ${JSON.stringify(t)}`);
-      }
-      const tops = tiles.map(t => t.strongTop); // v214: los dos tiles comparten fila
-      assert.ok(Math.max(...tops) - Math.min(...tops) <= 1,
-        `importes en la misma línea base: ${tops}`);
+      const tiles = await page.evaluate(() => document.querySelectorAll('.home-tile').length);
+      assert.equal(tiles, 0, 'sin tarjeta bajo Mi dinero (v220)');
       const track = await cs(page, '.envelope-track', ['height', 'backgroundColor']);
       if (track) assert.equal(track.height, '8px', 'pista de presupuesto visible');
       // v209: el vencido ya no va en nowrap (con texto grande se metía
@@ -1876,10 +1861,10 @@ export const scenarios = [
       assert.ok(Math.abs(label.icoW - 30) <= 0.5 && Math.abs(label.icoH - 30) <= 0.5,
         `icono Calendario a 30px: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
-      const tileStrong = await cs(page, '.home-tile strong', ['fontSize']); // v214: sin tile Patrimonio
-      assert.ok(px(tileStrong.fontSize) <= 320 * 0.042 + 0.1,
-        `importe tile acotado por ancho: ${tileStrong.fontSize}`);
-      assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del tile sin cortar');
+      const tileStrong = await cs(page, '.patrimonio-account-amount', ['fontSize']); // v220: importe del desglose
+      assert.ok(px(tileStrong.fontSize) <= 320 * 0.046 + 0.1, // v220: desglose acotado a 4,6vw (v215)
+        `importe desglose acotado por ancho: ${tileStrong.fontSize}`);
+      assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del desglose sin cortar');
       const monthStrong = await cs(page, '.home-month-stats strong', ['fontSize']);
       if (monthStrong) assert.ok(px(monthStrong.fontSize) <= 320 * 0.04 + 0.1,
         `«Este mes» acotado: ${monthStrong.fontSize}`);

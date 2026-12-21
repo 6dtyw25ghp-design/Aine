@@ -107,7 +107,6 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 
 /* v84: pantallas de 320 px */
 @media (max-width:340px){
-  .home-tiles{grid-template-columns:1fr 1fr}
   
   .home-month-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .home-coming-row .grow{flex-basis:130px}
@@ -133,8 +132,6 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 .fin-chart-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .fin-chart-bars[hidden]{display:none}
 @media (min-width:341px) and (max-width:400px){
-  #app .home-tile{padding-left:10px;padding-right:10px}
-  #app .home-tile strong{font-size:clamp(var(--fs-body),4.1vw,var(--fs-xl))}
 }
 
 /* v88 · Ajustes como Ajustes de iOS: título fuera de la tarjeta, filas con icono,
@@ -202,7 +199,7 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
 .spend-sub,.alert-card p{text-wrap:pretty}
 /* 3) Cifras con ancho fijo también donde van dentro de una frase o de un detalle: así las filas
       con importes y fechas se leen alineadas al recorrer la lista. */
-.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.home-budget small,.home-tile small,.row .detail,.set-detail,.toast-msg{
+.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.home-budget small,.row .detail,.set-detail,.toast-msg{
   font-variant-numeric:tabular-nums}
 /* v91 · Contraste AA en lo pintado (WebKit E2E): sin opacity residual de
    animaciones de pestaña (el medidor multiplica la cadena de opacidades).
@@ -290,13 +287,10 @@ html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;bord
    ahora lo parece (›). En «Lo que viene» solo lo vencido y lo de hoy lleva «Apuntar»; lo que
    aún no vence es una fila tranquila: importe y «›», que abre el menú del pago. */
 
-.home-tile:active{background:var(--surface2)}
 .home-coming-row.calm .amount{grid-column:3;grid-row:1/3;align-self:center}
 .home-coming-row.calm .more-btn{grid-column:4;grid-row:1/3;align-self:center;font-size:1.25rem;font-weight:600}
 @media (max-width:340px){
   /* v214: dos tiles en una fila también a 320 (Patrimonio es el hero). */
-  .home-tiles .home-tile:first-child{grid-column:auto;box-shadow:none}
-  .home-tiles .home-tile:nth-child(2){box-shadow:inset 1px 0 0 var(--hairline)}
   .home-coming-row.calm{grid-template-columns:auto minmax(0,1fr) auto auto}
   .home-coming-row.calm .tile-ico{grid-row:1/3}
   .home-coming-row.calm .detail{grid-column:2}
@@ -330,7 +324,6 @@ html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
    agrupada recorta lo que sale de ella (overflow:hidden) y el foco global les pone radio y desplazamiento
    de fuera. El «›» de «Evolución del mes» es un indicio visual: con texto alternativo vacío, VoiceOver no
    lo lee (la declaración anterior es el respaldo para motores que no entienden la sintaxis). */
-.home-tile:focus-visible{outline-offset:-3px;border-radius:0}
 
 /* v101 · Visto en las capturas reales de v100: en «El bote por semanas» solo se destaca la semana de
    hoy, y al 55 % de acento (el término medio que usa el gráfico anual para «el mes de hoy sin
@@ -366,8 +359,6 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 .spend-hero .spend-amount{font-size:max(12px,min(2.75rem,11.5vw));line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
 .spend-hero .spend-sub{font-size:0.9375rem;color:var(--dim);margin-top:2px}
 
-.home-tile+.home-tile{box-shadow:inset 1px 0 0 var(--hairline);border-left:0}
-.home-tile span{font-size:0.8125rem;font-weight:600;color:var(--dim)}
 
 .home-coming-row,.pay-row{min-height:60px;padding:8px 16px;gap:12px}
 .row .detail,.pay-row .detail{font-size:0.9375rem;color:var(--dim)}
@@ -623,7 +614,6 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
 
 /* v181 · Hoy: importe de tile en px acotado, Dynamic Type no corta el € */
 
-.home-tile strong{font-size:1.0625rem;font-weight:600;font-size:max(12px,min(1.0625rem,4.2vw));letter-spacing:-.02em;white-space:nowrap}
 /* v218 · V3+S1 (Adri: «Quiero V3 y S1 aunque cambien mi barra
    actual»): en oscuro la activa va en acento sobre cápsula clara y
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
@@ -687,14 +677,8 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
    Hoy: tiles con filas compartidas (subgrid) para que etiqueta e
    importe alineen entre columnas; etiqueta en una línea acotada por
    ancho (Dynamic Type no la parte ni corta el €). */
-.home-tiles{gap:0;background:var(--surface);border-radius:20px;overflow:hidden;margin:0 0 14px;grid-template-rows:auto auto auto;grid-template-columns:1fr 1fr}
-.home-tile{background:transparent;border:0;border-radius:0;min-height:76px;padding:14px 12px;box-shadow:none;padding-left:10px;padding-right:10px;display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start;row-gap:4px}
-.home-tile>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,min(.8125rem,3.35vw))}
-.home-tile small{font-size:max(12px,var(--fs-xs));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
 /* Hero con menos aire inferior. */
 .spend-hero{padding:16px 16px 10px}
-.spend-hero details.calc{margin-top:6px}
-.spend-hero details.calc summary{font-size:0.9375rem;font-weight:600;color:var(--dim);margin-top:4px;min-height:44px;display:flex;align-items:center}
 /* v209: «Venció hace 14 días» envuelve dentro de su columna. Con el
    texto grande de Adri el importe y «Apuntar» crecen en rem, la
    columna se estrecha y el nowrap de v195 metía el detalle bajo el
@@ -826,9 +810,8 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
 .patrimonio-account{display:flex;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--hairline)}
 .patrimonio-account-name{flex:1;min-width:0;font-size:max(12px,min(1rem,4.4vw));font-weight:500;overflow-wrap:anywhere}
 .patrimonio-account-note{display:block;font-size:max(12px,min(.8125rem,3.5vw));font-weight:400;color:var(--dim);margin-top:1px}
+.patrimonio-spendable .patrimonio-account-name{font-weight:600}
 .patrimonio-account-amount{flex:none;font-size:max(12px,min(1.0625rem,4.6vw));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.patrimonio-hero details.calc{margin-top:0;border-top:1px solid var(--hairline)}
-.patrimonio-hero details.calc summary{margin-top:0}
 
 /* v217 · prompt visual sobre v216. Preferencias de Adri intactas: barra
    WhatsApp sin nombres con trisquel sin fondo (V3/S1 no se aplican),
@@ -918,8 +901,6 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .pay-unified .amount{justify-self:start;text-align:left;white-space:nowrap}
   .pay-unified .pay-btn{justify-self:end;max-width:100%;white-space:nowrap;padding-inline:10px}
   .pay-unified .more-btn{justify-self:end}
-  .home-tile>span,.home-tile small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-  .home-tile strong{white-space:normal;overflow-wrap:anywhere}
   .pending-head{flex-wrap:wrap;gap:4px 8px}
   .pending-head h2,.pending-head .overdue-summary{white-space:normal;overflow-wrap:anywhere}
   .row .grow,.menu-item .grow,.set-row .grow{min-width:0}

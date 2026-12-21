@@ -206,7 +206,7 @@ test('[texto] auditoría 3: meses con límite, pendiente sin importe y repetir s
   assert.match(app, /Nada que marcar: esos días tienen bote/);
   assert.match(app, /demasiado grande para ser una copia/);
   assert.match(app, /warnCorrupt: false/);
-  assert.match(app, /pendingBoteCents/);
+  assert.match(app, /Puedo gastar/); // v220: sin «Cómo se calcula» en Hoy
 });
 
 test('[texto] auditoría interfaz 3: la captura tardía no se come el toque en filas ni en la ✕', () => {
@@ -287,8 +287,8 @@ test('[texto] residual v4: roles de pestaña, anuncios, previsión y festivos', 
   assert.match(app, /announce\('Copia de seguridad exportada\.'\)/);
   assert.match(app, /confirmReplace\(next, 'Importar esta copia'/);
   assert.match(app, /Saldo de \$\{a\.name\} ajustado/);
-  assert.match(app, /bote estimado/); // v198: la estimación se rotula en el detalle del hero y con ~ en el tile
-  assert.match(app, /Cierre previsto<\/span>\s*<strong[^>]*>~/);
+  assert.doesNotMatch(app, /Cierre previsto|Cómo se calcula/); // v220: fuera tarjeta y cálculo
+  assert.match(app, /Puedo gastar/); // v220: bajo Banco
   assert.match(app, /calculados por reglas \(nacionales y valencianos\)/);
   assert.match(app, /pendientes del DOGV oficial/);
 });
@@ -583,7 +583,7 @@ test('[texto] rediseño: dashboard Hoy, onboarding guiado, Finanzas y Calendario
   assert.doesNotMatch(app, /state-bar/); // barrita eliminada: manda el color
   assert.match(app, /menu-context/);
   assert.match(app, /toast-check/);
-  assert.match(css, /\.home-tiles\{display:grid/);
+  assert.doesNotMatch(css, /\.home-tiles\{/); // v220: tarjeta bajo Mi dinero fuera
   assert.match(css, /html\[data-theme="light"\] #tabbar/);
 });
 

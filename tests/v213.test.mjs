@@ -53,9 +53,9 @@ test('v213 · iconos de barra SF Symbols con .fill en activa; trisquel intacto',
   assert.match(src('styles.css'), /\.sf-fill\{fill:currentColor;stroke:none\}/);
 });
 
-test('v213 · Hoy banner Patrimonio total y Finanzas banner Puedes gastar', () => {
+test('v213 · Hoy banner Mi dinero (v220) y Finanzas banner Puedes gastar', () => {
   const hoy = src('view-hoy.js'), fin = src('view-finanzas.js');
-  assert.match(hoy, /Patrimonio total/);
+  assert.match(hoy, /Mi dinero/); // v220: renombrada
   assert.doesNotMatch(hoy, /<span>Saldo total<\/span>/);
   assert.match(fin, /Puedes gastar/);
   assert.match(fin, /M\.forecast\(getState\(\), today\(\)\)/);

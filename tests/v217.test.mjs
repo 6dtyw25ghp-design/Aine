@@ -47,7 +47,7 @@ test('v217 S4: ui-state admite calWeek y la pref calView nace en Mes', () => {
 test('v217 V1: a ≤260px las filas y tiles envuelven, no parten ni cortan', () => {
   assert.match(css, /@media \(max-width:260px\)/);
   assert.match(css, /\.pay-unified\{grid-template-columns:30px minmax\(0,1fr\) 36px;grid-template-areas:\"ico title more\" \"detail detail detail\"/); // detalle a ancho completo: nada de letra a letra
-  assert.match(css, /\.home-tile>span,\.home-tile small\{white-space:normal;overflow:visible;text-overflow:clip/);
+  assert.doesNotMatch(css, /\.home-tile/); // v220: tarjeta bajo Mi dinero fuera
   assert.match(css, /\.pay-unified \.title\{overflow-wrap:normal;hyphens:none\}/);
 });
 
@@ -141,8 +141,8 @@ test('v217 S4 UI: selector Mes|Semana, navegación y filas que abren el día', (
 
 test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fondo', () => {
   const hoy = read('view-hoy.js');
-  assert.match(hoy, /Patrimonio total/);
+  assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /rgba\(42,42,44,\.82\)/);
-  assert.match(read('constants.js'), /aine-v219/);
+  assert.match(read('constants.js'), /aine-v220/);
 });

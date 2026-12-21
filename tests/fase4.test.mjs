@@ -13,8 +13,8 @@ test('[texto] Fase 4 Hoy: bote por cobrar destacado y previsión como estimació
   assert.doesNotMatch(app, /today-pending-bote/);
   assert.match(app, /Bote pendiente de cobrar/);
   assert.match(app, /coming-row/);
-  assert.match(app, /bote estimado/); // v198: la estimación se rotula en el detalle del hero y con ~ en el tile
-  assert.match(app, /Cierre previsto<\/span>\s*<strong[^>]*>~/);
+  assert.doesNotMatch(app, /Cierre previsto|Cómo se calcula/); // v220: fuera tarjeta y cálculo
+  assert.match(app, /Puedo gastar/); // v220: bajo Banco
 });
 
 test('[texto] Fase 4 Calendario: mes único con etiqueta tipo+bote+turno y salto mes/año', () => {

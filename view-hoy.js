@@ -92,15 +92,15 @@ export function createViewHoy(ctx) {
       <span class="grow">${esc(a.text)}</span>${extra}${action}</section>`;
   }
   function heroHtml(hm) {
-    // v214 (Adri): el banner principal de Hoy es Patrimonio total;
-    // «Puedes gastar» vive en Finanzas (v213) y ya no aparece en Hoy.
+    // v220 (Adri): la tarjeta principal de Hoy se llama «Mi dinero»
+    // (antes Patrimonio total) y bajo Banco va cuánto puede gastar.
     // v215 (Adri): rediseño nativo iOS de la tarjeta — cabecera con
     // icono en cuadrado de color de sistema y chevron (como las filas
     // de Ajustes), cifra que manda y desglose por cuentas con
     // separadores finos. Sin barra de color ni acciones duplicadas:
     // el desglose informa; ajustar cuentas sigue en Finanzas.
     const head = (extra='') => `<span class="tile-ico green patrimonio-ico" aria-hidden="true">${icon('euro')}</span>
-      <span class="patrimonio-title">Patrimonio total</span>${extra}`;
+      <span class="patrimonio-title">Mi dinero</span>${extra}`;
     if (hm.hero.state==='setup') return `<section class="card spend-hero patrimonio-hero" aria-label="Fija el saldo de tus cuentas">
       <div class="patrimonio-head patrimonio-head-static">${head()}</div>
       <h2 class="hero-setup-title">Fija el saldo de tus cuentas</h2>
@@ -118,50 +118,31 @@ export function createViewHoy(ctx) {
       ? `<p class="hero-state">Hoy no te queda margen${hm.hero.liberator?`. Lo libera ${esc(hm.hero.liberator.name)} (${relDate(hm.hero.liberator.date,hm.today)})`:''}.</p>`
       : hm.hero.state==='negative'
       ? `<p class="hero-state danger">${icon('alert')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
-    const aria = `Patrimonio total ${M.fmtEUR(total).replace('€','euros')}`;
+    const aria = `Mi dinero ${M.fmtEUR(total).replace('€','euros')}`;
     // Desglose por cuentas: suma exactamente el total (misma cifra del
     // modelo, accountBalance por cuenta); la excluida del margen y la
     // sin fijar se nombran en su fila, sin línea aparte.
     const accounts = getState().accounts || [];
+    // v220 (Adri): bajo Banco, cuánto puede gastar — la misma cifra
+    // del forecast (puedesGastar), sin fórmula nueva ni duplicar el
+    // banner de Finanzas. Va tras la cuenta banco del desglose.
+    const bankId = accounts.length ? M.bankAccount(getState())?.id : null;
+    const spendRow = `<li class="patrimonio-account patrimonio-spendable">
+        <span class="patrimonio-account-name">Puedo gastar</span>
+        <span class="patrimonio-account-amount selectable${hm.hero.puedesGastar<0?' neg':''}">${M.fmtEUR(hm.hero.puedesGastar)}</span></li>`;
     const breakdown = accounts.length ? `<ul class="patrimonio-accounts" aria-label="Desglose por cuentas">${accounts.map(a => {
       const bal = M.accountBalance(getState(), a);
       const note = a.excludeFromSpendable ? 'fuera del margen'
         : a.confirmed ? '' : 'sin fijar';
       return `<li class="patrimonio-account">
         <span class="patrimonio-account-name">${esc(a.name)}${note?` <span class="patrimonio-account-note">${note}</span>`:''}</span>
-        <span class="patrimonio-account-amount selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span></li>`;
-    }).join('')}</ul>` : '';
+        <span class="patrimonio-account-amount selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span></li>${a.id===bankId?spendRow:''}`;
+    }).join('')}</ul>` : `<ul class="patrimonio-accounts" aria-label="Cuánto puedes gastar">${spendRow}</ul>`;
     return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
       <p class="spend-amount patrimonio-amount selectable${total<0?' neg':''}">${M.fmtEUR(total)}</p>
       ${breakdown}
-      ${stateLine}
-      <details class="calc" ${prefs.calcOpen?'open':''} id="calc-details">
-        <summary>Cómo se calcula <span class="chev" aria-hidden="true">›</span></summary>
-        <p class="muted small calc-text">${M.excludedFromSpendable(getState()).length
-          ? `Fuera del margen: ${M.excludedFromSpendable(getState()).map(a=>esc(a.name)).join(', ')} (${M.fmtEUR(f.excludedCents)}), que sí suma en tu patrimonio. Lo que cuenta para el margen (${M.fmtEUR(f.spendable)}) menos los pagos`
-          : `Tu patrimonio (${M.fmtEUR(f.total)}) menos los pagos`}
-        pendientes (${M.fmtEUR(f.horizonPendingCents)}, incluidos vencidos y hoy) da tu margen hasta el ${horizonLabel}.
-        El cierre previsto suma ingresos apuntados (${M.fmtEUR(f.pendingIncomeCents||0)}), bote pendiente
-        (${M.fmtEUR(f.pendingBoteCents||0)}) y bote estimado (${M.fmtEUR(f.projectedBote)}).
-        Sin contar la nómina: cada mes cobras una cantidad distinta.</p>
-      </details></section>`;
-  }
-  function tilesHtml(hm) {
-    if (!hm.tiles) return '';
-    // v195 (fase 3): etiquetas en una línea e importes en la misma
-    // línea base (filas compartidas por subgrid). «Próx. 7 días» suma
-    // solo gastos de hoy a +7 días: los vencidos NO entran (decisión
-    // de siempre en home-model, sin tocar el cálculo) y se rotula
-    // «sin vencidos» para que no parezca que faltan.
-    return `<section class="home-tiles" aria-label="Datos clave">
-      <button class="home-tile" data-action="hero-detail">
-        <span>Cierre previsto</span>
-        <strong class="selectable">~${M.fmtEUR(hm.tiles.cierre.cents)}</strong><small></small></button>
-      <button class="home-tile" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos"
-        aria-label="Próximos 7 días, sin vencidos: ${M.fmtEUR(hm.tiles.next7.cents)}">
-        <span>Próx. 7 días</span><strong class="selectable">${M.fmtEUR(hm.tiles.next7.cents)}</strong>
-        <small>sin vencidos</small></button></section>`;
+      ${stateLine}</section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
   // «Vence hoy» ya dice cuándo; el resto sigue «cuándo · estado».
@@ -280,7 +261,7 @@ export function createViewHoy(ctx) {
     const dateLine = capFirst(fmtDate(hm.today,{weekday:'long',day:'numeric',month:'long'}));
     if (!getState().onboarded) return onboardingCard();
     const parts = { alert:alertHtml(hm), header:header('Hoy',{dateLine,hoy:true}),
-      hero:heroHtml(hm), tiles:tilesHtml(hm), coming:comingHtml(hm),
+      hero:heroHtml(hm), coming:comingHtml(hm),
       month:monthHtml(hm), work:workHtml(hm), soft:softHtml(hm) };
     const tagged = k => parts[k].replace(/^(<\w+)/, `$1 data-home-section="${k}"`);
     return `<div class="home-layout${hm.work.elevated?' work-elevated':''}">${hm.sections.map(tagged).join('')}</div>`;

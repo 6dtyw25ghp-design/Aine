@@ -35,8 +35,7 @@ test('v100 · las clases heredadas que fijan los tests siguen siendo las mismas 
 });
 
 test('[texto] v100 · el foco de las cifras de Hoy se dibuja dentro de la tarjeta agrupada que recorta', () => {
-  assert.match(ios, /\.home-tiles\{[^}]*gap:0;background:var\(--surface\);border-radius:(var\(--radius\)|20px);overflow:hidden/);
-  assert.match(ios, /\.home-tile:focus-visible\{outline-offset:-3px;border-radius:0\}/);
+  assert.doesNotMatch(ios, /\.home-tiles?\{/); // v220: tarjeta bajo Mi dinero fuera
 });
 
 test('[texto] v100 · el gráfico de evolución sigue pintándose', () => {

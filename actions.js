@@ -54,7 +54,6 @@ export function createActions(ctx) {
   'restore-auto-prev2': el => restoreAutoBackup('prev2'),
   adjust: el => openAdjustSheet(el.dataset.id),
   'bote-hoy': el => openBoteSheet(el.dataset.date || today()),
-  'hero-detail': el => { const d = /** @type {HTMLDetailsElement|null} */ (document.getElementById('calc-details')); if (d) { d.open = !d.open; prefs.calcOpen = d.open; savePrefs(); d.scrollIntoView({behavior:'smooth',block:'nearest'}); } },
   'week-bote': el => openBoteSheet(el.dataset.date),
   'close-day': el => openCloseDay(el.dataset.date || today()),
   'open-day': el => openDaySheet(el.dataset.date || today()),

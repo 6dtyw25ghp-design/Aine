@@ -443,8 +443,6 @@ function renderInner() {
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   });
-  const calc = $('#calc-details', app);
-  if (calc) calc.ontoggle = () => { prefs.calcOpen = calc.open; savePrefs(); };
   const weekFold = $('#week-details', app);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const usage = $('#storage-usage', app);
