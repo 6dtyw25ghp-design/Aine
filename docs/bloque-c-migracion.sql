@@ -1,8 +1,10 @@
--- Bloque C3 · endurecimiento de aine_data (PROPUESTA, NO ejecutada).
+-- Bloque C3 · endurecimiento de aine_data (APLICADO el 2026-12-21).
+-- Adri dio el OK explícito; se ejecutó primero en Aine pruebas y
+-- después en producción. La lectura anónima posterior contra
+-- producción devolvió 401 / 42501. aine-v226 incorpora el mismo
+-- endurecimiento a schema.sql; este archivo queda como registro.
 -- Idempotente y en una transacción: no hay ventana sin políticas ni
--- trigger, y re-ejecutarla no rompe nada. No pegar en producción sin
--- el OK explícito de Adri y sin verificarla antes en Aine pruebas /
--- tests/postgres (ver docs/bloque-c-diseno.md, C3).
+-- trigger, y re-ejecutarla no rompe nada.
 -- No toca el registro público ni los grants de authenticated.
 --
 -- Preflight (solo lectura, ejecutar antes y anotar el resultado):

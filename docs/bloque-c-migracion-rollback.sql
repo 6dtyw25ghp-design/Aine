@@ -1,7 +1,7 @@
 -- Bloque C3 · rollback del endurecimiento (PREPARADO, NO ejecutado).
--- Solo para deshacer docs/bloque-c-migracion.sql si algún día se
--- activa con el OK de Adri y algo va mal. Idempotente y en una
--- transacción, igual que la migración.
+-- C3 se aplicó en producción el 2026-12-21 con el OK de Adri; este
+-- rollback solo se usaría si hubiera que deshacerlo. Idempotente y
+-- en una transacción, igual que la migración.
 --
 -- Deliberadamente NO re-concede privilegios a anon/public: antes de
 -- C3 ya no tenían políticas (RLS les denegaba) y la app nunca los

@@ -1,16 +1,17 @@
-# Bloque C · preparado en aine-v204, C1 activado en aine-v205, revisado en aine-v210
+# Bloque C · C1 activado en aine-v205, C3 activado en aine-v226; C2/C5 sin activar
 
 Diseño y tests de las cinco propuestas del bloque C de la auditoría
 v201, preparados sin activar nada en v204. En v205 Adri activó SOLO
-C1 («Activa C1»). En v210 (Fase 3 del prompt v207) se revisó la
-vigencia de lo pendiente tras v208/v209 y se completó la preparación
-sin cambiar el comportamiento: C2, C3 y C5 siguen **sin activar** y
-C4 sigue abierto por decisión de Adri. Cada punto restante necesita
-el **OK explícito de Adri por punto**; «Sigue» prepara, no activa.
-Los tests de `tests/v210.test.mjs` garantizan que nada de C2/C3/C5
-está activado (runtime sin importar la propuesta, `schema.sql` sin
-el endurecimiento, sin `.github/workflows/pages.yml`, `dist/` sin
-tests/docs/experimental).
+C1 («Activa C1»). En v210 se revisó la vigencia de lo pendiente tras
+v208/v209. El 2026-12-21 Adri dio también el OK a C3: se ejecutó
+primero en Aine pruebas y después en producción, y aine-v226 lo
+incorpora a `schema.sql`/`SUPABASE.md`. C2 y C5 siguen **sin
+activar** y C4 sigue abierto por decisión de Adri. Cada punto
+restante necesita el **OK explícito de Adri por punto**; «Sigue»
+prepara, no activa. Los tests históricos de v210 se actualizaron en
+v226 para fijar el nuevo estado sin borrar cobertura: runtime sin
+importar la propuesta C2, `schema.sql` ya endurecido por C3, sin
+`.github/workflows/pages.yml` y `dist/` sin tests/docs/experimental.
 
 ## C1 · `hasData` ampliado (H1) — activado, no se rehace
 
@@ -74,44 +75,30 @@ tests/docs/experimental).
 - Rollback: revertir el commit de activación; sin migración de
   datos (los estados guardados no cambian de formato).
 
-## C3 · Endurecimiento SQL — preparado, sin ejecutar
+## C3 · Endurecimiento SQL — activado en aine-v226
 
-- Migración idempotente en `docs/bloque-c-migracion.sql` (revoke a
-  `anon`/`public`, `force row level security`, CHECK de objeto
-  jsonb, `search_path` fijo en `aine_data_touch`, `lock_timeout`
-  de 5 s, todo en una transacción, con preflight y verificación de
-  solo lectura comentados). **No ejecutada** contra producción ni
-  contra ningún proyecto. Rollback preparado en
+- Adri dio el OK explícito el 2026-12-21. La migración se ejecutó
+  primero en **Aine pruebas** y después en producción **Aine**. La
+  verificación devolvió RLS forzada, `anon` sin lectura, los cuatro
+  privilegios de `authenticated` y el CHECK de objeto JSON. Una
+  lectura anónima posterior contra producción devolvió **401 /
+  42501**, así que `anon` ya no tiene privilegio de tabla.
+- aine-v226 incorpora el endurecimiento a `schema.sql` y al SQL
+  embebido de `SUPABASE.md`: `force row level security`,
+  `revoke all on table public.aine_data from public, anon`, CHECK
+  `aine_data_data_object`, `search_path = ''` en
+  `aine_data_touch()` y grant solo a `authenticated`. Una
+  instalación nueva nace endurecida y re-ejecutar el SQL es inocuo.
+- Qué protege y qué no: cierra también en privilegios el acceso
+  anónimo, impide que el propietario se salte RLS por accidente y
+  rechaza filas que no sean un objeto JSON. No cambia el registro
+  público, ni los grants de `authenticated`, ni el acceso de
+  `service_role`/panel, ni el formato de datos.
+- `docs/bloque-c-migracion.sql` queda como registro de la migración
+  aplicada; el rollback preparado sigue en
   `docs/bloque-c-migracion-rollback.sql` (deshace force y CHECK; no
-  re-concede nada a `anon`/`public` a propósito).
-- Qué protege y qué no: hoy `anon` ya no puede leer nada (sin
-  políticas RLS), pero Supabase concede privilegios de tabla por
-  defecto y `schema.sql` no los revoca; C3 deja el cierre también
-  en privilegios, impide que el propietario se salte RLS por
-  accidente y rechaza filas que no sean un objeto JSON. No cambia
-  el registro público, ni los grants de `authenticated`, ni el
-  acceso de `service_role`/panel.
-- Activación (con OK, en este orden):
-  1. Verificarla en **Aine pruebas** (o el harness
-     `tests/postgres`): pegar la migración, ejecutar las
-     consultas de verificación del propio archivo y comprobar que
-     una cuenta de prueba sincroniza (subir y bajar) y que `anon`
-     sigue sin acceso. Re-ejecutarla debe ser inocuo.
-  2. Preflight en producción (solo lectura, en la cabecera del
-     archivo): filas no-objeto = 0 y privilegios actuales anotados.
-  3. Adri pega la migración en el SQL Editor de producción y se
-     comprueba la verificación posterior + sincronizar desde la app
-     (subir y bajar) con su cuenta.
-  4. En el mismo cambio, incorporar el endurecimiento a
-     `schema.sql` y anotarlo en `SUPABASE.md`, para que una
-     instalación nueva nazca ya endurecida y no haya deriva.
-- Recomendación: sí, es el punto con mejor relación
-  beneficio/riesgo de los tres: cierra privilegios que hoy sobran
-  sin cambiar cómo usa la app nadie. Aun así, primero en Aine
-  pruebas y con su OK aparte, porque toca producción.
-- Rollback: pegar `docs/bloque-c-migracion-rollback.sql` en el SQL
-  Editor y verificar que sincronizar sigue funcionando; los datos
-  no se tocan en ningún paso.
+  re-concede nada a `anon`/`public` a propósito). Los datos no se
+  tocan en ningún paso.
 
 ## C4 · Registro público abierto — decisión de Adri, sin tocar
 
@@ -154,12 +141,12 @@ tests/docs/experimental).
 
 ## Qué queda
 
-- OK explícito de Adri por punto para C2, C3 y C5, cada uno por
-  separado (C1 activado en v205; C4 abierto por decisión suya).
-  Recomendación en llano: C3 primero (seguridad real, riesgo bajo,
-  probado antes en Aine pruebas), C5 cuando le venga bien hacer los
-  pasos en GitHub, C2 solo en su alcance 1 y sin prisa.
+- OK explícito de Adri por punto para C2 y C5, cada uno por
+  separado (C1 activado en v205, C3 activado en v226 y C4 abierto
+  por decisión suya). Recomendación en llano: C5 cuando le venga
+  bien hacer los pasos en GitHub; C2 solo en su alcance 1 y sin
+  prisa.
 - Checklist D en su iPhone, sin cambios.
-- Ledger sin activar, registro público sin tocar, espejo
-  localStorage intacto, producción Supabase/SQL/RLS/grants sin
-  tocar. Dinero en céntimos enteros; cifras y fórmulas intactas.
+- Ledger sin activar, registro público sin tocar y espejo
+  localStorage intacto. Dinero en céntimos enteros; cifras y
+  fórmulas intactas.

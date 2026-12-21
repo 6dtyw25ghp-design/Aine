@@ -28,12 +28,28 @@ begin
   end if;
 end $$;
 
+-- La fila es siempre un objeto JSON (el estado o el sobre cifrado),
+-- nunca un array/escalar suelto (C3, aine-v226).
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'aine_data_data_object'
+      and conrelid = 'public.aine_data'::regclass
+  ) then
+    alter table public.aine_data
+      add constraint aine_data_data_object
+      check (jsonb_typeof(data) = 'object');
+  end if;
+end $$;
+
 -- updated_at lo pone el servidor (v11 Fase 3.1), no el reloj de cada
 -- aparato: así la marca que devuelve la subida es la base exacta del
 -- siguiente PATCH condicional y un reloj adelantado no manda.
 create or replace function public.aine_data_touch()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at := now();
@@ -47,6 +63,13 @@ create trigger aine_data_touch_updated_at
   for each row execute function public.aine_data_touch();
 
 alter table public.aine_data enable row level security;
+
+-- C3 (aine-v226): ni el propietario se salta RLS por accidente y
+-- anon/public no conservan privilegios de tabla por defecto. Las
+-- políticas de abajo siguen siendo solo para authenticated.
+alter table public.aine_data force row level security;
+
+revoke all on table public.aine_data from public, anon;
 
 drop policy if exists "aine_data_select_own" on public.aine_data;
 create policy "aine_data_select_own"

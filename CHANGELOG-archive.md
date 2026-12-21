@@ -1,3 +1,11 @@
+## aine-v218 · V3+S1: pestaña activa visible y botón central Añadir (Adri)
+
+- Hecho V3: a petición expresa de Adri («Quiero V3 y S1 aunque cambien mi barra actual»), en oscuro la pestaña activa va en azul de acento sobre cápsula clara (rgba(255,255,255,.16), contraste acento/cápsula ≈4,2:1 y acento/barra ≈6,9:1) y las inactivas quedan atenuadas al 62 %; se retira el óvalo negro con icono blanco de v182, que apenas se distinguía. En claro se mantiene el criterio que ya había (acento sobre cápsula gris). Animación de cápsula/lente y gestos sin cambio.
+- Hecho S1: «Añadir» se lee como acción: círculo relleno de 44px en color de acento (--ios-fill, el relleno con blanco ≥4,5:1) con el trisquel blanco de 26px dentro, en claro y oscuro. Sigue abriendo la hoja sin cambiar de página, con aria-haspopup="dialog" y nombre accesible «Añadir»; al arrastrar la lente sobre él se agranda como antes. Sin nombres visibles, iconos a 30px, barra de 64px subida (v211/v212) y trisquel intacto como motivo.
+- Hecho: test primero en rojo (tests/v218.test.mjs, 4 casos: 3 en rojo); expectativas de versión de tests anteriores ajustadas a v218 explicándolo. v210 archivada en CHANGELOG-archive.md (≤8 entradas).
+- Parcial: verificación en Node/Chromium con captura de la barra en claro y oscuro; falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
+- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v217 · Prompt visual sobre v216: zoom, hojas, calendario Semana y estructura
 
 - Hecho V1: a ≤260px (zoom 200%) las filas de pago pasan a dos líneas sin partir títulos letra a letra ni solapar importe/Apuntar/···, los tiles de Hoy envuelven etiquetas sin «…» y cabeceras/filas de las pestañas y hojas envuelven; la barra ya iba sin nombres por decisión de Adri, así que no hay etiqueta que truncar.

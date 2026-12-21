@@ -1,11 +1,9 @@
-// v210 · Fase 3 (prompt v207): bloque C pendiente (C2 duplicados en
-// merge, C3 SQL, C5 publicar solo dist/) preparado SIN activar, con
-// vigencia revisada tras v208/v209. C1 ya está activo desde v205 y no
-// se rehace; C4 sigue abierto por decisión de Adri. Cada punto
-// restante necesita su OK explícito aparte: estos tests garantizan
-// que nada de C2/C3/C5 está activado y que la preparación (informe
-// de duplicados, migración + rollback, workflow de dist/) está
-// completa y documentada para activarla solo con ese OK.
+// v210 · Fase 3 (prompt v207): bloque C preparado sin activar, con
+// vigencia revisada tras v208/v209. C1 ya estaba activo desde v205.
+// En v226 Adri activó C3 tras probarlo en Aine pruebas y aplicarlo en
+// producción; C2 y C5 siguen sin activar y C4 abierto por decisión
+// suya. Estos tests fijan ese estado actual sin borrar la cobertura
+// histórica de la preparación.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -86,17 +84,18 @@ test('v210 C2 sin activar: mergeStates sigue colapsando sin conflicto', () => {
   assert.ok(!read('sw.js').includes('experimental'));
 });
 
-test('v210 C3 sin activar: schema.sql sin endurecimiento, propuesta y rollback listos', () => {
+test('v210/v226 C3 activado: schema.sql endurecido, migración y rollback listos', () => {
   const schema = read('schema.sql');
-  assert.ok(!schema.includes('force row level security'));
-  assert.ok(!schema.includes('aine_data_data_object'));
-  assert.ok(!/revoke all on table public\.aine_data/.test(schema));
+  assert.ok(schema.includes('force row level security'));
+  assert.ok(schema.includes('aine_data_data_object'));
+  assert.ok(/revoke all on table public\.aine_data from public, anon/.test(schema));
+  assert.ok(!/grant[^;]*to (anon|public)/i.test(schema));
   const mig = read('docs/bloque-c-migracion.sql');
   for (const marca of ['begin;', 'commit;',
     'force row level security',
     'revoke all on table public.aine_data from public, anon',
     "jsonb_typeof(data) = 'object'", "set search_path = ''",
-    'lock_timeout', 'NO ejecutada'])
+    'lock_timeout', 'APLICADO el 2026-12-21'])
     assert.ok(mig.includes(marca), `migración lleva: ${marca}`);
   // La migración no toca el registro ni los grants de authenticated.
   assert.ok(!/grant[^;]*to (anon|public)/i.test(mig));
@@ -142,16 +141,16 @@ test('v210 C5 sin activar: Pages desde la raíz y dist/ limpio', () => {
     'los pasos de activación van en orden');
 });
 
-test('v210: diseño vigente tras v208/v209, OK por punto y versión', () => {
+test('v210/v226: diseño vigente, C3 activado y OK por punto restante', () => {
   const diseno = read('docs/bloque-c-diseno.md');
-  for (const marca of ['aine-v210', 'C1 activado en aine-v205',
+  for (const marca of ['preparados sin activar nada en v204', 'C1 activado en aine-v205',
     'no se rehace', 'OK explícito de Adri por punto',
     'normalizeState(cloud.data)', 'Aine pruebas',
-    'bloque-c-migracion-rollback.sql', 'Recomendación'])
+    'bloque-c-migracion-rollback.sql', 'C3 activado en aine-v226'])
     assert.ok(diseno.includes(marca), `diseño lleva: ${marca}`);
   // CSP estricta intacta, sin unsafe-inline.
   assert.ok(!read('index.html').includes('unsafe-inline'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v225'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v225'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v225$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v226'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v226'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v226$/m);
 });

@@ -112,12 +112,28 @@ begin
   end if;
 end $$;
 
+-- La fila es siempre un objeto JSON (el estado o el sobre cifrado),
+-- nunca un array/escalar suelto (C3, aine-v226).
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'aine_data_data_object'
+      and conrelid = 'public.aine_data'::regclass
+  ) then
+    alter table public.aine_data
+      add constraint aine_data_data_object
+      check (jsonb_typeof(data) = 'object');
+  end if;
+end $$;
+
 -- updated_at lo pone el servidor (v11 Fase 3.1), no el reloj de cada
 -- aparato: así la marca que devuelve la subida es la base exacta del
 -- siguiente PATCH condicional y un reloj adelantado no manda.
 create or replace function public.aine_data_touch()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at := now();
@@ -131,6 +147,13 @@ create trigger aine_data_touch_updated_at
   for each row execute function public.aine_data_touch();
 
 alter table public.aine_data enable row level security;
+
+-- C3 (aine-v226): ni el propietario se salta RLS por accidente y
+-- anon/public no conservan privilegios de tabla por defecto. Las
+-- políticas de abajo siguen siendo solo para authenticated.
+alter table public.aine_data force row level security;
+
+revoke all on table public.aine_data from public, anon;
 
 drop policy if exists "aine_data_select_own" on public.aine_data;
 create policy "aine_data_select_own"
@@ -201,16 +224,40 @@ Hacen falta **las dos cosas**, y no son intercambiables:
    todas `to authenticated` y con `auth.uid() = user_id` — en `using`
    (qué filas se ven/tocan) y en `with check` (qué filas se pueden
    escribir). Sin sesión no hay política que aplique: el rol anónimo no
-   lee ni escribe nada.
-2. **Grant de tabla** al rol `authenticated`
-   (`grant select, insert, update, delete …`). Las políticas RLS filtran
-   filas, pero no dan permiso sobre la tabla: sin el grant, PostgREST
+   lee ni escribe nada. Desde C3 la tabla además lleva
+   `force row level security`, para que ni su propietario se salte RLS
+   por accidente.
+2. **Privilegios de tabla**: `authenticated` tiene
+   `grant select, insert, update, delete …`; `public` y `anon` están
+   revocados explícitamente. Las políticas RLS filtran filas, pero no
+   dan permiso sobre la tabla: sin el grant de sesión, PostgREST
    devuelve **42501 «permission denied»** aunque las políticas existan y
    sean correctas. Pasó de verdad (aine-v33): la tabla existía, la sync
    fallaba, y el error se clasificaba como «falta la tabla». Hoy Áine
    distingue el 42501 y avisa de que falta el permiso. Si la sync dice
-   eso, la cura es volver a pegar el SQL de arriba (incluye el grant y la
-   recarga de esquema con `notify pgrst`).
+   eso, la cura es volver a pegar el SQL de arriba (incluye revoke,
+   grant y la recarga de esquema con `notify pgrst`).
+
+## C3 aplicado en producción (2026-12-21)
+
+Con el OK explícito de Adri, el endurecimiento C3 se ejecutó primero
+en **Aine pruebas** y después en el proyecto de producción **Aine**.
+La verificación devolvió `rls_forzada=true`, `anon_puede_leer=false`,
+los cuatro privilegios de `authenticated` en `true` y
+`solo_objetos_json=true`. Una lectura posterior sin sesión contra
+producción, usando solo la clave publishable, devolvió **401** con
+código **42501** («permission denied for table aine_data»): `anon` ya
+no tiene privilegio de tabla, no solo RLS ocultando filas.
+
+El endurecimiento queda incorporado a `schema.sql` para que una
+instalación nueva nazca igual: `force row level security`,
+`revoke all on table public.aine_data from public, anon`, CHECK
+`aine_data_data_object` para que `data` sea siempre un objeto JSON y
+`search_path = ''` en `aine_data_touch()`. No cambia el registro
+público abierto, los grants de `authenticated`, el acceso del panel o
+`service_role`, ni el formato de datos. El rollback preparado sigue
+en `docs/bloque-c-migracion-rollback.sql` y no re-concede nada a
+`anon`/`public`.
 
 ## Claves: publishable sí, `service_role` jamás
 
