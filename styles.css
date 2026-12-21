@@ -502,13 +502,6 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
    continuidad al interrumpir (se parte de la posición visual actual,
    no del destino). Solo transform/opacity: fluidez manda.
    Duraciones ágiles de v50 intactas: hoja 400, cápsula 340. */
-/* Página: sube 10px con fundido, sin cascada de tarjetas */
-/* Sin opacity en la página: en WebKit el fill-mode dejaba opacity residual
-   y el medidor de contraste AA (getComputedStyle × cadena de opacidades)
-   reportaba texto a ~0.35 y fallaba. Solo transform. */
-@keyframes page-fade{from{transform:translateY(6px)}to{transform:none}}
-@keyframes tab-in-right{from{transform:translateX(16px)}to{transform:none}}
-@keyframes tab-in-left{from{transform:translateX(-16px)}to{transform:none}}
 /* Barra: cápsula con muelle y asentamiento; al arrastrar, sin transición */
 /* Hojas: entran deslizando desde abajo, salen acelerando; scrim acompaña */
 @keyframes sheet-in{from{transform:translateY(56px);opacity:0}to{transform:translateY(0);opacity:1}}
@@ -516,48 +509,24 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
 @keyframes sheet-in-chained{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes context-in{from{transform:translateY(22px) scale(.985);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(16px) scale(.985);opacity:0}}
-/* v223: cambiar de día en la hoja desliza en su dirección, sin
-   cerrar/reabrir ni parpadeo del scrim. */
-@keyframes day-in-next{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
-@keyframes day-in-prev{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
-.sheet.day-slide-next{animation:day-in-next 240ms var(--ease-ios) both}
-.sheet.day-slide-prev{animation:day-in-prev 240ms var(--ease-ios) both}
 .scrim.static{animation:none}
-/* v223: plegables con altura animada (animateFolds); el chevron
-   acompaña también al cerrar y en los que no lo tenían. */
-details.fold-animating{overflow:hidden}
-details[open].fold-closing summary .chev{transform:rotate(0deg)}
+/* v224: cambiar de día y plegables instantáneos; solo chevron. */
+.sheet.day-swap{animation:none}
 .close-details summary .chev{transition:transform .22s var(--ease-ios)}
 .csv-map summary .chev{transition:transform .22s var(--ease-ios)}
 .csv-map[open] summary .chev{transform:rotate(90deg)}
 /* Segmentados, interruptor, chips: muelle corto */
 /* Filas deslizables y calendario: asentamiento con muelle suave */
 #cal-grid{will-change:auto;transition:none;}
-.page.month-in-right #cal-grid,.page.month-in-right .weekdays{animation:month-in-right 250ms var(--ease-ios) both}
-.page.month-in-left #cal-grid,.page.month-in-left .weekdays{animation:month-in-left 250ms var(--ease-ios) both}
-@keyframes month-in-right{from{transform:translateX(22px)}to{transform:none}}
-@keyframes month-in-left{from{transform:translateX(-22px)}to{transform:none}}
 /* Desplegables: chevron con muelle, cuerpo sube suave */
 /* Toast: entra con muelle suave, sale cayendo */
 @keyframes toast-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(10px) scale(.98)}}
-/* Gráficas: crecen desde la base con deceleración iOS, leve cascada */
-@keyframes bar-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .bar-col:active{transform:scale(.96)}
 /* Búsqueda y teclado de importes */
 /* Pulsación larga y botones: respuesta inmediata, sin lag */
 #tabbar .tab:active,.day:active,.row:active,.bar-col:active{transform:none}
 
-/* Primera apertura de cada pestaña: cascada de tarjetas como Argent */
-@keyframes rise-in{from{transform:translateY(7px) scale(.998)}to{transform:none}}
-.page.enter .card:nth-of-type(2){animation-delay:18ms}
-.page.enter .card:nth-of-type(3){animation-delay:36ms}
-.page.enter .card:nth-of-type(4){animation-delay:54ms}
-.page.enter .card:nth-of-type(5){animation-delay:72ms}
-.page.enter .card:nth-of-type(6){animation-delay:90ms}
-.page.enter .card:nth-of-type(7){animation-delay:90ms}
-.page.enter .card:nth-of-type(8){animation-delay:90ms}
-.page.enter .card:nth-of-type(n+9){animation-delay:90ms}
 
 /* Hojas fijas: anclaje sin desplazamiento horizontal */
 /* Modal desde el primer instante: la raíz de hojas captura la pantalla y
@@ -798,10 +767,6 @@ button:active{transform:scale(.965);transition-duration:.09s;transition-timing-f
 #tabbar .tab{display:grid;grid-template-rows:32px auto;justify-items:center;align-content:center;gap:4px;font-weight:500;line-height:1;letter-spacing:0;border-radius:var(--radius-pill);min-height:52px;padding:4px 0;background:transparent;transition:color .18s ease-out;color:var(--tab-idle-dark);font-size:var(--fs-xs)}
 #tabbar .tab .ico,#tabbar .tab.add .ico{transition:transform .24s var(--spring-soft)}
 /* Páginas y tarjetas: sin doble transform */
-.page.enter{animation:page-fade .22s ease-out both}
-.page.tab-in-right{animation:tab-in-right 250ms var(--ease-ios) both}
-.page.tab-in-left{animation:tab-in-left 250ms var(--ease-ios) both}
-.page.enter .card{animation:rise-in 250ms var(--ease-ios) both}
 /* Hojas, menús y scrim: entrada iOS, cierre rápido sin cola muerta */
 .sheet.chained{animation:sheet-in-chained 250ms var(--ease-ios) both}
 .sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;touch-action:none;animation:context-in 250ms var(--ease-ios) both}
@@ -813,9 +778,6 @@ button:active{transform:scale(.965);transition-duration:.09s;transition-timing-f
 
 .segmented button{border-radius:var(--radius-pill);font-weight:600;color:var(--dim);min-height:44px;font-size:var(--fs-body);position:relative;z-index:var(--z-base);min-width:0;overflow-wrap:anywhere;transition:color .18s ease-out,transform .16s var(--spring-soft)}
 /* Calendario y filas deslizables */
-.page.month-in-right #cal-grid,.page.month-in-right .weekdays,
-.page.month-in-left #cal-grid,.page.month-in-left .weekdays,
-.swipe .content{transition:transform 250ms var(--spring-soft)}
 .swipe.dragging .content{will-change:transform;transition:none}
 /* Desplegables, búsqueda, toast */
 details.fold summary .chev{transition:transform .22s var(--ease-ios)}
@@ -824,12 +786,8 @@ details.fold summary .chev{transition:transform .22s var(--ease-ios)}
 .toast.leaving{animation:toast-out .19s cubic-bezier(.3,.7,.4,1) both}
 /* Gráficas y barras de progreso: crecen por transform, sin layout */
 
-.page.enter .bar,.page.tab-in-right .bar,.page.tab-in-left .bar{animation:bar-grow 250ms var(--ease-ios) both;animation-delay:min(calc(var(--i,0)*20ms),160ms)}
-.page.enter .bars.weeks .bar,.page.tab-in-right .bars.weeks .bar,.page.tab-in-left .bars.weeks .bar{animation-delay:min(calc(var(--i,0)*28ms),140ms)}
 .bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;justify-content:flex-end;transition:transform .16s var(--spring-soft),opacity .18s ease-out}
 .cat-row .cat-bar i{display:block;height:100%;border-radius:var(--radius-pill);background:var(--silver);transform-origin:left center}
-.page.enter .cat-row .cat-bar i,.page.tab-in-right .cat-row .cat-bar i,.page.tab-in-left .cat-row .cat-bar i{animation:bar-x 250ms var(--ease-ios) both}
-@keyframes bar-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
@@ -850,15 +808,7 @@ details.fold summary .chev{transition:transform .22s var(--ease-ios)}
 .cal-panel.side.prev{transform:translateX(calc(-100% - 16px))}
 .cal-panel.side.next{transform:translateX(calc(100% + 16px))}
 .weekdays{display:grid;grid-template-columns:repeat(7,1fr);color:var(--dim);font-size:var(--fs-xs);font-weight:600;text-align:center;margin-bottom:4px;gap:4px} /* mismo hueco que .cal: columnas alineadas al px */
-/* La entrada con flechas/Hoy mueve el bloque entero, no piezas sueltas;
-   las reglas viejas sobre rejilla/letras/filas quedan neutralizadas. */
-.page.month-in-right #cal-grid,.page.month-in-right .weekdays,
 
-.page.month-in-left #cal-grid,.page.month-in-left .weekdays,
-.page.month-in-left .page.month-in-right .cal-track,
-.page.month-in-right .fin-summary{animation:month-in-right 250ms var(--ease-ios) both}
-.page.month-in-left .cal-track,
-.page.month-in-left .fin-summary{animation:month-in-left 250ms var(--ease-ios) both}
 
 /* ---------- Media de bote, gráfico de sobres y pago vencido (v53) ----------
    Tres retoques de lectura rápida sin ruido nuevo: la media diaria
@@ -884,7 +834,6 @@ html[data-theme="dark"] .overdue-label{color:var(--overdue-label-dark)}
 .envelope-track{position:relative;display:block;height:8px;border-radius:var(--radius-pill);
   background:var(--surface3);margin-top:9px}
 .envelope-track i{display:block;height:100%;border-radius:var(--radius-pill);background:var(--silver);transform-origin:left center}
-.page.enter .envelope-track i,.page.tab-in-right .envelope-track i,.page.tab-in-left .envelope-track i{animation:bar-x 250ms var(--ease-ios) both}
 .envelope-track.near i{background:var(--amber)}
 .envelope-track.over i{background:var(--danger)}
 .envelope-limit{position:absolute;top:-3px;bottom:-3px;width:2.5px;border-radius:var(--radius-pill);

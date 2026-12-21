@@ -131,8 +131,8 @@ test('v54 interfaz: vencido legible, foco en text-input, barras sin re-animar', 
   assert.match(css, /html\[data-theme="dark"\] \.overdue-label\{color:var\(--[a-z][a-z0-9-]+\)\}/);
   assert.doesNotMatch(css, /\.week-row/); // semana eliminada (Fase 4)
   assert.match(css, /\.text-input:focus-visible/);
-  // Las barras solo crecen al entrar en la pestaña, no en cada render.
-  assert.match(css, /\.page\.enter \.bar,\.page\.tab-in-right \.bar/);
+  // v224 (Adri: simplifica animaciones): las barras ya no crecen al entrar.
+  assert.doesNotMatch(css, /\.page\.enter \.bar/);
   assert.doesNotMatch(css, /^\.bar\{animation:bar-grow/m);
   assert.doesNotMatch(css, /\.state-dot|\.grid3|\.big-section/);
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');

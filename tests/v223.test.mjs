@@ -22,31 +22,15 @@ test('v223 importe largo de celda escala por ancho de pantalla', () => {
   // que entre entera en la celda en vez de cortarse el €.
   assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\)/);
 });
-// Adri (2026-12-21): «animaciones Tu semana abrir/cerrar cambiar día
-// mal, revisa corrige todas». Tu semana era <details> nativo: salto
-// brusco de altura sin animación. Cambiar de día encadenaba cierre
-// + apertura con parpadeo de scrim. Todo plegable anima altura
-// interrumpible y el día cambia en sitio deslizando.
-test('v223 plegables animados (Tu semana y todos) interrumpibles', () => {
-  const util = read('util.js');
-  assert.match(util, /export function animateFolds/);
-  assert.match(util, /\.animate\(/);
-  assert.match(util, /reducedMotion\(\)/);
-  assert.match(read('app.js'), /animateFolds\(app\)/);
-  assert.match(read('sheets.js'), /animateFolds\(sheetEl\)/);
-  const css = read('styles.css') + read('ios.css');
-  assert.match(css, /details\.fold-animating\{overflow:hidden\}/);
-  assert.match(css, /\.close-details summary \.chev\{transition:transform/);
-});
-test('v223 cambiar de día en la hoja sin cerrar/reabrir', () => {
+// v224 supersede: Adri dijo «siguen mal» y «simplifica no arregla
+// animaciones»: plegables y cambio de día instantáneos (tests/v224).
+test('v223->v224 plegables y día instantáneos, sin altura animada', () => {
+  assert.doesNotMatch(read('util.js'), /animateFolds/);
+  const sheets = read('sheets.js');
+  assert.match(sheets, /day-swap/);
+  assert.match(read('styles.css'), /\.sheet\.day-swap\{animation:none\}/);
+  assert.match(read('styles.css'), /\.scrim\.static\{animation:none\}/);
   const dia = read('sheets-dia.js');
   assert.match(dia, /openDaySheet\(M\.addDays\(date, -1\), -1\)/);
   assert.match(dia, /openDaySheet\(M\.addDays\(date, 1\), 1\)/);
-  assert.doesNotMatch(dia, /data-sheet-prev'\)\.onclick = go/);
-  const sheets = read('sheets.js');
-  assert.match(sheets, /day-slide-next|slide/);
-  const css = read('styles.css');
-  assert.match(css, /@keyframes day-in-next/);
-  assert.match(css, /@keyframes day-in-prev/);
-  assert.match(css, /\.scrim\.static\{animation:none\}/);
 });

@@ -45,7 +45,7 @@
 ✔ v219 barrido 320-430: Transferencia, leyenda sin huérfano y fuente ≥12
 ✔ v222 vencidos, roles 195-320, barra e importe hoja
 ✔ v223 bote 100 y 127,55 enteros en celda calendario y tira Hoy
-✔ v223 animaciones Tu semana y cambiar día
+✔ v224 animaciones simplificadas Tu semana y cambiar día
 ✔ cola ledger: migración IDB v2, supersesión atómica y confirmación durable
 ✔ cola ledger: cadena de reemplazos A→B→C e inspect durable
 ✔ cola ledger: filas corruptas bloquean recuperación y nunca cuentan como cero

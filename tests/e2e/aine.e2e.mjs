@@ -2274,65 +2274,52 @@ export const scenarios = [
     assert.ok(week.every(x => x.clip <= 1), `Semana detalle cortado ${JSON.stringify(week)}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
-  // v223: Tu semana abre/cierra con altura animada (no salto) y
-  // cambiar de día en la hoja desliza sin parpadeo de scrim.
-  ['v223 animaciones Tu semana y cambiar día', async (browser, baseURL) => {
+  // v224: Tu semana abre/cierra al instante (sin altura animada) y
+  // cambiar de día en la hoja es instantáneo, scrim fijo.
+  ['v224 animaciones simplificadas Tu semana y cambiar día', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402, height: 874 });
     await page.waitForTimeout(400);
     const heights = await page.evaluate(async () => {
       const det = document.querySelector('#week-details');
       const sum = det.querySelector('summary');
-      const sample = async () => {
-        const hs = [];
-        const t0 = performance.now();
-        while (performance.now() - t0 < 320) {
-          hs.push(det.getBoundingClientRect().height);
-          await new Promise(r => requestAnimationFrame(r));
-        }
-        return hs;
-      };
       const openH = det.getBoundingClientRect().height;
       sum.click();
-      const closing = await sample();
-      const closedH = det.getBoundingClientRect().height;
-      const closedOpen = det.open;
+      const closedNow = { h: det.getBoundingClientRect().height, open: det.open,
+        anims: det.getAnimations().length };
       sum.click();
-      const opening = await sample();
-      return { openH, closedH, closedOpen, reopened: det.open,
-        closingMid: closing.some(h => h > closedH + 4 && h < openH - 4),
-        openingMid: opening.some(h => h > closedH + 4 && h < openH - 4),
-        aria: sum.getAttribute('aria-expanded') };
+      const reopenedNow = { h: det.getBoundingClientRect().height, open: det.open,
+        anims: det.getAnimations().length };
+      return { openH, closedNow, reopenedNow };
     });
-    assert.ok(heights.closedH < heights.openH - 20, JSON.stringify(heights));
-    assert.equal(heights.closedOpen, false);
-    assert.equal(heights.reopened, true);
-    assert.ok(heights.closingMid && heights.openingMid,
-      `sin altura intermedia (salto): ${JSON.stringify(heights)}`);
-    assert.equal(heights.aria, 'true');
-    // Cambiar de día: título cambia, scrim estático, clase de slide.
+    assert.ok(heights.closedNow.h < heights.openH - 20, JSON.stringify(heights));
+    assert.equal(heights.closedNow.open, false);
+    assert.equal(heights.reopenedNow.open, true);
+    assert.ok(Math.abs(heights.reopenedNow.h - heights.openH) <= 1, JSON.stringify(heights));
+    assert.equal(heights.closedNow.anims + heights.reopenedNow.anims, 0,
+      `plegable con animación: ${JSON.stringify(heights)}`);
+    // Cambiar de día: título cambia al instante, scrim estático, sin slide.
     await page.locator('.week-strip .day.today, .week-strip .day').first().click();
     await page.waitForTimeout(500);
     const before = await page.evaluate(() =>
       document.querySelector('#sheet-root .sheet-head h2')?.textContent);
     await page.locator('[data-sheet-next]').click();
-    await page.waitForTimeout(120);
     const mid = await page.evaluate(() => ({
       title: document.querySelector('#sheet-root .sheet-head h2')?.textContent,
       cls: document.querySelector('#sheet-root .sheet')?.className,
       scrim: document.querySelector('#sheet-root .scrim')?.className,
+      anim: getComputedStyle(document.querySelector('#sheet-root .sheet')).animationName,
       opacity: getComputedStyle(document.querySelector('#sheet-root .scrim')).opacity }));
     assert.notEqual(mid.title, before, JSON.stringify(mid));
-    assert.match(mid.cls, /day-slide-next/);
+    assert.match(mid.cls, /day-swap/);
+    assert.equal(mid.anim, 'none');
     assert.match(mid.scrim, /static/);
     assert.equal(mid.opacity, '1');
-    await page.waitForTimeout(400);
     await page.locator('[data-sheet-prev]').click();
-    await page.waitForTimeout(120);
     const back = await page.evaluate(() => ({
       title: document.querySelector('#sheet-root .sheet-head h2')?.textContent,
       cls: document.querySelector('#sheet-root .sheet')?.className }));
     assert.equal(back.title, before);
-    assert.match(back.cls, /day-slide-prev/);
+    assert.match(back.cls, /day-swap/);
     assert.deepEqual(errors, []); await ctx.close();
   }],
 ]

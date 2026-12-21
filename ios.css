@@ -204,7 +204,7 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
 /* v91 · Contraste AA en lo pintado (WebKit E2E): sin opacity residual de
    animaciones de pestaña (el medidor multiplica la cadena de opacidades).
    styles.css ya anima solo con transform; aquí se fuerza el texto legible. */
-.page,.page.enter,.page.tab-in-right,.page.tab-in-left{opacity:1}
+.page{opacity:1}
 .page .card{opacity:1}
 
 .muted,.muted.small,p.muted,p.muted.small{color:var(--dim);opacity:1}
@@ -456,8 +456,9 @@ html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
 .sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
 body.sheet-medium #app{opacity:.28}
-body.sheet-tall #app{transform:scale(.94);border-radius:28px;transform-origin:top center;overflow:hidden}
-#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .35s var(--ease-ref),transform .45s var(--ease-ref)}
+/* v224: sin escalar toda la app tras la hoja (repintado entero). */
+body.sheet-tall #app{opacity:.28}
+#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .2s var\(--ease-ref\)}
 
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
@@ -493,21 +494,11 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .welcome-link{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px}
 .welcome-legal{font-size:0.75rem;color:var(--dim);margin:4px 0 0}
 @keyframes welcome-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
-/* Entrada y movimiento */
-.page.enter .card{animation:card-in .35s var(--ease-ref) both}
-.page.enter .card:nth-of-type(2){animation-delay:40ms}.page.enter .card:nth-of-type(3){animation-delay:80ms}
-@keyframes card-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.page.tab-in-right,.page.tab-in-left{animation:tab-in .2s var(--ease-ref) both}
-@keyframes tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.page.month-in-right #cal-grid{animation:month-r .35s var(--ease-ref) both}
-.page.month-in-left #cal-grid{animation:month-l .35s var(--ease-ref) both}
-@keyframes month-r{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-@keyframes month-l{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 .day:active{transform:scale(.9)}
 .context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
 @media (prefers-reduced-motion:reduce){
   /* Sin duraciones .15s: la regla universal de styles.css (@layer, animation/transition none con important) ya las anulaba; queda el fade-only de abajo como intención si esa regla cambia. */
-  .welcome-logo,.page.enter .card{animation-name:fade-only}
+  .welcome-logo{animation-name:fade-only}
   body.sheet-tall #app{transform:none}
   .btn:active,.pay-btn:active,.day:active{transform:none}
 }

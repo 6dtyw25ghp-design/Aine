@@ -1,5 +1,5 @@
 import * as M from './model.js';
-import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry, animateFolds } from './util.js';
+import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
 import { createStore } from './store.js';
 import { createSyncUI } from './sync-ui.js';
 import { createSheets } from './sheets.js';
@@ -327,7 +327,6 @@ const {
   exportBackup, exportCSV, exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup,
 } = extracted;
 // ---------- Render y acciones ----------
-const seenTabs = new Set();
 let rescueShown = false;
 function showRescue(err) {
   if (rescueShown) return;
@@ -370,15 +369,12 @@ function renderInner() {
     const thumb = seg.querySelector('.seg-thumb');
     return thumb ? currentTranslate(thumb).x : null;
   }) : [];
-  const enter = !seenTabs.has(ui.tab);
-  seenTabs.add(ui.tab);
   const tabIdx = TAB_ORDER.indexOf(ui.tab);
-  const tabDir = ui.prevTabIdx === null || ui.prevTabIdx === tabIdx ? '' : tabIdx > ui.prevTabIdx ? ' tab-in-right' : ' tab-in-left';
+  const tabDir = ui.prevTabIdx === null || ui.prevTabIdx === tabIdx ? 0 : tabIdx > ui.prevTabIdx ? 1 : -1; // dirección, ya no clase de animación (v224)
   if (ui.prevTabIdx !== null && ui.prevTabIdx !== tabIdx)
     ui.tabScroll[TAB_ORDER[ui.prevTabIdx]] = snapshot.scrollY;
   setUI({ prevTabIdx: tabIdx });
-  const monthCls = ui.monthSlide ? (ui.monthSlide > 0 ? ' month-in-right' : ' month-in-left') : '';
-  setUI({ monthSlide: 0 });
+  setUI({ monthSlide: 0 }); // v224: mes instantáneo, sin clase de entrada
   // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
   const pushAnim = !reducedMotion() && ((ui.pushFrom || ui.popTo) && tabDir ? (ui.popTo ? 'pop' : 'push') : ui.subAnim);
   const outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
@@ -386,7 +382,7 @@ function renderInner() {
   const cb = $('#compact-bar');
   if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
     ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
-  app.innerHTML = `<div class="page${enter && !tabDir ? ' enter' : ''}${tabDir}${monthCls}">${
+  app.innerHTML = `<div class="page">${ // v224: página instantánea, sin cascada ni slide
     ui.tab === 'hoy' ? renderHoy()
     : ui.tab === 'calendario' ? renderCalendario()
     : ui.tab === 'finanzas' ? renderFinanzas()
@@ -443,7 +439,6 @@ function renderInner() {
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   });
-  animateFolds(app);
   const weekFold = $('#week-details', app);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const usage = $('#storage-usage', app);

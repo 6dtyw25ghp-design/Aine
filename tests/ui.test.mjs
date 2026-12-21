@@ -59,12 +59,11 @@ test('[texto] calendario: días normales oscuros con punto y palabra Libre en la
   assert.doesNotMatch(css, /\.day\.today,\.week-row\.today\{box-shadow:inset 0 0 0 2px/);
 });
 
-test('[texto] animaciones: muelle de cápsula desde la posición anterior y transición de página con dirección', () => {
+test('[texto] animaciones: muelle de cápsula; página instantánea sin slide (v224)', () => {
   assert.match(app, /let lastPillIdx = null/);
   assert.match(app, /place\(lastPillIdx \?\? activeIdx\)/);
-  assert.match(app, /tab-in-right/);
-  assert.match(app, /tab-in-left/);
-  assert.match(css, /\.page\.tab-in-right\{animation:tab-in-right 250ms var\(--ease-ios\)/);
+  assert.doesNotMatch(app, /tab-in-(right|left)/); // v224: sin slide de página
+  assert.doesNotMatch(css, /\.page\.tab-in-right\{animation/);
   assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/);
 });
 
@@ -381,8 +380,8 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
   assert.match(css, /--spring:cubic-bezier\(\.25,1\.08,\.35,1\)/); assert.match(css, /--spring-soft:cubic-bezier\(\.28,1\.03,\.36,1\)/);
   assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(56px\);opacity:0\}/);
   assert.match(css, /\.seg-thumb\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
-  assert.match(css, /\.swipe \.content\{transition:transform 250ms var\(--spring-soft\)/);
-  assert.match(css, /animation-delay:min\(calc\(var\(--i,0\)\*20ms\),160ms\)/);
+  assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--spring-soft\)/); // v224: fusionada en su regla base
+  assert.doesNotMatch(css, /animation-delay:min\(calc\(var\(--i,0\)\*20ms\),160ms\)/); // v224: sin cascada
   assert.doesNotMatch(css, /transition:(width|height|top|left|margin|padding)/);
   assert.match(app, /Math\.max\(140, Math\.min\(220, 230 - Math\.max\(0, vel\) \* 70/); // cierre por arrastre rápido según velocidad
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/); // filas 1:1 con goma iOS, sin tope seco
@@ -390,7 +389,7 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
   // Duraciones ágiles (v50): sin cola de asentamiento que el dedo espere.
   assert.match(css, /\.sheet\{[^}]*animation:sheet-in 250ms var\(--ease-ios\)/);
   assert.match(css, /\.toast\{[^}]*animation:toast-in 250ms/);
-  assert.match(css, /\.bar\{animation:bar-grow 250ms/);
+  assert.doesNotMatch(css, /\.bar\{animation:bar-grow/); // v224: barras instantáneas
   assert.doesNotMatch(css, /animation:(sheet-in \.55|bar-grow \.85)s|transition:transform \.(45|56)s/);
   assert.match(app, /performance\.now\(\) \+ 400/); // escudo ghost sin comerse toques legítimos
   assert.match(app, /reducedMotion\(\) \? 0 : 80/); // encadenado menú→formulario sin espera muerta
@@ -446,8 +445,7 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   // Estrecho/ancho: cifras y rejillas sin desborde, semana y Finanzas con dirección.
   assert.match(css, /\.mini-stats \.value\{[^}]*font-size:var\(--fs-[a-z0-9-]+\)/);
   assert.match(css, /\.grid2\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.page\.month-in-right \.cal-track/);
-  assert.match(css, /\.page\.month-in-left \.fin-summary/);
+  assert.doesNotMatch(css, /\.page\.month-in-(right|left)/); // v224: mes instantáneo
   assert.match(app, /pendingScroll = el\.dataset\.scroll/); // Fase 2: Mes|Semana|Resumen
   // Cifras es-ES en la puesta en marcha y festivo que no resucita.
   assert.match(app, /draft\.work/);
@@ -680,12 +678,12 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   const smooth = css.slice(css.indexOf('Sistema smooth iOS (v51)'));
   for (const sel of ['button{', '.day,.row', '.pressing{', '.chip{', '.quick-amounts button{',
     '#compact-bar{', '#tabbar .tab .ico',
-    '.page.enter{', '.page.tab-in-right{', '.page.enter .card', '.sheet{', '.sheet.chained{',
+    '.sheet{', '.sheet.chained{', // v224: fuera entrada de página/tarjetas
     '.sheet.context{', '.sheet.closing{', '.sheet.context.closing{', '.scrim{', '.scrim.closing{',
     '.segmented button{',
-    '.cal-track,#week-track{', '.swipe .content{', 'details.fold summary .chev',
+    '.cal-track,#week-track{', 'details.fold summary .chev', // v224: .swipe .content fusionada en su base
     '.search-input{', '.toast{', '.toast.leaving{',
-    '.bar{', '.bar-col{', '.cat-row .cat-bar i']) {
+    '.bar-col{']) { // v224: barras/sobres instantáneos, fuera del inventario
     assert.ok(smooth.includes(sel), `falta ${sel} en el sistema smooth`);
   }
   assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
@@ -731,9 +729,8 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(css, /\.cal-panel\.side\.prev\{transform:translateX\(calc\(-100% - 16px\)\)\}/);
   assert.match(css, /\.cal-panel\.side\.next\{transform:translateX\(calc\(100% \+ 16px\)\)\}/);
   assert.match(css, /\.weekdays\{[^}]*gap:4px/); // mismo hueco que .cal
-  // Entrada con flechas/Hoy: bloque entero; piezas sueltas neutralizadas.
-  assert.match(css, /\.page\.month-in-right \.cal-track/);
-  assert.match(css, /\.page\.month-in-left \.cal-track/);
+  // v224: entrada con flechas/Hoy instantánea, sin slide de bloque.
+  assert.doesNotMatch(css, /\.page\.month-in-(right|left)/);
   // Gesto: 1:1, paginación completa y repintado ya en su sitio (paged),
   // cancelación con vuelta exacta a 0 y limpieza de estilos en línea.
   assert.match(app, /const commit = dir =>/);
@@ -756,7 +753,7 @@ test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () =>
   assert.match(app, /const scale = b \? Math\.max\(1, b\.limitCents, b\.spentCents\) : 1/);
   assert.match(app, /envelope-limit" data-left="\$\{Math\.round\(b\.limitCents \/ scale/);
   assert.doesNotMatch(app, /Sobres del mes/);
-  assert.match(css, /\.envelope-track i\{[^}]*animation:bar-x 250ms var\(--ease-ios\)/);
+  assert.doesNotMatch(css, /\.envelope-track i\{[^}]*animation:bar-x/); // v224: sobre instantáneo
   assert.match(css, /\.envelope-limit\{position:absolute/);
   // Calendario: punto discreto + etiqueta accesible en mes y semana,
   // leyenda, y vencidos calculados una vez con firma (no por celda).

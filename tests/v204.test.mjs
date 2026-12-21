@@ -72,6 +72,6 @@ test('v204/v205: C2, C3 y C5 siguen sin activar en el runtime', () => {
   assert.ok(read('docs/bloque-c-migracion.sql').includes('revoke all on table'));
   // C5 sin activar: el workflow sigue en docs/, no en .github/workflows/.
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v223'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v223'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v224'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v224'/);
 });

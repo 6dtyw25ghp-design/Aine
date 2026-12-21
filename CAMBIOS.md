@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v224
+
+## Animaciones simplificadas, no arregladas (Adri)
+
+- Hecho: a petición de Adri («Siguen estando mal las animaciones», «simplifica no arregla animaciones»), fuera la animación de altura de v223: los plegables (Tu semana, vencidos, categorías, fecha, privacidad y hojas) abren y cierran al instante, sin recalcular el layout de toda la página en cada frame; solo gira el chevron (transform). Cambiar de día con Anterior/Siguiente también instantáneo (`day-swap`, sin slide, sin morph de altura y sin la entrada de hoja que aún se aplicaba), con scrim fijo sin parpadeo.
+- Hecho: fuera las entradas escalonadas de página, tarjetas, pestaña, mes y barras/sobres (cascadas y slides que repintaban la pantalla entera al cambiar), y fuera el escalado de toda la app tras la hoja alta (queda atenuado por opacidad). Quedan solo animaciones cortas de transform/opacity: entrada/salida de hoja, cápsula/lente de la barra, segmentado, interruptor, chevron, pulsación y toast. Test primero en rojo (`tests/v224.test.mjs`, 5 casos); expectativas antiguas de animación ajustadas explicándolo, sin borrar cobertura. v216 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez real). Nada declarado «verificado en iPhone».
+- No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v223
 
 ## Bote entero en calendario y animaciones de Tu semana/día (Adri)
@@ -70,18 +79,3 @@
 - Hecho: test primero en rojo (`tests/v217.test.mjs`, 12 casos, 12 en rojo); expectativas de versión ajustadas a v217 explicándolo. v209 archivada en `CHANGELOG-archive.md` (≤8 entradas).
 - Parcial: V3 (pestaña activa en oscuro) y S1 (botón central diferenciado) no se aplican: Adri pidió la barra igual a su captura de WhatsApp, sin nombres, iconos SF a 30px y trisquel central sin fondo, y eso manda sobre el prompt. El swipe horizontal en Semana no se añade (botones anterior/siguiente/Hoy) para no chocar con el deslizar entre pestañas. Verificación en Node/Chromium con capturas antes/después a 195/260/320/375/390/430 en claro y oscuro (es-ES, Europe/Madrid); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
 - No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v216
-
-## Auditoría externa v207 aplicada sobre v215: F2-F7 y M seguros
-
-- Hecho F2: un reloj adelantado ya no gana para siempre al fusionar: en `mergeStates`, `updatedAt`, `at` de tombstones y marcas de ajustes a más de 24 h en el futuro (`MAX_FUTURE_SKEW_MS`) se tratan como «ahora», así una edición posterior real sí gana y un tombstone futuro no bloquea ediciones. Sin cambio de formato ni de cifras.
-- Hecho F3: la exportación CSV neutraliza `= + @ -` iniciales en todas las columnas de texto (también `-<dígito>`, que Excel podía leer como fórmula); fecha e importes intactos (`-170,00` sigue numérico).
-- Hecho F4: un CSV con comillas sin cerrar ya no se lee en silencio como un solo campo: `parseCsv` lanza «comillas sin cerrar cerca de la línea N».
-- Hecho F5: el aviso de festivos de Ajustes usa la fecha local (`M.todayStr()`), no la UTC, que de madrugada daba el día anterior.
-- Hecho F6: la vista previa del importador CSV recorta la nota antes de escaparla; ya no puede cortar una entidad HTML a mitad.
-- Hecho F7: fuera la clave `screenshots` del manifiesto (Chrome ignora SVG y el conector de GitHub solo sube texto, un PNG no viaja en el push); los SVG quedan sin referenciar, borrarlos es R3 con OK de Adri.
-- Hecho M1/M4/M5: aviso una sola vez en iPhone/iPad sin instalar para «Añadir a pantalla de inicio» y exportar copia (Safari puede borrar datos de sitios sin uso); `format-detection telephone=no`; riesgo de tokens en localStorage documentado en `SUPABASE.md`. F1 ya estaba hecho en v208 y M3 ya tenía el área táctil ampliada: ambos con guardia en el test.
-- Hecho: test primero en rojo (`tests/v216.test.mjs`, 9 casos: 8 en rojo y F1 ya verde); expectativas de versión ajustadas a v216 explicándolo. v208 archivada en `CHANGELOG-archive.md` (≤8 entradas).
-- Parcial: verificación en Node/Chromium (suite, tsc y E2E en el informe de entrega); falta el veredicto en el iPhone de Adri, incluida la checklist I de la auditoría. Nada declarado «verificado en iPhone». M2 (medir `save()`), M6 y R1/R2 quedan propuestos, sin hacer.
-- No hecho: bloque P sin activar (C2/C3/C5 y resto, cada uno con OK explícito de Adri); ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
