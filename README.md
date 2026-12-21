@@ -28,7 +28,8 @@ pide fresco con `getState()`).
   La observación del ledger (`ledger-observe.js` y compañía) sigue en
   la raíz, servida, en modo observación.
 - `docs/` — diseño del ledger (`tombstone-ledger-*.md`,
-  `ledger-*.md`), propuestas y el workflow de Pages sin activar.
+  `ledger-*.md`), propuestas y la copia documentada del workflow
+  de Pages (`pages-workflow.yml`).
 - `scripts/package-audit.mjs` — zip de auditoría sin dependencias,
   sin `node_modules`, `dist/` ni PNG de capturas (solo iconos).
 - `scripts/build.mjs` — build sin dependencias: calcula el runtime
@@ -69,11 +70,14 @@ npm test                      # E2E; AINE_E2E_BROWSER=webkit para Safari
 2. «Settings» → «Pages» → Source: rama `main`, carpeta raíz. La URL
    será `https://tu-usuario.github.io/tu-repo/` y no cambia al
    actualizar; los datos de cada persona se quedan en su dispositivo.
-3. Pipeline nuevo listo pero sin activar (`docs/pages-workflow.yml`, a
-   crear como `.github/workflows/pages.yml`): construye `dist/` con
-   `scripts/build.mjs` tras los tests y solo despliega con GitHub
-   Actions si cambias Source a «GitHub Actions» y pones la variable
-   `AINE_PAGES_ACTIONS=true`; para volver, Source otra vez a `main`.
+3. Pipeline C5 en curso: `.github/workflows/pages.yml` ya existe
+   (creado a mano en GitHub; copia documentada en
+   `docs/pages-workflow.yml`). Construye `dist/` con
+   `scripts/build.mjs` tras los tests, pero aún no despliega: falta
+   poner la variable `AINE_PAGES_ACTIONS=true` y cambiar Source a
+   «GitHub Actions» (en la misma sentada, tras ver build en verde).
+   Hasta entonces manda el paso 2; para volver, Source otra vez a
+   `main` y borrar la variable.
 
 Netlify (deploy manual arrastrando la carpeta) y Vercel (importar el
 repo, sin build) también sirven: es HTML/CSS/JS estático. En Netlify,

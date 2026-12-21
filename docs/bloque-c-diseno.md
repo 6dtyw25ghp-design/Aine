@@ -1,17 +1,22 @@
-# Bloque C · C1 activado en aine-v205, C3 activado en aine-v226; C2/C5 sin activar
+# Bloque C · C1 activado en aine-v205, C3 activado en aine-v226, C5 en curso en aine-v227; C2 sin activar
 
 Diseño y tests de las cinco propuestas del bloque C de la auditoría
 v201, preparados sin activar nada en v204. En v205 Adri activó SOLO
 C1 («Activa C1»). En v210 se revisó la vigencia de lo pendiente tras
 v208/v209. El 2026-12-21 Adri dio también el OK a C3: se ejecutó
 primero en Aine pruebas y después en producción, y aine-v226 lo
-incorpora a `schema.sql`/`SUPABASE.md`. C2 y C5 siguen **sin
-activar** y C4 sigue abierto por decisión de Adri. Cada punto
+incorpora a `schema.sql`/`SUPABASE.md`. El mismo día Adri dio el OK
+a C5 y creó él mismo `.github/workflows/pages.yml` en GitHub; C5
+está **en curso** en aine-v227: faltan la variable
+`AINE_PAGES_ACTIONS=true` y Source=GitHub Actions, así que Pages
+sigue sirviendo la raíz de `main` y el despliegue se omite. C2 sigue
+**sin activar** y C4 sigue abierto por decisión de Adri. Cada punto
 restante necesita el **OK explícito de Adri por punto**; «Sigue»
-prepara, no activa. Los tests históricos de v210 se actualizaron en
-v226 para fijar el nuevo estado sin borrar cobertura: runtime sin
-importar la propuesta C2, `schema.sql` ya endurecido por C3, sin
-`.github/workflows/pages.yml` y `dist/` sin tests/docs/experimental.
+prepara, no activa. Los tests históricos se actualizaron en v226/v227
+para fijar el nuevo estado sin borrar cobertura: runtime sin importar
+la propuesta C2, `schema.sql` ya endurecido por C3, `pages.yml`
+creado con despliegue cerrado tras la variable y `dist/` sin
+tests/docs/experimental.
 
 ## C1 · `hasData` ampliado (H1) — activado, no se rehace
 
@@ -109,13 +114,17 @@ importar la propuesta C2, `schema.sql` ya endurecido por C3, sin
   límites de velocidad y protección contra contraseñas filtradas.
   Cada cuenta puede guardar hasta 5 MiB (CHECK de `schema.sql`).
 
-## C5 · Publicar solo `dist/` — preparado, sin activar
+## C5 · Publicar solo `dist/` — en curso, workflow creado
 
 - Hoy Pages sirve la raíz del repo, incluidos `tests/`, `docs/` y
   `experimental/` (código y diseño legibles en la web; sin datos de
-  nadie, que viven en el aparato y en Supabase). El pipeline está
-  listo en `docs/pages-workflow.yml` pero sin activar: escribir en
-  `.github/workflows/` devuelve 403 a la integración.
+  nadie, que viven en el aparato y en Supabase). Adri dio el OK el
+  2026-12-21 y creó él mismo `.github/workflows/pages.yml` en GitHub
+  (escribir en `.github/workflows/` devuelve 403 a la integración);
+  `docs/pages-workflow.yml` guarda la copia documentada y su cuerpo
+  debe coincidir con el workflow real (test v227). El primer run
+  destapó que el test histórico de v210 exigía que `pages.yml` no
+  existiera; aine-v227 corrige esa expectativa sin borrar cobertura.
 - `dist/` ya se construye limpio (verificado en v210): 48 archivos
   de runtime calculados desde el grafo de imports
   (`scripts/build.mjs`), sin tests/docs/experimental/`schema.sql`,
@@ -123,29 +132,32 @@ importar la propuesta C2, `schema.sql` ya endurecido por C3, sin
   intacta en `index.html`; la caché del service worker seguiría
   actualizando igual. Lo único que cambiaría en la web: esas
   carpetas darían 404.
-- Activación (con OK de Adri, paso manual suyo en GitHub; orden
-  exacto en la cabecera de `docs/pages-workflow.yml`):
-  1. Crear `.github/workflows/pages.yml` pegando ese archivo; el
-     workflow corre solo el job build y el despliegue se salta.
+- Activación (OK de Adri ya dado; pasos manuales suyos en GitHub,
+  orden exacto en la cabecera de `docs/pages-workflow.yml`):
+  1. Hecho el 2026-12-21: `pages.yml` creado; el workflow corre el
+     job build (tests + `dist/`) y el despliegue se salta sin la
+     variable. No activar los pasos 2/3 hasta ver build en verde.
   2. Variable `AINE_PAGES_ACTIONS = true`.
   3. Settings → Pages → Source: «GitHub Actions» (pasos 2 y 3 en la
      misma sentada).
   4. Verificar: workflow en verde, la URL de siempre sirve la misma
      versión, la app carga y sincroniza, y tests/docs/experimental
      dan 404.
-- Recomendación: sí, cuando Adri tenga cinco minutos para los pasos
-  manuales; es higiene (no servir el taller en la web) con rollback
-  inmediato. Sin prisa: hoy no se expone ningún dato personal.
+- Recomendación: completar 2/3 solo tras build en verde; es higiene
+  (no servir el taller en la web) con rollback inmediato. Sin prisa:
+  hoy no se expone ningún dato personal.
 - Rollback: Source otra vez a la rama `main` (raíz) y borrar la
   variable; la raíz del repo sigue siendo la app completa.
 
 ## Qué queda
 
-- OK explícito de Adri por punto para C2 y C5, cada uno por
-  separado (C1 activado en v205, C3 activado en v226 y C4 abierto
-  por decisión suya). Recomendación en llano: C5 cuando le venga
-  bien hacer los pasos en GitHub; C2 solo en su alcance 1 y sin
-  prisa.
+- C5: con build en verde, Adri pone la variable
+  `AINE_PAGES_ACTIONS=true` y cambia Source a «GitHub Actions» en la
+  misma sentada, y se verifica URL/versión/sync y 404 de
+  tests/docs/experimental. C2 sigue necesitando OK explícito por
+  punto (C1 activado en v205, C3 activado en v226 y C4 abierto por
+  decisión suya); recomendación en llano: C2 solo en su alcance 1 y
+  sin prisa.
 - Checklist D en su iPhone, sin cambios.
 - Ledger sin activar, registro público sin tocar y espejo
   localStorage intacto. Dinero en céntimos enteros; cifras y

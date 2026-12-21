@@ -41,11 +41,11 @@ test('v173 · build: dist solo lleva runtime, sin muertos ni tests', async () =>
     ['.', ...manifest.files.filter(f => f !== 'sw.js')].sort());
 });
 
-test('v173 · pipeline Pages listo pero sin activar sin Adri', () => {
+test('v173/v227 · pipeline Pages creado por Adri, despliegue tras variable', () => {
   // La integración de GitHub no puede escribir en .github/workflows
-  // (403 al crear el árbol): el workflow vive preparado en docs/ y
-  // Adri lo crea en .github/workflows/pages.yml al activarlo. Si ya
-  // existe ahí, manda ese.
+  // (403 al crear el árbol): Adri creó .github/workflows/pages.yml
+  // él mismo el 2026-12-21 (v227); manda ese y docs/ guarda la copia
+  // documentada. Sin la variable, el despliegue se omite.
   const wfPath = existsSync(join(root, '.github/workflows/pages.yml'))
     ? '.github/workflows/pages.yml' : 'docs/pages-workflow.yml';
   const wf = read(wfPath);

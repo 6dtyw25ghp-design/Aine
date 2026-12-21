@@ -1,9 +1,12 @@
 // v210 · Fase 3 (prompt v207): bloque C preparado sin activar, con
 // vigencia revisada tras v208/v209. C1 ya estaba activo desde v205.
 // En v226 Adri activó C3 tras probarlo en Aine pruebas y aplicarlo en
-// producción; C2 y C5 siguen sin activar y C4 abierto por decisión
-// suya. Estos tests fijan ese estado actual sin borrar la cobertura
-// histórica de la preparación.
+// producción. En v227 C5 está en curso: Adri creó él mismo
+// .github/workflows/pages.yml con su OK, pero faltan la variable
+// AINE_PAGES_ACTIONS=true y Source=GitHub Actions, así que Pages
+// sigue sirviendo la raíz de main. C2 sigue sin activar y C4 abierto
+// por decisión suya. Estos tests fijan ese estado actual sin borrar
+// la cobertura histórica de la preparación.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -111,12 +114,15 @@ test('v210/v226 C3 activado: schema.sql endurecido, migración y rollback listos
   assert.ok(!/grant[^;]*to (anon|public)/i.test(rollback));
 });
 
-test('v210 C5 sin activar: Pages desde la raíz y dist/ limpio', () => {
-  assert.ok(!existsSync(new URL('../.github/workflows/pages.yml',
-    import.meta.url)), 'el workflow de Pages sigue sin activar');
+test('v210/v227 C5 en curso: workflow creado, Pages aún desde la raíz y dist/ limpio', () => {
+  // v227: Adri creó pages.yml en GitHub con su OK (la integración no
+  // puede escribir workflows). Hasta poner la variable y cambiar
+  // Source, el despliegue se omite y Pages sirve la raíz de main.
+  assert.ok(existsSync(new URL('../.github/workflows/pages.yml',
+    import.meta.url)), 'el workflow de Pages ya existe');
   assert.deepEqual(
     readdirSync(new URL('../.github/workflows/', import.meta.url))
-      .sort(), ['ci.yml']);
+      .sort(), ['ci.yml', 'pages.yml']);
   const files = runtimeFiles(root);
   for (const fuera of ['schema.sql', 'SUPABASE.md', 'CHANGELOG.md',
     'README.md'])
@@ -128,8 +134,8 @@ test('v210 C5 sin activar: Pages desde la raíz y dist/ limpio', () => {
     'icon-192.png', 'icon-512.png'])
     assert.ok(files.includes(dentro), `${dentro} dentro de dist/`);
   const wf = read('docs/pages-workflow.yml');
-  // Despliegue doblemente cerrado: upload y deploy solo con la variable.
-  assert.equal(wf.match(/vars\.AINE_PAGES_ACTIONS == 'true'/g).length, 2);
+  // Despliegue cerrado: configure, upload y deploy solo con la variable.
+  assert.equal(wf.match(/vars\.AINE_PAGES_ACTIONS == 'true'/g).length, 3);
   assert.ok(wf.includes('node scripts/build.mjs dist'));
   // Pasos manuales exactos y en orden seguro en la cabecera.
   const pasos = ['.github/workflows/pages.yml', 'AINE_PAGES_ACTIONS',
@@ -150,7 +156,7 @@ test('v210/v226: diseño vigente, C3 activado y OK por punto restante', () => {
     assert.ok(diseno.includes(marca), `diseño lleva: ${marca}`);
   // CSP estricta intacta, sin unsafe-inline.
   assert.ok(!read('index.html').includes('unsafe-inline'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v226'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v226'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v226$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v227'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v227'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v227$/m);
 });

@@ -3,9 +3,11 @@
 // el hasData del runtime ya ve los casos de H1, así que las
 // expectativas de abajo pasan de «hoy no lo ve» a «ya lo ve, igual
 // que la propuesta». La garantía de no-activación se mantiene para
-// C2 (mergeStates sin cambios) y C5 (Pages desde la raíz) siguen sin
-// activar; C3 se activó en v226 con el OK de Adri y schema.sql ya
-// lleva el endurecimiento. C4 sigue abierto.
+// C2 (mergeStates sin cambios) sigue sin activar; C3 se activó en
+// v226 con el OK de Adri y schema.sql ya lleva el endurecimiento.
+// C5 está en curso desde v227: Adri creó .github/workflows/pages.yml
+// con su OK, pero faltan la variable y Source=GitHub Actions, así
+// que Pages sigue sirviendo la raíz de main. C4 sigue abierto.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -65,7 +67,7 @@ test('v204 C2: el informe detecta duplicados sin tocar la fusión', () => {
   assert.equal(informeDuplicados(emptyState(), st).cloud.length, 2);
 });
 
-test('v204/v205/v226: C2 y C5 sin activar; C3 ya en schema.sql', () => {
+test('v204/v205/v227: C2 sin activar, C5 en curso; C3 ya en schema.sql', () => {
   for (const f of ['app.js', 'sync.js', 'model.js', 'sw.js', 'index.html'])
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   // C3 activado en v226: el endurecimiento ya vive en schema.sql.
@@ -73,8 +75,10 @@ test('v204/v205/v226: C2 y C5 sin activar; C3 ya en schema.sql', () => {
   assert.ok(read('schema.sql').includes(
     'revoke all on table public.aine_data from public, anon'));
   assert.ok(read('docs/bloque-c-migracion.sql').includes('revoke all on table'));
-  // C5 sin activar: el workflow sigue en docs/, no en .github/workflows/.
+  // C5 en curso: workflow creado por Adri; despliegue aún cerrado
+  // tras la variable, copia documentada en docs/.
+  assert.ok(read('.github/workflows/pages.yml').includes('AINE_PAGES_ACTIONS'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v226'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v226'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v227'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v227'/);
 });

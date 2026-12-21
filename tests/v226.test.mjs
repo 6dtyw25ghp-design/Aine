@@ -28,7 +28,7 @@ test('v226 C3: schema.sql nace endurecido e idempotente', () => {
     'schema.sql no concede nada a anon/public');
 });
 
-test('v226 C3: SUPABASE.md documenta producción y conserva C2/C5 pendientes', () => {
+test('v226/v227 C3: SUPABASE.md documenta producción; C2 pendiente y C5 en curso', () => {
   const doc = read('SUPABASE.md');
   for (const marca of [
     'C3 aplicado en producción (2026-12-21)',
@@ -42,11 +42,11 @@ test('v226 C3: SUPABASE.md documenta producción y conserva C2/C5 pendientes', (
   const diseno = read('docs/bloque-c-diseno.md');
   assert.match(diseno, /C3[^\n]*activado[^\n]*aine-v226/i);
   assert.match(diseno, /C2[^\n]*sin activar/i);
-  assert.match(diseno, /C5[^\n]*sin activar/i);
+  assert.match(diseno, /C5[^\n]*en curso/i);
 });
 
-test('v226 versión aine-v226', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v226'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v226'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v226$/m);
+test('v226 versión aine-v227', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v227'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v227'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v227$/m);
 });
