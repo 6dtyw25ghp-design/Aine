@@ -194,8 +194,9 @@ test('0.2 celda de mes: día+color+un dato, sin barrita, letra ≥11px', async (
   assert.match(conBote, new RegExp(`58,90${NBSP}€`));
   assert.doesNotMatch(conBote, /8 h/, 'con bote no se pintan también las horas');
   assert.equal((conBote.match(/class="meta/g) || []).length, 1, 'un solo dato');
-  const previsto = hoy.dayCell('2026-12-12'); // sin bote: horas
-  assert.match(previsto, /8 h/);
+  const previsto = hoy.dayCell('2026-12-12'); // v230: sin bote, el horario (antes «8 h»)
+  assert.match(previsto, /class="meta schedule">9–17</);
+  assert.doesNotMatch(previsto, /8 h/);
   assert.equal((previsto.match(/class="meta/g) || []).length, 1);
   const libre = hoy.dayCell('2026-12-08'); // v10: etiqueta visible, no solo color
   assert.match(libre, /class="meta word">Libre</);

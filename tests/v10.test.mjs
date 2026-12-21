@@ -96,7 +96,7 @@ test('4 Mes: etiquetas visibles Libre/Vac./Fest./Baja en segunda línea', () => 
   for (const [d, lab] of [['2026-12-07', 'Libre'], ['2026-12-20', 'Vac.'],
     ['2026-12-25', 'Fest.'], ['2026-12-09', 'Baja']])
     assert.match(view.dayCell(d), new RegExp(`meta word[^<]*>${lab.replace('.', '\\.')}`), d);
-  assert.match(view.dayCell('2026-12-12'), /8 h/);
+  assert.match(view.dayCell('2026-12-12'), /class="meta schedule">9–17</); // v230: horario, no «8 h»
 });
 test('5 Hoy: sin chip Sin apuntar redundante y Este mes legible', () => {
   const hoy = createViewHoy(base(seed())).renderHoy();

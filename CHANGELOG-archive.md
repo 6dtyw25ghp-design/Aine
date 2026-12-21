@@ -1,3 +1,12 @@
+## aine-v222 · Tests sin cancelados, vencidos visibles y pulidos 195/hoja
+
+- Hecho 1: fuera `unref()` de `storage-adapter.js` y `toast.js`; temporizadores inyectables en el adaptador y CI que falla si hay fallos/cancelados o baja el total. Suite con desglose completo en RESULTADOS.md.
+- Hecho 2: pastilla de vencidos dentro de «Mi dinero» solo si hay vencidos, ≥44px, nombre accesible con recuento/importe y destino Finanzas › Pagos; orden Hoy de Adri intacto.
+- Hecho 3: roles tipográficos 12/15/16/20px; presupuestos a ≤300px con barra debajo a todo ancho; barra a ≤260px con márgenes reducidos e iconos sin solape en barrido 195–430.
+- Hecho 4: importe de Gasto/Ingreso/Transferencia ≥40px a 375×667 y ≥56px a 390×844, campos en dos columnas para conservar teclado completo y Guardar sin scroll; keypad y parseo intactos.
+- Parcial 5: baseline de sellado incremental por filas tocadas y `lastSavedState` perezoso (sin reparsear en cada guardado); `touchedSinceStamp` sigue recorriendo identidades y los mutadores aún no declaran tocadas, así que el guardado no es O(tocadas) completo. WebKit/iPhone pendientes de veredicto.
+- No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros. v214 archivada (≤8 entradas).
+
 ## aine-v221 · Números del finde igual que el resto (Adri)
 
 - Hecho: a petición de Adri («Los números de los días del finde semana ponlos igual que el resto»), fuera el atenuado (`--dim`) del numeral de sábado y domingo en el calendario: vista Mes (`.day.weekend .num`, que también cubre la tira de «Tu semana» en Hoy) y vista Semana (`.week-day-row.weekend .week-day-date`). El número se pinta ahora como el de cualquier otro día; se conserva el borde de celda del finde en modo relleno y los marcadores con forma, paleta e importes intactos. Test primero en rojo (`tests/v221.test.mjs`, 2 casos); expectativas de versión de tests anteriores ajustadas a v221 explicándolo, sin borrar cobertura. v213 archivada en `CHANGELOG-archive.md` (≤8 entradas).

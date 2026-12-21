@@ -18,7 +18,7 @@ test('v207 · boot solo cuenta LINK de estilo/preload como fallo de carga', () =
 });
 test('v207 · salto de mes con año <1000 y tipo desconocido con fallback', () => {
   assert.match(src('view-calendario.js'), /padStart\(4, '0'\)/);
-  assert.match(src('view-calendario.js'), /TYPE_LABEL\[sh\.type\] \|\|/);
+  assert.match(src('view-calendario.js'), /typeLabelFor\(sh\.type, sh\.date, today\(\)\) \|\| 'Día'/); // v230: libre previsto, mismo fallback
 });
 test('v207 · keypad no duplica keydown físico', () => {
   assert.match(src('keypad.js'), /dataset\.keypadBound/);

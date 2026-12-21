@@ -7,7 +7,7 @@
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
-import { TYPE_LABEL } from './constants.js';
+import { TYPE_LABEL, typeLabelFor } from './constants.js';
 import * as I from './import-csv.js';
 
 // Problemas graves tras importar: importBackup ya reconcilia casi todo
@@ -103,10 +103,10 @@ export function createSheetsMisc(ctx) {
         for (const sh of getState().shifts) dayMap.set(sh.date, sh.type);
         for (const b of getState().bote) if (!dayMap.has(b.date)) dayMap.set(b.date, 'trabajado');
         const days = [...dayMap.entries()]
-          .filter(([d, type]) => match(`${TYPE_LABEL[type] || ''} ${dateText(d)} ${holidayName(d) || ''}`, 0))
+          .filter(([d, type]) => match(`${typeLabelFor(type, d, today())} ${TYPE_LABEL[type] || ''} ${dateText(d)} ${holidayName(d) || ''}`, 0))
           .sort((a, b) => b[0].localeCompare(a[0]));
         if (days.length) groups.push(['Días', days.map(([d, type]) =>
-          `<button class="row" data-go="day" data-date="${d}"><span class="grow"><span class="title">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="detail">${TYPE_LABEL[type] || ''}${holidayName(d) ? ' · ' + esc(holidayName(d)) : ''}</span></span></button>`)]);
+          `<button class="row" data-go="day" data-date="${d}"><span class="grow"><span class="title">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="detail">${typeLabelFor(type, d, today())}${holidayName(d) ? ' · ' + esc(holidayName(d)) : ''}</span></span></button>`)]);
         const cats = [...M.categoriesFor(getState(), 'gasto').map(c => [c, 'Gasto']),
           ...M.categoriesFor(getState(), 'ingreso').map(c => [c, 'Ingreso'])]
           .filter(([c]) => match(c, 0));

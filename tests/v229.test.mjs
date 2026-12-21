@@ -15,8 +15,8 @@ test('v229 Tipo: rejilla 3×2 uniforme con letra acotada por ancho', () => {
   assert.match(css, /#s-types \.chip\{width:100%;min-width:0;min-height:48px;padding:0 6px;justify-content:center;white-space:nowrap;font-size:clamp\(12px,4\.1vw,17px\)\}/);
 });
 
-test('v229 versión aine-v229', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v229'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v229'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v229$/m);
+test('v229 versión aine-v230', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v230'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v230'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v230$/m);
 });

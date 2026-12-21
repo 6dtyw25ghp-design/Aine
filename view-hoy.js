@@ -7,7 +7,7 @@
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, monthName, capFirst, icon, parseHoursText, parseIntStrict } from './util.js';
-import { TYPE_LABEL, TYPE_SHORT } from './constants.js';
+import { TYPE_LABEL, TYPE_SHORT, isPlannedOff, typeLabelFor } from './constants.js';
 import { homeModel } from './home-model.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
@@ -405,20 +405,43 @@ export function createViewHoy(ctx) {
     // cortaba a 12px). Exacto bajo 1.000 €; completo en aria/hoja.
     const amount = bote
       ? (bote.status === 'pendiente' ? 'pend.' : M.fmtEURCell(bote.amountCents)) : '';
+    // v230 (Adri: «los días de previsto pon el horario»): la celda del
+    // previsto enseña el horario compacto («9–17», «19–3»), no las
+    // horas («8 h»). Con minutos o partido no cabe en una línea a
+    // texto grande: dos líneas enteras (inicio/fin o tramo/tramo).
+    // El horario completo sigue en el aria y en la hoja del día.
+    const compactTime = t => {
+      const [h, m] = String(t).split(':');
+      return m === '00' ? String(Number(h)) : `${Number(h)}:${m}`;
+    };
+    const scheduleLines = () => {
+      if (type !== 'previsto' || !sh?.start) return null;
+      const range = (a, b) => b ? `${compactTime(a)}–${compactTime(b)}` : compactTime(a);
+      if (sh.shiftMode === 'partido' && sh.start2)
+        return [range(sh.start, sh.end), range(sh.start2, sh.end2)];
+      const one = range(sh.start, sh.end);
+      return one.length <= 5 ? [one] : [compactTime(sh.start), `–${compactTime(sh.end)}`];
+    };
+    const schedule = scheduleLines();
+    const plannedOff = isPlannedOff(type, date, today());
     const meta = amount ? `<span class="meta amt${amount.length >= 7 ? ' amt-long' : ''}">${esc(amount)}</span>`
+      : schedule ? (schedule.length > 1
+        ? `<span class="meta schedule schedule-2${schedule.some(l => l.length > 6) ? ' schedule-long' : ''}">${schedule.map(l => `<span>${esc(l)}</span>`).join('')}</span>`
+        : `<span class="meta schedule">${esc(schedule[0])}</span>`)
+      : plannedOff ? '<span class="meta word word-2"><span>Libre</span><span>prev.</span></span>'
       : hours ? `<span class="meta">${esc(hours)}</span>`
       : type ? `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>` : '';
     const overdue = overdueOn(date);
     const weekdayLetter = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][new Date(date + 'T12:00:00').getDay()];
     const aria = [fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),
-      type ? TYPE_LABEL[type] : 'Sin apuntar', isToday ? 'hoy' : '',
+      type ? typeLabelFor(type, date, today()) : 'Sin apuntar', isToday ? 'hoy' : '',
       holidayName(date) ? `festivo: ${esc(holidayName(date))}` : '',
-      sh?.start ? `turno ${esc(sh.start)}${sh.end ? ' a ' + esc(sh.end) : ''}` : '',
+      sh?.start ? `turno ${esc(sh.start)}${sh.end ? ' a ' + esc(sh.end) : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${esc(sh.start2)}${sh.end2 ? ' a ' + esc(sh.end2) : ''}` : ''}` : '',
       bote ? (bote.status === 'pendiente' ? 'bote pendiente de cobrar' : `bote ${M.fmtEUR(bote.amountCents)}`) : '',
       overdue.length ? `pago vencido: ${overdue.map(p => `${esc(p.name)} ${M.fmtEUR(p.amountCents)}`).join(', ')}` : '',
     ].filter(Boolean).join(', ');
     const weekend = [0, 6].includes(new Date(date + 'T12:00:00').getDay());
-    return `<button class="day ${type || ''} ${isToday ? 'today' : ''}${weekend ? ' weekend' : ''}${overdue.length ? ' has-overdue' : ''}" data-action="day" data-date="${esc(date)}"
+    return `<button class="day ${type || ''}${plannedOff ? ' libre-previsto' : ''} ${isToday ? 'today' : ''}${weekend ? ' weekend' : ''}${overdue.length ? ' has-overdue' : ''}" data-action="day" data-date="${esc(date)}"
       aria-label="${aria}">
       ${overdue.length ? '<span class="overdue-dot" aria-hidden="true"></span>' : ''}
       ${strip ? `<span class="weekday-letter" aria-hidden="true">${weekdayLetter}</span>` : ''}

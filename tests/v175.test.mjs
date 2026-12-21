@@ -6,7 +6,7 @@ test('Dynamic Type: sin font-size px literal salvo suelos (inputs 16, accesibili
  // encima manda el rem/vw y Dynamic Type sigue escalando. v219 A5:
  // suelo único 12px (fuera la excepción 9,5/10px del calendario) y
  // clamp(12px,…) cuenta como el mismo suelo.
- const bad=[...css.matchAll(/font-size:([^;}]+)/g)].map(m=>m[1]).filter(v=>/\dpx/.test(v)&&!v.includes('max(16px')&&!v.includes('max(12px')&&!v.includes('clamp(12px')&&v!=='16px'&&v!=='min(12px,2.85vw)'); // v223: única excepción, importe largo de celda entero
+ const bad=[...css.matchAll(/font-size:([^;}]+)/g)].map(m=>m[1]).filter(v=>/\dpx/.test(v)&&!v.includes('max(16px')&&!v.includes('max(12px')&&!v.includes('clamp(12px')&&v!=='16px'&&!['min(12px,2.85vw)','min(12px,3.1vw)','min(10px,2vw)'].includes(v)); // v223/v230: excepciones de celda, entero antes que cortado
  assert.deepEqual(bad,[]);});
 test('festivos en holidays.js y aviso diciembre',async()=>{
  const h=await import('../holidays.js'); const m=await import('../model.js');

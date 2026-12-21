@@ -41,7 +41,7 @@ test('v224 la app tras la hoja ya no se escala entera', () => {
   assert.doesNotMatch(ios, /body\.sheet-tall #app\{transform:scale/);
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
-test('v224 versión aine-v229 (actualizada en v225)', () => {
-  assert.match(read('constants.js'), /aine-v229/);
-  assert.match(read('sw.js'), /aine-v229/);
+test('v224 versión aine-v230 (actualizada en v225)', () => {
+  assert.match(read('constants.js'), /aine-v230/);
+  assert.match(read('sw.js'), /aine-v230/);
 });

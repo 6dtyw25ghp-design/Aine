@@ -45,13 +45,13 @@ test('v219 A3: leyenda equilibrada en 2 filas, sin huérfano a todo el ancho', (
   // Orden pensado para 4+3 por ancho natural: cortos con cortos.
   const cal = read('view-calendario.js');
   const legend = cal.slice(cal.indexOf('class="legend"'));
-  const order = ['Trabajado', 'Previsto', 'Baja', 'Festivo', 'Día libre', 'Vacaciones', 'Pago vencido'];
+  const order = ['Trabajado', 'Previsto', 'Baja', 'Festivo', 'Libre', 'Vacaciones', 'Libre prev.', 'Vencido']; // v230: 8 en 2 filas
   // El orden visible sale de LEGEND reordenada en la vista, no del CSS.
   assert.match(cal, /const legendOrder = \['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones'\]/);
-  assert.ok(legend.includes('Pago vencido'));
+  assert.ok(legend.includes('Vencido'));
   assert.match(ios, /\.legend\{display:flex;flex-wrap:wrap;justify-content:space-between/);
   assert.doesNotMatch(ios, /\.legend span:last-child\{grid-column:1\/-1/);
-  assert.equal(order.length, 7);
+  assert.equal(order.length, 8);
 });
 
 test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', () => {
@@ -62,7 +62,7 @@ test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', (
       if (literal) assert.ok(Number(literal[1]) >= 12, `${name}: font-size ${v}`);
       const floor = v.match(/^max\((\d+(?:\.\d+)?)px,/);
       if (floor) assert.ok(Number(floor[1]) >= 12, `${name}: suelo ${v}`);
-      if (/^min\(/.test(v) && /vw/.test(v) && v !== 'min(12px,2.85vw)') // v223 excepción celda
+      if (/^min\(/.test(v) && /vw/.test(v) && !['min(12px,2.85vw)','min(12px,3.1vw)','min(10px,2vw)'].includes(v)) // v223/v230 excepciones de celda
         assert.fail(`${name}: min(vw) sin suelo 12px -> font-size:${v}`);
       if (/^clamp\(/.test(v))
         assert.match(v, /^clamp\((?:12px|max\(12px,|var\(--fs-)/,

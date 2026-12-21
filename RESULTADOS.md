@@ -1,9 +1,10 @@
-# RESULTADOS · aine-v229
+# RESULTADOS · aine-v230
 
-- Checkout confirmado en aine-v228 pese al aviso de ejecución; suite base 904/904 y remoto `main` en `03aa4d0` antes de editar.
-- Captura de Adri (2026-12-21, texto grande): chips de «Tipo» enormes y desiguales. Test primero en rojo: `tests/v229.test.mjs`, 2 casos.
-- Hecho: `#s-types` en rejilla 3×2 de celdas iguales (`repeat(3,minmax(0,1fr))`, filas `1fr`), chips de 48px con padding simétrico y letra acotada por ancho (`clamp(12px,4.1vw,17px)`), sin recorte de «Vacaciones».
-- Geometría Chromium con raíz 23px: 320 → 6×(88×48, 13,12px); 390 → 6×(111,3×48, 15,99px); 402 → 6×(115,3×48, 16,48px); 430 → 6×(124,7×48, 17px). Sin recorte en ninguna. Capturas en `~/workspace/aine-v229-capturas/`.
-- Suite final: 906 tests, 906 pasados, 0 fallados, 0 cancelados, 0 omitidos. TypeScript 5.9.3: 0 errores. E2E Chromium: 60 en verde, 0 en rojo, 0 saltados de 60. WebKit no ejecutado.
-- Caché aine-v229, hash 81a430800c8d8e05, `check-cache-version` ok. Build `dist/`: 46 archivos, aine-v229, huella 6d1fc58f0511b0fb.
-- Parcial: falta el veredicto de Adri en su iPhone con su tamaño de texto; nada declarado «verificado en iPhone». C5 sigue sin desplegar (variable y Source pendientes). C2 sin activar; ledger en observación; registro público abierto; sync/cifrado/formato/producción Supabase sin tocar; cifras intactas, dinero en céntimos enteros.
+- Checkout confirmado en aine-v229 pese al aviso de ejecución; suite base 906/906 y remoto `main` en `5bb645a` antes de editar.
+- Petición de Adri (2026-12-21): «En el calendario, los días de previsto pon el horario» y «día libre también previsto». Test primero en rojo: `tests/v230.test.mjs`, 4 casos.
+- Hecho: la celda del previsto (Mes y tira «Tu semana») enseña el horario compacto («9–17», «19–3») en vez de «8 h»; con minutos o partido, dos líneas enteras (inicio/fin o tramo/tramo), letra acotada por ancho y celda de 68px en Mes / 90px en la tira. Horario completo en aria (con segundo tramo) y hoja del día. Trabajado sin bote sigue con sus horas; con bote, el importe.
+- Hecho: libre futuro = «Libre previsto» (celda «Libre / prev.» con marcador discontinuo, leyenda «Libre prev.», Semana, hoja del día, buscador y chip del editor «Libre prev.» si la fecha es futura). Sin tipo nuevo en los datos: sigue «libre», lo previsto se deriva de la fecha y al llegar el día pasa a libre. Leyenda 4+4 a 320 («Libre»/«Vencido» cortos) tras cazar el E2E el huérfano [4,3,1].
+- Geometría Chromium raíz 23px a 320/390/402/430 (oscuro) y 402 claro: previsto 9–17, 10:30/–18:30, partido 9–13/19–23, 19–3 y libre previsto sin recortes (0). Capturas en `~/workspace/aine-v230-capturas/`.
+- Suite final: 910 tests, 910 pasados, 0 fallados, 0 cancelados, 0 omitidos. TypeScript 5.9.3: 0 errores. E2E Chromium: 60 en verde, 0 en rojo, 0 saltados de 60. WebKit no ejecutado.
+- Caché aine-v230, hash ea68a293a9977329, `check-cache-version` ok. Build `dist/`: 46 archivos, aine-v230, huella de1a1818f8ace5ed.
+- Parcial: falta el veredicto de Adri en su iPhone con su tamaño de texto (horario y libre previsto en el calendario); nada declarado «verificado en iPhone». Interpretación aplicada: libre futuro = libre previsto derivado de la fecha, sin confirmación al llegar el día. C5 sigue sin desplegar (variable y Source pendientes). C2 sin activar; ledger en observación; registro público abierto; sync/cifrado/formato/producción Supabase sin tocar; cifras intactas, dinero en céntimos enteros.

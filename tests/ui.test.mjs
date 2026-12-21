@@ -333,7 +333,7 @@ test('[texto] calendario consolidado: una sola definición .day, meta legible, s
   assert.doesNotMatch(css, /#cal-grid \.day\{/);
   assert.match(css, /\.day \.meta\.amt[^{]*\{font-size:var\(--fs-xs\)/);
   assert.match(css, /\.month-nav \.title\{[^}]*font-size:var\(--fs-base\)/); // efectivo; fs-lg estaba muerto
-  assert.match(app, /'Día libre'/);
+  assert.match(app, /'Libre'/); // v230: leyenda corta a 320
 });
 
 test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta del mes sin barras', () => {
@@ -760,7 +760,7 @@ test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () =>
   assert.match(app, /overduePaymentsByDate\(st, t\)/);
   assert.match(app, /class="overdue-dot" aria-hidden="true"/);
   assert.match(app, /pago vencido: \$\{overdue\.map/);
-  assert.match(app, /overdue-legend-dot"><\/i>Pago vencido/);
+  assert.match(app, /overdue-legend-dot"><\/i>Vencido/); // v230
   assert.match(app, /pago vencido: \$\{overdue\.map/);
   assert.match(css, /\.day \.overdue-dot\{position:absolute;top:5px;right:5px/);
   assert.match(sw, /aine-v[0-9]+/);

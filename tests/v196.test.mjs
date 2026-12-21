@@ -396,7 +396,7 @@ function isSafeContext(expr, line) {
   if (/^\s*text:/.test(line)) return true;
   if (/^(?:!|typeof\s)/.test(e) && !e.includes('?')) return true;
   // Argumento de una función que formata/escapa/no pinta HTML.
-  if (/^(?:M\.\w+|fmtDate|monthName|capFirst|dias|icon|Number|String|Math\.\w+|accountOptions|categoryOptions|colOptions|holidayName|freqLabel|TYPE_LABEL|TYPE_SHORT|relDate|dateText|match|esc|field|signField|header|openSheet|openContextMenu|amountKeypadHTML)\b/.test(e)
+  if (/^(?:M\.\w+|fmtDate|monthName|capFirst|dias|icon|Number|String|Math\.\w+|accountOptions|categoryOptions|colOptions|holidayName|freqLabel|TYPE_LABEL|TYPE_SHORT|typeLabelFor|compactTime|relDate|dateText|match|esc|field|signField|header|openSheet|openContextMenu|amountKeypadHTML)\b/.test(e)
       && !/^\w+\([^)]*\)\s*\+/.test(e)) return true;
   // Clave de mapa/conjunto o texto de búsqueda: no llega al DOM.
   if (/(?:new Set|new Map|\.get\(|\.has\(|match\(|normalizeText|startsWith|includes\()/.test(line)) return true;
@@ -505,8 +505,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v229'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v229'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v230'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v230'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),

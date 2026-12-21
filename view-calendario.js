@@ -7,7 +7,7 @@
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, monthName, capFirst, announce, icon, diasConModo, sepCorto } from './util.js';
-import { TYPE_LABEL, LEGEND } from './constants.js';
+import { TYPE_LABEL, LEGEND, isPlannedOff, typeLabelFor } from './constants.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewCalendario(ctx) {
@@ -38,7 +38,7 @@ export function createViewCalendario(ctx) {
     const rows = w.days.map(d => {
       const sh = d.shift;
       const schedule = sh?.start ? `${esc(sh.start)}${sh.end ? '–' + esc(sh.end) : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${esc(sh.start2)}${sh.end2 ? '–' + esc(sh.end2) : ''}` : ''}` : '';
-      const typeLabel = d.type ? TYPE_LABEL[d.type] : 'Sin apuntar';
+      const typeLabel = d.type ? typeLabelFor(d.type, d.date, today()) : 'Sin apuntar'; // v230: libre futuro = Libre previsto
       const detail = [schedule, d.minutes ? hours(d.minutes) : '',
         d.bote ? (d.bote.status === 'pendiente' ? 'Bote pendiente de cobrar' : `Bote ${M.fmtEUR(d.bote.amountCents)}`) : '',
         ...d.payments.map(pay => `${pay.status === 'vencido' ? 'Pago vencido' : 'Vence'}: ${esc(pay.name)} ${M.fmtEUR(pay.amountCents)}`),
@@ -47,7 +47,7 @@ export function createViewCalendario(ctx) {
         typeLabel, d.holiday ? `festivo: ${esc(d.holiday)}` : '', detail,
         d.date === today() ? 'hoy' : ''].filter(Boolean).join(', ');
       const weekend = [0, 6].includes(new Date(d.date + 'T12:00:00').getDay());
-      return `<button class="row week-day-row ${esc(d.type || '')}${d.date === today() ? ' today' : ''}${weekend ? ' weekend' : ''}"
+      return `<button class="row week-day-row ${esc(d.type || '')}${isPlannedOff(d.type, d.date, today()) ? ' libre-previsto' : ''}${d.date === today() ? ' today' : ''}${weekend ? ' weekend' : ''}"
         data-action="day" data-date="${esc(d.date)}" aria-label="${aria}">
         <span class="week-day-date" aria-hidden="true"><span>${capFirst(fmtDate(d.date, { weekday: 'short' }).replace('.', ''))}</span><strong>${Number(d.date.split('-').pop())}</strong></span>
         <span class="grow"><span class="title lg">${esc(d.holiday && d.type === 'festivo' ? d.holiday : typeLabel)}</span>
@@ -107,8 +107,8 @@ export function createViewCalendario(ctx) {
     const cmp = M.sameSpanComparison(getState());
     const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
 
-    // v219 A3: leyenda en 2 filas equilibradas (4+3 por ancho
-    // natural) sin «Pago vencido» huérfano en una tercera fila.
+    // v219 A3 + v230: leyenda en 2 filas (4+4) sin huérfano a 320;
+    // «Libre»/«Vencido» cortos para que el octavo (Libre prev.) quepa.
     const legendOrder = ['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones'];
     const calView = prefs?.calView === 'semana' ? 'semana' : 'mes';
     const viewSwitch = `<div class="segmented cal-view-switch" role="group" aria-label="Vista del calendario">
@@ -122,7 +122,8 @@ export function createViewCalendario(ctx) {
       <div class="legend" aria-label="Leyenda del calendario">
         ${legendOrder.map(key => { const label = LEGEND.find(([k]) => k === key)[1];
           return `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`; }).join('')}
-        <span><i class="dot overdue-legend-dot"></i>Pago vencido</span>
+        <span><i class="dot dot-libre-prev"></i>Libre prev.</span>
+        <span aria-label="Pago vencido"><i class="dot overdue-legend-dot"></i>Vencido</span>
       </div>`;
     const monthShifts = getState().shifts.filter(s => s.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
     const monthBotes = getState().bote.filter(b => b.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
@@ -186,8 +187,8 @@ export function createViewCalendario(ctx) {
     ${fold(`Turnos de ${monthName(getCalMonth()).split(' de ')[0]}`, `${monthShifts.length} en el mes`, monthShifts.map(sh =>
       `<button class="row" data-action="day" data-date="${esc(sh.date)}">
         <span class="dot8 dot8-${{ trabajado: 'trab', libre: 'libre', vacaciones: 'vac', baja: 'baja', festivo: 'fest', previsto: 'prev' }[sh.type] || 'prev'}"></span>
-        <span class="grow"><span class="title lg">${TYPE_LABEL[sh.type] || 'Día'}</span>
-        <span class="detail lg">${capFirst(fmtDate(sh.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${sh.start ? ` · ${esc(sh.start)}–${esc(sh.end)}` : ''}</span></span>
+        <span class="grow"><span class="title lg">${esc(typeLabelFor(sh.type, sh.date, today()) || 'Día')}</span>
+        <span class="detail lg">${capFirst(fmtDate(sh.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${sh.start ? ` · ${esc(sh.start)}–${esc(sh.end)}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${esc(sh.start2)}–${esc(sh.end2)}` : ''}` : ''}</span></span>
         <span class="chev" aria-hidden="true">›</span></button>`).join(''), 'Este mes aún no tiene turnos. Toca un día del calendario para marcarlo.')}
     ${fold('Bote del mes', `${monthBotes.length} en el mes`, monthBotes.map(b =>
       `<button class="row" data-action="day" data-date="${esc(b.date)}">

@@ -7,7 +7,7 @@
 // dispatch({ msg, mutate }) (Paso 10).
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, icon } from './util.js';
-import { TYPE_LABEL } from './constants.js';
+import { TYPE_LABEL, isPlannedOff, typeLabelFor } from './constants.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsDia(ctx) {
@@ -157,7 +157,7 @@ export function createSheetsDia(ctx) {
     openSheet(`<h2>Turno o día</h2>
       ${dateField('s-date', date)}
       <div class="field"><label>Tipo</label><div class="chips" id="s-types">
-        ${Object.entries(TYPE_LABEL).map(([v, l]) => `<button class="chip ${v === type ? 'active' : ''}" data-type="${v}">${l}</button>`).join('')}
+        ${Object.entries(TYPE_LABEL).map(([v, l]) => `<button class="chip ${v === type ? 'active' : ''}" data-type="${v}"${v === 'libre' ? ` aria-label="${isPlannedOff(v, date, today()) ? 'Libre previsto' : 'Libre'}"` : ''}>${v === 'libre' && isPlannedOff(v, date, today()) ? 'Libre prev.' : l}</button>`).join('')}
       </div></div>
       <div id="s-time-fields"><div class="field"><label>Turno</label><div class="segmented m-0" id="s-mode">
         ${[['seguido','Seguido'],['partido','Partido']].map(([v,l]) =>
@@ -182,7 +182,19 @@ export function createSheetsDia(ctx) {
       const paintType = () => {
         $('#s-time-fields', sheet).hidden = !(type === 'trabajado' || type === 'previsto');
         sheet.querySelectorAll('[data-type]').forEach(x => x.classList.toggle('active', x.dataset.type === type));
+        // v230: si la fecha pasa a futura, el chip Libre se nombra
+        // «Libre prev.» (Libre previsto); si vuelve a hoy/pasado, Libre.
+        const d = $('#s-date', sheet)?.value || date;
+        const libreChip = sheet.querySelectorAll('[data-type]').find?.(x => x.dataset.type === 'libre')
+          || [...sheet.querySelectorAll('[data-type]')].find(x => x.dataset.type === 'libre');
+        if (libreChip) {
+          const planned = isPlannedOff('libre', d, today());
+          libreChip.textContent = planned ? 'Libre prev.' : 'Libre';
+          libreChip.setAttribute?.('aria-label', planned ? 'Libre previsto' : 'Libre');
+        }
       };
+      const dateInput = $('#s-date', sheet);
+      if (dateInput?.addEventListener) dateInput.addEventListener('change', paintType);
       sheet.querySelectorAll('[data-type]').forEach(c => c.onclick = () => { type = c.dataset.type; paintType(); });
       paintType();
       const repeatDays = new Set();
@@ -363,8 +375,8 @@ export function createSheetsDia(ctx) {
     const type = dayType(date);
     const impact = sh ? M.shiftImpact(getState(), sh) : 0;
     openSheet(`<h2>${capFirst(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'short' }))}</h2>
-      <div class="day-block ${type || ''}">
-        <div class="db-type">${type ? TYPE_LABEL[type] : 'Sin apuntar'}${date === today() ? ' · hoy' : ''}</div>
+      <div class="day-block ${type || ''}${isPlannedOff(type, date, today()) ? ' libre-previsto' : ''}">
+        <div class="db-type">${type ? typeLabelFor(type, date, today()) : 'Sin apuntar'}${date === today() ? ' · hoy' : ''}</div>
         <div class="db-detail">${[
           sh?.start ? `${esc(sh.start)}${sh.end ? '–' + esc(sh.end) : ''}${sh.shiftMode === 'partido' && sh.start2 ? ` y ${esc(sh.start2)}${sh.end2 ? '–' + esc(sh.end2) : ''}` : ''}${sh.breakMinutes ? ` · descanso ${sh.breakMinutes} min` : ''} · ${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : '',
           sh?.type === 'trabajado' && sh.start ? `Bolsa ${M.fmtHours(impact).replace(' h','')} h` : '',

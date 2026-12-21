@@ -1,3 +1,10 @@
+## aine-v230 · Horario del previsto y libre previsto en el calendario (Adri)
+
+- Hecho: a petición de Adri («En el calendario, los días de previsto pon el horario» y «día libre también previsto»), la celda del previsto (Mes y tira «Tu semana») enseña el horario compacto («9–17», «19–3») en vez de las horas («8 h»); con minutos o turno partido va en dos líneas enteras (inicio/fin o tramo/tramo), con la letra acotada por ancho de pantalla y celda más alta (68px Mes, 90px tira) para que a texto grande no se corte. El horario completo sigue en el aria y en la hoja del día; el trabajado sin bote sigue enseñando sus horas y con bote, el importe.
+- Hecho: un día libre futuro es un «Libre previsto»: celda «Libre / prev.» con marcador discontinuo, leyenda «Libre prev.», vista Semana, hoja del día, buscador y chip del editor («Libre prev.» si la fecha es futura, también al cambiar la fecha en la hoja) lo nombran así. Sin tipo nuevo en los datos: sigue siendo «libre» y lo previsto se deriva de la fecha; al llegar el día pasa a libre a secas. Sync, formato y SCHEMA intactos. Test primero en rojo (`tests/v230.test.mjs`, 4 casos); expectativas v10/fase0/v219 y de versión ajustadas explicándolo, sin borrar cobertura. v222 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium con raíz 23px a 320/390/402/430 (sin recortes; capturas en el informe de entrega); falta el veredicto de Adri en su iPhone con su tamaño de texto. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v229 · Chips de Tipo uniformes con texto grande (Adri)
 
 - Hecho: a petición de Adri («Se ve mal», captura 2026-12-21 con texto grande), los chips de «Tipo» en «Turno o día» dejan de salir enormes y desiguales según el largo de la palabra (4 + 2, con el padding asimétrico de los chips de categoría): rejilla 3×2 de celdas iguales, 48px de alto, padding simétrico y letra acotada por ancho de pantalla (`clamp(12px,4.1vw,17px)`) para que «Vacaciones» quepa entera a 320-430 sin recorte. Test primero en rojo (`tests/v229.test.mjs`, 2 casos); expectativas de versión anteriores ajustadas a v229 explicándolo, sin borrar cobertura. v221 archivada (≤8 entradas).
@@ -45,13 +52,4 @@
 - Hecho: a petición de Adri («animaciones Tu semana abrir/cerrar cambiar día mal, revisa corrige todas»), todo plegable (Tu semana, vencidos, categorías, fecha, privacidad y hojas) anima su altura al abrir/cerrar, interrumpible a mitad y con `aria-expanded`; reduced-motion conserva el nativo instantáneo. Cambiar de día con Anterior/Siguiente en la hoja ya no cierra/reabre: desliza en su dirección con morph de altura y scrim fijo sin parpadeo. Chevron de «Más detalles»/CSV con transición.
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez real). Nada declarado «verificado en iPhone».
 - No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros. v215 archivada (≤8 entradas).
-
-## aine-v222 · Tests sin cancelados, vencidos visibles y pulidos 195/hoja
-
-- Hecho 1: fuera `unref()` de `storage-adapter.js` y `toast.js`; temporizadores inyectables en el adaptador y CI que falla si hay fallos/cancelados o baja el total. Suite con desglose completo en RESULTADOS.md.
-- Hecho 2: pastilla de vencidos dentro de «Mi dinero» solo si hay vencidos, ≥44px, nombre accesible con recuento/importe y destino Finanzas › Pagos; orden Hoy de Adri intacto.
-- Hecho 3: roles tipográficos 12/15/16/20px; presupuestos a ≤300px con barra debajo a todo ancho; barra a ≤260px con márgenes reducidos e iconos sin solape en barrido 195–430.
-- Hecho 4: importe de Gasto/Ingreso/Transferencia ≥40px a 375×667 y ≥56px a 390×844, campos en dos columnas para conservar teclado completo y Guardar sin scroll; keypad y parseo intactos.
-- Parcial 5: baseline de sellado incremental por filas tocadas y `lastSavedState` perezoso (sin reparsear en cada guardado); `touchedSinceStamp` sigue recorriendo identidades y los mutadores aún no declaran tocadas, así que el guardado no es O(tocadas) completo. WebKit/iPhone pendientes de veredicto.
-- No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros. v214 archivada (≤8 entradas).
 
