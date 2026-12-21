@@ -1862,7 +1862,7 @@ export const scenarios = [
         `icono Calendario a 30px: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
       const tileStrong = await cs(page, '.patrimonio-account-amount', ['fontSize']); // v220: importe del desglose
-      assert.ok(px(tileStrong.fontSize) <= 320 * 0.046 + 0.1, // v220: desglose acotado a 4,6vw (v215)
+      assert.ok(px(tileStrong.fontSize) <= 16.1, // v222: rol importe lista 16px
         `importe desglose acotado por ancho: ${tileStrong.fontSize}`);
       assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del desglose sin cortar');
       const monthStrong = await cs(page, '.home-month-stats strong', ['fontSize']);
@@ -2212,6 +2212,30 @@ export const scenarios = [
       assert.ok(seg.textW <= seg.cw + 1 && seg.textH <= seg.fs * 1.5,
         `${width}: Transferencia parte en el segmentado ${JSON.stringify(seg)}`);
       assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
+  ['v222 vencidos, roles 195-320, barra e importe hoja', async (browser, baseURL) => {
+    for (const [width,height] of [[390,844],[375,667]]) {
+      const {ctx,page,errors}=await newPage(browser,baseURL,{width,height});
+      const g=await page.evaluate(()=>{const pill=document.querySelector('.overdue-pill');const bar=document.querySelector('#tabbar');if(!pill)return null;const r=pill.getBoundingClientRect(),b=bar.getBoundingClientRect();return{top:r.top,bottom:r.bottom,h:r.height,barTop:b.top,vh:innerHeight,label:pill.getAttribute('aria-label')}});
+      assert.ok(g&&g.h>=44&&g.bottom<=g.barTop&&g.bottom<=g.vh,`${width}: pastilla ${JSON.stringify(g)}`); assert.match(g.label,/vencidos?.*euros/);
+      const bad=(await page.evaluate(measureContrast)).filter(x=>x.el.includes('overdue-pill')); assert.deepEqual(bad,[]);
+      await page.click('#tab-anadir');await page.waitForTimeout(300);await page.locator('#sheet-root [data-menu="gasto"]').click();await page.waitForTimeout(450);
+      const sh=await page.evaluate(()=>{const sc=document.querySelector('#sheet-root .sheet-scroll');const amt=document.querySelector('#sheet-root .amount-display .amt');const keys=[...document.querySelectorAll('#sheet-root .keypad button')];const save=document.querySelector('#m-save').getBoundingClientRect();return{fs:parseFloat(getComputedStyle(amt).fontSize),scrollH:sc.scrollHeight,clientH:sc.clientHeight,keyBottom:Math.max(...keys.map(k=>k.getBoundingClientRect().bottom)),saveTop:save.top,vh:innerHeight}});
+      assert.ok(sh.fs>=(height===667?40:56)&&sh.scrollH<=sh.clientH+1&&sh.keyBottom<=sh.saveTop&&sh.saveTop<sh.vh,`${width}x${height}: hoja ${JSON.stringify(sh)}`);
+      assert.deepEqual(errors,[]);await ctx.close();
+    }
+    for(let width=195;width<=430;width+=5){
+      const {ctx,page,errors}=await newPage(browser,baseURL,{width});
+      const g=await page.evaluate(()=>{const icons=[...document.querySelectorAll('#tabbar .tab .ico')].map(e=>e.getBoundingClientRect());let overlap=0;for(let i=0;i<icons.length;i++)for(let j=i+1;j<icons.length;j++){const a=icons[i],b=icons[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)overlap++;}
+        const budgets=[...document.querySelectorAll('.home-budget')].map(e=>{const t=e.querySelector('small');const r=t.getBoundingClientRect();return{lines:Math.round(r.height/parseFloat(getComputedStyle(t).lineHeight)),trackW:e.querySelector('.envelope-track').getBoundingClientRect().width,rowW:e.getBoundingClientRect().width}});
+        const pairs=[...document.querySelectorAll('.patrimonio-account')].map(e=>[parseFloat(getComputedStyle(e.querySelector('.patrimonio-account-name')).fontSize),parseFloat(getComputedStyle(e.querySelector('.patrimonio-account-amount')).fontSize)]);
+        const small=[];for(const el of document.querySelectorAll('#app *')){if(![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const r=el.getBoundingClientRect();if(r.width&&r.height&&parseFloat(getComputedStyle(el).fontSize)<11.99)small.push(el.textContent.trim().slice(0,20));}
+        return{overlap,budgets,pairs,small};});
+      assert.equal(g.overlap,0,`${width}: iconos barra`);assert.deepEqual(g.small,[],`${width}: <12`);
+      if(width<=300)for(const b of g.budgets)assert.ok(b.lines<=2&&b.trackW>=b.rowW-2,`${width}: presupuesto ${JSON.stringify(b)}`);
+      for(const [name,amount] of g.pairs)assert.ok(amount>=name,`${width}: importe>=nombre`);
+      assert.deepEqual(errors,[]);await ctx.close();
     }
   }],
 ]

@@ -141,6 +141,7 @@ export function createViewHoy(ctx) {
     return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
       <p class="spend-amount patrimonio-amount selectable${total<0?' neg':''}">${M.fmtEUR(total)}</p>
+      ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${breakdown}
       ${stateLine}</section>`;
   }

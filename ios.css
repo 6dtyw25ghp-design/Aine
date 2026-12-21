@@ -1,7 +1,7 @@
 /* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
    Acento systemBlue; el relleno lleva texto blanco (--ios-fill, v194: #0066d6 en oscuro
    para ≥4,5:1 con blanco; el azul de sistema se quedaba en 3,65:1), el texto/icono usa --accent. */
-:root{
+:root{--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
   --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgba(28,28,30,.74);--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
@@ -802,16 +802,16 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.16)
 .patrimonio-head-static{min-height:36px;margin:0 0 6px}
 .patrimonio-ico{width:30px;height:30px;border-radius:8px}
 .patrimonio-ico .svg-ico{width:17px;height:17px;stroke-width:2.1}
-.patrimonio-title{flex:1;min-width:0;font-size:max(12px,min(1.0625rem,4.6vw));font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.patrimonio-title{flex:1;min-width:0;font-size:max(var(--fs-row),min(1.0625rem,4.6vw));font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .patrimonio-chev{flex:none;display:grid;place-items:center;color:var(--chev)}
 .patrimonio-chev .svg-ico{width:18px;height:18px;stroke-width:2.4}
-.patrimonio-amount{font-size:max(12px,min(2.375rem,10.5vw));line-height:max(44px,1.08em);font-weight:700;letter-spacing:-.02em;margin:0 0 2px}
+.patrimonio-amount{font-size:max(var(--fs-hero-amount),min(2.375rem,10.5vw));line-height:max(44px,1.08em);font-weight:700;letter-spacing:-.02em;margin:0 0 2px}
 .patrimonio-accounts{list-style:none;margin:4px 0 2px;padding:0}
 .patrimonio-account{display:flex;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--hairline)}
-.patrimonio-account-name{flex:1;min-width:0;font-size:max(12px,min(1rem,4.4vw));font-weight:500;overflow-wrap:anywhere}
-.patrimonio-account-note{display:block;font-size:max(12px,min(.8125rem,3.5vw));font-weight:400;color:var(--dim);margin-top:1px}
+.patrimonio-account-name{flex:1;min-width:0;font-size:max(var(--fs-row),min(1rem,4.4vw));font-weight:500;overflow-wrap:anywhere}
+.patrimonio-account-note{display:block;font-size:max(var(--fs-note),min(.8125rem,3.5vw));font-weight:400;color:var(--dim);margin-top:1px}
 .patrimonio-spendable .patrimonio-account-name{font-weight:600}
-.patrimonio-account-amount{flex:none;font-size:max(12px,min(1.0625rem,4.6vw));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.patrimonio-account-amount{flex:none;font-size:max(var(--fs-list-amount),min(1.0625rem,4.6vw));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* v217 · prompt visual sobre v216. Preferencias de Adri intactas: barra
    WhatsApp sin nombres con trisquel sin fondo (V3/S1 no se aplican),
@@ -931,7 +931,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 }
 /* A1: hoja de dinero — bloques y teclas separados ≥8px. */
 .movement-sheet .segmented{margin-bottom:8px}
-.movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(12px,min(2.5rem,12vw));line-height:1.05}
+.movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(var(--fs-hero-amount),clamp(2.5rem,15vw,3.5rem));line-height:1.05}
 .movement-sheet .movement-fields{margin-bottom:8px}
 .movement-sheet .sheet-nav-btn{font-size:max(12px,min(1.0625rem,4.6vw))}
 .movement-sheet .sheet-nav h2{font-size:max(12px,min(1.0625rem,4.6vw));white-space:nowrap}
@@ -945,7 +945,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .movement-sheet .grab{margin:6px auto 2px}
   .movement-sheet .sheet-nav{min-height:48px}
   .movement-sheet .amount-display{padding:2px 0;margin-bottom:8px}
-  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(12px,min(2rem,10vw))}
+  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(var(--fs-hero-amount),clamp(2.5rem,15vw,3.5rem))}
   .movement-sheet .sheet-foot{padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 }
 /* B: Hoy — franja compacta en una línea y Patrimonio compacto. */
@@ -968,4 +968,32 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .work-main{flex-direction:column;align-items:stretch}
   .work-main .work-line{flex-basis:auto}
   .work-main .work-actions button{width:100%;white-space:normal}
+}
+
+/* v222: vencidos visibles, roles tipográficos y hoja protagonista. */
+.overdue-pill{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:4px 0 8px;padding:8px 12px;border-radius:14px;background:var(--surface2);color:var(--danger);font-size:var(--fs-row);font-weight:700;text-align:left}
+.overdue-pill span{flex:1;min-width:0;overflow-wrap:anywhere}.overdue-pill .svg-ico{flex:none;width:20px;height:20px}
+.home-budget .grow{font-size:var(--fs-row)}.home-budget small{font-size:var(--fs-note);overflow-wrap:normal}
+@media (max-width:300px){
+ .home-budget{flex-direction:column;align-items:stretch;gap:8px;padding-inline:0}
+ .home-budget .envelope-track{flex:none;width:100%}
+ .row .title,.pay-unified .title{font-size:var(--fs-row)}
+ .row .amount,.pay-unified .amount,.home-month-stats strong{font-size:var(--fs-list-amount)}
+}
+@media (max-width:260px){
+ #tabbar{left:8px;right:8px}
+ #tabbar .tabs{padding-inline:2px}
+ #tabbar .tab{min-width:44px;padding-inline:0}
+}
+@media (min-height:741px){
+ .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(var(--fs-hero-amount),clamp(3.5rem,15vw,3.5rem))}
+}
+@media (min-width:300px){
+ .movement-sheet .movement-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
+ .movement-sheet .movement-fields .sheet-row{flex-direction:column;align-items:stretch;gap:0;min-height:58px;padding:6px 12px;margin:0;border-top:.5px solid var(--hairline)}
+ .movement-sheet .movement-fields .sheet-row:nth-child(-n+2){border-top:0}
+ .movement-sheet .movement-fields .sheet-row:nth-child(even){border-left:.5px solid var(--hairline)}
+ .movement-sheet .movement-fields .sheet-row>span:first-child{font-size:var(--fs-note);color:var(--dim)}
+ .movement-sheet .movement-fields .sheet-row select,.movement-sheet .movement-fields .sheet-row input{margin:0;max-width:100%;width:100%;text-align:left;min-height:32px}
+ .movement-sheet .movement-fields .chev{display:none}
 }

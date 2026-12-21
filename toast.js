@@ -50,7 +50,7 @@ export function createToast(ctx) {
         if (!undo && undoStack.length) showUndo();
       }, reducedMotion() ? 0 : 190);
     };
-    const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); /** @type {{unref?: () => void}} */ (/** @type {unknown} */ (timer))?.unref?.(); };
+    const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); };
     const pause = () => {
       if (paused || root.firstChild !== node) return;
       paused = true; clearTimeout(timer);

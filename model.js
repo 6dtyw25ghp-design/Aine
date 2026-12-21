@@ -2096,6 +2096,9 @@ export function createStampBaseline(state) {
   }
   return { rows };
 }
+export function updateStampBaseline(baseline,state,touched){if(!baseline?.rows||!touched)return createStampBaseline(state);
+ for(const c of MERGE_COLLECTIONS){const byKey=baseline.rows.get(c),keys=touched[c];if(!byKey||!(keys instanceof Set))return createStampBaseline(state);
+  const rows=new Map((state?.[c]||[]).map(r=>[mergeKeyOf(c,r),r]));for(const key of keys){const row=rows.get(key);if(row)byKey.set(key,{row,text:rowContent(row)});else byKey.delete(key);}}return baseline;}
 export function touchedSinceStamp(baseline, next) {
   const touched = {}; if (!baseline?.rows || !next) return touched;
   for (const c of MERGE_COLLECTIONS) {
@@ -2118,10 +2121,8 @@ export function touchedSinceStamp(baseline, next) {
   }
   return touched;
 }
-
-// Sella lo cambiado (updatedAt=now, tombstones, ajustes). Lo llama
-// store.js en cada save(); deshacer también. `touched` (D1): Set por
-// colección; las omitidas van por diff completo (fallback).
+// Sella lo cambiado; lo llama store.js en cada save(). `touched`: Set por
+// colección; omitidas por diff completo.
 export function stampStateChanges(prev, next, now = Date.now(), touched = null) {
   if (!prev || !next || typeof next !== 'object') return 0;
   // Reloj híbrido (v12 1.2): marca = max(ahora, mayor vista + 1).
@@ -2172,7 +2173,6 @@ export function stampStateChanges(prev, next, now = Date.now(), touched = null) 
   if (kept.length) next.tombstones = kept.sort((a, b) => a.at - b.at); else delete next.tombstones;
   return changed;
 }
-
 // Mutadores atómicos v171 (implementaciones arriba).
 export const deleteAccount = atomicMutator(deleteAccountImpl);
 export const setBudget = atomicMutator(setBudgetImpl);

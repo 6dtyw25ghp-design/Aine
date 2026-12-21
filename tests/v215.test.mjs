@@ -68,7 +68,7 @@ test('v215 · desglose por cuentas que suma el total, excluida marcada', () => {
 test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
   const css = src('ios.css');
   assert.match(css, /\.patrimonio-hero\{/);
-  assert.match(css, /\.patrimonio-amount\{[^}]*font-size:max\(12px,min\(/); // v219 suelo
+  assert.match(css, /\.patrimonio-amount\{[^}]*font-size:max\(var\(--fs-hero-amount\),min\(/); // v222 rol protagonista
   assert.match(css, /\.patrimonio-amount\{[^}]*vw/);
   assert.match(css, /\.patrimonio-account-amount\{[^}]*vw[^}]*tabular-nums|\.patrimonio-account-amount\{[^}]*tabular-nums[^}]*vw/);
   assert.match(css, /\.patrimonio-account\{[^}]*border-top:1px solid var\(--hairline\)/);
@@ -77,8 +77,8 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
   assert.doesNotMatch(block, /linear-gradient\(90deg|height:4px|height:3px/);
 });
 
-test('v215 · versión y caché aine-v221', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v221'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v221'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v221$/m);
+test('v215 · versión y caché aine-v222', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v222'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v222'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v222$/m);
 });

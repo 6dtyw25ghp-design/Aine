@@ -93,7 +93,7 @@ export function createStore(ctx) {
   };
   ensureStateShape(state);
   let lastSaved = JSON.stringify(state); // arranque: guardar sin cambios no marca dirty (pisaba la nube nueva)
-  let lastSavedState = JSON.parse(lastSaved);
+  let lastSavedState = null; const prevSavedState=()=>lastSavedState??=JSON.parse(lastSaved);
   const initialSaved = lastSaved;
   let primaryReady = false, pendingPrimary = null, primaryRecovered = false, primaryBlocked = false;
   let pendingLocalFailed = false; // el pendiente no entró en el espejo: IndexedDB decide
@@ -139,13 +139,13 @@ export function createStore(ctx) {
       setTimeout(() => notify('Tus datos guardados están dañados: decide en el aviso de Hoy o en Ajustes antes de guardar cambios.', null, { kind: 'error' }), 0);
       return false;
     }
-    let serialized;
+    let serialized; let touchedHint=null;
     try {
       if (stamp && lastSaved) {
         try {
           const touched = stampBaseline && stampBaselineText === lastSaved
-            ? M.touchedSinceStamp(stampBaseline, state) : null;
-          M.stampStateChanges(lastSavedState, state, Date.now(), touched);
+            ? M.touchedSinceStamp(stampBaseline, state) : null; touchedHint=touched;
+          M.stampStateChanges(prevSavedState(), state, Date.now(), touched);
         } catch { /* sellar nunca bloquea guardar */ }
       }
       serialized = JSON.stringify(state);
@@ -163,16 +163,16 @@ export function createStore(ctx) {
     // guardado se acepta: bloqueado+cuota revierte y no debe contar).
     if (!primaryBlocked || localOk) {
       try {
-        stampBaseline = M.createStampBaseline(state);
+        stampBaseline = touchedHint&&stampBaseline&&stampBaselineText===lastSaved ? M.updateStampBaseline(stampBaseline,state,touchedHint) : M.createStampBaseline(state);
         stampBaselineText = serialized;
       } catch { stampBaseline = null; stampBaselineText = null; }
     }
-    const prevSaved = lastSaved, prevSavedState = lastSavedState;
+    const prevSaved = lastSaved, prevSavedStateValue = lastSavedState;
     const willAttemptIdb = !primaryReady || !primaryBlocked;
     // v171: argent-data-v1 no se borra al guardar; solo desde Ajustes.
     // Sin vía de guardado (bloqueado + cuota) no se marca el cambio.
     if (serialized !== lastSaved && (localOk || willAttemptIdb)) {
-      lastSaved = serialized; lastSavedState = JSON.parse(serialized); onLocalChange();
+      lastSaved = serialized; lastSavedState = null; onLocalChange();
     }
     if (primaryReady && !primaryBlocked) {
       const attempt = primaryStorage.write(serialized);
@@ -184,10 +184,10 @@ export function createStore(ctx) {
         // que el siguiente save() reintente y vuelva a marcar el cambio.
         void attempt.then(backend => {
           if (backend === 'indexedDB' || safeGet(STORE_KEY) === serialized) return;
-          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedState; }
+          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedStateValue; }
           notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
         }).catch(() => {
-          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedState; }
+          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedStateValue; }
           notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
         });
       }
@@ -198,7 +198,7 @@ export function createStore(ctx) {
       // initAutoBackups lo escribe (y avisa si tampoco entra ahí).
       pendingPrimary = serialized;
       pendingLocalFailed = !localOk;
-      pendingPrevSaved = prevSaved; pendingPrevSavedState = prevSavedState;
+      pendingPrevSaved = prevSaved; pendingPrevSavedState = prevSavedStateValue;
       return true;
     }
     // Principal bloqueado (texto de IndexedDB no válido, no se pisa) y

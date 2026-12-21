@@ -90,7 +90,7 @@ test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', 
   assert.match(strip, /work-main/);
   assert.match(ios, /\.work-main\{display:flex;align-items:center;gap:12px[;}]/);
   assert.match(ios, /\.patrimonio-hero\{padding:10px 16px 2px\}/);
-  assert.match(ios, /\.patrimonio-amount\{font-size:max\(12px,min\(2\.375rem,10\.5vw\)\)/);
+  assert.match(ios, /\.patrimonio-amount\{font-size:max\(var\(--fs-hero-amount\),min\(2\.375rem,10\.5vw\)\)/);
   assert.match(ios, /\.patrimonio-account\{[^}]*padding:6px 0/);
 });
 

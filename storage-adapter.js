@@ -10,7 +10,7 @@
 // su texto (o uno posterior que lo sustituye) queda confirmado, así el
 // aviso de «no se ha podido guardar» de store.js sigue siendo honesto.
 // flush() fuerza lo pendiente (read() lo usa antes de leer).
-export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-data-idb-v1',debounceMs=275}){
+export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-data-idb-v1',debounceMs=275,timers={setTimeout:(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimeout:id=>globalThis.clearTimeout(id)}}){
   let backend='localStorage';
   /** @type {Promise<unknown>} */
   let tail=Promise.resolve();
@@ -35,7 +35,7 @@ export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-
     return run;
   };
   const flush=()=>{
-    if(timer){clearTimeout(timer);timer=null;}
+    if(timer){timers.clearTimeout(timer);timer=null;}
     if(!pending)return tail;
     const {text,waiters}=pending;
     pending=null;
@@ -56,10 +56,8 @@ export function createStorageAdapter({local,idb,key='aine-data-v1',marker='aine-
     return new Promise(resolve=>{
       if(pending){pending.text=text;pending.waiters.push(resolve);}
       else pending={text,waiters:[resolve]};
-      if(timer)clearTimeout(timer);
-      timer=setTimeout(()=>{timer=null;void flush();},debounceMs);
-      // En Node (tests) el temporizador no debe retener el proceso.
-      /** @type {any} */ (timer)?.unref?.();
+      if(timer)timers.clearTimeout(timer);
+      timer=timers.setTimeout(()=>{timer=null;void flush();},debounceMs);
     });
   };
   const read=async()=>{
