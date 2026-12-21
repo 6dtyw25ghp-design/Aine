@@ -80,6 +80,6 @@ test('v216 F1 · hojas no cierran si dispatch falla (guardia v208)', () => {
 });
 
 test('v216 · versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v228'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v228'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v229'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v229'/);
 });

@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v229
+
+## Chips de Tipo uniformes con texto grande (Adri)
+
+- Hecho: a petición de Adri («Se ve mal», captura 2026-12-21 con texto grande), los chips de «Tipo» en «Turno o día» dejan de salir enormes y desiguales según el largo de la palabra (4 + 2, con el padding asimétrico de los chips de categoría): rejilla 3×2 de celdas iguales, 48px de alto, padding simétrico y letra acotada por ancho de pantalla (`clamp(12px,4.1vw,17px)`) para que «Vacaciones» quepa entera a 320-430 sin recorte. Test primero en rojo (`tests/v229.test.mjs`, 2 casos); expectativas de versión anteriores ajustadas a v229 explicándolo, sin borrar cobertura. v221 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium con raíz 23px (320/390/402/430: seis celdas iguales, sin recorte); falta el veredicto de Adri en su iPhone con su tamaño de texto. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v228
 
 ## Build de Pages en verde: CI preparada sin fingirla activa
@@ -64,11 +72,3 @@
 - Hecho 4: importe de Gasto/Ingreso/Transferencia ≥40px a 375×667 y ≥56px a 390×844, campos en dos columnas para conservar teclado completo y Guardar sin scroll; keypad y parseo intactos.
 - Parcial 5: baseline de sellado incremental por filas tocadas y `lastSavedState` perezoso (sin reparsear en cada guardado); `touchedSinceStamp` sigue recorriendo identidades y los mutadores aún no declaran tocadas, así que el guardado no es O(tocadas) completo. WebKit/iPhone pendientes de veredicto.
 - No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros. v214 archivada (≤8 entradas).
-
-# Cambios · aine-v221
-
-## Números del finde igual que el resto (Adri)
-
-- Hecho: a petición de Adri («Los números de los días del finde semana ponlos igual que el resto»), fuera el atenuado (`--dim`) del numeral de sábado y domingo en el calendario: vista Mes (`.day.weekend .num`, que también cubre la tira de «Tu semana» en Hoy) y vista Semana (`.week-day-row.weekend .week-day-date`). El número se pinta ahora como el de cualquier otro día; se conserva el borde de celda del finde en modo relleno y los marcadores con forma, paleta e importes intactos. Test primero en rojo (`tests/v221.test.mjs`, 2 casos); expectativas de versión de tests anteriores ajustadas a v221 explicándolo, sin borrar cobertura. v213 archivada en `CHANGELOG-archive.md` (≤8 entradas).
-- Parcial: verificación en Node/Chromium (suite, tsc, E2E y captura Calendario con texto grande en el informe de entrega); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
-- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

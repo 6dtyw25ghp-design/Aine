@@ -932,6 +932,11 @@ img,svg{max-width:100%}
 /* 2: repetir esta semana, 7 chips en una fila 320-430 */
 #s-repeat-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 #s-repeat-days .chip{min-width:0;min-height:44px;padding:0;justify-content:center}
+/* v229: «Tipo» en rejilla 3×2 uniforme (captura Adri, texto grande:
+   chips enormes y desiguales según la palabra). Letra acotada por
+   ancho de pantalla para que «Vacaciones» quepa a 320-430. */
+#s-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+#s-types .chip{width:100%;min-width:0;min-height:48px;padding:0 6px;justify-content:center;white-space:nowrap;font-size:clamp(12px,4.1vw,17px)}
 .sheet:has(> .sheet-foot) .sheet-scroll{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 /* 3: KPI de Hoy sin recorte, ancho según contenido */
 /* 5: Este mes legible en 3 líneas de contenido */

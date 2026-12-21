@@ -1,11 +1,9 @@
-# RESULTADOS · aine-v228
+# RESULTADOS · aine-v229
 
-- Node: v24.22.1 en local; reproducción del runner con Node v22.24.0, TZ=UTC.
-- Checkout confirmado en aine-v226 antes de editar, pese al aviso de ejecución; suite base: 899/899. aine-v227 publicada en `main` (`beabc60`) tras crear Adri `.github/workflows/pages.yml` (`e1bd4a9`).
-- Run de Pages de v227: rojo en el paso de tests (build failure, deploy omitido). Causa reproducida en checkout limpio con el `ci.yml` real y Node 22: 900/902; fallaban v219 E2 y v222, que exigían en `.github/workflows/ci.yml` contenido solo presente en local/`docs/` (la integración no puede escribir workflows, 403).
-- Test primero en rojo: `tests/v228.test.mjs`, 2 casos; expectativas v219/v222 y de versión corregidas explicándolo, sin borrar cobertura. El `ci.yml` local queda igualado al real.
-- Suite final en checkout limpio con Node 22 y el paso exacto del workflow (guardia cancelled/fail y total ≥899): 904 tests, 904 pasados, 0 fallados, 0 cancelados, 0 omitidos.
-- TypeScript: `npx -y -p typescript@5.9.3 tsc --checkJs --noEmit -p jsconfig.json` → 0 errores.
-- E2E Chromium: 60 en verde, 0 en rojo, 0 saltados de 60 en v227; en v228 solo cambian tests/docs/versión, sin tocar runtime salvo VERSION/CACHE. WebKit no ejecutado en local; faltan dependencias del sistema.
-- Caché: aine-v228, hash 90df7582b22054fc, `check-cache-version` ok. Build `dist/`: 46 archivos, aine-v228, huella 6eaa738a765921a9.
-- Parcial: C5 aún no despliega; faltan la variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions tras ver build en verde. Actualizar el `ci.yml` real sigue siendo paso manual de Adri. Nada declarado «verificado en iPhone» por v228.
+- Checkout confirmado en aine-v228 pese al aviso de ejecución; suite base 904/904 y remoto `main` en `03aa4d0` antes de editar.
+- Captura de Adri (2026-12-21, texto grande): chips de «Tipo» enormes y desiguales. Test primero en rojo: `tests/v229.test.mjs`, 2 casos.
+- Hecho: `#s-types` en rejilla 3×2 de celdas iguales (`repeat(3,minmax(0,1fr))`, filas `1fr`), chips de 48px con padding simétrico y letra acotada por ancho (`clamp(12px,4.1vw,17px)`), sin recorte de «Vacaciones».
+- Geometría Chromium con raíz 23px: 320 → 6×(88×48, 13,12px); 390 → 6×(111,3×48, 15,99px); 402 → 6×(115,3×48, 16,48px); 430 → 6×(124,7×48, 17px). Sin recorte en ninguna. Capturas en `~/workspace/aine-v229-capturas/`.
+- Suite final: 906 tests, 906 pasados, 0 fallados, 0 cancelados, 0 omitidos. TypeScript 5.9.3: 0 errores. E2E Chromium: 60 en verde, 0 en rojo, 0 saltados de 60. WebKit no ejecutado.
+- Caché aine-v229, hash 81a430800c8d8e05, `check-cache-version` ok. Build `dist/`: 46 archivos, aine-v229, huella 6d1fc58f0511b0fb.
+- Parcial: falta el veredicto de Adri en su iPhone con su tamaño de texto; nada declarado «verificado en iPhone». C5 sigue sin desplegar (variable y Source pendientes). C2 sin activar; ledger en observación; registro público abierto; sync/cifrado/formato/producción Supabase sin tocar; cifras intactas, dinero en céntimos enteros.
