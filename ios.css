@@ -425,8 +425,8 @@ html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,
 #tabbar .tab .svg-ico{width:30px;height:30px;stroke-width:1.7}
 #tabbar .tab.active{color:var(--accent);font-weight:500}
 #tabbar .tab.active .ico{transform:none}
-#tabbar .pill-bg{top:4px;height:56px;background:rgba(0,0,0,.30);border-radius:28px;box-shadow:none;border:0;filter:none;transition:transform 250ms var(--spring),width .22s var(--ease-ref),height .22s var(--ease-ref),top .22s var(--ease-ref),opacity .2s ease-out,background-color .18s ease-out,box-shadow .18s ease-out}
-#tabbar.dragging .pill-bg{height:73px;top:-4.5px;border-radius:37px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 50%,rgba(255,255,255,.12)),rgba(44,44,46,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.35),inset 3px 0 7px rgba(0,0,0,.22),inset -3px 0 7px rgba(0,0,0,.22);transition:width .22s var(--ease-ref),height .22s var(--ease-ref),top .22s var(--ease-ref),background-color .18s ease-out,box-shadow .18s ease-out,opacity .15s ease-out}
+#tabbar .pill-bg{top:4px;height:56px;background:rgba(0,0,0,.30);border-radius:28px;box-shadow:none;border:0;filter:none;transition:transform 250ms var(--spring),opacity .2s ease-out}
+#tabbar.dragging .pill-bg{height:73px;top:-4.5px;border-radius:37px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 50%,rgba(255,255,255,.12)),rgba(44,44,46,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.35),inset 3px 0 7px rgba(0,0,0,.22),inset -3px 0 7px rgba(0,0,0,.22);transition:none}
 html[data-theme="light"] #tabbar .pill-bg{background:rgba(60,60,67,.14)}
 html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 50%,rgba(255,255,255,.45)),rgba(249,249,251,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.7),inset 3px 0 7px rgba(60,60,67,.14),inset -3px 0 7px rgba(60,60,67,.14)}
 #tabbar,#tabbar .tab{touch-action:none}
@@ -449,7 +449,7 @@ html,body{min-height:100dvh}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}
-.sheet{border-top:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none;transition:transform .5s var(--ease-ref)}
+.sheet{border-top:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none}
 html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet .grab{opacity:.45;width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
 .sheet.detent-medium{max-height:72dvh}
@@ -458,7 +458,7 @@ html[data-theme="light"] .sheet{background:var(--bg)}
 body.sheet-medium #app{opacity:.28}
 /* v224: sin escalar toda la app tras la hoja (repintado entero). */
 body.sheet-tall #app{opacity:.28}
-#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .2s var\(--ease-ref\)}
+#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .18s var(--ease-ref)}
 
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
@@ -991,3 +991,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
  .movement-sheet .movement-fields .sheet-row select,.movement-sheet .movement-fields .sheet-row input{margin:0;max-width:100%;width:100%;text-align:left;min-height:32px}
  .movement-sheet .movement-fields .chev{display:none}
 }
+
+/* v225: sin backdrop-filter mientras un plegable se mueve o hay hoja
+   abierta; el fondo opaco de las barras no cambia de aspecto. */
+body.fold-animating #tabbar,body.fold-animating #compact-bar,body.sheet-open #tabbar,body.sheet-open #compact-bar{-webkit-backdrop-filter:none;backdrop-filter:none}

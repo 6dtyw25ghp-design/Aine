@@ -1121,3 +1121,14 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
   #tabbar{width:calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:6px 3px}
 }
 }
+
+/* v225: plegables fluidos (animateFolds en util.js). El envoltorio
+   es display:contents en reposo (no cambia el layout) y solo
+   durante la animación recorta y aísla su layout/pintura. */
+.fold-anim{display:contents}
+details.fold-animating{overflow:hidden}
+details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout paint}
+details summary .chev{transition:transform .24s var(--ease-ios)}
+details.fold-closing>summary .chev.chev{transform:rotate(0deg)}
+details.fold-opening>summary .chev.chev{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){details summary .chev{transition:none}}

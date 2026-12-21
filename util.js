@@ -109,10 +109,86 @@ export const currentTranslate = el => {
 };
 export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
 
-// v224 (Adri: «simplifica no arregla animaciones»): los plegables
-// abren/cierran al instante, sin animar la altura (recalculaba el
-// layout de toda la página en cada frame y en su iPhone iba mal).
-// Solo gira el chevron (transform).
+// v225 (Adri: «no es del todo fluida cuando cierras la pestaña,
+// revisa todas las animaciones»): el cierre instantáneo de v224
+// saltaba. Plegables fluidos de verdad: se anima solo la altura del
+// cuerpo envuelto (contain layout/paint lo aísla), interrumpible a
+// mitad desde la altura visual, chevron y aria-expanded al momento,
+// y durante la animación se apaga el backdrop-filter de las barras
+// (en Safari repintaba el cristal en cada frame: era el tirón).
+// Reduced-motion: nativo instantáneo.
+let foldAnimating = 0;
+export function animateFolds(root, onToggle) {
+  if (!root?.querySelectorAll) return;
+  root.querySelectorAll('details').forEach(det => {
+    if (det.dataset.foldBound) return;
+    const summary = det.querySelector(':scope > summary');
+    if (!summary) return;
+    det.dataset.foldBound = '1';
+    summary.setAttribute('aria-expanded', String(det.open));
+    let wrap = det.querySelector(':scope > .fold-anim');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'fold-anim';
+      [...det.childNodes].forEach(n => { if (n !== summary) wrap.append(n); });
+      det.append(wrap);
+    }
+    let anim = null, target = det.open;
+    summary.addEventListener('click', e => {
+      if (e.target.closest('a,button,input,select,textarea')) return;
+      if (reducedMotion() || !wrap.animate) {
+        requestAnimationFrame(() => summary.setAttribute('aria-expanded', String(det.open)));
+        return;
+      }
+      e.preventDefault();
+      const opening = !target;
+      target = opening;
+      onToggle?.(det, opening);
+      summary.setAttribute('aria-expanded', String(opening));
+      det.classList.toggle('fold-closing', !opening);
+      det.classList.toggle('fold-opening', opening);
+      if (!opening && wrap.contains(document.activeElement))
+        summary.focus({ preventScroll: true });
+      // En reposo el envoltorio es display:contents y su rect mide 0:
+      // medir tras poner fold-animating (block) o el cierre salta.
+      const wasAnimating = det.classList.contains('fold-animating');
+      det.open = true;
+      det.classList.add('fold-animating');
+      wrap.style.height = 'auto';
+      const full = wrap.scrollHeight;
+      const from = wasAnimating ? wrap.getBoundingClientRect().height
+        : opening ? 0 : full;
+      const to = opening ? full : 0;
+      if (Math.abs(to - from) < 1) {
+        anim?.cancel(); anim = null;
+        det.open = opening; wrap.style.height = '';
+        det.classList.remove('fold-closing', 'fold-opening', 'fold-animating');
+        return;
+      }
+      anim?.cancel();
+      foldAnimating++;
+      document.body.classList.add('fold-animating');
+      const dist = Math.abs(to - from);
+      const dur = Math.round(Math.min(320, Math.max(190, 200 + dist * .28)));
+      anim = wrap.animate(
+        [{ height: `${from}px`, opacity: opening ? .35 : 1 },
+         { height: `${to}px`, opacity: opening ? 1 : .35 }],
+        { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+      const mine = anim;
+      const done = () => {
+        foldAnimating = Math.max(0, foldAnimating - 1);
+        if (!foldAnimating) document.body.classList.remove('fold-animating');
+        if (anim !== mine) return;
+        anim = null;
+        det.classList.remove('fold-closing', 'fold-opening', 'fold-animating');
+        wrap.style.height = '';
+        mine.cancel();
+        det.open = target;
+      };
+      mine.finished.then(done, done);
+    });
+  });
+}
 
 // Geometría dinámica (barras, sobres, mini-líneas): las plantillas llevan
 // data-w/data-h/data-left/data-i y aquí se aplica por CSSOM. Así no hace

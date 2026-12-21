@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v225
+
+## Animaciones arregladas, no simplificadas (Adri)
+
+- Hecho: a petición de Adri («No es del todo fluida cuando cierras la pestaña, revisa todas y cada una de las animaciones de la app entera»), los plegables (Tu semana, vencidos, categorías, fecha, privacidad, hojas) cierran y abren fluidos: altura del cuerpo envuelto con `contain:layout paint`, interrumpible a mitad desde la altura visual, chevron y `aria-expanded` al momento, semana persistida al tocar y reduced-motion instantáneo. Durante el movimiento se apaga el `backdrop-filter` de barra y compacta (Safari repintaba el cristal en cada frame: era el tirón), también con hoja abierta.
+- Hecho, revisión de todas las animaciones: la lente de la barra ya no transiciona `width/height/top/box-shadow/background` (iba por detrás del dedo) y al arrastrar no lleva transición; fuera la `transition:transform .5s` de la hoja que peleaba con entrada, cierre y arrastre, y corregida la transición inválida de `#app`; la hoja cierra bajando entera en 280ms sin la cola muerta de 350ms de las hojas con navegación; push/pop de 400 a 320ms; swipe de calendario con capa propia; salida de fila de pago solo transform/opacity. Quedan transform/opacity cortos en segmentado, interruptor, swipe de filas, toast, teclado y pulsación, ya correctos. Test primero en rojo (`tests/v225.test.mjs`, 4 casos) y E2E de altura intermedia al cerrar Tu semana con interrupción; expectativas v223/v224/ui ajustadas explicándolo. v217 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez real al cerrar Tu semana y la hoja). Nada declarado «verificado en iPhone».
+- No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v224
 
 ## Animaciones simplificadas, no arregladas (Adri)
@@ -64,18 +73,4 @@
 - Hecho S1: «Añadir» se lee como acción: círculo relleno de 44px en color de acento (--ios-fill, el relleno con blanco ≥4,5:1) con el trisquel blanco de 26px dentro, en claro y oscuro. Sigue abriendo la hoja sin cambiar de página, con aria-haspopup="dialog" y nombre accesible «Añadir»; al arrastrar la lente sobre él se agranda como antes. Sin nombres visibles, iconos a 30px, barra de 64px subida (v211/v212) y trisquel intacto como motivo.
 - Hecho: test primero en rojo (tests/v218.test.mjs, 4 casos: 3 en rojo); expectativas de versión de tests anteriores ajustadas a v218 explicándolo. v210 archivada en CHANGELOG-archive.md (≤8 entradas).
 - Parcial: verificación en Node/Chromium con captura de la barra en claro y oscuro; falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
-- No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v217
-
-## Prompt visual sobre v216: zoom, hojas, calendario Semana y estructura
-
-- Hecho V1: a ≤260px (zoom 200%) las filas de pago pasan a dos líneas sin partir títulos letra a letra ni solapar importe/Apuntar/···, los tiles de Hoy envuelven etiquetas sin «…» y cabeceras/filas de las pestañas y hojas envuelven; la barra ya iba sin nombres por decisión de Adri, así que no hay etiqueta que truncar.
-- Hecho V2: hoja Nuevo gasto/ingreso compacta (filas y teclas a 44px, importe y pie con menos aire) para que la fila de la coma entre completa sobre «Guardar» a 390×844 y 375×667 sin scroll; Guardar de arriba y de abajo siguen haciendo exactamente lo mismo. Sin tocar keypad.js ni el parseo.
-- Hecho V4: leyenda del calendario en rejilla de 3 sin huérfanos, marcadores con forma además de color (círculo, anillo, cuadrado, triángulo, rombo y discontinuo), fin de semana con numeral atenuado y «Libre»/«Fest.» en la celda; paleta pastel, modo puntos/relleno e importes de celda intactos.
-- Hecho V5/V6/V7: Entra en verde y Sale en rojo suave, ambos con signo, en Finanzas y listas; importe de la previsión de bote en negrita sin cambiar texto ni fórmula; separador de tiles a hairline, «···» a pleno contraste, «Transferencia» envuelve sin apretarse, «Apuntar» sobre fondo sólido ≥4,5:1 y bolt solo para «Cerrar el día» (paleta para Apariencia, vibración y alerta con icono propio).
-- Hecho S2/S3/S5: hoja Añadir agrupada en Dinero/Trabajo con los mismos data-menu; «Cerrar el día» elevado como tarjeta destacada con «Tu turno acabó a las HH:MM» y resumen «Día cerrado ✓» sin cambiar cuándo se eleva; vencidos de Finanzas plegables con contador y total; tarjeta de estado en Ajustes (sincronización real y última copia, aviso con el umbral vigente de 30 días) con Cuenta y Datos justo debajo.
-- Hecho S4: vista Semana en Calendario (selector Mes|Semana, nace en Mes en instalaciones existentes y se recuerda como pref local), una fila por día con tipo/festivo, horario y partido, horas, bote y pagos que vencen o vencidos, pie con horas frente a contrato y total de bote, navegación anterior/siguiente/Hoy y la misma hoja del día que Mes. Agrupación pura `calendarWeek` en el modelo con test; sin campos nuevos en el estado sincronizado.
-- Hecho: test primero en rojo (`tests/v217.test.mjs`, 12 casos, 12 en rojo); expectativas de versión ajustadas a v217 explicándolo. v209 archivada en `CHANGELOG-archive.md` (≤8 entradas).
-- Parcial: V3 (pestaña activa en oscuro) y S1 (botón central diferenciado) no se aplican: Adri pidió la barra igual a su captura de WhatsApp, sin nombres, iconos SF a 30px y trisquel central sin fondo, y eso manda sobre el prompt. El swipe horizontal en Semana no se añade (botones anterior/siguiente/Hoy) para no chocar con el deslizar entre pestañas. Verificación en Node/Chromium con capturas antes/después a 195/260/320/375/390/430 en claro y oscuro (es-ES, Europe/Madrid); falta el veredicto en el iPhone de Adri. Nada declarado «verificado en iPhone».
 - No hecho: ledger sin activar (solo observación); registro público abierto sin tocar; espejo localStorage intacto; producción Supabase/SQL/RLS/grants sin tocar; C2/C3/C5 sin activar; sync, cifrado y formato de datos sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

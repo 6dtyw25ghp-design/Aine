@@ -2274,9 +2274,10 @@ export const scenarios = [
     assert.ok(week.every(x => x.clip <= 1), `Semana detalle cortado ${JSON.stringify(week)}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
-  // v224: Tu semana abre/cierra al instante (sin altura animada) y
-  // cambiar de día en la hoja es instantáneo, scrim fijo.
-  ['v224 animaciones simplificadas Tu semana y cambiar día', async (browser, baseURL) => {
+  // v225: Tu semana cierra/abre fluido (altura intermedia, no salto),
+  // interrumpible a mitad, sin backdrop-filter durante el movimiento;
+  // cambiar de día sigue instantáneo, scrim fijo.
+  ['v225 animaciones fluidas Tu semana y cambiar día', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402, height: 874 });
     await page.waitForTimeout(400);
     const heights = await page.evaluate(async () => {
@@ -2284,19 +2285,23 @@ export const scenarios = [
       const sum = det.querySelector('summary');
       const openH = det.getBoundingClientRect().height;
       sum.click();
-      const closedNow = { h: det.getBoundingClientRect().height, open: det.open,
-        anims: det.getAnimations().length };
-      sum.click();
-      const reopenedNow = { h: det.getBoundingClientRect().height, open: det.open,
-        anims: det.getAnimations().length };
-      return { openH, closedNow, reopenedNow };
+      await new Promise(r => setTimeout(r, 90));
+      const mid = { h: det.getBoundingClientRect().height,
+        blur: getComputedStyle(document.querySelector('#tabbar')).backdropFilter,
+        expanded: sum.getAttribute('aria-expanded') };
+      sum.click(); // interrumpir el cierre: reabre desde la altura visual
+      await new Promise(r => setTimeout(r, 90));
+      const mid2 = det.getBoundingClientRect().height;
+      await new Promise(r => setTimeout(r, 500));
+      return { openH, mid, mid2, endH: det.getBoundingClientRect().height, open: det.open };
     });
-    assert.ok(heights.closedNow.h < heights.openH - 20, JSON.stringify(heights));
-    assert.equal(heights.closedNow.open, false);
-    assert.equal(heights.reopenedNow.open, true);
-    assert.ok(Math.abs(heights.reopenedNow.h - heights.openH) <= 1, JSON.stringify(heights));
-    assert.equal(heights.closedNow.anims + heights.reopenedNow.anims, 0,
-      `plegable con animación: ${JSON.stringify(heights)}`);
+    assert.ok(heights.mid.h < heights.openH - 5 && heights.mid.h > 46,
+      `cierre con altura intermedia, no salto: ${JSON.stringify(heights)}`);
+    assert.equal(heights.mid.blur, 'none');
+    assert.equal(heights.mid.expanded, 'false');
+    assert.ok(heights.mid2 > heights.mid.h, `reapertura interrumpida sube: ${JSON.stringify(heights)}`);
+    assert.equal(heights.open, true);
+    assert.ok(Math.abs(heights.endH - heights.openH) <= 1, JSON.stringify(heights));
     // Cambiar de día: título cambia al instante, scrim estático, sin slide.
     await page.locator('.week-strip .day.today, .week-strip .day').first().click();
     await page.waitForTimeout(500);

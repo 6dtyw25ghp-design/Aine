@@ -383,7 +383,7 @@ export function createGestures(ctx) {
       const pageW = () => (viewport?.clientWidth || track.clientWidth || 0) + GAP;
       const paint = x => { track.style.transform = `translate3d(${x}px,0,0)`; };
       const clearInline = () => {
-        track.style.transform = ''; track.style.transition = ''; track.style.animation = '';
+        track.style.transform = ''; track.style.transition = ''; track.style.animation = ''; track.style.willChange = '';
         if (viewport) { viewport.style.height = ''; viewport.style.transition = ''; }
       };
       const settleTo = (targetX, dur, done) => {
@@ -430,7 +430,7 @@ export function createGestures(ctx) {
         active = true; horizontal = false;
         baseX = currentTranslate(track).x; dx = baseX;
         trackVel.start(t.clientX, t.clientY);
-        track.style.transition = 'none';
+        track.style.transition = 'none'; track.style.willChange = 'transform';
       }, { passive: true });
       track.addEventListener('touchmove', e => {
         if (!active) return;
@@ -538,13 +538,13 @@ export function createGestures(ctx) {
     page.animate(kind === 'push'
       ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }]
       : [{ transform: 'translateX(-30%)', opacity: .6 }, { transform: 'translateX(0)', opacity: 1 }],
-      { duration: 400, easing: ease });
+      { duration: 320, easing: ease });
     const out = wrap.animate(kind === 'push'
       ? [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-30%)', opacity: .6 }]
       : [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }],
-      { duration: 400, easing: ease });
+      { duration: 320, easing: ease });
     const done = () => { wrap.remove(); page.classList.remove('push-in', 'pop-in'); };
-    out.finished.then(done, done); setTimeout(done, 500);
+    out.finished.then(done, done); setTimeout(done, 380);
   }
   const resetOpenSwipe = () => { openSwipeWrap = null; };
   const isClickSuppressed = () => Date.now() < suppressClickUntil;

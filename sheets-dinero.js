@@ -355,10 +355,10 @@ export function createSheetsDinero(ctx) {
     document.body.append(clone);
     const done = () => clone.remove();
     clone.animate([
-      { opacity: 1, height: clone.style.height, transform: 'translateY(0)' },
-      { opacity: 0, height: '0px', transform: 'translateY(-4px)' },
-    ], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' }).finished.then(done, done);
-    setTimeout(done, 400);
+      { opacity: 1, transform: 'translateY(0)' },
+      { opacity: 0, transform: 'translateY(-6px)' },
+    ], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' }).finished.then(done, done);
+    setTimeout(done, 300);
   }
   function openPaySheet(type, id, period) {
     const pay = type === 'recurring' ? getState().recurring.find(r => r.id === id) : getState().scheduled.find(p => p.id === id);

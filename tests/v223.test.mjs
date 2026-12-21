@@ -24,8 +24,8 @@ test('v223 importe largo de celda escala por ancho de pantalla', () => {
 });
 // v224 supersede: Adri dijo «siguen mal» y «simplifica no arregla
 // animaciones»: plegables y cambio de día instantáneos (tests/v224).
-test('v223->v224 plegables y día instantáneos, sin altura animada', () => {
-  assert.doesNotMatch(read('util.js'), /animateFolds/);
+test('v223->v225 plegables fluidos y día instantáneo', () => {
+  assert.match(read('util.js'), /animateFolds/);
   const sheets = read('sheets.js');
   assert.match(sheets, /day-swap/);
   assert.match(read('styles.css'), /\.sheet\.day-swap\{animation:none\}/);

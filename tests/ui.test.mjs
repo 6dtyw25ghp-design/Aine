@@ -698,7 +698,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // Cierre de hojas rápido: 190/160 ms, timer exacto, encadenado a 80 ms.
   assert.match(css, /\.sheet\.closing\{animation:sheet-out \.19s/);
   assert.match(css, /\.sheet\.context\.closing\{animation:context-out \.16s/);
-  assert.match(app, /const dur = context \? 160 : sheet\.classList\.contains\('nav-sheet'\) \? 350/);
+  assert.match(app, /const dur = context \? 160 : \(y > 24 \? 200 : 280\)/); // v225: cierre sin cola de 350ms
   assert.match(app, /sheetClosing = setTimeout\(finish, dur\)/);
   assert.match(app, /reducedMotion\(\) \? 0 : 80/);
   // Continuidad al interrumpir: posición visual actual en cápsula,

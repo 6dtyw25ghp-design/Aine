@@ -8,14 +8,12 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 // instantáneos, sin entradas escalonadas de página/tarjetas/mes/
 // barras ni escalado de toda la app tras la hoja. Quedan solo
 // transform/opacity cortos: hoja, cápsula, chevron, pulsación.
-test('v224 plegables instantáneos: sin animación de altura', () => {
-  const util = read('util.js');
-  assert.doesNotMatch(util, /animateFolds/);
-  assert.doesNotMatch(read('app.js'), /animateFolds/);
-  assert.doesNotMatch(read('sheets.js'), /animateFolds/);
+// v225 supersede: Adri dijo que el cierre instantáneo no era fluido
+// («revisa todas las animaciones»): plegables animados bien hechos
+// (tests/v225), sin volver a las cascadas de página.
+test('v224->v225 plegables fluidos, sin cascadas', () => {
+  assert.match(read('util.js'), /animateFolds/);
   const css = read('styles.css') + read('ios.css');
-  assert.doesNotMatch(css, /fold-animating|fold-closing/);
-  // El chevron sí gira: es transform, no layout.
   assert.match(css, /summary \.chev\{transition:transform/);
 });
 test('v224 cambiar de día instantáneo: sin slide ni morph de altura', () => {
@@ -43,7 +41,7 @@ test('v224 la app tras la hoja ya no se escala entera', () => {
   assert.doesNotMatch(ios, /body\.sheet-tall #app\{transform:scale/);
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
-test('v224 versión aine-v224', () => {
-  assert.match(read('constants.js'), /aine-v224/);
-  assert.match(read('sw.js'), /aine-v224/);
+test('v224 versión aine-v225 (actualizada en v225)', () => {
+  assert.match(read('constants.js'), /aine-v225/);
+  assert.match(read('sw.js'), /aine-v225/);
 });

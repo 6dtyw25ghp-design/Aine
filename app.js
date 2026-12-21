@@ -1,5 +1,5 @@
 import * as M from './model.js';
-import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry } from './util.js';
+import { $, esc, monthName, capFirst, reducedMotion, announce, icon, scrollTopSmooth, currentTranslate, applyGeometry, animateFolds } from './util.js';
 import { createStore } from './store.js';
 import { createSyncUI } from './sync-ui.js';
 import { createSheets } from './sheets.js';
@@ -441,6 +441,11 @@ function renderInner() {
   });
   const weekFold = $('#week-details', app);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
+  // v225: plegables fluidos; la semana guarda su estado al tocar,
+  // sin esperar a que acabe la animación de cierre.
+  animateFolds(app, (det, opening) => {
+    if (det.id === 'week-details') { prefs.weekOpen = opening; savePrefs(); }
+  });
   const usage = $('#storage-usage', app);
   if (usage) {
     // Medidor honesto: tope real medido y copias IndexedDB aparte.

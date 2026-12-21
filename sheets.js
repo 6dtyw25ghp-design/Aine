@@ -4,7 +4,7 @@
 // render para el refresco pendiente al cerrar y consumeDayRefresh para
 // leer/limpiar ese aviso sin capturar estado de app.js. chainToken vive
 // aquí; fuera solo se invalida con bumpChainToken().
-import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry } from './util.js';
+import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry, animateFolds } from './util.js';
 
 export function createSheets(ctx) {
   const { render, consumeDayRefresh, gesturesOff = () => false } = ctx;
@@ -357,6 +357,7 @@ export function createSheets(ctx) {
         placeThumb(true);
       }));
     });
+    animateFolds(sheetEl);
     labelGroups(sheetEl);
     bindSignButtons(sheetEl);
     onMount?.(sheetEl);
@@ -391,15 +392,15 @@ export function createSheets(ctx) {
     // timer dura exactamente la animación: nada retenido al final.
     const context = sheet.classList.contains('context');
     const y = Math.max(0, currentTranslate(sheet).y);
-    const dur = context ? 160 : sheet.classList.contains('nav-sheet') ? 350 : (y > 24 ? 150 : 190);
+    const dur = context ? 160 : (y > 24 ? 200 : 280); // v225: baja entera, sin cola muerta de 350ms
     if (sheet.animate) {
       sheet.style.animation = 'none';
       const cs = getComputedStyle(sheet);
       const scale = (() => { try { return new DOMMatrixReadOnly(cs.transform).a || 1; } catch { return 1; } })();
       sheet.animate(
         [{ transform: `translate3d(0,${y}px,0) scale(${scale})`, opacity: cs.opacity },
-         { transform: `translate3d(0,${y + (context ? 16 : 48)}px,0) scale(${context ? .985 : 1})`, opacity: 0 }],
-        { duration: dur, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+         { transform: context ? `translate3d(0,${y + 16}px,0) scale(.985)` : `translate3d(0,calc(100% + ${y + 24}px),0)`, opacity: context ? 0 : 1 }],
+        { duration: dur, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
       if (scrim?.animate) {
         scrim.style.animation = 'none';
         scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }],
