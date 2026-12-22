@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v245
+
+## Barra YouTube: pastilla ancha y cristal ligero (Adri)
+
+- Hecho: Adri probó la v244 y la barra seguía sin estar como la de YouTube o no iba fluida. Medida fina de su captura (515×1120, escalada a 402pt): cápsula inset ~21, alto ~51 y pastilla ancha (~80×39, casi todo el segmento); la nuestra era inset 16, alto 56 y pastilla estrecha de 64×48, y ahí estaba la diferencia. Ahora inset 20, alto 52, radio 26, pastilla de segmento+4 × 40 centrada en el icono (v240) y cristal más translúcido y ligero: `rgba(15,15,15,.48)` con blur 18px/saturate 160% en oscuro y `.55` en claro, un solo material en reposo, arrastre y asentamiento. Fluidez: el blur de 28px obligaba a Safari a repintar el cristal cada frame; baja a 18px, la pastilla ya no transiciona opacidad y el muelle pasa de k=340 a k=520 (asentamiento corto, sin flotar), todo en transform/WAAPI como siempre. Test primero en rojo (`tests/v245.test.mjs`, 2 casos); expectativas históricas de barra/versión actualizadas explicándolo, sin borrar cobertura. v237 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra como YouTube: cápsula baja, pastilla ancha, translucidez y fluidez al cambiar de pestaña). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v244
 
 ## Barra YouTube más arriba y translúcida (Adri)
@@ -54,12 +62,4 @@
 
 - Hecho: a petición de Adri («Vuelve a ponerle el círculo al trisquel y cambia el azul por el rojo»), Añadir recupera el círculo de acento con el trisquel blanco dentro —ahora rojo sólido `rgb(179,38,30)`, 40px con márgenes de -4px para que la etiqueta siga alineada con el resto en la barra con nombres— y los tonos azules de la barra pasan a rojo en oscuro y claro: indicador pastilla `rgb(147,0,10)`/`rgb(255,218,214)`, icono activo y ripple en el mismo par tonal, etiqueta enfocada en claro `rgb(65,0,2)`. Sin rastro del azul anterior en la barra; iconos fijos de v237, etiquetas, fondo opaco sin cristal y muelle WAAPI intactos. Test primero en rojo (`tests/v238.test.mjs`, 2 casos); expectativas históricas de color y de versión actualizadas explicándolo, sin borrar cobertura. v230 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (círculo rojo del trisquel, barra en rojo, etiquetas enteras y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v237
-
-## Iconos de la barra fijos al seleccionar (Adri)
-
-- Hecho: a petición de Adri («Que los iconos de la barra no cambien cuando estén seleccionados»), cada pestaña lleva un solo icono, siempre el mismo outline iOS (house, calendar, trisquel intacto, creditcard, slider.horizontal.3): fuera el crossfade outline→`.fill` (`.ico-stack`) y el cambio de grosor de trazo al activarse (1.7/1.4 → 1.8, igual que en reposo). La pestaña activa se marca solo con el indicador pastilla y el color, como pidió Adri; barra flotante Material, etiquetas, ripple, fondo opaco y muelle WAAPI intactos. Test primero en rojo (`tests/v237.test.mjs`, 2 casos); expectativas históricas v213/v232/v236 y de versión actualizadas explicándolo, sin borrar cobertura. v229 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (iconos iguales seleccionados o no, indicador y color marcando la activa, fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

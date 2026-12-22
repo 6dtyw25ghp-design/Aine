@@ -47,7 +47,7 @@ test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono',
   const bar = css.slice(css.indexOf('#tabbar{'), css.indexOf('/* ---------- Calendario'));
   // v234 (Adri: se transparentaba): material opaco sin cristal,
   // sin sombra cuadrada. Antes desenfoque intencional v9 2.5.
-  assert.match(readProject('ios.css'), /#tabbar\{[^}]*backdrop-filter:blur\(28px\)/); // v243 cristal YouTube
+  assert.match(readProject('ios.css'), /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal YouTube
   assert.match(bar, /background:rgb\(36,36,40\)/);
   assert.match(css, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/); // v197: regla fusionada fuera del corte
   assert.match(bar, /#tabbar \.tab \.svg-ico\{width:22px;height:22px/);
@@ -349,7 +349,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /#tabbar \.tab\.add \.svg-ico\{width:21px;height:21px;stroke-width:2\.6\}/);
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
   assert.match(app, /centers: rects\.map/); // v240: centros reales de botón (antes bw/5, burbuja corrida por el padding)
-  assert.match(app, /pw: Math\.min\(64,/); // v235: indicador 64×32
+  assert.match(app, /pw: bw \/ TABS\.length \+ 4/); // v235: indicador 64×32
   assert.match(app, /const restingX = idx => restingPillX\(geom\(\)\.centers/); // v240: indicador centrado en su icono
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado

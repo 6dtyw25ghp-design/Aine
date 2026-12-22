@@ -75,7 +75,7 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
 test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {
   const gestures = read('gestures.js');
   // La cápsula cubre icono+etiqueta (58px), sin sombra ni borde que la despegue.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px;[^}]*border-radius:24px;[^}]*border:0;[^}]*filter:none[^}]*\}/); // v235 indicador 64×32
+  assert.match(ios, /#tabbar \.pill-bg\{top:6px;height:40px;[^}]*border-radius:20px;[^}]*border:0;[^}]*filter:none[^}]*\}/); // v235 indicador 64×32
   // Ningún icono lleva sombra/filtro y el activo no engorda el trazo.
   assert.match(ios, /#tabbar \.tab \.ico,#tabbar \.tab \.svg-ico\{box-shadow:none;filter:none;text-shadow:none\}/);
   assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/); // v237: mismo trazo que en reposo, icono fijo
@@ -93,14 +93,14 @@ test('[texto] barra inferior: Material 3 como Android nativo (v235)', () => {
   const gestures = read('gestures.js');
   // v235 (Adri: «igual que android nativo»): Navigation Bar a todo
   // ancho pegada abajo, 80px + safe-area, sin radio ni sombra.
-  assert.match(ios, /#tabbar\{left:max\(16px,env\(safe-area-inset-left\)\);right:max\(16px,env\(safe-area-inset-right\)\);[^}]*min-height:56px;border-radius:28px/);
+  assert.match(ios, /#tabbar\{left:max\(20px,env\(safe-area-inset-left\)\);right:max\(20px,env\(safe-area-inset-right\)\);[^}]*min-height:52px;border-radius:26px/);
   assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\),0 10px 30px/);
   // Indicador pastilla 64×32 tras el icono, opaco, sin cristal.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px;background:rgba\(255,255,255,\.18\)/);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:48px;top:4px/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:6px;height:40px;background:rgba\(255,255,255,\.20\)/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:40px;top:6px/);
   assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
   assert.match(gestures, /centers: rects\.map/); // v240: centros reales, no bw/5 (padding .tabs)
-  assert.match(gestures, /pw: Math\.min\(64,/);
+  assert.match(gestures, /pw: bw \/ TABS\.length \+ 4/);
   // v242 YouTube sin nombres ni ripple; nombre en aria-label.
   assert.doesNotMatch(gestures, /class="tab-label"/);
   assert.doesNotMatch(ios, /#tabbar \.ripple\{/);

@@ -63,7 +63,7 @@ export function tabIndexAtX(x, centers) {
 // al soltar y el muelle es interrumpible: agarrar a mitad parte de
 // la posición y velocidad visuales, sin salto. Solo transform.
 export function springStep(s, target, dt) {
-  const k = 340, c = 2 * 0.86 * Math.sqrt(k);
+  const k = 520, c = 2 * 0.9 * Math.sqrt(k);
   let { x, v } = s;
   const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
   const h = Math.min(dt, 0.05) / steps;
@@ -176,10 +176,10 @@ export function createGestures(ctx) {
       const tw = rects[0]?.width || bw / TABS.length;
       barState.geom = { left: rect.left, width: rect.width, bw, tw,
         centers: rects.map(r => r.left - rect.left + r.width / 2),
-        // v235: indicador Material 64×32; el ancho se sigue
-        // calculando como antes (bw/5) para no cambiar su tamaño,
-        // solo su centro (v240).
-        pw: Math.min(64, Math.max(48, bw / TABS.length - 8)) };
+        // v245: pastilla ancha como la de YouTube (captura de
+        // Adri): segmento + 4, centrada en el icono (v240) con
+        // el borde interior a ~1px en Hoy/Ajustes.
+        pw: bw / TABS.length + 4 };
       if (barState.pill) barState.pill.style.width = `${barState.geom.pw}px`;
       return barState.geom;
     };

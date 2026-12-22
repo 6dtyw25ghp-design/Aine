@@ -12,12 +12,12 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // pestañas nuestras: la pastilla se estrecha a su segmento.
 test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
   const css = read('ios.css'), g = read('gestures.js');
-  assert.match(css, /#tabbar\{left:max\(16px,env\(safe-area-inset-left\)\);right:max\(16px,env\(safe-area-inset-right\)\)[^}]*min-height:56px;border-radius:28px[^}]*background:rgba\(15,15,15,\.55\)[^}]*backdrop-filter:blur\(28px\) saturate\(180%\)[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\)/);
-  assert.match(css, /#tabbar \.tabs\{min-height:56px;height:56px;padding:0 4px\}/);
-  assert.match(css, /#tabbar \.tab\{[^}]*color:rgb\(255,255,255\)[^}]*min-height:56px/);
+  assert.match(css, /#tabbar\{left:max\(20px,env\(safe-area-inset-left\)\);right:max\(20px,env\(safe-area-inset-right\)\)[^}]*min-height:52px;border-radius:26px[^}]*background:rgba\(15,15,15,\.48\)[^}]*backdrop-filter:blur\(18px\) saturate\(160%\)[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\)/);
+  assert.match(css, /#tabbar \.tabs\{min-height:52px;height:52px;padding:0 4px\}/);
+  assert.match(css, /#tabbar \.tab\{[^}]*color:rgb\(255,255,255\)[^}]*min-height:52px/);
   assert.match(css, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.7\}/);
-  assert.match(css, /#tabbar \.pill-bg\{top:4px;height:48px;background:rgba\(255,255,255,\.18\);border-radius:24px/);
-  assert.match(css, /#tabbar\.dragging \.pill-bg\{height:48px;top:4px;border-radius:24px;background:rgba\(255,255,255,\.18\)/);
+  assert.match(css, /#tabbar \.pill-bg\{top:6px;height:40px;background:rgba\(255,255,255,\.20\);border-radius:20px/);
+  assert.match(css, /#tabbar\.dragging \.pill-bg\{height:40px;top:6px;border-radius:20px;background:rgba\(255,255,255,\.20\)/);
   // Añadir: círculo de trazo tipo «+» de YouTube, trisquel blanco.
   assert.match(css, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb\(255,255,255\);box-shadow:none;border:2px solid currentColor\}/);
   assert.match(css, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px;stroke-width:1\.6\}/);
@@ -27,8 +27,8 @@ test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
   assert.doesNotMatch(g, /class="tab-label"/);
 });
 
-test('v243 versión aine-v244', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
+test('v243 versión aine-v245', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v245$/m);
 });

@@ -10,15 +10,15 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // El cristal deja ver el contenido: alfa .55 en oscuro (antes .78).
 test('v244 barra YouTube: 32px sobre el borde y cristal translúcido', () => {
   const css = read('ios.css');
-  assert.match(css, /#tabbar\{[^}]*bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)[^}]*background:rgba\(15,15,15,\.55\)[^}]*backdrop-filter:blur\(28px\) saturate\(180%\)/);
+  assert.match(css, /#tabbar\{[^}]*bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)[^}]*background:rgba\(15,15,15,\.48\)[^}]*backdrop-filter:blur\(18px\) saturate\(160%\)/);
   assert.match(css, /@supports \(height:100dvh\)\{#tabbar\{top:100dvh;bottom:auto;transform:translateY\(calc\(-100% - max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)\)\) translateZ\(0\)\}\}/);
-  assert.match(css, /html\[data-theme="light"\] #tabbar\{background:rgba\(248,248,248,\.62\)/);
-  assert.match(css, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(15,15,15,\.55\);background-color:rgba\(15,15,15,\.55\)\}/);
+  assert.match(css, /html\[data-theme="light"\] #tabbar\{background:rgba\(248,248,248,\.55\)/);
+  assert.match(css, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(15,15,15,\.48\);background-color:rgba\(15,15,15,\.48\)\}/);
   assert.doesNotMatch(css, /rgba\(18,18,18,\.78\)/);
 });
 
-test('v244 versión aine-v244', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
+test('v244 versión aine-v245', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v245$/m);
 });

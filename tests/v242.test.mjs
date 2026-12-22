@@ -14,17 +14,17 @@ test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
   assert.doesNotMatch(g, /class="tab-label"/);
   assert.match(g, /aria-label="\$\{esc\(t\.label\)\}"/);
   assert.doesNotMatch(g, /rip\.className = 'ripple'/);
-  assert.match(css, /#tabbar\{[^}]*min-height:56px;border-radius:28px/);
-  assert.match(css, /#tabbar \.tabs\{min-height:56px;height:56px/);
-  assert.match(css, /#tabbar \.tab\{[^}]*justify-content:center[^}]*min-height:56px;padding:0/);
+  assert.match(css, /#tabbar\{[^}]*min-height:52px;border-radius:26px/);
+  assert.match(css, /#tabbar \.tabs\{min-height:52px;height:52px/);
+  assert.match(css, /#tabbar \.tab\{[^}]*justify-content:center[^}]*min-height:52px;padding:0/);
   assert.match(css, /#tabbar \.tab \.svg-ico\{width:26px;height:26px/);
-  assert.match(css, /#tabbar \.pill-bg\{top:4px;height:48px/);
+  assert.match(css, /#tabbar \.pill-bg\{top:6px;height:40px/);
   assert.match(css, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent/);
   assert.doesNotMatch(css, /#tabbar \.tab-label\{/);
 });
 
-test('v242 versión aine-v244', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
+test('v242 versión aine-v245', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v245$/m);
 });

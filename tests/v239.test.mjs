@@ -11,9 +11,9 @@ test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
   const ios = read('ios.css');
   assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb\(255,255,255\)/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.ico,#tabbar \.tab\.add\.focused \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px;background:rgba\(255,255,255,\.18\)/);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:48px;top:4px;border-radius:24px;background:rgba\(255,255,255,\.18\)/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.18\)/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:6px;height:40px;background:rgba\(255,255,255,\.20\)/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:40px;top:6px;border-radius:20px;background:rgba\(255,255,255,\.20\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.20\)/);
   assert.match(ios, /#tabbar \.tab\.active \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
   assert.match(ios, /html\[data-theme="light"\] #tabbar \.pill-bg\{background:rgba\(0,0,0,\.08\)/);
   assert.match(ios, /html\[data-theme="light"\] #tabbar \.tab\.active \.ico\{color:rgb\(15,15,15\)\}/);
@@ -22,8 +22,8 @@ test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
   assert.doesNotMatch(ios, /rgb\(179,38,30\)|rgb\(147,0,10\)|rgb\(255,218,214\)|rgb\(65,0,2\)/);
 });
 
-test('v239 versión aine-v244', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
+test('v239 versión aine-v245', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v245$/m);
 });

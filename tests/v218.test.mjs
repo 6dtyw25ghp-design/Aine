@@ -18,7 +18,7 @@ const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); re
 
 test('v218 V3: en oscuro la activa va en acento y la cápsula es clara, no óvalo negro', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\.active\{color:rgb\(255,255,255\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.18\)/ /* v231 cápsula clara */);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.20\)/ /* v231 cápsula clara */);
   assert.doesNotMatch(ios, /#tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
   // Inactivas atenuadas para que la activa se lea de un vistazo.
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\{color:rgb\(255,255,255\)\}/);
@@ -41,9 +41,9 @@ test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro',
 });
 
 test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versión', () => {
-  assert.match(ios, /#tabbar\{[^}]*min-height:56px/);
+  assert.match(ios, /#tabbar\{[^}]*min-height:52px/);
   assert.match(ios, /bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
 });

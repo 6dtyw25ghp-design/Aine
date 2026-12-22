@@ -26,13 +26,13 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px;stroke-width:1\.6\}/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.svg-ico,#tabbar \.tab\.add\.focused \.svg-ico\{stroke-width:1\.6\}/);
   // Lo que sí marca la activa: indicador pastilla y color.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:6px;height:40px/);
   assert.match(ios, /#tabbar \.tab\.active \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
   assert.match(g, /paintTabs/);
 });
 
-test('v237 versión aine-v244', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
+test('v237 versión aine-v245', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v245$/m);
 });
