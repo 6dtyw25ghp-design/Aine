@@ -15,16 +15,16 @@ test('v236 barra flotante Material con iconos iOS', () => {
   const ios = read('ios.css');
   // Flotante: separada de laterales y de abajo, cápsula redondeada.
   assert.match(ios, /#tabbar\{left:max\(12px,env\(safe-area-inset-left\)\);right:max\(12px,env\(safe-area-inset-right\)\)/);
-  assert.match(ios, /#tabbar\{[^}]*border-radius:36px/);
-  assert.match(ios, /#tabbar\{[^}]*min-height:72px/);
-  assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px/);
+  assert.match(ios, /#tabbar\{[^}]*border-radius:32px/);
+  assert.match(ios, /#tabbar\{[^}]*min-height:64px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:64px;height:64px/);
   // Material se conserva: etiqueta, indicador 64×32 y ripple.
-  assert.match(ios, /#tabbar \.tab-label\{[^}]*font-size:clamp\(8\.5px,2\.65vw,11px\)/);
-  assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px/);
-  assert.match(ios, /#tabbar \.ripple\{/);
+  assert.doesNotMatch(ios, /#tabbar \.tab-label\{/); // v242 sin nombres
+  assert.match(ios, /#tabbar \.pill-bg\{top:10px;height:44px/);
+  assert.doesNotMatch(ios, /#tabbar \.ripple\{/); // v242 sin ripple
   const g = read('gestures.js');
-  assert.match(g, /class="tab-label"/);
-  assert.match(g, /ripple/);
+  assert.doesNotMatch(g, /class="tab-label"/);
+  assert.doesNotMatch(g, /rip\.className = 'ripple'/);
   assert.match(g, /Math\.min\(64,/);
   // Iconos iOS: Finanzas pasa a creditcard (no wallet/bolsillo).
   assert.match(g, /finanzas: \{ label: 'Finanzas', ico: 'card' \}/); // v237: sin icoFill, icono fijo
@@ -40,8 +40,8 @@ test('v236 barra flotante Material con iconos iOS', () => {
   }
 });
 
-test('v236 versión aine-v241', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v241'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v241$/m);
+test('v236 versión aine-v242', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
 });

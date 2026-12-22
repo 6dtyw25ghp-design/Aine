@@ -21,18 +21,18 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   const ios = read('ios.css');
   assert.doesNotMatch(ios, /ico-stack/);
   // Mismo grosor activa que en reposo (1.8): ni 1.7 ni 1.4.
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px;stroke-width:1\.8\}/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:28px;height:28px;stroke-width:1\.8\}/);
   assert.doesNotMatch(ios, /#tabbar \.tab\.active \.svg-ico[^{]*\{stroke-width:(?!1\.8\})/);
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.svg-ico,#tabbar \.tab\.add\.focused \.svg-ico\{stroke-width:1\.6\}/);
   // Lo que sí marca la activa: indicador pastilla y color.
-  assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:10px;height:44px/);
   assert.match(ios, /#tabbar \.tab\.active \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
   assert.match(g, /paintTabs/);
 });
 
-test('v237 versión aine-v241', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v241'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v241$/m);
+test('v237 versión aine-v242', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
 });

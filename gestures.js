@@ -261,7 +261,7 @@ export function createGestures(ctx) {
       bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
       bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
         `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-           <span class="ico" aria-hidden="true">${icon(t.ico)}</span><span class="tab-label" aria-hidden="true">${esc(t.label)}</span></button>`).join('')}</div>`;
+           <span class="ico" aria-hidden="true">${icon(t.ico)}</span></button>`).join('')}</div>`;
       if (bar.dataset) bar.dataset.built = '1';
       barState.built = true;
       barState.pill = $('.pill-bg', bar);
@@ -311,22 +311,6 @@ export function createGestures(ctx) {
         grabOffset = (barState.x + g.pw / 2) - (e.clientX - g.left);
         paintTabs(downIdx);
         paint(); // v235: el indicador Material no crece
-        // v235: ripple Material desde el punto de toque (WAAPI,
-        // transform/opacity, recortado por la pestaña).
-        if (btn && !reducedMotion() && btn.animate) {
-          const r = btn.getBoundingClientRect();
-          const d = Math.max(r.width, r.height) * 2.2;
-          const rip = document.createElement('span');
-          rip.className = 'ripple'; rip.setAttribute('aria-hidden', 'true');
-          rip.style.width = rip.style.height = `${d}px`;
-          rip.style.left = `${e.clientX - r.left - d / 2}px`;
-          rip.style.top = `${e.clientY - r.top - d / 2}px`;
-          btn.append(rip);
-          rip.animate([{ transform: 'scale(0)', opacity: .18 },
-            { transform: 'scale(1)', opacity: 0 }],
-            { duration: 450, easing: 'cubic-bezier(.2,0,0,1)' })
-            .finished.then(() => rip.remove(), () => rip.remove());
-        }
         try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue sin captura */ }
       };
       // v232: Safari entrega pointermove más rápido que el refresco;

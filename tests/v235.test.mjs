@@ -16,11 +16,11 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   const ios = read('ios.css');
   const v235 = ios; // v235 editó las reglas en su sitio, sin duplicar selectores
   assert.ok(v235.length > 0, 'bloque v235 en ios.css');
-  assert.match(v235, /#tabbar\{left:max\(12px,[^}]*border-radius:36px/);
-  assert.match(v235, /min-height:72px/);
-  assert.match(v235, /#tabbar \.pill-bg\{top:8px;height:32px/);
-  assert.match(v235, /#tabbar \.tab-label\{[^}]*font-size:clamp\(8\.5px,2\.65vw,11px\)/);
-  assert.match(v235, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
+  assert.match(v235, /#tabbar\{left:max\(12px,[^}]*border-radius:32px/);
+  assert.match(v235, /min-height:64px/);
+  assert.match(v235, /#tabbar \.pill-bg\{top:10px;height:44px/);
+  assert.doesNotMatch(v235, /#tabbar \.tab-label\{/); // v242 sin nombres
+  assert.match(v235, /#tabbar \.tab \.svg-ico\{width:28px;height:28px/);
   // Opaca y sin cristal, como v234: ningún fondo con alfa en la barra.
   for (const rule of v235.matchAll(/([^{}]*#tabbar[^{}]*)\{([^}]*)\}/g))
     for (const m of rule[2].matchAll(/background:([^;}]+)/g))
@@ -29,14 +29,14 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   for (const rule of v235.matchAll(/([^{}]*#tabbar[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(rule[2], /backdrop-filter/);
   // Etiqueta visible en el DOM y ripple Material al tocar.
   const g = read('gestures.js');
-  assert.match(g, /class="tab-label"/);
-  assert.match(g, /ripple/);
+  assert.doesNotMatch(g, /class="tab-label"/); // v242 YouTube
+  assert.doesNotMatch(g, /rip\.className = 'ripple'/);
   // Indicador de ancho Material (64), no la cápsula de pestaña entera.
   assert.match(g, /Math\.min\(64,/);
 });
 
-test('v235 versión aine-v241', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v241'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v241$/m);
+test('v235 versión aine-v242', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
 });

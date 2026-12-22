@@ -33,7 +33,7 @@ test('v218 V3: contraste del icono activo en oscuro ≥3:1 sobre cápsula y barr
 });
 
 test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro', () => {
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:-4px 0;border-radius:50%;background:linear-gradient\(135deg,rgb\(241,243,244\),rgb\(192,192,192\) 55%,rgb\(218,220,224\)\);color:rgb\(32,33,36\)/); // v238: círculo silver (v239, Adri; rojo en v238)
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:0;border-radius:50%;background:linear-gradient\(135deg,rgb\(241,243,244\),rgb\(192,192,192\) 55%,rgb\(218,220,224\)\);color:rgb\(32,33,36\)/); // v238: círculo silver (v239, Adri; rojo en v238)
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px/);
   // Sigue siendo acción, no lugar: aria-haspopup y nombre accesible intactos.
   assert.match(gestures, /aria-haspopup="dialog"/);
@@ -41,9 +41,9 @@ test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro',
 });
 
 test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versión', () => {
-  assert.match(ios, /#tabbar\{[^}]*min-height:72px/);
+  assert.match(ios, /#tabbar\{[^}]*min-height:64px/);
   assert.match(ios, /bottom:0/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v241'/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:28px;height:28px/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
 });

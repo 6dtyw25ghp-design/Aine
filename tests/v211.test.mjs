@@ -29,28 +29,28 @@ function renderTabbar(active = 'hoy') {
   return bar.innerHTML;
 }
 
-test('v211/v235: etiqueta visible Material; nombre accesible intacto', () => {
+test('v211/v242: sin nombres visibles (YouTube); nombre accesible intacto', () => {
   const html = renderTabbar('calendario');
   assert.equal((html.match(/data-tab=/g) || []).length, 5);
   assert.equal((html.match(/class="ico"/g) || []).length, 5);
   for (const label of ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes']) {
     assert.ok(html.includes(`aria-label="${label}"`), `aria-label ${label}`);
-    assert.ok(html.includes(`<span class="tab-label" aria-hidden="true">${label}</span>`),
-      `etiqueta visible ${label} (v235 Material, sustituye al sin-nombres v211)`);
+    assert.ok(!html.includes(`<span class="tab-label" aria-hidden="true">${label}</span>`),
+      `sin etiqueta visible ${label} (v242 YouTube, sustituye a v235)`);
   }
   assert.match(html, /data-tab="calendario"[^>]*aria-current="page"/);
   assert.match(html, /data-tab="anadir"[^>]*aria-haspopup="dialog"/);
 });
 
-test('v211/v235: iconos Material 24px, barra 80px a todo ancho', () => {
+test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
   const ios = src('ios.css');
-  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:72px/);
+  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:64px/);
   assert.match(ios, /#tabbar \.tab \.ico\{width:32px;height:32px/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px;stroke-width:1\.8\}/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:28px;height:28px;stroke-width:1\.8\}/);
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/);
   // Misma altura de barra que v199-v210: no se mueve en Ajustes.
-  assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px;padding:0 4px\}/);
-  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*min-height:72px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:64px;height:64px;padding:0 4px\}/);
+  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*min-height:64px/);
   // Sin etiqueta, ninguna regla de etiqueta puede caer sobre .ico
   // (ahora es el último span): fuera los span:last-child de la barra.
   assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
@@ -61,6 +61,6 @@ test('v211/v235: iconos Material 24px, barra 80px a todo ancho', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v241'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v242'/);
 });

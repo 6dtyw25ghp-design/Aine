@@ -22,14 +22,14 @@ test('v212: la barra sube 6px, igual en toda pestaña', () => {
 
 test('v212: altura, iconos y colores sin cambio', () => {
   const ios = src('ios.css');
-  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*min-height:72px/);
-  assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px;padding:0 4px\}/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px;stroke-width:1\.8\}/);
+  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*min-height:64px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:64px;height:64px;padding:0 4px\}/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:28px;height:28px;stroke-width:1\.8\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgb\(27,27,33\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(95,99,104\)/);
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v241'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v242'/);
 });

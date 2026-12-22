@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v242
+
+## Barra flotante tipo YouTube sin nombres (Adri)
+
+- Hecho: a petición de Adri (barra YouTube flotante sin nombres, como su captura), interpretación aplicada: cápsula flotante opaca de 64px con solo iconos iOS fijos de 28px centrados, indicador pastilla 64×44 tras el activo viajando con el muelle WAAPI y el arrastre de siempre, sin etiquetas visibles (los nombres quedan en `aria-label`) y sin ripple Material. Añadir conserva el círculo silver de 40px con el trisquel oscuro intacto. Sustituye las etiquetas de v235 y su acotado de v241. Test primero en rojo (`tests/v242.test.mjs`, 2 casos); expectativas históricas de etiquetas/altura/ripple y de versión actualizadas explicándolo, sin borrar cobertura. v234 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra tipo YouTube sin nombres, burbuja centrada y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v241
 
 ## Etiqueta «Calendario» entera en la barra (Adri)
@@ -56,13 +64,4 @@
 - Hecho: a petición de Adri («¿Puedes hacer la barra inferior igual que android nativo?»), la barra pasa a Navigation Bar de Material 3: a todo ancho y pegada al borde inferior (no flotante), 80px + safe-area, fondo surface-container 100% opaco sin cristal en ningún estado, indicador pastilla 64×32 tras el icono activo, icono 24px, etiqueta visible de 12px bajo cada icono y ripple Material al tocar desde el punto de contacto. Sustituye a la cápsula flotante iOS (v231-v234), al «sin nombres» de v211 y al círculo de acento de Añadir de v218 (el trisquel va como icono, sin tocar; en Material la etiqueta es parte del componente). Colores tonales azules tipo Google en claro y oscuro.
 - Hecho: el indicador sigue viajando con el muelle WAAPI en el compositor y con el dedo (fluidez y opacidad de v234 intactas, solo transform/opacity, interrumpible, clamp dentro); ya no crece como lente ni se apaga tras Añadir. Test primero en rojo (`tests/v235.test.mjs`, 2 casos); expectativas de versión actualizadas explicándolo, sin borrar cobertura. v227 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (aspecto Material, etiquetas enteras y fluidez del indicador). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v234
-
-## Barra opaca sin cristal y muelle en compositor (Adri)
-
-- Hecho: Adri probó v233 en su iPhone y la barra seguía transparentándose o sin ir fluida. Replanteo, no otro parche: fuera el cristal de la barra inferior —sin `backdrop-filter` en ningún estado y fondo sólido 100% opaco (oscuro y claro, reposo/arrastre/hoja/plegable el mismo material; cápsula también sólida)—, porque el intercambio reposo-con-blur/viaje-sin-blur de v232-v233 es lo que Safari enseñaba como transparencia. Se pierde el translúcido a propósito: manda que no se transparente.
-- Hecho: el muelle de la cápsula deja el rAF en el hilo principal (competía con el render completo de la pestaña nueva y frenaba el primer tramo) y pasa a keyframes WAAPI muestreados de la misma física (`springFrames`, 120 Hz, clamp siempre, velocidad del dedo heredada, interrumpible desde el estado visual) que corren en el compositor; arranca antes del render de la vista y el re-render no lo reinicia. Sin transición de color en pestañas (pintura por frame); iconos siguen en opacity/transform. Test primero en rojo (`tests/v234.test.mjs`, 3 casos); expectativas v225/v232/v233/ui/ios-reference y de versión actualizadas explicándolo, sin borrar cobertura. v226 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (que ya no se transparente al cambiar de pestaña y que el viaje vaya fluido). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

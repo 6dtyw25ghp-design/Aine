@@ -1147,7 +1147,7 @@ export const scenarios = [
       await ctx.close();
     }
   }],
-  ['v75/v235 barra Material: etiquetas visibles, iconos 24 enteros de 320 a 430', async (browser, baseURL) => {
+  ['v75/v242 barra YouTube: sin nombres, iconos enteros de 320 a 430', async (browser, baseURL) => {
     for (const width of [320, 375, 390, 430]) {
       const { ctx, page } = await newPage(browser, baseURL, { width });
       const barra = await page.evaluate(() => [...document.querySelectorAll('#tabbar .tab')]
@@ -1156,8 +1156,8 @@ export const scenarios = [
           alto: b.getBoundingClientRect().height })));
       assert.deepEqual(barra.map(b => b.nombre),
         ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
-      assert.deepEqual(barra.map(b => b.texto), barra.map(b => b.nombre), `etiqueta visible Material a ${width}`);
-      assert.ok(barra.every(b => b.ico >= 20 && b.ico <= 25), `iconos Material 24px (activa: outline fundido a 0,86) a ${width}: ${JSON.stringify(barra)}`);
+      assert.deepEqual(barra.map(b => b.texto), ['','','','',''], `sin nombres visibles v242 a ${width}`);
+      assert.ok(barra.every(b => b.ico >= 20 && b.ico <= 29), `iconos 28px (trisquel 24 en círculo) a ${width}: ${JSON.stringify(barra)}`);
       assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
       await ctx.close();
     }
@@ -1768,7 +1768,7 @@ export const scenarios = [
       const pill = await cs(page, '#tabbar .pill-bg',
         ['backgroundColor', 'backgroundImage', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
       assert.equal(pill.backgroundColor, 'rgb(95, 99, 104)', 'indicador silver v239 (Adri)');
-      assert.equal(pill.borderTopLeftRadius, '16px'); // indicador 64×32
+      assert.equal(pill.borderTopLeftRadius, '22px'); // indicador 64×44 v242
       assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
       assert.equal(pill.scale, 'none', 'sin scale individual (v192)');
       assert.match(pill.transform, /matrix/, 'un solo transform');
@@ -1873,9 +1873,9 @@ export const scenarios = [
           icoW: ico.width, icoH: ico.height, dentro: ico.left >= bar.left && ico.right <= bar.right };
       });
       assert.equal(label.nombre, 'Calendario');
-      assert.equal(label.texto, 'Calendario', 'etiqueta visible Material en la barra');
-      assert.ok(Math.abs(label.icoW - 24) <= 0.5 && Math.abs(label.icoH - 24) <= 0.5,
-        `icono Calendario Material a 24px: ${JSON.stringify(label)}`);
+      assert.equal(label.texto, '', 'sin nombres visibles v242 YouTube');
+      assert.ok(Math.abs(label.icoW - 28) <= 0.5 && Math.abs(label.icoH - 28) <= 0.5,
+        `icono Calendario a 28px v242: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
       const tileStrong = await cs(page, '.patrimonio-account-amount', ['fontSize']); // v220: importe del desglose
       assert.ok(px(tileStrong.fontSize) <= 16.1, // v222: rol importe lista 16px
@@ -1977,7 +1977,7 @@ export const scenarios = [
       });
       assert.ok(lens.l >= lens.barL - 0.5 && lens.r <= lens.barR + 0.5,
         `lente dentro de la barra: ${JSON.stringify(lens)}`);
-      assert.ok(Math.abs(lens.h - 32) <= 1.5, `indicador Material 32 de alto sin lente (v235): ${lens.h}`);
+      assert.ok(Math.abs(lens.h - 44) <= 1.5, `indicador YouTube 44 de alto (v242): ${lens.h}`);
       assert.equal(lens.translate, 'none'); assert.equal(lens.scale, 'none');
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await cdp.detach(); await page.waitForTimeout(500);

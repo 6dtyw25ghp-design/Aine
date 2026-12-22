@@ -65,6 +65,6 @@ test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgb\(27,27,33\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(95,99,104\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v241'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v241'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v242'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v242'/);
 });
