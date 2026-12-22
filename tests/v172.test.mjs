@@ -36,10 +36,12 @@ test('v172 guardado incremental: caché validada no oculta mutaciones',()=>{
  assert.match(read('model.js'),/WeakMap/); assert.doesNotMatch(read('store.js'),/stampStateChanges\(JSON\.parse\(lastSaved\)/);
 });
 
-test('v172 diagnóstico tombstones y comportamiento categorías una clave',()=>{
+test('v172 diagnóstico tombstones y comportamiento categorías por entrada (v248)',()=>{
  assert.match(read('view-ajustes.js'),/Tombstones/);
  const local=M.emptyState(); local.categories={gasto:['A'],ingreso:[]}; local.settingsUpdatedAt={categories:2000};
  const cloud=M.emptyState(); cloud.categories={gasto:['B'],ingreso:[]}; cloud.settingsUpdatedAt={categories:1000};
- assert.deepEqual(M.mergeStates(local,cloud).state.categories.gasto,['A']);
+ // v248 (P0-5): categorías se fusionan por entrada, no como bloque:
+ // añadir una en cada aparato une ambas (antes ganaba una clave).
+ assert.deepEqual(M.mergeStates(local,cloud).state.categories.gasto,['A','B']);
  assert.ok(fs.existsSync(new URL('../docs/fase2-tombstones-presupuestos.md',import.meta.url)));
 });

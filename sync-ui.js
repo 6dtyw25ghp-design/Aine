@@ -27,7 +27,7 @@ export function createSyncUI(ctx) {
   const {
     getState, setState, save, ensureStateShape, saveAutoBackup, isCorruptDecisionPending,
     getTab, render, toast, field, openSheet, closeSheet, clearUndo,
-    setSkipTypedOnce,
+    setSkipTypedOnce, shareOrDownload,
   } = ctx;
   // ---------- Cuenta y sincronización (Supabase, opcional) ----------
   // Sin cuenta, Áine sigue siendo local como siempre. Con cuenta, cada
@@ -54,14 +54,29 @@ export function createSyncUI(ctx) {
   let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
   // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
   // hay que desbloquear. e2eEnvelope conserva `rec` entre subidas.
-  let e2ePassphrase = '', e2eEnvelope = null, e2eSession = null, pendingEncryptUpload = false;
+  let e2ePassphrase = '', e2eEnvelope = null, e2eSession = null;
+  // v248 (P0-4): la intención de activar/desactivar el cifrado vive en
+  // los metadatos locales de sync (aine-sync-meta-v1, no viajan en el
+  // formato de datos) hasta que la subida en el nuevo formato se
+  // confirma. En memoria se perdía al recargar y la desactivación se
+  // revertía sola al ver la nube aún cifrada. El sobre de recuperación
+  // (`rec`: la frase cifrada con el código) también persiste hasta
+  // subir, o recargar entre activar y subir dejaba el código guardado
+  // sin efecto. Ambos se limpian al confirmar la subida.
+  let pendingEncryptUpload = !!syncClient.meta?.pendingEncryptUpload;
+  const setPendingEncryptUpload = value => {
+    pendingEncryptUpload = !!value;
+    syncClient.setMeta({ pendingEncryptUpload: pendingEncryptUpload });
+  };
   // v208: el material E2E en memoria tiene dueño. Sin esto, entrar con
   // otra cuenta en el mismo aparato heredaba frase/sobre (y su código
   // de recuperación) de la anterior y podía cifrar lo de B con lo de A.
   let e2eOwnerId = '';
   const clearE2EMemory = () => {
     e2ePassphrase = ''; e2eSession = null; e2eEnvelope = null;
-    e2eOwnerId = ''; pendingEncryptUpload = false;
+    e2eOwnerId = '';
+    setPendingEncryptUpload(false);
+    syncClient.setMeta({ pendingE2ERecovery: null });
   };
   const e2eEnabled = () => !!syncMeta().e2e;
   let suppressSyncMark = false;
@@ -70,7 +85,7 @@ export function createSyncUI(ctx) {
   let e2eProblemDismissedFor = '';
   let e2eProblemAcceptedFor = '';
   let syncGeneration = 0; // logout/borrado invalidan un sync en vuelo
-  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eSession = null; pendingEncryptUpload = false; };
+  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eSession = null; setPendingEncryptUpload(false); syncClient.setMeta({ pendingE2ERecovery: null }); };
   // v208: importar/restaurar una copia no la sella como edición nueva
   // que gana a la nube: queda marcada y la siguiente sync pregunta
   // qué copia manda (con copia previa de la que se sustituya), aunque
@@ -130,7 +145,10 @@ export function createSyncUI(ctx) {
       let cloud = cloudRaw;
       if (cloudRaw && isEncryptedData(cloudRaw.data)) {
         e2eEnvelope = cloudRaw.data; e2eOwnerId = userId;
-        if (!syncMeta().e2e) syncClient.setMeta({ e2e: true });
+        // Con una desactivación pendiente de subir, ver la nube aún
+        // cifrada no reactiva el cifrado (v248 P0-4).
+        if (!syncMeta().e2e && !pendingEncryptUpload)
+          syncClient.setMeta({ e2e: true });
         if (!e2ePassphrase) {
           syncStatus = 'locked';
           if (reason === 'manual' || reason === 'auth') openUnlockSheet();
@@ -205,7 +223,9 @@ export function createSyncUI(ctx) {
           payload = { ...getState(), syncSeq: e2eSeq };
           if (!e2ePassphrase) throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
           if (!e2eSession || e2eSession.passphrase !== e2ePassphrase)
-            e2eSession = await createE2ESession(e2ePassphrase, e2eEnvelope);
+            e2eSession = await createE2ESession(e2ePassphrase,
+              e2eEnvelope || (syncMeta().pendingE2ERecovery
+                ? { rec: syncMeta().pendingE2ERecovery } : null));
           payload = await encryptWithSession(e2eSession, payload);
           e2eEnvelope = payload;
         }
@@ -214,7 +234,8 @@ export function createSyncUI(ctx) {
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
         assertCurrentSync();
-        pendingEncryptUpload = false;
+        setPendingEncryptUpload(false);
+        syncClient.setMeta({ pendingE2ERecovery: null });
         const at = pushed.updatedAt;
         const stillDirty = stateHash(getState()) !== pushedHash;
         assertCurrentSync();
@@ -346,7 +367,8 @@ export function createSyncUI(ctx) {
       // misma fila se editó en ambos sin desempate, hoja de decisión.
       // Siempre copia automática previa de ambos lados.
       if (decision === 'conflict' && cloud?.data) {
-        const merged = M.mergeStates(getState(), M.normalizeState(cloud.data));
+        const merged = M.mergeStates(getState(), M.normalizeState(cloud.data),
+          Date.now(), { baseAt: Number(meta.lastSyncedAt) || 0 });
         const mergeTooLarge = merged.oversized?.length > 0;
         if (mergeTooLarge) mergeLimitExceeded = true;
         const grave = graveProblems(merged.state);
@@ -372,9 +394,16 @@ export function createSyncUI(ctx) {
           suppressSyncMark = false;
           if (!okMerge) throw new Error('No se pudo guardar la fusión. No se ha subido nada.');
           clearUndo();
+          // v248 (P0-5): «sin perder nada» solo si ninguna edición
+          // coincidente quedó por detrás de la más reciente.
+          const discardedNote = merged.discarded > 0
+            ? ` Ojo: ${merged.discarded === 1 ? '1 cosa se editó' : `${merged.discarded} cosas se editaron`} en los dos aparatos a la vez y mandó la edición más reciente.`
+            : '';
           await applyUpload(false, merged.changed > 0
-            ? `Se ${merged.changed === 1 ? 'unió 1 cambio' : `unieron ${merged.changed} cambios`} de tu otro aparato. Lo de antes quedó en las copias automáticas previas (Ajustes).`
-            : 'Cambios de ambos aparatos unidos sin perder nada. Lo de antes quedó en las copias automáticas previas (Ajustes).');
+            ? `Se ${merged.changed === 1 ? 'unió 1 cambio' : `unieron ${merged.changed} cambios`} de tu otro aparato.${discardedNote} Lo de antes quedó en las copias automáticas previas (Ajustes).`
+            : merged.discarded > 0
+              ? `Cambios de ambos aparatos unidos.${discardedNote} Lo de antes quedó en las copias automáticas previas (Ajustes).`
+              : 'Cambios de ambos aparatos unidos sin perder nada. Lo de antes quedó en las copias automáticas previas (Ajustes).');
           render();
           syncStatus = syncMeta().dirty ? 'pending' : 'idle';
           syncRetryAttempt = 0;
@@ -505,7 +534,6 @@ export function createSyncUI(ctx) {
         }
         await applyDownload('Datos descargados de tu cuenta.');
         if (pendingEncryptUpload && e2eEnabled() !== isEncryptedData(cloudRaw.data)) {
-          pendingEncryptUpload = false;
           await applyUpload(false, e2eEnabled()
             ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
             : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
@@ -514,13 +542,15 @@ export function createSyncUI(ctx) {
       } else if (pendingEncryptUpload && cloud && e2eEnabled() !== isEncryptedData(cloudRaw.data)) {
         // Activar/desactivar cifrado con el contenido ya al día: se
         // resube el mismo estado en el nuevo formato.
-        pendingEncryptUpload = false;
         await applyUpload(false, e2eEnabled()
           ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
           : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
         if (!e2eEnabled()) clearE2EMemory();
       } else {
-        pendingEncryptUpload = false;
+        // La nube ya está en el formato deseado: intención cumplida.
+        // El sobre de recuperación se conserva hasta la primera
+        // subida cifrada que lo lleve a la nube.
+        setPendingEncryptUpload(false);
         syncClient.setMeta({ userId, dirty: false, lastSyncedHash: localHash,
           pendingImportDecision: false,
           lastSyncOkAt: Date.now(),
@@ -773,9 +803,11 @@ export function createSyncUI(ctx) {
         $('#e2e-unlock', sheet)?.addEventListener('click', () => openUnlockSheet());
         $('#e2e-off', sheet).onclick = () => {
           if (!e2ePassphrase) { openUnlockSheet(); return; }
-          // Desactivar descifra la nube: se resube en claro y se olvida la frase.
+          // Desactivar descifra la nube: se resube en claro y se olvida
+          // la frase. La intención persiste hasta confirmar la subida
+          // (v248 P0-4): recargar no la revierte.
           syncClient.setMeta({ e2e: false });
-          pendingEncryptUpload = true;
+          setPendingEncryptUpload(true);
           closeSheet(); render();
           toast('Desactivando el cifrado: lo de la nube se resube en claro…', null, { kind: 'info' });
           runSync('auth');
@@ -815,33 +847,67 @@ export function createSyncUI(ctx) {
         const err = $('#e2e-error', sheet);
         if (pass.trim().normalize('NFKC').length < MIN_PASSPHRASE) { err.textContent = 'La frase necesita al menos 12 caracteres; mejor seis palabras.'; return; }
         if (pass !== pass2) { err.textContent = 'Las dos frases no coinciden.'; return; }
+        // v248 (P0-3): todavía no se activa nada. La frase y el sobre
+        // viven solo en esta hoja hasta que la persona confirma que
+        // ha guardado el código tecleando su primer grupo; cerrar la
+        // hoja (X, gesto o «Cancelar») cancela la activación y la
+        // nube sigue como estaba, sin códigos perdidos.
         const recovery = generateRecoveryCode();
-        e2ePassphrase = pass.trim();
-        // El sobre de recuperación se crea con la primera subida cifrada:
-        // se guarda en memoria hasta que applyUpload lo use vía e2eEnvelope.
+        const passphrase = pass.trim();
+        let envelope;
         try {
-          e2eEnvelope = await encryptState(getState(), e2ePassphrase, recovery);
-          e2eOwnerId = syncClient.session?.user?.id || '';
+          envelope = await encryptState(getState(), passphrase, recovery);
         } catch (e) { err.textContent = syncErrorText(e); return; }
-        syncClient.setMeta({ e2e: true });
-        pendingEncryptUpload = true;
         openSheet(`<h2>Tu código de recuperación</h2>
           <p class="muted">Apúntalo o expórtalo ahora: solo se muestra esta vez. Con él
           puedes abrir tus datos si olvidas la frase. Sin frase ni código no hay
-          forma de recuperar lo de la nube.</p>
+          forma de recuperar lo de la nube. <strong>El cifrado aún no está
+          activado</strong>: se activa cuando confirmes que lo has guardado.</p>
           <p class="recovery-code">${esc(recovery)}</p>
           <button class="btn" id="e2e-rec-export">Exportar el código</button>
-          <button class="btn secondary mt-10" id="e2e-rec-done">Ya lo he guardado</button>`, sheet2 => {
-          $('#e2e-rec-export', sheet2).onclick = () => {
+          ${field('Para confirmar, escribe el primer grupo del código', '<input id="e2e-rec-confirm" aria-describedby="e2e-rec-error" autocomplete="off" autocapitalize="characters" placeholder="XXXX">')}
+          <p class="muted small auth-error" id="e2e-rec-error" role="alert"></p>
+          <button class="btn" id="e2e-rec-done">Ya lo he guardado: activar el cifrado</button>
+          <button class="btn secondary mt-10" id="e2e-rec-cancel">Cancelar la activación</button>`, sheet2 => {
+          $('#e2e-rec-export', sheet2).onclick = async () => {
+            // Mismo camino que las copias (sheets-misc shareOrDownload:
+            // navigator.share con archivo en iPhone, descarga si no).
             const blob = new Blob([`Áine · código de recuperación del cifrado\n${recovery}\nGuárdalo donde guardarías una llave. Sin frase ni código no se pueden recuperar los datos de la nube.\n`],
               { type: 'text/plain;charset=utf-8' });
+            if (shareOrDownload) {
+              const result = await shareOrDownload(blob, 'aine-codigo-recuperacion.txt');
+              if (result === 'cancelled')
+                toast('Exportación cancelada: el código sigue en pantalla, aún sin guardar.', null, { kind: 'error', duration: 7000 });
+              return;
+            }
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = 'aine-codigo-recuperacion.txt';
+            a.style.display = 'none';
+            document.body.appendChild(a);
             a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+          };
+          $('#e2e-rec-cancel', sheet2).onclick = () => {
+            closeSheet(); render();
+            toast('Activación cancelada: el cifrado no se ha activado y tu nube sigue como estaba.', null, { kind: 'info', duration: 7000 });
           };
           $('#e2e-rec-done', sheet2).onclick = () => {
+            const typed = $('#e2e-rec-confirm', sheet2).value.trim().toUpperCase();
+            if (typed !== recovery.split('-')[0]) {
+              $('#e2e-rec-error', sheet2).textContent =
+                'Ese grupo no coincide con el primer grupo del código. Guárdalo y escríbelo tal cual para activar el cifrado.';
+              return;
+            }
+            // Confirmado: ahora sí se activa. Intención y sobre de
+            // recuperación persisten en metadatos locales hasta que
+            // la primera subida cifrada se confirme (v248 P0-3/4).
+            e2ePassphrase = passphrase;
+            e2eEnvelope = envelope;
+            e2eOwnerId = syncClient.session?.user?.id || '';
+            syncClient.setMeta({ e2e: true,
+              pendingE2ERecovery: envelope.rec || null });
+            setPendingEncryptUpload(true);
             closeSheet(); render();
             toast('Cifrando lo de la nube…', null, { kind: 'info' });
             runSync('auth');

@@ -53,7 +53,16 @@ test('v168 · merge: desapuntar en un aparato no reabre el pago al fusionar', ()
     return s;
   };
   const a = mk(1000); const b = mk(1000);
+  // v248: desapuntar de verdad deja tombstone del movimiento al
+  // guardar (stampStateChanges); sin él, la entrada del otro aparato
+  // sobrevive, que es justo el arreglo P0-1 (meses distintos). Tras
+  // una sync previa el movimiento es el mismo en ambos (id
+  // compartido): el tombstone nombra ese id, aquí los dos ids del
+  // montaje sintético.
+  const bMovId = b.movements[0].id;
   M.unpayRecurring(b, 'r1', '2026-12'); b.recurring[0].updatedAt = 2000;
+  b.tombstones = [{ c: 'movements', id: bMovId, at: 2000 },
+    { c: 'movements', id: a.movements[0].id, at: 2000 }];
   const r = M.mergeStates(a, b);
   assert.deepEqual(r.state.recurring[0].paidPeriods, {});
   assert.equal(r.state.movements.length, 0);

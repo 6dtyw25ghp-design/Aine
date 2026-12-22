@@ -56,6 +56,9 @@ const syncUI = createSyncUI({
   closeSheet: (...args) => closeSheet(.../** @type {Parameters<typeof closeSheet>} */ (args)),
   clearUndo: (...args) => clearUndo(.../** @type {Parameters<typeof clearUndo>} */ (args)),
   setSkipTypedOnce: value => setUI({ skipTypedOnce: value }),
+  // v248: exportar el código de recuperación usa el mismo camino que
+  // las copias (sheets-misc, aún sin crear: enlace tardío).
+  shareOrDownload: (...args) => extracted.shareOrDownload(...args),
 });
 const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet, markImportedState,

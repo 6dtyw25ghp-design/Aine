@@ -1877,6 +1877,16 @@ export function normalizeState(raw) {
 // fila difiere sin marca que desempate (misma marca o legado sin
 // marca), es conflicto: no se decide a ciegas y quien llama pregunta.
 // `changed` cuenta lo adoptado de la nube que difiere de lo local.
+// v248 (P0 auditoría externa): dentro de una fila, paidPeriods y
+// skippedPeriods se fusionan periodo a periodo, paidMovementId como
+// entrada única y las patas de bote como conjunto de la fila ganadora;
+// una entrada solo desaparece si su movimiento tiene tombstone
+// (desapuntado de verdad), nunca porque la fila ganadora no la traiga.
+// localHolidays, budgets y categories se fusionan por entrada.
+// `discarded` cuenta ediciones coincidentes (ambas marcas posteriores
+// a `baseAt`, la última sync común) donde mandó la más reciente, para
+// que sync-ui no diga «sin perder nada» cuando no es verdad. Sin
+// baseAt no se cuenta: sin base no se sabe si ambos editaron.
 export const MERGE_COLLECTIONS = Object.freeze(
   ['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora']);
 const mergeKeyOf = (c, row) =>
@@ -1922,7 +1932,7 @@ const rowUnchanged = row => {
 };
 const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
 export const MAX_FUTURE_SKEW_MS = 864e5; // 24 h (v216 F2)
-export function mergeStates(local, cloud, now = Date.now()) {
+export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {}) {
   const L = cloneJSON(local) || emptyState();
   const C = cloneJSON(cloud) || emptyState();
   // A4 (v219): marcas >24 h futuras se recortan a «ahora» (mismo
@@ -1959,7 +1969,8 @@ export function mergeStates(local, cloud, now = Date.now()) {
     }
     settingsMeta.set(S, byKey);
   }
-  const conflicts = []; let changed = 0; const out = { ...L }; // D2: sin tercer clon; L/C ya son clones
+  const conflicts = []; let changed = 0, discarded = 0;
+  const out = { ...L }; // D2: sin tercer clon; L/C ya son clones
   const contentMemo = new WeakMap();
   const contentOf = row => contentMemo.get(row) ??
     (contentMemo.set(row, rowContent(row)), contentMemo.get(row));
@@ -1975,20 +1986,180 @@ export function mergeStates(local, cloud, now = Date.now()) {
       tombMeta.set(key, meta);
     }
   }
+  // v248: edición coincidente = ambas marcas posteriores a la base
+  // común. Sin baseAt no se cuenta (no se sabe si ambos editaron).
+  const bothEdited = (lMeta, clMeta) => baseAt > 0 &&
+    !!lMeta && !!clMeta && lMeta.eff > baseAt && clMeta.eff > baseAt;
+  // Movimientos por id en cada lado, para decidir si una entrada
+  // apuntada sigue viva: solo muere con tombstone posterior a su
+  // movimiento (desapuntado de verdad en el otro aparato).
+  const movById = S => new Map((S.movements || []).map(m => [String(m?.id ?? ''), m]));
+  const lMovs = movById(L), cMovs = movById(C);
+  const movementAlive = id => {
+    const rows = [lMovs.get(String(id)), cMovs.get(String(id))].filter(Boolean);
+    if (!rows.length) return false;
+    const tm = tombMeta.get('movements:' + id);
+    if (!tm) return true;
+    return rows.some(m => rowMeta.has(m) && cmpStamp(rowMeta.get(m), tm) > 0);
+  };
+  const movementOf = (side, id) =>
+    (side === 'cloud' ? cMovs : lMovs).get(String(id)) ||
+    (side === 'cloud' ? lMovs : cMovs).get(String(id)) || null;
+  // Mismo pago apuntado en dos aparatos: si el dinero coincide
+  // (importe, tipo y cuenta) es un duplicado y queda uno; si no,
+  // conflicto. La elección es determinista para converger al
+  // refusionar: manda la fila ganadora por marca y, en empate, el
+  // id menor.
+  const sameMoney = (a, b) => !!a && !!b &&
+    a.amountCents === b.amountCents && a.kind === b.kind &&
+    String(a.accountId) === String(b.accountId);
+  const pickPaidId = (lId, clId, cmp) => {
+    const lAlive = movementAlive(lId), clAlive = movementAlive(clId);
+    if (lAlive !== clAlive) return { id: lAlive ? lId : clId, conflict: false };
+    if (!lAlive) return { id: null, conflict: false };
+    if (!sameMoney(movementOf('local', lId), movementOf('cloud', clId)))
+      return { id: lId, conflict: true };
+    const id = cmp > 0 ? clId : cmp < 0 ? lId
+      : (String(lId) < String(clId) ? lId : clId);
+    return { id, conflict: false };
+  };
+  const without = (row, keys) => {
+    const rest = { ...row };
+    for (const k of keys) delete rest[k];
+    return rest;
+  };
+  // Subfusión v248 de una fila presente en ambos lados. Devuelve
+  // {winner, fromCloud, conflict} o null si la fila se fusiona como
+  // siempre (ganador por marca). `other` = campos que no se fusionan
+  // por entrada: si coinciden, no hay conflicto aunque las marcas
+  // empaten; si difieren, manda la marca y la coincidencia se cuenta.
+  const subMergeRow = (c, l, cl, cmp) => {
+    const stampWinner = cmp > 0 ? cl : l;
+    const finish = (winner, { conflict = false, adopted = false } = {}) => {
+      const maxAt = Math.max(l.updatedAt || 0, cl.updatedAt || 0);
+      if (maxAt) winner.updatedAt = maxAt;
+      return { winner, fromCloud: adopted, conflict };
+    };
+    if (c === 'recurring') {
+      const otherKeys = ['paidPeriods', 'skippedPeriods', 'updatedAt'];
+      const lOther = without(l, otherKeys), clOther = without(cl, otherKeys);
+      // anchorPeriod lo fija apuntar: si solo un lado lo trae, se adopta
+      // sin conflicto (no es una edición que compita con la otra).
+      if (!lOther.anchorPeriod && clOther.anchorPeriod)
+        lOther.anchorPeriod = clOther.anchorPeriod;
+      if (!clOther.anchorPeriod && lOther.anchorPeriod)
+        clOther.anchorPeriod = lOther.anchorPeriod;
+      const otherEqual = stable(lOther) === stable(clOther);
+      if (!otherEqual && !(rowMeta.has(l) && rowMeta.has(cl) && cmp !== 0))
+        return finish(l, { conflict: true });
+      const winner = otherEqual ? stampWinner : (cmp > 0 ? cl : l);
+      if (!otherEqual && bothEdited(rowMeta.get(l), rowMeta.get(cl))) discarded++;
+      if (winner.anchorPeriod == null) {
+        const anchor = l.anchorPeriod || cl.anchorPeriod;
+        if (anchor) winner.anchorPeriod = anchor;
+      }
+      const paidPeriods = {};
+      let conflict = false, adopted = winner === cl && !otherEqual;
+      const paidOf = r => (r.paidPeriods && typeof r.paidPeriods === 'object' &&
+        !Array.isArray(r.paidPeriods)) ? r.paidPeriods : {};
+      const skippedOf = r => Array.isArray(r.skippedPeriods) ? r.skippedPeriods : [];
+      const periods = new Set([...Object.keys(paidOf(l)),
+        ...Object.keys(paidOf(cl))]);
+      for (const per of periods) {
+        const lId = paidOf(l)[per], clId = paidOf(cl)[per];
+        if (lId && clId && String(lId) !== String(clId)) {
+          const pick = pickPaidId(lId, clId, cmp);
+          if (pick.conflict) conflict = true;
+          if (pick.id) paidPeriods[per] = pick.id;
+          if (pick.id && String(pick.id) === String(clId) &&
+              String(clId) !== String(lId)) adopted = true;
+        } else {
+          const id = lId || clId;
+          if (id && movementAlive(id)) {
+            paidPeriods[per] = id;
+            if (!lId && clId) adopted = true;
+          }
+        }
+      }
+      if (conflict) return finish(l, { conflict: true });
+      winner.paidPeriods = paidPeriods;
+      // Omisiones: unión menos lo apuntado (apuntar manda sobre
+      // omitir). Quitar una omisión no deja rastro en el formato
+      // actual, así que desomitir en un aparato puede resucitar la
+      // omisión del otro: parcial v248, propuesta en el CHANGELOG.
+      const skipped = [...new Set([...skippedOf(l), ...skippedOf(cl)])]
+        .filter(per => !paidPeriods[per]).sort();
+      if (skipped.length) winner.skippedPeriods = skipped;
+      else delete winner.skippedPeriods;
+      if (skippedOf(cl).some(per =>
+          !skippedOf(l).includes(per) && skipped.includes(per)))
+        adopted = true;
+      return finish(winner, { adopted });
+    }
+    if (c === 'scheduled') {
+      const otherKeys = ['paidMovementId', 'updatedAt'];
+      const otherEqual = stable(without(l, otherKeys)) ===
+        stable(without(cl, otherKeys));
+      if (!otherEqual && !(rowMeta.has(l) && rowMeta.has(cl) && cmp !== 0))
+        return finish(l, { conflict: true });
+      const winner = cmp > 0 ? cl : l;
+      if (!otherEqual && bothEdited(rowMeta.get(l), rowMeta.get(cl))) discarded++;
+      const lId = l.paidMovementId, clId = cl.paidMovementId;
+      let adopted = winner === cl && !otherEqual;
+      if (lId && clId && String(lId) !== String(clId)) {
+        const pick = pickPaidId(lId, clId, cmp);
+        if (pick.conflict) return finish(l, { conflict: true });
+        winner.paidMovementId = pick.id;
+        if (pick.id && String(pick.id) === String(clId)) adopted = true;
+      } else {
+        const id = lId || clId;
+        winner.paidMovementId = id && movementAlive(id) ? id : null;
+        if (!lId && clId && winner.paidMovementId) adopted = true;
+      }
+      return finish(winner, { adopted });
+    }
+    if (c === 'bote' || c === 'shifts') {
+      // Identidad por fecha: el id puede diferir entre aparatos y las
+      // patas de bote se reconstruyen al editar (ids nuevos). Si el
+      // resto coincide, es la misma fila: quedan las patas de un lado
+      // (determinista) y la poda retira las del otro, sin duplicar.
+      const otherKeys = c === 'bote'
+        ? ['id', 'movementId', 'movementIds', 'updatedAt']
+        : ['id', 'updatedAt'];
+      const otherEqual = stable(without(l, otherKeys)) ===
+        stable(without(cl, otherKeys));
+      if (otherEqual) {
+        const winner = cmp !== 0 ? stampWinner
+          : (String(l.id) <= String(cl.id) ? l : cl);
+        return finish(winner);
+      }
+      if (!(rowMeta.has(l) && rowMeta.has(cl) && cmp !== 0))
+        return finish(l, { conflict: true });
+      if (bothEdited(rowMeta.get(l), rowMeta.get(cl))) discarded++;
+      return finish(stampWinner, { adopted: stampWinner === cl });
+    }
+    return null;
+  };
   for (const c of MERGE_COLLECTIONS) {
     const localRows = new Map((L[c] || []).map(r => [mergeKeyOf(c, r), r]));
     const cloudRows = new Map((C[c] || []).map(r => [mergeKeyOf(c, r), r])), merged = [];
     for (const key of new Set([...localRows.keys(), ...cloudRows.keys()])) {
       const l = localRows.get(key), cl = cloudRows.get(key);
-      let winner = null, fromCloud = false;
+      let winner = null, fromCloud = false, forceChanged = false;
       const lContent = l ? contentOf(l) : null, clContent = cl ? contentOf(cl) : null;
       if (l && cl) {
         const cmp = cmpStamp(rowMeta.get(cl), rowMeta.get(l));
+        const sub = lContent === clContent ? null : subMergeRow(c, l, cl, cmp);
         if (lContent === clContent) {
           winner = cmp > 0 ? cl : l;
           fromCloud = winner === cl && (cl.updatedAt || 0) !== (l.updatedAt || 0);
+        } else if (sub) {
+          winner = sub.winner; fromCloud = sub.fromCloud;
+          forceChanged = sub.fromCloud; // la fila ganadora mutó al subfusionar
+          if (sub.conflict) conflicts.push({ c, id: key, local: l, cloud: cl });
         } else if (rowMeta.has(l) && rowMeta.has(cl) && cmp !== 0) {
           winner = cmp > 0 ? cl : l; fromCloud = winner === cl;
+          if (bothEdited(rowMeta.get(l), rowMeta.get(cl))) discarded++;
         } else {
           conflicts.push({ c, id: key, local: l, cloud: cl });
           winner = l; // provisional: quien llama pregunta antes de aplicar
@@ -2004,7 +2175,7 @@ export function mergeStates(local, cloud, now = Date.now()) {
         if (cl && fromCloud) changed++;
         continue;
       }
-      if (fromCloud && (!l || lContent !== contentOf(winner) || (l.updatedAt || 0) !== (winner.updatedAt || 0))) changed++;
+      if (forceChanged || (fromCloud && (!l || lContent !== contentOf(winner) || (l.updatedAt || 0) !== (winner.updatedAt || 0)))) changed++;
       merged.push(winner);
     }
     out[c] = merged;
@@ -2013,6 +2184,68 @@ export function mergeStates(local, cloud, now = Date.now()) {
   out.settings = { ...(L.settings || {}) }; out.settingsUpdatedAt = { ...lAt };
   const settingKeys = new Set([...Object.keys(L.settings || {}), ...Object.keys(C.settings || {}), 'categories']);
   settingKeys.delete('theme'); // v172: tema local de cada aparato, no sync
+  // v248: claves-mapa/lista se fusionan por entrada, no como bloque:
+  // añadir un festivo/presupuesto/categoría en cada aparato une ambos.
+  // Borrar o renombrar una entrada no deja rastro en el formato
+  // actual, así que el borrado puede resucitar desde el otro aparato
+  // (parcial v248; propuesta de tombstones por entrada en CHANGELOG).
+  const ENTRY_KEYS = new Set(['localHolidays', 'budgets', 'categories']);
+  const mergeEntryKey = (k, lv, cv, cmp) => {
+    // Devuelve {value, adopted, conflict}. Misma entrada con valores
+    // distintos: manda la marca de la clave; empate o legado sin
+    // marcas es conflicto, como en el resto de ajustes.
+    let adopted = false, conflict = false;
+    const both = bothEdited(settingsMeta.get(L).get(k), settingsMeta.get(C).get(k));
+    const pickEntry = (lVal, cVal) => {
+      if (stable(lVal) === stable(cVal)) return lVal;
+      if (lVal === undefined) { adopted = true; return cVal; }
+      if (cVal === undefined) return lVal;
+      if (!(lAt[k] && cAt[k] && cmp !== 0)) { conflict = true; return lVal; }
+      if (both) discarded++;
+      if (cmp > 0) adopted = true;
+      return cmp > 0 ? cVal : lVal;
+    };
+    if (k === 'localHolidays') {
+      const value = {};
+      for (const date of new Set([...Object.keys(lv || {}), ...Object.keys(cv || {})])) {
+        const name = pickEntry(lv?.[date], cv?.[date]);
+        if (name !== undefined) value[date] = name;
+      }
+      return { value, adopted, conflict };
+    }
+    if (k === 'budgets') {
+      const value = {};
+      for (const kind of new Set([...Object.keys(lv || {}), ...Object.keys(cv || {})])) {
+        value[kind] = {};
+        const cats = new Set([...Object.keys(lv?.[kind] || {}),
+          ...Object.keys(cv?.[kind] || {})]);
+        for (const cat of cats) {
+          const cents = pickEntry(lv?.[kind]?.[cat], cv?.[kind]?.[cat]);
+          if (cents !== undefined) value[kind][cat] = cents;
+        }
+      }
+      return { value, adopted, conflict };
+    }
+    // categories: unión por nombre normalizado (la normalización ya
+    // trata «Comida»/«COMIDA» como una); orden del lado ganador y
+    // extras del otro detrás. Sin conflicto por añadir.
+    const value = {};
+    for (const kind of new Set([...Object.keys(lv || {}), ...Object.keys(cv || {})])) {
+      const first = cmp > 0 ? cv?.[kind] : lv?.[kind];
+      const second = cmp > 0 ? lv?.[kind] : cv?.[kind];
+      const seen = new Set(), list = [];
+      for (const name of [...(first || []), ...(second || [])]) {
+        const key = normalizeText(name);
+        if (!key || seen.has(key)) continue;
+        seen.add(key); list.push(name);
+      }
+      value[kind] = list;
+      if ((cv?.[kind] || []).some(name =>
+          !(lv?.[kind] || []).some(n => normalizeText(n) === normalizeText(name))))
+        adopted = true;
+    }
+    return { value, adopted, conflict };
+  };
   for (const k of settingKeys) {
     const lv = k === 'categories' ? L.categories : L.settings?.[k];
     const cv = k === 'categories' ? C.categories : C.settings?.[k];
@@ -2022,14 +2255,31 @@ export function mergeStates(local, cloud, now = Date.now()) {
       continue;
     }
     const cmp = cmpStamp(settingsMeta.get(C).get(k), settingsMeta.get(L).get(k));
+    if (ENTRY_KEYS.has(k)) {
+      const merged = mergeEntryKey(k, lv, cv, cmp);
+      if (merged.conflict) {
+        conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv });
+        continue;
+      }
+      if (k === 'categories') out.categories = merged.value;
+      else out.settings[k] = merged.value;
+      const at = Math.max(lAt[k] || 0, cAt[k] || 0);
+      if (at) out.settingsUpdatedAt[k] = at;
+      if (merged.adopted) changed++;
+      continue;
+    }
     if (lAt[k] && cAt[k] && cmp === 0) {
       conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv }); continue;
     }
     if (cAt[k] && cmp > 0) {
-      if (k === 'categories') out.categories = cloneJSON(cv);
-      else if (cv === undefined) delete out.settings[k];
+      if (cv === undefined) delete out.settings[k];
       else out.settings[k] = cloneJSON(cv);
       out.settingsUpdatedAt[k] = cAt[k]; changed++;
+      if (bothEdited(settingsMeta.get(L).get(k), settingsMeta.get(C).get(k)))
+        discarded++;
+    } else if (lAt[k] && cmp < 0) {
+      if (bothEdited(settingsMeta.get(L).get(k), settingsMeta.get(C).get(k)))
+        discarded++;
     } else if (!lAt[k] && !cAt[k] && cv !== undefined && lv !== undefined) {
       // Legado sin marcas y valores distintos: conflicto, no adivinanza.
       conflicts.push({ c: 'settings', id: k, local: lv, cloud: cv });
@@ -2077,7 +2327,7 @@ export function mergeStates(local, cloud, now = Date.now()) {
   // sea válido por separado. Exponerlo para que sync-ui no aplique ni
   // suba una fusión que luego no se pueda cargar/importar con seguridad.
   const oversized = normalized.normalizeReport?.oversized || [];
-  return { state: normalized, conflicts, changed, oversized };
+  return { state: normalized, conflicts, changed, oversized, discarded };
 }
 
 // --- D1 (v219): sellado por tocadas con fallback diff ---

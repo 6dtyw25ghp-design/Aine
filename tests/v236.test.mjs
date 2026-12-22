@@ -40,8 +40,8 @@ test('v236 barra flotante Material con iconos iOS', () => {
   }
 });
 
-test('v236 versión aine-v247', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v247'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v247'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v247$/m);
+test('v236 versión aine-v248', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v248'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v248'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v248$/m);
 });
