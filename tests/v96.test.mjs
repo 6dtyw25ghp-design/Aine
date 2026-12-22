@@ -27,6 +27,6 @@ test('[texto] v96 · la pestaña «Añadir» usa el trisquel (la etiqueta y el i
 
 test('[texto] v96 · el trisquel se pinta a 26 px en su círculo con 1,4 de trazo (v218 S1: trisquel en círculo)', () => {
   const ios = read('ios.css');
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:26px;height:26px;stroke-width:1\.4/); // v218 S1: 26px dentro del círculo de 44px
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6/); // v218 S1: 26px dentro del círculo de 44px
   assert.match(read('styles.css'), /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
 });

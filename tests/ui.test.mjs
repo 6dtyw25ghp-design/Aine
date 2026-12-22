@@ -348,9 +348,9 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
   assert.match(css, /#tabbar \.tab\.add \.svg-ico\{width:21px;height:21px;stroke-width:2\.6\}/);
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
-  assert.match(app, /tw = \(bw - 8\) \/ TABS\.length/);
-  assert.match(app, /pw: Math\.max\(0, tw - 2\)/);
-  assert.match(app, /const restingX = idx => 4 \+ idx \* tabW\(\)/); // v192: un solo transform, lente por tamaño real
+  assert.match(app, /tw = bw \/ TABS\.length/); // v235: todo ancho Material
+  assert.match(app, /pw: Math\.min\(64,/); // v235: indicador 64×32
+  assert.match(app, /const restingX = idx => idx \* tabW\(\)/); // v235: indicador centrado en su pestaña
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
   const nav = app.slice(app.indexOf('function monthNav'), app.indexOf('function renderCalendario'));

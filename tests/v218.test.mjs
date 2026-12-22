@@ -17,11 +17,11 @@ function lum([r, g, b]) {
 const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 test('v218 V3: en oscuro la activa va en acento y la cápsula es clara, no óvalo negro', () => {
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\.active\{color:var\(--accent\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:linear-gradient\(180deg,rgb\(84,84,94\)/ /* v231 cápsula clara */);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\.active\{color:rgb\(227,226,233\)\}/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,74,119\)/ /* v231 cápsula clara */);
   assert.doesNotMatch(ios, /#tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
   // Inactivas atenuadas para que la activa se lea de un vistazo.
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\{color:rgba\(255,255,255,\.62\)\}/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\{color:rgb\(196,198,208\)\}/);
 });
 
 test('v218 V3: contraste del icono activo en oscuro ≥3:1 sobre cápsula y barra', () => {
@@ -33,17 +33,17 @@ test('v218 V3: contraste del icono activo en oscuro ≥3:1 sobre cápsula y barr
 });
 
 test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro', () => {
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:44px;height:44px;border-radius:50%;background:var\(--ios-fill\);color:rgb\(255,255,255\)/);
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:26px;height:26px/);
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:32px;height:32px;border-radius:0;background:transparent;color:inherit/);
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px/);
   // Sigue siendo acción, no lugar: aria-haspopup y nombre accesible intactos.
   assert.match(gestures, /aria-haspopup="dialog"/);
   assert.match(gestures, /aria-label="\$\{esc\(t\.label\)\}"/);
 });
 
 test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versión', () => {
-  assert.match(ios, /#tabbar\{[^}]*min-height:64px/);
-  assert.match(ios, /bottom:max\(18px,calc\(env\(safe-area-inset-bottom\) - 7px\)\)/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v234'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v234'/);
+  assert.match(ios, /#tabbar\{[^}]*min-height:calc\(80px/);
+  assert.match(ios, /bottom:0/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v235'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v235'/);
 });

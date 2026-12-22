@@ -1147,7 +1147,7 @@ export const scenarios = [
       await ctx.close();
     }
   }],
-  ['v75 barra inferior: sin nombres visibles, iconos enteros de 320 a 430 (v211)', async (browser, baseURL) => {
+  ['v75/v235 barra Material: etiquetas visibles, iconos 24 enteros de 320 a 430', async (browser, baseURL) => {
     for (const width of [320, 375, 390, 430]) {
       const { ctx, page } = await newPage(browser, baseURL, { width });
       const barra = await page.evaluate(() => [...document.querySelectorAll('#tabbar .tab')]
@@ -1156,8 +1156,8 @@ export const scenarios = [
           alto: b.getBoundingClientRect().height })));
       assert.deepEqual(barra.map(b => b.nombre),
         ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
-      assert.ok(barra.every(b => b.texto === ''), `sin nombres visibles a ${width}`);
-      assert.ok(barra.every(b => Math.abs(b.ico - (b.nombre === 'Añadir' ? 26 : 30)) <= 3), `iconos 30px (activa escala 1,09 en v231) y trisquel 26px en círculo a ${width}: ${JSON.stringify(barra)}`);
+      assert.deepEqual(barra.map(b => b.texto), barra.map(b => b.nombre), `etiqueta visible Material a ${width}`);
+      assert.ok(barra.every(b => b.ico >= 20 && b.ico <= 25), `iconos Material 24px (activa: outline fundido a 0,86) a ${width}: ${JSON.stringify(barra)}`);
       assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
       await ctx.close();
     }
@@ -1744,8 +1744,8 @@ export const scenarios = [
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
-      assert.equal(bar.backgroundColor, 'rgb(36, 36, 40)',
-        'barra opaca v234: sólido sin cristal (antes .90 con blur)');
+      assert.equal(bar.backgroundColor, 'rgb(27, 27, 33)',
+        'barra Material opaca v235: surface-container sólido sin cristal');
       // v234 (Adri: v233 seguía transparentándose): un solo material
       // opaco sin backdrop en todo estado; .moving ya ni existe como
       // cambio de material, el fondo no cambia al viajar.
@@ -1757,18 +1757,18 @@ export const scenarios = [
         b.classList.remove('moving');
         return out;
       });
-      assert.equal(moving.bg, 'rgb(36, 36, 40)', 'barra opaca en movimiento v234, mismo material');
+      assert.equal(moving.bg, 'rgb(27, 27, 33)', 'barra opaca en movimiento v235, mismo material');
       assert.equal(moving.bf, 'none', 'sin backdrop nunca (v234)');
       // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
       // cortar iconos/etiquetas por abajo con texto grande; la lente
       // sigue dentro por clampPillX y se verifica en el escenario v199.
-      assert.equal(bar.overflowX, 'visible'); assert.equal(bar.overflowY, 'visible');
+      assert.equal(bar.overflowX, 'hidden'); assert.equal(bar.overflowY, 'hidden'); // v235: ripple recortado, todo dentro de 80px
       const tab = await cs(page, '#tab-hoy', ['color']);
-      assert.equal(tab.color, 'rgb(102, 176, 255)', 'activa en acento (v218 V3)');
+      assert.equal(tab.color, 'rgb(227, 226, 233)', 'etiqueta activa Material v235');
       const pill = await cs(page, '#tabbar .pill-bg',
         ['backgroundColor', 'backgroundImage', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
-      assert.match(pill.backgroundImage, /linear-gradient/, 'cápsula clara activa (v218 V3, cristal v231)');
-      assert.equal(pill.borderTopLeftRadius, '28px');
+      assert.equal(pill.backgroundColor, 'rgb(0, 74, 119)', 'indicador Material v235');
+      assert.equal(pill.borderTopLeftRadius, '16px'); // indicador 64×32
       assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
       assert.equal(pill.scale, 'none', 'sin scale individual (v192)');
       assert.match(pill.transform, /matrix/, 'un solo transform');
@@ -1873,9 +1873,9 @@ export const scenarios = [
           icoW: ico.width, icoH: ico.height, dentro: ico.left >= bar.left && ico.right <= bar.right };
       });
       assert.equal(label.nombre, 'Calendario');
-      assert.equal(label.texto, '', 'sin nombre visible en la barra');
-      assert.ok(Math.abs(label.icoW - 30) <= 0.5 && Math.abs(label.icoH - 30) <= 0.5,
-        `icono Calendario a 30px: ${JSON.stringify(label)}`);
+      assert.equal(label.texto, 'Calendario', 'etiqueta visible Material en la barra');
+      assert.ok(Math.abs(label.icoW - 24) <= 0.5 && Math.abs(label.icoH - 24) <= 0.5,
+        `icono Calendario Material a 24px: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
       const tileStrong = await cs(page, '.patrimonio-account-amount', ['fontSize']); // v220: importe del desglose
       assert.ok(px(tileStrong.fontSize) <= 16.1, // v222: rol importe lista 16px
@@ -1977,7 +1977,7 @@ export const scenarios = [
       });
       assert.ok(lens.l >= lens.barL - 0.5 && lens.r <= lens.barR + 0.5,
         `lente dentro de la barra: ${JSON.stringify(lens)}`);
-      assert.ok(Math.abs(lens.h - 60) <= 1.5, `lente scale 1,07 sobre 56 (v231): ${lens.h}`);
+      assert.ok(Math.abs(lens.h - 32) <= 1.5, `indicador Material 32 de alto sin lente (v235): ${lens.h}`);
       assert.equal(lens.translate, 'none'); assert.equal(lens.scale, 'none');
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await cdp.detach(); await page.waitForTimeout(500);
@@ -2011,7 +2011,7 @@ export const scenarios = [
       `Transferencia desborda: ${JSON.stringify(geo.transfer)}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
-  ['v199 barra (Adri): pegada abajo e iconos enteros a 402 raíz 23 tras scroll (v211 sin etiquetas, v212 hueco 18)',
+  ['v199/v235 barra Material: pegada al borde e iconos enteros a 402 raíz 23 tras scroll',
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
@@ -2032,7 +2032,7 @@ export const scenarios = [
           worstBottom: Math.max(...parts.map(r => r.bottom)),
           worstTop: Math.min(...parts.map(r => r.top)) };
       });
-      assert.ok(Math.abs(g.barBottom - (g.vh - 18)) <= 1,
+      assert.ok(Math.abs(g.barBottom - g.vh) <= 1, // v235: pegada al borde inferior
         `${tab}: barra pegada abajo (bottom=${g.barBottom}, vh=${g.vh})`);
       assert.ok(g.worstBottom <= g.barBottom - 2 && g.worstTop >= g.barTop + 2,
         `${tab}: iconos/etiquetas enteros dentro de la barra ${JSON.stringify(g)}`);

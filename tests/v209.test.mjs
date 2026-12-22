@@ -62,9 +62,9 @@ test('v209: cabecera «Lo que viene» en una línea con texto grande', () => {
 });
 
 test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:linear-gradient/ /* v231 cristal */);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:linear-gradient\(180deg,rgb\(84,84,94\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgb\(27,27,33\)/ /* v231 cristal */);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,74,119\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v234'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v234'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v235'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v235'/);
 });

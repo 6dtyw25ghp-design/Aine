@@ -404,7 +404,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
    56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
    sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
    dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
-#tabbar{left:16px;right:16px;width:auto;max-width:648px;margin-inline:auto;padding:0;bottom:max(18px,calc(env(safe-area-inset-bottom) - 7px));min-height:64px;border-radius:34px;transform:translateZ(0);background:linear-gradient(180deg,rgb(52,52,58),rgb(38,38,44) 45%,rgb(32,32,38));background-color:rgb(36,36,40);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
+#tabbar{left:0;right:0;width:auto;max-width:none;margin:0;padding:0 0 env(safe-area-inset-bottom);bottom:0;min-height:calc(80px + env(safe-area-inset-bottom));border-radius:0;transform:translateZ(0);background:rgb(27,27,33);background-color:rgb(27,27,33);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
      lente sobresale por arriba/abajo como la nativa al arrastrar. */
   /* v199 (captura de Adri, iPhone con texto grande): el recorte solo en X
      con Y visible puede computar en Safari como recorte
@@ -413,26 +413,26 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
      ambos ejes. min-height (no height) para que la barra crezca si
      el contenido crece con Dynamic Type, y translateZ(0) para que
      fixed tenga capa propia y no se corte al bajar. */
-  border:0;overflow:visible;box-shadow:inset 0 .5px 0 rgba(255,255,255,.28),inset 0 -.5px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.28);isolation:isolate}
-html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgb(255,255,255),rgb(248,248,252) 55%,rgb(240,240,246));background-color:rgb(248,248,252);box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 -.5px 0 rgba(255,255,255,.55),0 14px 34px rgba(20,20,40,.18)}
-#tabbar .tabs{min-height:64px;padding:4px}
+  border:0;overflow:hidden;box-shadow:none;isolation:isolate}
+html[data-theme="light"] #tabbar{background:rgb(240,244,249);background-color:rgb(240,244,249);box-shadow:none}
+#tabbar .tabs{min-height:80px;height:80px;padding:0}
 /* v211 (Adri): sin nombres, icono más grande (25→30px) centrado en
    la misma barra de 64px; objetivo táctil de 56px intacto. */
-#tabbar .tab{grid-template-rows:1fr;place-items:center;gap:0;font-weight:500;color:var(--dim);min-width:0;min-height:56px;padding:2px 0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
-#tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:transform .32s cubic-bezier(.28,1.25,.36,1)}
-#tabbar .tab.add>.ico{width:44px;height:44px;border-radius:50%;background:var(--ios-fill);color:rgb(255,255,255);box-shadow:none;border:0}/* v218 S1 */
-#tabbar .tab .svg-ico{width:30px;height:30px;stroke-width:1.7}
-#tabbar .tab.active{color:var(--accent);font-weight:500}
-#tabbar .tab.active .ico{transform:scale(1.09)}
-#tabbar .pill-bg{top:4px;height:56px;background:linear-gradient(180deg,rgb(84,84,94),rgb(68,68,78));border-radius:28px;box-shadow:inset 0 .5px 0 rgba(255,255,255,.42),inset 0 -.5px 0 rgba(255,255,255,.12);border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
-#tabbar.dragging .pill-bg{height:56px;top:4px;border-radius:28px;background:linear-gradient(180deg,rgb(98,98,110),rgb(78,78,90) 52%,rgb(88,88,100));box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 -1px 0 rgba(255,255,255,.30),inset 3px 0 8px rgba(0,0,0,.20),inset -3px 0 8px rgba(0,0,0,.20);transition:opacity .12s ease-out}
-html[data-theme="light"] #tabbar .pill-bg{background:linear-gradient(180deg,rgb(230,230,237),rgb(219,219,228));box-shadow:inset 0 .5px 0 rgba(255,255,255,.65)}
-html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(180deg,rgb(255,255,255),rgb(238,238,244) 52%,rgb(246,246,250));box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.7),inset 3px 0 8px rgba(60,60,67,.14),inset -3px 0 8px rgba(60,60,67,.14)}
+#tabbar .tab{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-weight:500;color:rgb(196,198,208);min-width:0;min-height:80px;padding:12px 0 0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
+#tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:none;box-shadow:none}
+#tabbar .tab.add>.ico{width:32px;height:32px;border-radius:0;background:transparent;color:inherit;box-shadow:none;border:0}/* v218 S1 */
+#tabbar .tab .svg-ico{width:24px;height:24px;stroke-width:1.8}
+#tabbar .tab.active{color:rgb(227,226,233);font-weight:600}
+#tabbar .tab.active .ico{transform:none;color:rgb(194,231,255)}
+#tabbar .pill-bg{top:12px;height:32px;background:rgb(0,74,119);border-radius:16px;box-shadow:none;border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
+#tabbar.dragging .pill-bg{height:32px;top:12px;border-radius:16px;background:rgb(0,74,119);box-shadow:none;transition:opacity .12s ease-out}
+html[data-theme="light"] #tabbar .pill-bg{background:rgb(194,231,255);box-shadow:none}
+html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgb(194,231,255);box-shadow:none}
 #tabbar,#tabbar .tab{touch-action:none}
 #tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}
 #tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.4}
-@media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:56px;top:4px}}
+@media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:32px;top:12px}}
 /* v212 (Adri): hueco bajo la barra +6px (12→18 sin safe-area,
    safe-area-13→safe-area-7 en iPhone), igual en toda pestaña.
    v200 (captura de Adri): en Ajustes, la única página corta, la barra
@@ -444,7 +444,7 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:linear-gradient(18
    su propio alto: el borde inferior queda idéntico en toda pestaña.
    Sin dvh (Safari antiguo) manda la regla base con bottom. */
 html,body{min-height:100dvh}
-@supports (height:100dvh){#tabbar{top:calc(100dvh - max(18px,calc(env(safe-area-inset-bottom) - 7px)));bottom:auto;transform:translateY(-100%) translateZ(0)}}
+@supports (height:100dvh){#tabbar{top:100dvh;bottom:auto;transform:translateY(-100%) translateZ(0)}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}
@@ -612,11 +612,11 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
    casi invisible); Añadir es un círculo relleno de acento con el
    trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
-html:not([data-theme="light"]) #tabbar{background:linear-gradient(180deg,rgb(52,52,58),rgb(38,38,44) 45%,rgb(32,32,38));background-color:rgb(36,36,40)}
-html:not([data-theme="light"]) #tabbar .tab{color:rgba(255,255,255,.62)}
-html:not([data-theme="light"]) #tabbar .tab.active{color:var(--accent)}
-html:not([data-theme="light"]) #tabbar .pill-bg{background:linear-gradient(180deg,rgb(84,84,94),rgb(68,68,78));border-radius:28px}
-#tabbar .tab.add .svg-ico{width:26px;height:26px;stroke-width:1.4}
+html:not([data-theme="light"]) #tabbar{background:rgb(27,27,33);background-color:rgb(27,27,33)}
+html:not([data-theme="light"]) #tabbar .tab{color:rgb(196,198,208)}
+html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(227,226,233)}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(0,74,119);border-radius:16px}
+#tabbar .tab.add .svg-ico{width:24px;height:24px;stroke-width:1.6}
 
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
 .row .detail,.home-coming-row .detail{overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
@@ -1021,10 +1021,10 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    mueve, que Safari repintaba el cristal en cada frame). Iconos
    30px sin nombres, activa en acento, Añadir círculo de acento con
    trisquel blanco: lo aprobado se conserva, cambia el tacto. */
-#tabbar .tab.add .ico{box-shadow:0 6px 18px rgba(0,102,214,.38),inset 0 .5px 0 rgba(255,255,255,.45)}
-#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:scale(1.14)}
-#tabbar.dragging .tab.active .ico{transform:scale(1.14)}
-#tabbar.dragging .tab.add.focused .ico{transform:scale(1.2)}
+#tabbar .tab.add .ico{box-shadow:none}
+#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none}
+#tabbar.dragging .tab.active .ico{transform:none}
+#tabbar.dragging .tab.add.focused .ico{transform:none}
 @media (prefers-reduced-motion:reduce){
   #tabbar .tab .ico{transition:none}
   #tabbar .tab.active .ico,#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none}
@@ -1037,7 +1037,7 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    asentamiento) y vuelve solo en reposo. Iconos outline/fill
    precargados apilados: el cambio es crossfade opacity/transform,
    sin parsear SVG al cruzar. Trisquel intacto. */
-#tabbar .ico-stack{position:relative;display:block;width:30px;height:30px}
+#tabbar .ico-stack{position:relative;display:block;width:24px;height:24px}
 #tabbar .ico-stack .svg-ico{position:absolute;inset:0;transition:opacity .18s ease-out,transform .32s cubic-bezier(.28,1.25,.36,1)}
 #tabbar .ico-stack .svg-ico:last-child{opacity:0;transform:scale(.86)}
 #tabbar .tab.active .ico-stack .svg-ico:first-child{opacity:0;transform:scale(.86)}
@@ -1057,3 +1057,16 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    (gestures.js springFrames) arrancado antes del render. Se pierde
    el cristal translúcido a propósito: en su iPhone manda que no se
    transparente y que viaje fluida sobre el efecto. */
+
+
+/* v235 · Barra Material 3 (Android nativo, Adri): etiqueta visible
+   y ripple; el resto de la barra se editó en sus reglas de arriba
+   (todo ancho, 80px + safe-area, indicador 64×32, icono 24px,
+   opaca sin cristal). La etiqueta se acota por ancho para que
+   «Calendario» quepa entera a 320px con texto grande. */
+#tabbar .tab-label{font-size:clamp(10px,3.1vw,12px);line-height:16px;font-weight:inherit;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
+#tabbar .tab.focused{color:rgb(227,226,233);font-weight:600}
+html[data-theme="light"] #tabbar .tab.focused{color:rgb(0,29,53)}
+html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(0,29,53)}
+#tabbar .ripple{position:absolute;border-radius:50%;background:rgb(194,231,255);pointer-events:none;will-change:transform,opacity}
+html[data-theme="light"] #tabbar .ripple{background:rgb(0,74,119)}

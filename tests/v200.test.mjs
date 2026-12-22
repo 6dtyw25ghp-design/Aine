@@ -27,11 +27,11 @@ test('la barra se ancla al alto real del viewport, igual en toda pestaña', () =
   // inferior queda exactamente donde estaba en Finanzas
   // (max(18px, safe-area - 7px) del borde desde v212), también en Ajustes.
   const supports = ios.match(/@supports \(height:100dvh\)\{[^}]*#tabbar\{[^}]*\}[^}]*\}/)?.[0] || '';
-  assert.match(supports, /top:calc\(100dvh - max\(18px,calc\(env\(safe-area-inset-bottom\) - 7px\)\)\)/);
+  assert.match(supports, /top:100dvh/);
   assert.match(supports, /bottom:auto/);
   assert.match(supports, /transform:translateY\(-100%\) translateZ\(0\)/);
   // Respaldo sin dvh: la regla base con bottom sigue existiendo.
-  assert.match(ios, /#tabbar\{left:16px;[^}]*bottom:max\(18px,calc\(env\(safe-area-inset-bottom\) - 7px\)\)/);
+  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*bottom:0/);
 });
 
 test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () => {

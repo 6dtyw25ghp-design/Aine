@@ -29,8 +29,8 @@ test('auditoría · pie libre de la barra, Apuntar ≥44 y pestañas con icono g
   assert.match(ios, /#app\{[^}]*padding:[^}]*calc\(118px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(ios, /\.pay-btn\{min-height:44px;height:44px/);
   // v211 (Adri): sin nombres visibles; icono 30px y objetivo 56px.
-  assert.match(ios, /#tabbar \.tab\{[^}]*grid-template-rows:1fr[^}]*min-height:56px/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px/);
+  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:80px/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
 });
 
 test('auditoría · un solo chevron en selectores y textos sin ambigüedad', () => {
@@ -65,6 +65,6 @@ test('spec · fila de pago sale con fundido y colapso sin retrasar el dato', () 
 });
 
 test('ui · trisquel en círculo de acento sin sombra (v218 S1, Adri) y título de hoja sin recuadro de foco', () => {
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:var\(--ios-fill\)[^}]*box-shadow:none[^}]*border:0/);
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:transparent[^}]*box-shadow:none[^}]*border:0/);
   assert.match(ios, /\.sheet-head h2:focus-visible\{outline:none\}/);
 });

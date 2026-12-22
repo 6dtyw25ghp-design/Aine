@@ -145,15 +145,15 @@ export function createGestures(ctx) {
     // remide al agarrar, al repintar la barra y al redimensionar.
     const measure = () => {
       const rect = bar.getBoundingClientRect();
-      const bw = bar.clientWidth, tw = (bw - 8) / TABS.length;
-      barState.geom = { left: rect.left, width: rect.width, bw, tw, pw: Math.max(0, tw - 2) };
+      const bw = bar.clientWidth, tw = bw / TABS.length;
+      barState.geom = { left: rect.left, width: rect.width, bw, tw, pw: Math.min(64, Math.max(48, tw - 8)) }; // v235: indicador Material 64×32
       if (barState.pill) barState.pill.style.width = `${barState.geom.pw}px`;
       return barState.geom;
     };
     const geom = () => barState.geom || measure();
     const tabW = () => geom().tw;
     const pillW = () => geom().pw;
-    const restingX = idx => 4 + idx * tabW() + (tabW() - pillW()) / 2;
+    const restingX = idx => idx * tabW() + (tabW() - pillW()) / 2;
     const paint = (scale = 1) => {
       const pill = barState.pill; if (!pill) return;
       pill.style.transform = scale === 1
@@ -195,7 +195,7 @@ export function createGestures(ctx) {
       barState.target = target;
       const g = geom();
       const { frames, samples, duration } = springFrames(
-        barState.x, barState.v, target, 2, Math.max(2, g.bw - 2 - g.pw));
+        barState.x, barState.v, target, 0, Math.max(0, g.bw - g.pw));
       paint(); // base bajo la animación: al cancelar no hay flash
       const anim = barState.pill.animate(frames,
         { duration, easing: 'linear', fill: 'forwards' });
@@ -222,8 +222,7 @@ export function createGestures(ctx) {
         if (on && TABS[i].id !== 'anadir') el.setAttribute('aria-current', 'page');
         else el.removeAttribute('aria-current');
       });
-      if (barState.pill)
-        barState.pill.style.opacity = TABS[focusIdx]?.id === 'anadir' ? '0' : '1';
+      if (barState.pill) barState.pill.style.opacity = '1'; // v235: indicador también tras Añadir
     };
 
     if (!barState.built) {
@@ -232,7 +231,7 @@ export function createGestures(ctx) {
         `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
            <span class="ico" aria-hidden="true">${t.icoFill
              ? `<span class="ico-stack">${icon(t.ico)}${icon(t.icoFill)}</span>`
-             : icon(t.ico)}</span></button>`).join('')}</div>`;
+             : icon(t.ico)}</span><span class="tab-label" aria-hidden="true">${esc(t.label)}</span></button>`).join('')}</div>`;
       if (bar.dataset) bar.dataset.built = '1';
       barState.built = true;
       barState.pill = $('.pill-bg', bar);
@@ -247,7 +246,7 @@ export function createGestures(ctx) {
       const indexAt = clientX => {
         const g = geom();
         const x = Math.min(Math.max(clientX - g.left, 0), Math.max(0, g.width - 1));
-        return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 4) / g.tw)));
+        return Math.min(TABS.length - 1, Math.max(0, Math.floor(x / g.tw)));
       };
       const selectTab = (target, vel = 0) => {
         bumpChainToken();
@@ -281,7 +280,23 @@ export function createGestures(ctx) {
         track.start(e.clientX, e.clientY);
         grabOffset = (barState.x + g.pw / 2) - (e.clientX - g.left);
         paintTabs(downIdx);
-        if (!reducedMotion()) paint(1.07);
+        paint(); // v235: el indicador Material no crece
+        // v235: ripple Material desde el punto de toque (WAAPI,
+        // transform/opacity, recortado por la pestaña).
+        if (btn && !reducedMotion() && btn.animate) {
+          const r = btn.getBoundingClientRect();
+          const d = Math.max(r.width, r.height) * 2.2;
+          const rip = document.createElement('span');
+          rip.className = 'ripple'; rip.setAttribute('aria-hidden', 'true');
+          rip.style.width = rip.style.height = `${d}px`;
+          rip.style.left = `${e.clientX - r.left - d / 2}px`;
+          rip.style.top = `${e.clientY - r.top - d / 2}px`;
+          btn.append(rip);
+          rip.animate([{ transform: 'scale(0)', opacity: .18 },
+            { transform: 'scale(1)', opacity: 0 }],
+            { duration: 450, easing: 'cubic-bezier(.2,0,0,1)' })
+            .finished.then(() => rip.remove(), () => rip.remove());
+        }
         try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue sin captura */ }
       };
       // v232: Safari entrega pointermove más rápido que el refresco;
@@ -294,17 +309,12 @@ export function createGestures(ctx) {
         if (!barState.dragging) return;
         const g = geom();
         const x = Math.min(Math.max(dragX - g.left, 0), g.width);
-        const scale = reducedMotion() ? 1 : 1.07;
-        const px = clampPillX(x + grabOffset - g.pw / 2, g.bw, g.pw, scale);
+        const scale = 1;
+        const px = clampPillX(x + grabOffset - g.pw / 2, g.bw, g.pw, scale, 0);
         barState.x = px;
         paint(scale);
         const next = indexAt(dragX);
         if (next !== curIdx) { curIdx = next; vibrate('tap'); paintTabs(curIdx); }
-        if (barState.pill && TABS[curIdx]?.id !== 'anadir') {
-          const addCenter = 4 + 2 * g.tw + g.tw / 2;
-          barState.pill.style.opacity =
-            String(Math.min(1, Math.abs(px + g.pw / 2 - addCenter) / (g.tw * .72)));
-        }
       };
       bar.onpointermove = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;

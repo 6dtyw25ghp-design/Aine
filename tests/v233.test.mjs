@@ -21,7 +21,7 @@ test('v233 barra: ya no hay dos materiales; opaca siempre (v234)', () => {
   const dark = css.match(/html:not\(\[data-theme="light"\]\) #tabbar\{([^}]*)\}/);
   assert.ok(dark, 'reposo oscuro');
   assert.ok(alphas(dark[1].match(/background:[^;]+/)[0]).every(a => a === 1), `opaco total (${dark[1]})`);
-  assert.match(dark[1], /background-color:rgb\(36,36,40\)/);
+  assert.match(dark[1], /background-color:rgb\(27,27,33\)/);
   const v234 = css.slice(css.indexOf('v234 · Barra opaca'));
   assert.doesNotMatch(v234, /transition:[^;}]*\b(width|height|top|left|box-shadow|background)\b/);
 });
@@ -35,8 +35,8 @@ test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => 
   assert.match(css, /--bar-bg:rgb\(28,28,30\)/); // compacta sólida siempre
 });
 
-test('v233 versión aine-v234', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v234'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v234'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v234$/m);
+test('v233 versión aine-v235', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v235'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v235'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v235$/m);
 });

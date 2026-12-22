@@ -29,38 +29,38 @@ function renderTabbar(active = 'hoy') {
   return bar.innerHTML;
 }
 
-test('v211: sin nombres visibles en la barra; nombre accesible intacto', () => {
+test('v211/v235: etiqueta visible Material; nombre accesible intacto', () => {
   const html = renderTabbar('calendario');
   assert.equal((html.match(/data-tab=/g) || []).length, 5);
-  assert.equal((html.match(/class="ico"/g) || []).length, 5, 'solo el icono en cada pestaña');
+  assert.equal((html.match(/class="ico"/g) || []).length, 5);
   for (const label of ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes']) {
     assert.ok(html.includes(`aria-label="${label}"`), `aria-label ${label}`);
-    assert.ok(!html.includes(`<span>${label}</span>`), `sin texto visible ${label}`);
-    assert.ok(!html.includes(`>${label}<`), `sin nombre visible ${label}`);
+    assert.ok(html.includes(`<span class="tab-label" aria-hidden="true">${label}</span>`),
+      `etiqueta visible ${label} (v235 Material, sustituye al sin-nombres v211)`);
   }
   assert.match(html, /data-tab="calendario"[^>]*aria-current="page"/);
   assert.match(html, /data-tab="anadir"[^>]*aria-haspopup="dialog"/);
 });
 
-test('v211: iconos más grandes (30px), barra y objetivo táctil sin encoger', () => {
+test('v211/v235: iconos Material 24px, barra 80px a todo ancho', () => {
   const ios = src('ios.css');
-  assert.match(ios, /#tabbar \.tab\{[^}]*grid-template-rows:1fr[^}]*place-items:center[^}]*min-height:56px/);
+  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:80px/);
   assert.match(ios, /#tabbar \.tab \.ico\{width:32px;height:32px/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px;stroke-width:1\.7\}/);
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:26px;height:26px;stroke-width:1\.4\}/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px;stroke-width:1\.8\}/);
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/);
   // Misma altura de barra que v199-v210: no se mueve en Ajustes.
-  assert.match(ios, /#tabbar \.tabs\{min-height:64px;padding:4px\}/);
-  assert.match(ios, /#tabbar\{left:16px;[^}]*min-height:64px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:80px;height:80px;padding:0\}/);
+  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*min-height:calc\(80px/);
   // Sin etiqueta, ninguna regla de etiqueta puede caer sobre .ico
   // (ahora es el último span): fuera los span:last-child de la barra.
   assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
   assert.doesNotMatch(src('styles.css'), /#tabbar \.tab>span:last-child/);
   // Colores WhatsApp y cápsula clara v218 (V3, Adri).
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:linear-gradient/ /* v231 cristal */);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:linear-gradient\(180deg,rgb\(84,84,94\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgb\(27,27,33\)/ /* v235 Material opaco */);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,74,119\)/);
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v234'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v234'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v235'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v235'/);
 });

@@ -22,8 +22,8 @@ test('[texto] referencia iOS: Hoy sin barrita ni gráfico bajo el importe', () =
 test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {
   assert.match(util, /M15\.01 10\.29C14\.72 10\.41/);
   assert.match(util, /M12\.94 17\.79C12\.99 17\.47/);
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:26px;height:26px;stroke-width:1\.4\}/); // v218 S1: trisquel en círculo
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:44px;height:44px;border-radius:50%;background:var\(--ios-fill\)/); // v218 S1 (Adri)
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/); // v235: trisquel como icono Material 24px
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:32px;height:32px;border-radius:0;background:transparent/); // v235: sin círculo, indicador Material
 });
 
 test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos', () => {
@@ -75,10 +75,10 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
 test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {
   const gestures = read('gestures.js');
   // La cápsula cubre icono+etiqueta (58px), sin sombra ni borde que la despegue.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;[^}]*border-radius:28px;[^}]*border:0;[^}]*filter:none[^}]*\}/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:12px;height:32px;[^}]*border-radius:16px;[^}]*border:0;[^}]*filter:none[^}]*\}/); // v235 indicador 64×32
   // Ningún icono lleva sombra/filtro y el activo no engorda el trazo.
   assert.match(ios, /#tabbar \.tab \.ico,#tabbar \.tab \.svg-ico\{box-shadow:none;filter:none;text-shadow:none\}/);
-  assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/);
+  assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/); // trazo sin engordar
   assert.match(ios, /#tabbar,#tabbar \.tab\{touch-action:none\}/);
   // Mantener y deslizar: captura en la barra, seguimiento 1:1 y selección al soltar.
   assert.match(gestures, /setPointerCapture/);
@@ -89,22 +89,19 @@ test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el de
   assert.doesNotMatch(gestures, /onlostpointercapture[\s\S]{0,200}onpointercancel/);
 });
 
-test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, lente al mantener)', () => {
+test('[texto] barra inferior: Material 3 como Android nativo (v235)', () => {
   const gestures = read('gestures.js');
-  // Cápsula flotante de 64pt, inset 16, radio = mitad de la altura, sin borde lateral:
-  // solo hairlines especulares arriba/abajo, como la barra de iOS 26 medida en dispositivo.
-  assert.match(ios, /#tabbar\{left:16px;right:16px;[^}]*min-height:64px;border-radius:34px/ /* v231 */);
-  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:visible/); // v199: sin clip (Safari cortaba iconos con texto grande); la lente queda dentro por clampPillX
-  assert.match(ios, /--material-blur:blur\(24px\) saturate\(1\.8\)/);
-  assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 \.5px 0 rgba\(255,255,255,\.28\),inset 0 -\.5px 0 rgba\(255,255,255,\.18\)/);
-  // En reposo el indicador NO es cristal: inset oscuro y plano de 56pt, sin gradiente ni brillo.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:linear-gradient\(180deg,rgb\(84,84,94\)/ /* v234: cápsula sólida, antes cristal v231 */);
-  // Al mantener el dedo se forma la lente: 73pt (56 x 1.30) sobresaliendo 4,5pt por arriba/abajo
-  // y un tab + 16pt de ancho, con borde especular arriba/abajo y laterales oscuros.
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:56px;top:4px/ /* v231: lente por scale, sin layout */);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.62\),inset 0 -1px 0 rgba\(255,255,255,\.30\)/);
-  // La lente se forma al tocar (no solo al arrastrar) y la geometría es un tab casi entero.
-  assert.match(gestures, /bar\.classList\.add\('dragging'\)/); // v234: sin .moving, material único opaco
-  assert.match(gestures, /tw = \(bw - 8\) \/ TABS\.length/);
-  assert.match(gestures, /pw: Math\.max\(0, tw - 2\)/);
+  // v235 (Adri: «igual que android nativo»): Navigation Bar a todo
+  // ancho pegada abajo, 80px + safe-area, sin radio ni sombra.
+  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*min-height:calc\(80px \+ env\(safe-area-inset-bottom\)\);border-radius:0/);
+  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden/);
+  // Indicador pastilla 64×32 tras el icono, opaco, sin cristal.
+  assert.match(ios, /#tabbar \.pill-bg\{top:12px;height:32px;background:rgb\(0,74,119\)/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:32px;top:12px/);
+  assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
+  assert.match(gestures, /tw = bw \/ TABS\.length/);
+  assert.match(gestures, /pw: Math\.min\(64,/);
+  // Etiqueta visible y ripple Material.
+  assert.match(gestures, /class="tab-label"/);
+  assert.match(ios, /#tabbar \.ripple\{/);
 });

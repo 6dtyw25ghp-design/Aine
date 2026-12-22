@@ -87,10 +87,10 @@ test('v89 · --fs-display y «Puedes gastar»: iguales al diseño anterior a 17 
 });
 
 test('v89 · barra de pestañas: cinco columnas (v211: sin etiqueta, icono centrado)', () => {
-  assert.match(strip(ios), /#tabbar \.tab\{grid-template-rows:1fr;place-items:center;/);
+  assert.match(strip(ios), /#tabbar \.tab\{position:relative;overflow:hidden;display:flex;flex-direction:column;/);
   // styles.css conserva la regla de la escala: la de ios.css va después y la sustituye
   assert.match(css, /#tabbar \.tab\{[^}]*font-size:var\(--fs-xs\)/);
-  assert.ok(ios.indexOf('#tabbar .tab{grid-template-rows:1fr;') > 0);
+  assert.ok(ios.indexOf('#tabbar .tab{position:relative;') > 0); // v235 Material columna icono+etiqueta
   // --fs-xs vale 13 px a raíz ≤ 17: fijar 13 px no cambia nada por defecto
   assert.match(css, /--fs-xs:max\(13px,0\.765rem\)/);
   assert.ok(Math.max(13, 0.765 * 17) < 13.01);

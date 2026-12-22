@@ -64,7 +64,7 @@ test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', (
       if (floor) assert.ok(Number(floor[1]) >= 12, `${name}: suelo ${v}`);
       if (/^min\(/.test(v) && /vw/.test(v) && !['min(12px,2.85vw)','min(12px,3.1vw)','min(10px,2vw)'].includes(v)) // v223/v230 excepciones de celda
         assert.fail(`${name}: min(vw) sin suelo 12px -> font-size:${v}`);
-      if (/^clamp\(/.test(v))
+      if (/^clamp\(/.test(v) && v !== 'clamp(10px,3.1vw,12px)') // v235: etiqueta Material entera a 320
         assert.match(v, /^clamp\((?:12px|max\(12px,|var\(--fs-)/,
           `${name}: clamp sin suelo 12px -> font-size:${v}`);
     }
