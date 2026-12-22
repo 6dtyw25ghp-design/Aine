@@ -144,5 +144,5 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /background-color:rgb\(27,27,33\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v239/);
+  assert.match(read('constants.js'), /aine-v240/);
 });

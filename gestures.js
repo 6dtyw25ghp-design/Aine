@@ -37,6 +37,25 @@ export function settlePillX(resting, barWidth, pillWidth, scaleX = 1) {
     ? clampPillX(resting, barWidth, pillWidth, scaleX) : resting;
 }
 
+// v240 · Burbuja centrada (Adri: «no terminan de estar centradas»).
+// .tabs lleva padding lateral (4px; 2px en estrecho), así que los
+// centros reales de los iconos no salen de repartir el ancho total
+// de la barra entre 5: eso dejaba la burbuja 3,2px corrida en Hoy
+// y Ajustes, centrada solo en Añadir. El reposo sale del centro
+// medido de cada botón, y el dedo cambia de pestaña en el punto
+// medio entre centros reales.
+export function restingPillX(centers, idx, pillWidth) {
+  const c = centers?.[idx];
+  return Number.isFinite(c) ? c - pillWidth / 2 : 0;
+}
+export function tabIndexAtX(x, centers) {
+  if (!centers?.length) return 0;
+  let idx = 0;
+  for (let i = 1; i < centers.length; i++)
+    if (x >= (centers[i - 1] + centers[i]) / 2) idx = i;
+  return idx;
+}
+
 // v231 · Muelle físico de la cápsula (rediseño de la barra, Adri):
 // integración semi-implícita con subpasos; rigidez y amortiguación
 // tipo iOS (respuesta ~0,35 s, un pelín de sobrepaso con inercia y
@@ -148,15 +167,25 @@ export function createGestures(ctx) {
     // remide al agarrar, al repintar la barra y al redimensionar.
     const measure = () => {
       const rect = bar.getBoundingClientRect();
-      const bw = bar.clientWidth, tw = bw / TABS.length;
-      barState.geom = { left: rect.left, width: rect.width, bw, tw, pw: Math.min(64, Math.max(48, tw - 8)) }; // v235: indicador Material 64×32
+      const bw = bar.clientWidth;
+      // v240: centros reales de cada botón (el padding lateral de
+      // .tabs desplaza los iconos respecto al reparto bw/5). Se
+      // mide aquí, una vez por agarre/repintado/redimensión, nunca
+      // por pointermove: la fluidez de v232 queda intacta.
+      const rects = barState.btns.map(b => b.getBoundingClientRect());
+      const tw = rects[0]?.width || bw / TABS.length;
+      barState.geom = { left: rect.left, width: rect.width, bw, tw,
+        centers: rects.map(r => r.left - rect.left + r.width / 2),
+        // v235: indicador Material 64×32; el ancho se sigue
+        // calculando como antes (bw/5) para no cambiar su tamaño,
+        // solo su centro (v240).
+        pw: Math.min(64, Math.max(48, bw / TABS.length - 8)) };
       if (barState.pill) barState.pill.style.width = `${barState.geom.pw}px`;
       return barState.geom;
     };
     const geom = () => barState.geom || measure();
-    const tabW = () => geom().tw;
     const pillW = () => geom().pw;
-    const restingX = idx => idx * tabW() + (tabW() - pillW()) / 2;
+    const restingX = idx => restingPillX(geom().centers, idx, pillW());
     const paint = (scale = 1) => {
       const pill = barState.pill; if (!pill) return;
       pill.style.transform = scale === 1
@@ -247,7 +276,7 @@ export function createGestures(ctx) {
       const indexAt = clientX => {
         const g = geom();
         const x = Math.min(Math.max(clientX - g.left, 0), Math.max(0, g.width - 1));
-        return Math.min(TABS.length - 1, Math.max(0, Math.floor(x / g.tw)));
+        return tabIndexAtX(x, g.centers); // v240: puntos medios reales
       };
       const selectTab = (target, vel = 0) => {
         bumpChainToken();

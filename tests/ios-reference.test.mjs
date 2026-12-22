@@ -99,7 +99,7 @@ test('[texto] barra inferior: Material 3 como Android nativo (v235)', () => {
   assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px;background:rgb\(95,99,104\)/);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:32px;top:8px/);
   assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
-  assert.match(gestures, /tw = bw \/ TABS\.length/);
+  assert.match(gestures, /centers: rects\.map/); // v240: centros reales, no bw/5 (padding .tabs)
   assert.match(gestures, /pw: Math\.min\(64,/);
   // Etiqueta visible y ripple Material.
   assert.match(gestures, /class="tab-label"/);

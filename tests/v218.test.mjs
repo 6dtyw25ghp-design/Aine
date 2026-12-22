@@ -44,6 +44,6 @@ test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versi√
   assert.match(ios, /#tabbar\{[^}]*min-height:72px/);
   assert.match(ios, /bottom:0/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v239'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v239'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v240'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v240'/);
 });
