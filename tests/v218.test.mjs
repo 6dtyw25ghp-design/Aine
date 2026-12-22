@@ -18,7 +18,7 @@ const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); re
 
 test('v218 V3: en oscuro la activa va en acento y la cápsula es clara, no óvalo negro', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\.active\{color:rgb\(227,226,233\)\}/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,74,119\)/ /* v231 cápsula clara */);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(147,0,10\)/ /* v231 cápsula clara */);
   assert.doesNotMatch(ios, /#tabbar \.pill-bg\{background:rgb\(0,0,0\)/);
   // Inactivas atenuadas para que la activa se lea de un vistazo.
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.tab\{color:rgb\(196,198,208\)\}/);
@@ -33,7 +33,7 @@ test('v218 V3: contraste del icono activo en oscuro ≥3:1 sobre cápsula y barr
 });
 
 test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro', () => {
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:32px;height:32px;border-radius:0;background:transparent;color:inherit/);
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:-4px 0;border-radius:50%;background:rgb\(179,38,30\);color:rgb\(255,255,255\)/); // v238: círculo rojo vuelve (Adri)
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px/);
   // Sigue siendo acción, no lugar: aria-haspopup y nombre accesible intactos.
   assert.match(gestures, /aria-haspopup="dialog"/);
@@ -44,6 +44,6 @@ test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versi�
   assert.match(ios, /#tabbar\{[^}]*min-height:72px/);
   assert.match(ios, /bottom:0/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v237'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v237'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v238'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v238'/);
 });

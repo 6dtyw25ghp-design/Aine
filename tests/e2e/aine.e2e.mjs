@@ -1767,7 +1767,7 @@ export const scenarios = [
       assert.equal(tab.color, 'rgb(227, 226, 233)', 'etiqueta activa Material v235');
       const pill = await cs(page, '#tabbar .pill-bg',
         ['backgroundColor', 'backgroundImage', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
-      assert.equal(pill.backgroundColor, 'rgb(0, 74, 119)', 'indicador Material v235');
+      assert.equal(pill.backgroundColor, 'rgb(147, 0, 10)', 'indicador rojo v238 (Adri)');
       assert.equal(pill.borderTopLeftRadius, '16px'); // indicador 64×32
       assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
       assert.equal(pill.scale, 'none', 'sin scale individual (v192)');

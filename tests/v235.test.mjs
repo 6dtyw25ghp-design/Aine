@@ -35,8 +35,8 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   assert.match(g, /Math\.min\(64,/);
 });
 
-test('v235 versión aine-v237', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v237'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v237'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v237$/m);
+test('v235 versión aine-v238', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v238'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v238'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v238$/m);
 });

@@ -65,6 +65,6 @@ test('spec · fila de pago sale con fundido y colapso sin retrasar el dato', () 
 });
 
 test('ui · trisquel en círculo de acento sin sombra (v218 S1, Adri) y título de hoja sin recuadro de foco', () => {
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:transparent[^}]*box-shadow:none[^}]*border:0/);
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{[^}]*background:rgb\(179,38,30\)[^}]*box-shadow:none[^}]*border:0/); // v238: círculo rojo vuelve (Adri)
   assert.match(ios, /\.sheet-head h2:focus-visible\{outline:none\}/);
 });

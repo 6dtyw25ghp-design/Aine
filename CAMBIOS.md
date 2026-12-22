@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v238
+
+## Círculo rojo al trisquel y barra en rojo (Adri)
+
+- Hecho: a petición de Adri («Vuelve a ponerle el círculo al trisquel y cambia el azul por el rojo»), Añadir recupera el círculo de acento con el trisquel blanco dentro —ahora rojo sólido `rgb(179,38,30)`, 40px con márgenes de -4px para que la etiqueta siga alineada con el resto en la barra con nombres— y los tonos azules de la barra pasan a rojo en oscuro y claro: indicador pastilla `rgb(147,0,10)`/`rgb(255,218,214)`, icono activo y ripple en el mismo par tonal, etiqueta enfocada en claro `rgb(65,0,2)`. Sin rastro del azul anterior en la barra; iconos fijos de v237, etiquetas, fondo opaco sin cristal y muelle WAAPI intactos. Test primero en rojo (`tests/v238.test.mjs`, 2 casos); expectativas históricas de color y de versión actualizadas explicándolo, sin borrar cobertura. v230 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (círculo rojo del trisquel, barra en rojo, etiquetas enteras y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v237
 
 ## Iconos de la barra fijos al seleccionar (Adri)
@@ -59,13 +67,4 @@
 - Hecho: a petición de Adri («Rediseña por completo la barra inferior animación incluida»), la barra se rehace por dentro y por fuera conservando lo aprobado (5 pestañas sin nombres visibles, iconos 30px, activa en acento sobre cápsula clara en oscuro, Añadir círculo de acento 44px con trisquel blanco, barra subida +6px, arrastre manteniendo el dedo, re-tocar sube, aria/teclado). DOM persistente: antes se recreaba en cada render y el muelle nacía de cero; ahora la cápsula viaja con muelle físico interrumpible (rigidez/amortiguación tipo iOS) que hereda la velocidad del dedo al soltar y se puede agarrar a mitad sin salto. La lente al arrastrar crece solo con transform (scale en el mismo translate3d, contado en el clamp para no asomar por Hoy/Ajustes), sin tocar width/height/top por frame y sin backdrop-filter mientras el dedo mueve. Iconos con escala muelle al activarse, háptica al cruzar de pestaña arrastrando donde la plataforma la permite, cristal con borde especular en claro y oscuro, reduced-motion instantáneo. Test primero en rojo (`tests/v231.test.mjs`, 2 casos); expectativas de versión ajustadas a v231. v223 archivada (≤8 entradas).
 - Hecho: libre previsto automático de v230 confirmado por Adri («automático bien»); sin cambios ahí.
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez y tacto de la barra con su texto grande). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v230
-
-## Horario del previsto y libre previsto en el calendario (Adri)
-
-- Hecho: a petición de Adri («En el calendario, los días de previsto pon el horario» y «día libre también previsto»), la celda del previsto (Mes y tira «Tu semana») enseña el horario compacto («9–17», «19–3») en vez de las horas («8 h»); con minutos o turno partido va en dos líneas enteras (inicio/fin o tramo/tramo), con la letra acotada por ancho de pantalla y celda más alta (68px Mes, 90px tira) para que a texto grande no se corte. El horario completo sigue en el aria y en la hoja del día; el trabajado sin bote sigue enseñando sus horas y con bote, el importe.
-- Hecho: un día libre futuro es un «Libre previsto»: celda «Libre / prev.» con marcador discontinuo, leyenda «Libre prev.», vista Semana, hoja del día, buscador y chip del editor («Libre prev.» si la fecha es futura, también al cambiar la fecha en la hoja) lo nombran así. Sin tipo nuevo en los datos: sigue siendo «libre» y lo previsto se deriva de la fecha; al llegar el día pasa a libre a secas. Sync, formato y SCHEMA intactos. Test primero en rojo (`tests/v230.test.mjs`, 4 casos); expectativas v10/fase0/v219 y de versión ajustadas explicándolo, sin borrar cobertura. v222 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium con raíz 23px a 320/390/402/430 (sin recortes; capturas en el informe de entrega); falta el veredicto de Adri en su iPhone con su tamaño de texto. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
