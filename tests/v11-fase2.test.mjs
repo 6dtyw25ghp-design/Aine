@@ -291,7 +291,10 @@ test('2.1/2.4 UI: Hoy dice el horizonte, Ajustes lo ofrece y Finanzas omite', as
   // horizonte ya no se pinta en Hoy.
   assert.match(hoy, /Mi dinero[\s\S]*?patrimonio-amount selectable\"[^>]*>300,00/); // v220
   assert.doesNotMatch(hoy, /Patrimonio total|Incluye 600,00/i);
-  const finBanner = createViewFinanzas(ctx).renderFinanzas();
+  // v249 (P1-9): el banner es cifra de hoy, solo en el mes en curso;
+  // en enero (mes visto futuro) no se enseña bajo su cabecera.
+  assert.doesNotMatch(createViewFinanzas(ctx).renderFinanzas(), /spend-banner/);
+  const finBanner = createViewFinanzas({ ...ctx, getFinMonth: () => '2026-12' }).renderFinanzas();
   assert.match(finBanner, /Puedes gastar[\s\S]*?−300,00/);
   const ajustes = createViewAjustes(ctx).renderAjustes();
   assert.match(ajustes, /Fin de mes \+ 7 días/);

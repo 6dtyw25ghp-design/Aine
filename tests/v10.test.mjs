@@ -105,7 +105,7 @@ test('5 Hoy: sin chip Sin apuntar redundante y Este mes legible', () => {
   assert.match(hoy, /<h2>Este mes<\/h2>/);
   assert.match(hoy, />Diciembre</);
   assert.match(hoy, /home-month-stats/);
-  assert.match(hoy, /Puedo gastar/); // v220: bajo Banco
+  assert.match(hoy, /Puedes gastar/); // v220: bajo Banco
 });
 test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto', () => {
   const html = createViewAjustes({ ...base(seed()), getSubView: () => 'datos' }).renderAjustes(); // v195: subpantalla Datos y copia

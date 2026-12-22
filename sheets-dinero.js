@@ -476,7 +476,7 @@ export function createSheetsDinero(ctx) {
       $('#a-save', sheet).onclick = () => {
         const cents = M.parseEUR($('#a-amount', sheet).value);
         if (cents === null) { toast('Importe no válido.', null, { kind: 'error' }); return; }
-        if (dispatch({ msg: `${a.name} ajustado.`, mutate: () => M.adjustAccount(getState(), a.id, cents) }) === false) return;
+        if (dispatch({ msg: `${a.name} ajustado.`, mutate: () => M.adjustAccount(getState(), a.id, cents, today()) }) === false) return;
         announce(`Saldo de ${a.name} ajustado a ${M.fmtEUR(cents)}.`); closeSheet();
       };
       $('#a-rename', sheet).onclick = () => {

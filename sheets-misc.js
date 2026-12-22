@@ -111,7 +111,7 @@ export function createSheetsMisc(ctx) {
           ...M.categoriesFor(getState(), 'ingreso').map(c => [c, 'Ingreso'])]
           .filter(([c]) => match(c, 0));
         if (cats.length) groups.push(['Categorías', cats.map(([c, k]) =>
-          `<button class="row" data-go="ajustes" data-kind="${k.toLowerCase()}"><span class="grow"><span class="title">${esc(c)}</span><span class="detail">De ${k.toLowerCase()}</span></span></button>`)]);
+          `<button class="row" data-go="categoria" data-kind="${k.toLowerCase()}"><span class="grow"><span class="title">${esc(c)}</span><span class="detail">De ${k.toLowerCase()}</span></span></button>`)]);
         const total = groups.reduce((n, [, rows]) => n + rows.length, 0);
         $('#q-status', sheet).textContent = groups.length
           ? `${total} ${total === 1 ? 'resultado' : 'resultados'}` : 'Sin resultados';
@@ -135,7 +135,9 @@ export function createSheetsMisc(ctx) {
               else openScheduledSheet(getState().scheduled.find(x => x.id === b.dataset.id));
             }
             else if (b.dataset.go === 'day') { setCalMonth(b.dataset.date.slice(0, 7)); setTab('calendario'); render(); openDaySheet(b.dataset.date); }
-            else if (b.dataset.go === 'ajustes') { setCatKind(b.dataset.kind); setTab('ajustes'); render(); }
+            // v249 (P1-6): las categorías viven en Finanzas (#fin-categorias),
+            // no en Ajustes raíz; se abre con el tipo de la categoría tocada.
+            else if (b.dataset.go === 'categoria') { setCatKind(b.dataset.kind); setTab('finanzas', 'fin-categorias'); render(); }
           });
         });
       };
@@ -313,16 +315,25 @@ export function createSheetsMisc(ctx) {
         return mv ? `Parecido: ${fmtDate(mv.date, { day: 'numeric', month: 'short' })}${mv.note ? ` · ${esc(String(mv.note).slice(0, 40))}` : ''}`
           : 'Parecido a uno que ya tienes';
       };
+      const payValue = c => esc(c.type + ':' + encodeURIComponent(c.id) + ':' + (c.period || ''));
       const rowHTML = (it, i) => {
         const label = `${esc(it.note || 'Sin concepto')}, ${esc(fmtDate(it.date))}`;
         const tag = it.status === 'dup' ? '<span class="csv-tag dup">Ya lo tienes</span>'
           : it.status === 'near' ? `<span class="csv-tag near">${nearText(it)}</span>` : '';
+        // v249 (P1-11): si casa con un pago pendiente, la revisión lo
+        // sugiere («Este es tu pago X») y la persona lo deja, lo cambia
+        // o lo quita; ambiguo viene sin marcar.
+        const paySelect = it.payCandidates?.length
+          ? `<select class="csv-pay" data-csv-pay="${i}" aria-label="Enlazar ${label} con un pago pendiente">
+              <option value=""${it.payLink ? '' : ' selected'}>No enlazar con un pago</option>
+              ${it.payCandidates.map(c => `<option value="${payValue(c)}"${it.payLink && I.payCandidateKey(it.payLink) === I.payCandidateKey(c) ? ' selected' : ''}>Este es tu pago ${esc(c.name)} · vence ${esc(fmtDate(c.date, { day: 'numeric', month: 'short' }))}</option>`).join('')}
+            </select>` : '';
         return `<div class="csv-row${it.include ? '' : ' off'}">
           <label class="csv-check"><input type="checkbox" data-csv-inc="${i}" ${it.include ? 'checked' : ''} aria-label="Importar ${label}"></label>
           <div class="csv-main"><span class="csv-note">${esc(it.note || 'Sin concepto')}</span>
             <span class="csv-sub">${esc(fmtDate(it.date, { day: 'numeric', month: 'short', year: 'numeric' }))}${tag}</span></div>
           <div class="csv-side"><span class="csv-amt ${it.kind === 'ingreso' ? 'in' : 'out'}">${it.kind === 'ingreso' ? '+' : '−'}${esc(money(it.amountCents))}</span>
-            <select class="csv-cat" data-csv-cat="${i}" aria-label="Categoría de ${label}">${categoryOptions(it.category, it.kind)}</select></div></div>`;
+            <select class="csv-cat" data-csv-cat="${i}" aria-label="Categoría de ${label}">${categoryOptions(it.category, it.kind)}</select>${paySelect}</div></div>`;
       };
       const paintMapping = () => {
         const split = ui.mapping.mode === 'split';
@@ -344,7 +355,9 @@ export function createSheetsMisc(ctx) {
         const sum = I.summarize(ui.items, account);
         const sk = ui.prepared?.skipped || { fecha: 0, importe: 0, cero: 0, divisa: 0, doble: 0 };
         const invalid = sk.fecha + sk.importe + sk.cero + sk.doble;
-        const extra = [sum.dup ? `${sum.dup} ya los tienes` : '', sum.near ? `${sum.near} parecidos a movimientos tuyos` : '',
+        const linked = ui.items.filter(i => i.include && i.payLink).length;
+        const extra = [linked ? `${linked} ${linked === 1 ? 'enlazado' : 'enlazados'} con tu pago pendiente` : '',
+          sum.dup ? `${sum.dup} ya los tienes` : '', sum.near ? `${sum.near} parecidos a movimientos tuyos` : '',
           sk.divisa ? `${sk.divisa} en otra divisa (solo entra EUR)` : '',
           invalid ? `${invalid} ${invalid === 1 ? 'fila omitida' : 'filas omitidas'} (sin fecha o importe válidos)` : ''].filter(Boolean).join(' · ');
         q('#csv-summary').innerHTML = ui.items.length
@@ -383,6 +396,32 @@ export function createSheetsMisc(ctx) {
         if (t.dataset.csvInc !== undefined) {
           const it = ui.items[Number(t.dataset.csvInc)];
           if (it) { it.include = t.checked; t.closest('.csv-row')?.classList.toggle('off', !t.checked); paintFoot(); }
+          return;
+        }
+        if (t.dataset.csvPay !== undefined) {
+          const i = Number(t.dataset.csvPay), it = ui.items[i];
+          if (!it) return;
+          const cand = (it.payCandidates || []).find(c => payValue(c) === t.value) || null;
+          it.payLink = !cand ? null
+            : cand.type === 'recurring'
+              ? { type: 'recurring', id: cand.id, period: cand.period }
+              : { type: 'scheduled', id: cand.id };
+          if (cand) {
+            // Un pago, un enlace: si otra fila lo tenía, se le quita.
+            ui.items.forEach((o, j) => {
+              if (j === i || !o.payLink
+                || I.payCandidateKey(o.payLink) !== I.payCandidateKey(cand)) return;
+              o.payLink = null;
+              const sel = /** @type {HTMLSelectElement|null} */ ($(`[data-csv-pay="${j}"]`, sheet));
+              if (sel) sel.value = '';
+            });
+            if (!it.edited && cand.category) {
+              it.category = cand.category;
+              const sel = /** @type {HTMLSelectElement|null} */ ($(`[data-csv-cat="${i}"]`, sheet));
+              if (sel) sel.value = cand.category;
+            }
+          }
+          paintFoot();
           return;
         }
         if (t.dataset.csvCat !== undefined) {

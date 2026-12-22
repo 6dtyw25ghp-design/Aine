@@ -128,7 +128,7 @@ export function createViewHoy(ctx) {
     // banner de Finanzas. Va tras la cuenta banco del desglose.
     const bankId = accounts.length ? M.bankAccount(getState())?.id : null;
     const spendRow = `<li class="patrimonio-account patrimonio-spendable">
-        <span class="patrimonio-account-name">Puedo gastar</span>
+        <span class="patrimonio-account-name">Puedes gastar</span>
         <span class="patrimonio-account-amount selectable${hm.hero.puedesGastar<0?' neg':''}">${M.fmtEUR(hm.hero.puedesGastar)}</span></li>`;
     const breakdown = accounts.length ? `<ul class="patrimonio-accounts" aria-label="Desglose por cuentas">${accounts.map(a => {
       const bal = M.accountBalance(getState(), a);
@@ -364,8 +364,8 @@ export function createViewHoy(ctx) {
         const b = sameAccount ? null : M.parseEUR(draft.bank), c = M.parseEUR(draft.cash);
         const workMinutes = draft.work.trim() ? parseHoursText(draft.work) : null;
         const mutate = () => {
-          if (b !== null) M.adjustAccount(getState(), bank.id, b);
-          if (c !== null) M.adjustAccount(getState(), cash.id, c);
+          if (b !== null) M.adjustAccount(getState(), bank.id, b, today()); // v249: fecha efectiva
+          if (c !== null) M.adjustAccount(getState(), cash.id, c, today());
           if (workMinutes !== null && workMinutes > 0)
             getState().settings.workdayMinutes = Math.min(1440, Math.max(1, workMinutes));
           getState().settings.vacationDays = Math.min(366, v);

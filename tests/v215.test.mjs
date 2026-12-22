@@ -45,7 +45,7 @@ test('v215 · cabecera nativa: icono, título y chevron tocables a las cuentas',
   assert.match(hero, /patrimonio-chev[^>]*aria-hidden="true"/);
   // La cifra sigue siendo la del modelo, entera y seleccionable.
   assert.ok(hero.includes(M.fmtEUR(M.forecast(st, TODAY).total)));
-  assert.match(hero, /Puedo gastar/); // v220: bajo Banco
+  assert.match(hero, /Puedes gastar/); // v220: bajo Banco
   assert.doesNotMatch(hero, /Cómo se calcula/);
 });
 
@@ -78,7 +78,7 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v248'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v248'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v248$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v249'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v249'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v249$/m);
 });

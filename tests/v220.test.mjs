@@ -59,8 +59,8 @@ test('v220 · sin «Cómo se calcula» y bajo Banco, cuánto puede gastar', () =
   // Banco es la última cuenta del desglose; justo debajo, la fila nueva
   // con la cifra exacta del forecast (puedesGastar), sin recalcular.
   const f = M.forecast(st, TODAY);
-  order(hero, ['Efectivo', 'Banco', 'Puedo gastar']);
-  assert.match(hero, new RegExp(`Puedo gastar[\\s\\S]*?${M.fmtEUR(f.puedesGastar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  order(hero, ['Efectivo', 'Banco', 'Puedes gastar']);
+  assert.match(hero, new RegExp(`Puedes gastar[\\s\\S]*?${M.fmtEUR(f.puedesGastar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   // La cifra total sigue siendo la del modelo.
   assert.ok(hero.includes(M.fmtEUR(f.total)));
 });
@@ -83,7 +83,7 @@ test('v220 · turno que termina 3:00 de madrugada: cerrar ayer desde las 3', () 
 });
 
 test('v220 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v248'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v248'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v248$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v249'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v249'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v249$/m);
 });

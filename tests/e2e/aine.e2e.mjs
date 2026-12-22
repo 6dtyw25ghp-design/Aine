@@ -61,8 +61,10 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     await waitText(page, 'Hoy');
     assert.match(await appText(page), /Mi dinero/); // v220
-    // v214 (Adri): en Hoy no aparece «Puedes gastar» (vive en Finanzas).
-    assert.doesNotMatch(await appText(page), /Puedes gastar/);
+    // v249 (P1-8): un solo nombre «Puedes gastar», también bajo Banco
+    // en Hoy (v220 lo puso como «Puedo gastar»); el banner sigue en Finanzas.
+    assert.match(await appText(page), /Puedes gastar/);
+    assert.doesNotMatch(await appText(page), /Puedo gastar/);
     await sweepUndefined(page, errors);
     // Fase 4: una página por pestaña, sin selectores de sub-vista.
     await page.click('#tab-calendario'); await page.waitForTimeout(300);
@@ -389,7 +391,7 @@ export const scenarios = [
     await page.click('#tab-hoy'); await page.waitForTimeout(400);
     const after = await appText(page);
     assert.match(after, /Ahorro[\s\S]*?fuera del margen/); // v220: en el desglose, sin «Cómo se calcula»
-    assert.match(after, /Puedo gastar/); // v220: bajo Banco
+    assert.match(after, /Puedes gastar/); // v220: bajo Banco
     assert.equal(await page.locator('.patrimonio-amount').innerText(), patrimonioBefore);
     assert.deepEqual(errors, []); await ctx.close();
   }],

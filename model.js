@@ -381,7 +381,9 @@ export const spendableBalance = st => {
 export const excludedFromSpendable = st =>
   st.accounts.filter(a => a.excludeFromSpendable);
 
-function adjustAccountImpl(st, accountId, desiredCents, date = todayStr()) {
+function adjustAccountImpl(st, accountId, desiredCents, date) {
+  // v249 (P1-12): sin fecha, la efectiva (hora de cambio de día), no la natural.
+  if (date === undefined) date = effectiveToday(new Date(), st.settings?.dayCutoffHour || 0);
   const a = st.accounts.find(x => x.id === accountId);
   if (!a) throw new Error('Cuenta no encontrada');
   if (!Number.isInteger(desiredCents) || Math.abs(desiredCents) > LIMITS.MAX_CENTS) throw new Error('Importe no válido');
@@ -1410,7 +1412,9 @@ export function forecast(st, today = todayStr(), pendingList = null) {
     nextPayDate: horizon.nextPayDate, horizonPendingCents, horizonExtra,
     cierre: spendable - pendingCents + pendingIncomeCents + pendingBoteCents + projectedBote };
 }
-export function sameSpanComparison(st, today = todayStr()) {
+export function sameSpanComparison(st, today) {
+  // v249 (P1-12): sin fecha, la efectiva (hora de cambio de día), no la natural.
+  if (today === undefined) today = effectiveToday(new Date(), st.settings?.dayCutoffHour || 0);
   const prev = prevPeriod(today.slice(0, 7));
   const [py, pm] = prev.split('-').map(Number);
   // Mismo tramo justo: si el mes anterior es más corto, capar también el actual.

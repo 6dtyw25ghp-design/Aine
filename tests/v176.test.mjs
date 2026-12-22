@@ -33,7 +33,7 @@ test('v176: Hoy sin frase de gasto ni extra del horizonte (v214)',()=>{
   const html=hoyHtml(st);
   assert.match(html,/Mi dinero/,'Mi dinero manda en Hoy'); // v220
   assert.doesNotMatch(html,/Patrimonio total|spend-extra|Incluye |Cómo se calcula/i,'sin banner ni cálculo en Hoy');
-  assert.match(html,/Puedo gastar/,'bajo Banco, cuánto puede gastar');
+  assert.match(html,/Puedes gastar/,'bajo Banco, cuánto puede gastar');
 });
 test('v176: sin pagos del horizonte no hay párrafo extra vacío',()=>{
   const html=hoyHtml(seed());

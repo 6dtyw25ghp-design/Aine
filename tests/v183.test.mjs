@@ -37,5 +37,5 @@ const finanzasHtml=st=>createViewFinanzas({...base(st),
 test('v183: Hoy sin tiles bajo Mi dinero (v220)',()=>{
   const html=hoyView(seed()).renderHoy();
   assert.equal([...html.matchAll(/home-tile/g)].length,0,'sin tiles');
-  assert.match(html,/Mi dinero[\s\S]*?Puedo gastar[\s\S]*?€/,'importe entero con €');
+  assert.match(html,/Mi dinero[\s\S]*?Puedes gastar[\s\S]*?€/,'importe entero con €');
 });

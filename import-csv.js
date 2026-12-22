@@ -6,7 +6,9 @@
 // Qué NO hace, a propósito: no toca nada hasta que la persona revisa y
 // confirma, no inventa movimientos que no estén en el archivo y no cambia el
 // esquema (las filas entran como movimientos normales, origin 'manual').
-import { LIMITS, isDateStr, daysInMonth, normalizeText, categoriesFor, signedCents, uid } from './model.js';
+import { LIMITS, isDateStr, daysInMonth, normalizeText, categoriesFor, signedCents, uid,
+  addPeriods, recurringDueDate, isRecurringPeriod, isSkippedPeriod,
+  normalizeEveryMonths, anchorPeriodOf, isPeriodStr } from './model.js';
 
 export const MAX_CSV_BYTES = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20000;
@@ -315,9 +317,13 @@ export function signHint(rows, mapping) {
 // ---------- Filas a movimientos ----------
 const cleanNote = s => String(s ?? '').replace(/^'(?=[=+@\t\r-])/, '').replace(/\s+/g, ' ').trim()
   .slice(0, 160);
+/** @typedef {{type: 'recurring'|'scheduled', id: string, period: string|null,
+ *   name: string, date: string, amountCents: number, kind: string,
+ *   category: string, conceptMatch: boolean, gapDays: number}} PayCandidate */
 /** @typedef {{line: number, date: string, kind: 'gasto'|'ingreso', amountCents: number,
  *   note: string, category: string, status: 'new'|'dup'|'near', matchId: string|null,
- *   include: boolean, edited: boolean}} CsvItem */
+ *   include: boolean, edited: boolean, payCandidates: PayCandidate[],
+ *   payLink: {type: 'recurring'|'scheduled', id: string, period?: string}|null}} CsvItem */
 /** Convierte las filas de datos según la correspondencia. `positive` dice qué
  * son los importes positivos cuando hay una sola columna con signo: lo
  * normal en una cuenta son los ingresos; en el extracto de una tarjeta suelen
@@ -327,7 +333,7 @@ const cleanNote = s => String(s ?? '').replace(/^'(?=[=+@\t\r-])/, '').replace(/
 export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = {}) {
   const data = rows.slice(mapping.headerRow + 1);
   const order = dateOrder || detectDateOrder(data.map(r => r[mapping.date] ?? ''));
-  /** @type {Omit<CsvItem, 'category'|'status'|'matchId'|'include'|'edited'>[]} */
+  /** @type {Omit<CsvItem, 'category'|'status'|'matchId'|'include'|'edited'|'payCandidates'|'payLink'>[]} */
   const items = [];
   const skipped = { fecha: 0, importe: 0, cero: 0, divisa: 0, doble: 0 };
   data.forEach((r, i) => {
@@ -440,6 +446,85 @@ export function categorizer(st) {
   };
 }
 
+// ---------- Enlace con pagos pendientes (v249, P1-11) ----------
+// El alquiler que entra por CSV seguía vencido y la previsión lo
+// descontaba otra vez: la fila entraba con link:null. Ahora la revisión
+// sugiere «Este es tu pago X» y, si la persona lo deja marcado (o lo
+// elige), el movimiento importado enlaza con ese pago y el periodo
+// queda apuntado, sin duplicar movimiento. Casa por importe exacto en
+// céntimos, misma cuenta y tipo, y vencimiento cercano (≤10 días: el
+// banco a veces carga el recibo días después); el concepto parecido
+// ordena y, junto a la cercanía, decide si se sugiere ya marcado.
+// Ambiguo (varios candidatos, o el mismo pago casa con varias filas):
+// nada marcado, elige la persona en revisión.
+export const PAY_LINK_DAYS = 10;
+/** @param {{type: string, id: string, period?: string|null}} c */
+export const payCandidateKey = c => `${c.type}:${c.id}:${c.period || ''}`;
+/** @param {CsvItem[]} items @param {import('./types.js').AineState} st
+ *  @param {string} accountId */
+export function suggestPaymentLinks(items, st, accountId) {
+  const pending = [];
+  for (const rec of st.recurring || []) {
+    if (rec.accountId !== accountId) continue;
+    // Periodos alrededor de cada fila se miran por fila (abajo); aquí
+    // solo se guarda la definición.
+    pending.push({ rec });
+  }
+  const scheduled = (st.scheduled || []).filter(p =>
+    p.accountId === accountId && !p.paidMovementId && isDateStr(p.date));
+  const perItem = items.map(it => {
+    if (it.status !== 'new') return [];
+    const noteTokens = new Set(tokens(it.note));
+    const conceptMatch = (name, category) =>
+      tokens(`${name || ''} ${category || ''}`).some(t => noteTokens.has(t));
+    /** @type {PayCandidate[]} */ const out = [];
+    for (const { rec } of pending) {
+      if ((rec.kind || 'gasto') !== it.kind || rec.amountCents !== it.amountCents) continue;
+      for (const off of [-1, 0, 1]) {
+        const period = addPeriods(it.date.slice(0, 7), off);
+        if (!isRecurringPeriod(rec, period)) continue;
+        if (rec.paidPeriods?.[period] || isSkippedPeriod(rec, period)) continue;
+        if (isPeriodStr(rec.anchorPeriod) && period < rec.anchorPeriod) continue;
+        if (isDateStr(rec.createdAt) && period < rec.createdAt.slice(0, 7)) continue;
+        const due = recurringDueDate(rec, period);
+        if (isDateStr(rec.endDate) && due > rec.endDate) continue;
+        const gapDays = Math.abs(dayNumber(due) - dayNumber(it.date));
+        if (gapDays > PAY_LINK_DAYS) continue;
+        out.push({ type: 'recurring', id: rec.id, period, name: rec.name,
+          date: due, amountCents: rec.amountCents, kind: rec.kind || 'gasto',
+          category: rec.category || 'Otros',
+          conceptMatch: conceptMatch(rec.name, rec.category), gapDays });
+      }
+    }
+    for (const p of scheduled) {
+      if ((p.kind || 'gasto') !== it.kind || p.amountCents !== it.amountCents) continue;
+      const gapDays = Math.abs(dayNumber(p.date) - dayNumber(it.date));
+      if (gapDays > PAY_LINK_DAYS) continue;
+      out.push({ type: 'scheduled', id: p.id, period: null, name: p.name,
+        date: p.date, amountCents: p.amountCents, kind: p.kind || 'gasto',
+        category: p.category || 'Otros',
+        conceptMatch: conceptMatch(p.name, p.category), gapDays });
+    }
+    return out.sort((a, b) => Number(b.conceptMatch) - Number(a.conceptMatch)
+      || a.gapDays - b.gapDays || a.date.localeCompare(b.date));
+  });
+  // Un pago que casa con varias filas es ambiguo para todas.
+  const claims = new Map();
+  for (const cands of perItem) for (const c of cands)
+    claims.set(payCandidateKey(c), (claims.get(payCandidateKey(c)) || 0) + 1);
+  return perItem.map(cands => {
+    const only = cands.length === 1 ? cands[0] : null;
+    const preselect = only && claims.get(payCandidateKey(only)) === 1
+      && (only.conceptMatch || only.gapDays <= 2);
+    return { payCandidates: cands,
+      payLink: /** @type {CsvItem['payLink']} */ (preselect
+        ? (only.type === 'recurring'
+          ? { type: 'recurring', id: only.id, period: /** @type {string} */ (only.period) }
+          : { type: 'scheduled', id: only.id })
+        : null) };
+  });
+}
+
 /** Todo junto: filas -> elementos listos para revisar.
  * @param {string[][]} rows @param {CsvMapping} mapping
  * @param {import('./types.js').AineState} st @param {string} accountId
@@ -453,7 +538,16 @@ export function prepareImport(rows, mapping, st, accountId, opts = {}) {
     ...it, category: suggest(it.kind, it.note),
     status: /** @type {'new'|'dup'|'near'} */ (matches[i].status), matchId: matches[i].matchId,
     include: matches[i].status === 'new', edited: false,
+    payCandidates: [], payLink: null,
   }));
+  const links = suggestPaymentLinks(items, st, accountId);
+  items.forEach((it, i) => {
+    it.payCandidates = links[i].payCandidates; it.payLink = links[i].payLink;
+    // Enlace sugerido: la categoría que se ve en revisión es la del pago.
+    const cand = it.payLink && it.payCandidates.find(c =>
+      payCandidateKey(c) === payCandidateKey(it.payLink));
+    if (cand) it.category = cand.category;
+  });
   // Lo más reciente primero, como en Finanzas; a igual día, el orden del archivo.
   items.sort((a, b) => b.date.localeCompare(a.date) || a.line - b.line);
   return { ...built, items };
@@ -487,14 +581,61 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
   const chosen = items.filter(i => i.include);
   if (st.movements.length + chosen.length > LIMITS.MAX_ROWS_PER_COLLECTION)
     throw new Error('Con esto superarías el máximo de movimientos que Áine guarda.');
-  const added = chosen.map(i => ({ id: uid(), date: i.date, kind: i.kind, amountCents: i.amountCents,
-    accountId, category: i.category, note: i.note, origin: 'manual', link: null }));
+  // v249 (P1-11): enlaces elegidos en revisión, validados enteros antes
+  // de tocar nada: el pago sigue pendiente, casa en importe/tipo/cuenta
+  // y ningún pago se enlaza dos veces. Si algo ya no casa, no entra nada
+  // y la persona lo ve, en vez de importar suelto en silencio.
+  const linkKeys = new Set();
+  const targets = chosen.map(i => {
+    if (!i.payLink) return null;
+    const key = payCandidateKey(i.payLink);
+    if (linkKeys.has(key))
+      throw new Error('Dos movimientos del archivo enlazan con el mismo pago: deja solo uno enlazado.');
+    linkKeys.add(key);
+    const bad = () => new Error('Un pago enlazado ya no está pendiente o ya no casa: revisa la importación.');
+    if (i.payLink.type === 'recurring') {
+      const rec = (st.recurring || []).find(r => r.id === i.payLink.id);
+      const period = i.payLink.period || '';
+      if (!rec || rec.accountId !== accountId || (rec.kind || 'gasto') !== i.kind
+        || rec.amountCents !== i.amountCents || !isPeriodStr(period)
+        || rec.paidPeriods?.[period] || isSkippedPeriod(rec, period)
+        || !isRecurringPeriod(rec, period)) throw bad();
+      return { rec, period };
+    }
+    const pay = (st.scheduled || []).find(x => x.id === i.payLink.id);
+    if (!pay || pay.paidMovementId || pay.accountId !== accountId
+      || (pay.kind || 'gasto') !== i.kind || pay.amountCents !== i.amountCents) throw bad();
+    return { pay };
+  });
+  const added = chosen.map((i, idx) => ({ id: uid(), date: i.date, kind: i.kind, amountCents: i.amountCents,
+    accountId, category: i.category, note: i.note, origin: 'manual',
+    link: !targets[idx] ? null
+      : i.payLink.type === 'recurring'
+        ? { type: 'recurring', id: i.payLink.id, period: i.payLink.period }
+        : { type: 'scheduled', id: i.payLink.id } }));
   for (const m of added) st.movements.push(/** @type {any} */ (m));
+  // Marcar el periodo como apuntado, igual que apuntar el pago a mano
+  // (payRecurring/payScheduled), pero sobre el movimiento importado:
+  // ni un movimiento más ni el vencido descontando otra vez.
+  let linked = 0;
+  targets.forEach((t, idx) => {
+    if (!t) return;
+    linked++;
+    if (t.rec) {
+      const rec = t.rec, period = /** @type {string} */ (t.period);
+      if (normalizeEveryMonths(rec.everyMonths) > 1 && !isPeriodStr(rec.anchorPeriod))
+        rec.anchorPeriod = anchorPeriodOf(rec) || period;
+      rec.paidPeriods = rec.paidPeriods || {};
+      rec.paidPeriods[period] = added[idx].id;
+      if (Array.isArray(rec.skippedPeriods))
+        rec.skippedPeriods = rec.skippedPeriods.filter(x => x !== period);
+    } else if (t.pay) t.pay.paidMovementId = added[idx].id;
+  });
   let keptCents = 0;
   if (keepBalance && isDateStr(account.openingDate)) {
     keptCents = added.filter(m => m.date <= account.openingDate)
       .reduce((s, m) => s + signedCents(m), 0);
     account.openingBaselineCents = (account.openingBaselineCents || 0) + keptCents;
   }
-  return { added: added.length, keptCents };
+  return { added: added.length, keptCents, linked };
 }

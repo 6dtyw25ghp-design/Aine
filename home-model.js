@@ -182,7 +182,9 @@ export function homeModel(st, now = new Date(), opts = {}) {
       next7:{ cents:next7Cents, from:today, to:M.addDays(today,7) },
     },
     coming: { all:comingAll, visible:comingAll.slice(0,HOME_ELEVATION.maxComingRows),
-      total:comingAll.length, overdueCount:overdue.length,
+      // v249 (P1-10): el recuento cuenta lo mismo que la suma (gastos
+      // vencidos); un ingreso vencido sigue en la lista, no infla el número.
+      total:comingAll.length, overdueCount:overdue.filter(p=>p.kind==='gasto').length,
       overdueCents:overdue.filter(p=>p.kind==='gasto').reduce((s,p)=>s+p.amountCents,0),
       empty:comingAll.length===0, nextPayment },
     month: { summary:ms, period,

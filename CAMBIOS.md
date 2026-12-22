@@ -1,5 +1,20 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v249
+
+## Tanda P1 auditoría externa: búsqueda, nombres, mes visto, vencidos, CSV y fecha efectiva
+
+- Hecho (P1-6): buscar una categoría lleva a Finanzas → «Por categoría» (`#fin-categorias`) con su tipo (gasto/ingreso), no a Ajustes raíz.
+- Hecho (P1-7): privacidad ya no dice pedir al administrador que borre la cuenta; dice que está «Borrar mi cuenta» en «Cuenta y sincronización».
+- Hecho (P1-8): un solo nombre, «Puedes gastar», también bajo Banco en Hoy (antes «Puedo gastar»); visible y aria unificados.
+- Hecho (P1-9): Finanzas fuera del mes en curso oculta lo de hoy (banner «Puedes gastar», cuentas, vencidos de cualquier mes, cuotas y «Con fecha fija»); quedan resumen, pagos, categorías, gráfico y movimientos del mes visto.
+- Hecho (P1-10): vencidos, el recuento cuenta lo mismo que la suma (gastos) en Hoy y Finanzas; un ingreso vencido sigue listado sin inflar el número.
+- Hecho (P1-11): CSV del banco casa con pagos pendientes (importe exacto en céntimos, misma cuenta/tipo, vencimiento a ≤10 días, concepto parecido ordena). En revisión se sugiere «Este es tu pago X»: marcado solo si es único y claro; ambiguo, elige la persona o no enlaza. Al importar, el movimiento enlaza y el periodo queda apuntado sin duplicar ni descontar otra vez en la previsión.
+- Hecho (P1-12): fecha efectiva también en la comparación mismo tramo (Calendario) y al fijar saldo de cuenta (Hoy y hoja de cuenta); los valores por defecto del modelo usan la hora de cambio de día.
+- Hecho: tests primero en rojo (`tests/v249.test.mjs`, 11 casos, 10 en rojo antes; el guard «sin casar» ya pasaba). Expectativas históricas actualizadas explicándolo: nombre «Puedes gastar» (v10/v176/v183/v214/v215/v220/fase4/ui), privacidad (fase1), banner solo en mes en curso (v11-fase2) y de versión, sin borrar cobertura. v241 archivada (≤8 entradas).
+- Parcial: verificación suite Node 970/970, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v249 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone (buscar categoría, Finanzas en mes pasado, revisión CSV con enlace). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar (el enlace CSV usa el `link` de siempre); barra YouTube sin nombres y trisquel intactos. Dinero en céntimos enteros.
+
 # Cambios · aine-v248
 
 ## Tanda P0 auditoría externa: fusión sin borrar pagos, código E2E y mensaje honesto
@@ -57,12 +72,4 @@
 
 - Hecho: a petición de Adri (barra YouTube flotante sin nombres, como su captura), interpretación aplicada: cápsula flotante opaca de 64px con solo iconos iOS fijos de 28px centrados, indicador pastilla 64×44 tras el activo viajando con el muelle WAAPI y el arrastre de siempre, sin etiquetas visibles (los nombres quedan en `aria-label`) y sin ripple Material. Añadir conserva el círculo silver de 40px con el trisquel oscuro intacto. Sustituye las etiquetas de v235 y su acotado de v241. Test primero en rojo (`tests/v242.test.mjs`, 2 casos); expectativas históricas de etiquetas/altura/ripple y de versión actualizadas explicándolo, sin borrar cobertura. v234 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra tipo YouTube sin nombres, burbuja centrada y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v241
-
-## Etiqueta «Calendario» entera en la barra (Adri)
-
-- Hecho: Adri mandó captura («Calendario se corta cuando está seleccionado»): la etiqueta activa va en semibold y «Calendario» a 12px con letter-spacing superaba el ancho de su pestaña (~74px a 402) en Safari, y el `overflow:hidden` de la pestaña la recortaba por ambos lados. La etiqueta pasa a `clamp(8.5px,2.65vw,11px)` sin letter-spacing, acotada por ancho de pantalla con margen en 320–430px; el resto de la barra (flotante Material, silver, burbuja centrada v240, iconos fijos, fondo opaco, muelle WAAPI) intacto. Test primero en rojo (`tests/v241.test.mjs`, 2 casos); expectativas de versión actualizadas explicándolo, sin borrar cobertura. v233 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (etiqueta «Calendario» entera seleccionada y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

@@ -22,10 +22,11 @@ test('1.1 privacidad coherente en README y app, sin «sin servidor/sin cuentas»
     assert.match(text, /administra(dor)? (el|del) proyecto/i);
     assert.match(text, /puede leer/i);
   }
-  // Borrar nube no borra la cuenta de acceso; cómo pedir su eliminación,
-  // redactado para quien no administra el proyecto.
+  // Borrar nube no borra la cuenta de acceso; v249 (P1-7): eliminarla
+  // se hace en la app con «Borrar mi cuenta», no pidiendo al administrador.
   assert.match(app, /no borra tu cuenta de acceso/i);
-  assert.match(app, /pide a quien administra/i);
+  assert.match(app, /Borrar mi cuenta/);
+  assert.doesNotMatch(app, /pide a quien administra el proyecto que la borre/i);
   assert.match(readme, /no borra la cuenta de acceso/i);
   assert.doesNotMatch(app, /solo tú los ves|solo tu sesión puede leerlos|Cada persona ve solo lo suyo/);
 });

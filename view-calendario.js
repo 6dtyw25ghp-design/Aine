@@ -104,7 +104,7 @@ export function createViewCalendario(ctx) {
     const selMonth = year.months.find(x => x.period === sel);
     const weeks = isCurrent ? weekBars() : null;
     const wdNames = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
-    const cmp = M.sameSpanComparison(getState());
+    const cmp = M.sameSpanComparison(getState(), today()); // v249: fecha efectiva
     const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
 
     // v219 A3 + v230: leyenda en 2 filas (4+4) sin huérfano a 320;

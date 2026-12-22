@@ -208,7 +208,7 @@ test('[texto] auditoría 3: meses con límite, pendiente sin importe y repetir s
   assert.match(app, /Nada que marcar: esos días tienen bote/);
   assert.match(app, /demasiado grande para ser una copia/);
   assert.match(app, /warnCorrupt: false/);
-  assert.match(app, /Puedo gastar/); // v220: sin «Cómo se calcula» en Hoy
+  assert.match(app, /Puedes gastar/); // v220: sin «Cómo se calcula» en Hoy
 });
 
 test('[texto] auditoría interfaz 3: la captura tardía no se come el toque en filas ni en la ✕', () => {
@@ -290,7 +290,7 @@ test('[texto] residual v4: roles de pestaña, anuncios, previsión y festivos', 
   assert.match(app, /confirmReplace\(next, 'Importar esta copia'/);
   assert.match(app, /Saldo de \$\{a\.name\} ajustado/);
   assert.doesNotMatch(app, /Cierre previsto|Cómo se calcula/); // v220: fuera tarjeta y cálculo
-  assert.match(app, /Puedo gastar/); // v220: bajo Banco
+  assert.match(app, /Puedes gastar/); // v220: bajo Banco
   assert.match(app, /calculados por reglas \(nacionales y valencianos\)/);
   assert.match(app, /pendientes del DOGV oficial/);
 });

@@ -237,6 +237,9 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
 .csv-cat{grid-column:2 / 4;grid-row:2;justify-self:start;max-width:100%;min-height:44px;
   padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);
   font:inherit;font-size:var(--fs-sm)}
+.csv-pay{grid-column:2 / 4;grid-row:3;justify-self:start;max-width:100%;min-height:44px;
+  padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--accent);
+  font:inherit;font-size:var(--fs-sm);font-weight:600;text-overflow:ellipsis}
 .csv-row.off .csv-note,.csv-row.off .csv-amt{color:var(--dim)}
 .csv-keep{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding:12px;
   border-radius:var(--radius-sm);background:var(--surface2)}

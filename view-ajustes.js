@@ -212,7 +212,7 @@ export function createViewAjustes(ctx) {
         con tus cifras: guárdalo donde guardarías un extracto del banco y no lo compartas a la ligera.
         Puedes exportar tus datos o borrarlos de la nube desde «Cuenta y sincronización»
         cuando quieras; borrar la nube no borra tu cuenta de acceso, para eliminarla
-        pide a quien administra el proyecto que la borre.</p>
+        está «Borrar mi cuenta» en «Cuenta y sincronización».</p>
       </details></div>`);
 
     // ----- Diagnóstico -----

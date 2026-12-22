@@ -182,7 +182,9 @@ export function createViewFinanzas(ctx) {
     // v219 B: el banner sube arriba, tras las acciones rápidas y
     // antes del resumen del mes y de Pagos (antes quedaba enterrado).
     const fc = M.forecast(getState(), today());
-    const cuentas = `
+    // v249 (P1-9): «Puedes gastar» y los saldos son cifras de hoy; bajo la
+    // cabecera de otro mes se ocultan (queda el ancla para el scroll).
+    const cuentas = !isCurrent ? '<span class="section-anchor" id="fin-cuentas"></span>' : `
     <section class="card section-anchor spend-banner" id="fin-cuentas" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar)}">
       <p class="spend-kicker">Puedes gastar</p>
       <div class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</div>
@@ -266,27 +268,36 @@ export function createViewFinanzas(ctx) {
     // después los pendientes del mes mostrado, ya apuntados y fecha fija.
     const vencidos = M.pendingPayments(getState(), today()).filter(p => p.status === 'vencido');
     const vencidoKeys = new Set(vencidos.map(p => `${p.type}:${p.id}:${p.period || ''}`));
-    const pendientesMes = upcoming.filter(p => !vencidoKeys.has(`${p.type}:${p.id}:${p.period || ''}`));
-    const vencidosTotal = vencidos.filter(p => p.kind === 'gasto').reduce((sum, p) => sum + p.amountCents, 0);
+    // v249 (P1-9): fuera del mes en curso no se enseña el bloque de
+    // vencidos de hoy; los pendientes del mes visto van en Pendientes.
+    const pendientesMes = isCurrent
+      ? upcoming.filter(p => !vencidoKeys.has(`${p.type}:${p.id}:${p.period || ''}`))
+      : upcoming;
+    // v249 (P1-10): el recuento cuenta lo mismo que la suma (gastos).
+    const vencidosGasto = vencidos.filter(p => p.kind === 'gasto');
+    const vencidosTotal = vencidosGasto.reduce((sum, p) => sum + p.amountCents, 0);
+    const vencidosLabel = vencidosGasto.length
+      ? `${vencidosGasto.length} ${vencidosGasto.length === 1 ? 'vencido' : 'vencidos'} · ${M.fmtEUR(vencidosTotal)}`
+      : `${vencidos.length} por cobrar`;
     const pagos = `
     <span class="section-anchor" id="fin-pagos"></span>
     <section class="card list-card">
       <h2 class="fin-card-title pay-card-title">Pagos</h2>
-      ${payments.length || vencidos.length || getState().recurring.length || cuotas.length ? `
-      ${vencidos.length ? `<details class="fold overdue-fold"><summary>Vencidos<span class="fold-count">${vencidos.length} ${vencidos.length === 1 ? 'vencido' : 'vencidos'} · ${M.fmtEUR(vencidosTotal)}</span><span class="chev" aria-hidden="true">›</span></summary><div class="fold-body">${vencidos.map(paymentRow).join('')}</div></details>` : ''}
+      ${payments.length || (isCurrent && (vencidos.length || getState().recurring.length || cuotas.length)) ? `
+      ${isCurrent && vencidos.length ? `<details class="fold overdue-fold"><summary>Vencidos<span class="fold-count">${vencidosLabel}</span><span class="chev" aria-hidden="true">›</span></summary><div class="fold-body">${vencidos.map(paymentRow).join('')}</div></details>` : ''}
       <div class="pay-group-title">Pendientes</div>
       ${pendientesMes.length ? pendientesMes.map(paymentRow).join('')
         : `<div class="fold-empty fold-empty center">${isCurrent ? 'Todo apuntado este mes.' : 'Todo apuntado en ' + monthLabel + '.'} Nada pendiente, buena señal.</div>`}
       ${done.length ? `<div class="pay-group-title">Ya apuntados</div>${done.map(paymentRow).join('')}` : ''}
       ${skipped.length ? `<div class="pay-group-title">Omitidos este mes</div>${skipped.map(paymentRow).join('')}` : ''}
-      ${getState().recurring.length ? `<div class="pay-group-title">Con fecha fija</div>
+      ${isCurrent && getState().recurring.length ? `<div class="pay-group-title">Con fecha fija</div>
         ${[...getState().recurring].sort((a, b) => a.day - b.day).map(r =>
         `<button class="row" data-action="edit-payment" data-type="recurring" data-id="${esc(r.id)}">
           <span class="grow"><span class="title lg">${esc(r.name)}</span>
           <span class="detail lg">${esc(freqLabel(r))}${r.kind === 'ingreso' ? ' · ingreso' : ''}${r.endDate ? ` · hasta el ${fmtDate(r.endDate)}` : ''}</span></span>
           <span class="amount">${r.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(r.amountCents)}</span>
           <span class="chev" aria-hidden="true">›</span></button>`).join('')}` : ''}
-      ${cuotas.length ? `<div class="totals-line"><span>Cuotas con fecha exacta pendientes (${cuotas.length})</span>
+      ${isCurrent && cuotas.length ? `<div class="totals-line"><span>Cuotas con fecha exacta pendientes (${cuotas.length})</span>
         <strong>${M.fmtEUR(cuotasTotal)}</strong></div>` : ''}`
       : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('clock')}</span></div>
          <p class="empty-title">Sin pagos ${isCurrent ? 'este mes' : 'en ' + monthLabel}</p><p>Añade tu coche, tu préstamo o lo que sea fijo y Áine te lo recordará aquí antes de que venza.</p>
