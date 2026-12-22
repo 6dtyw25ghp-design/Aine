@@ -195,7 +195,7 @@ test('1.10 sync cancela operaciones asíncronas al cambiar de cuenta', () => {
     'la subida vuelve a comprobar después del cifrado');
   assert.match(ui, /assertCurrentSync\(\);[\s\S]{0,400}const before = JSON\.stringify\(getState\(\)\)/,
     'la descarga no sustituye el estado tras cambiar de sesión');
-  const decryptAt = ui.indexOf('await unlockState(cloudRaw.data, e2ePassphrase);');
+  const decryptAt = ui.indexOf('await unlockState(cloudRaw.data, e2ePassphrase,'); // v251: con sesión reutilizable
   const uploadAt = ui.indexOf('await syncClient.pushCloud(payload,');
   assert.ok(decryptAt >= 0 && ui.indexOf('assertCurrentSync();', decryptAt) > decryptAt,
     'el descifrado no permite continuar con una sesión distinta');

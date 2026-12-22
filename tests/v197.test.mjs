@@ -128,6 +128,6 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
 });
 
 test('v197 · versión aine-v197 en constants y caché del SW', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v250'/);
-  assert.match(sw, /const CACHE = 'aine-v250'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v251'/);
+  assert.match(sw, /const CACHE = 'aine-v251'/);
 });

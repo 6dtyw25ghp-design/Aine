@@ -21,9 +21,12 @@ test('v172 tema local: aine-theme manda y settings.theme no se fusiona ni sella'
  assert.match(read('actions.js'),/prefs\.theme/); assert.match(read('store.js'),/aine-theme/);
 });
 
-test('v172 almacenamiento: límite medido/cacheado, estimate y avisos 60/80',()=>{
+test('v172 almacenamiento: límite estimado sin sonda (v251), estimate y avisos 60/80',()=>{
  const store=read('store.js'), app=read('app.js');
- assert.match(store,/aine-storage-limit-v1/); assert.match(store,/measureLocalStorageLimit/);
+ // v251 (P3-26): fuera la búsqueda binaria que llenaba localStorage;
+ // el límite se estima con navigator.storage.estimate (ver v251).
+ assert.match(store,/estimateLocalStorageLimit/);
+ assert.doesNotMatch(store,/aine-storage-probe-v1',|x'\.repeat/);
  assert.match(store,/navigator\.storage\?\.estimate/); assert.match(app,/pct >= 80/); assert.match(app,/pct >= 60/);
 });
 

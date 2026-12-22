@@ -452,24 +452,22 @@ export function createStore(ctx) {
     warning: [autoWarning, mirrorWarning].filter(Boolean).join(' '),
     mirrorWarning,
     rows: autoCache.map(r => ({ at: r.at || '' })) });
-  const measureLocalStorageLimit = () => {
-    const cached = Number(safeGet('aine-storage-limit-v1'));
-    if (Number.isFinite(cached) && cached > 0) return cached;
-    const key='aine-storage-probe-v1'; let lo=0, hi=8_000_000;
-    try {
-      // Búsqueda binaria con una sola clave temporal; siempre se borra.
-      while (hi-lo > 65536) {
-        const mid=Math.floor((lo+hi)/2);
-        try { localStorage.setItem(key,'x'.repeat(mid)); lo=mid; }
-        catch { hi=mid; }
-        try { localStorage.removeItem(key); } catch {}
-      }
-    } finally { try { localStorage.removeItem(key); } catch {} }
-    let used=0;
-    try { for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k) used+=k.length+(localStorage.getItem(k)||'').length;} } catch {}
-    const limit=Math.max(lo+used, used);
-    if(limit>0) try{localStorage.setItem('aine-storage-limit-v1',String(limit));}catch{}
-    return limit;
+  // v251 (P3-26): límite práctico de localStorage ESTIMADO, sin
+  // llenarlo. Antes una búsqueda binaria escribía varios MB en una
+  // clave sonda (y podía desalojar datos en Safari). Heurística:
+  // navigator.storage.estimate() da la cuota de TODO el origen
+  // (IndexedDB + caché + localStorage), no la de localStorage; los
+  // navegadores capan localStorage en torno a 5M de caracteres
+  // (UTF-16, ~10 MB) aunque la cuota del origen sea enorme. Así que
+  // el límite práctico es min(5M, quota/2): con cuota pequeña manda
+  // la cuota; sin estimate, 5M. Es una estimación para el medidor
+  // de Ajustes, no una garantía: guardar sigue fallando en honesto
+  // si el navegador dice que no cabe.
+  const estimateLocalStorageLimit = estimate => {
+    const quota = Number(estimate?.quota);
+    if (Number.isFinite(quota) && quota > 0)
+      return Math.max(1, Math.min(5_000_000, Math.floor(quota / 2)));
+    return 5_000_000;
   };
   const storageUsage = async () => {
     await initAutoBackups();
@@ -483,11 +481,13 @@ export function createStore(ctx) {
     } catch { /* sin acceso */ }
     const idbChars = autoBackend === 'indexedDB'
       ? autoCache.reduce((n, r) => n + (r.text?.length || 0) + (r.at?.length || 0), 0) : 0;
+    try { localStorage.removeItem('aine-storage-probe-v1');
+      localStorage.removeItem('aine-storage-limit-v1'); } catch {}
     let estimate=null;
     try { estimate = await navigator.storage?.estimate?.() || null; } catch {}
     return { localChars, idbChars, backend: autoBackend, primaryBackend: primaryStorage.backend(),
       warning: [autoWarning, mirrorWarning].filter(Boolean).join(' '), mirrorWarning,
-      localLimit: measureLocalStorageLimit(), estimate };
+      localLimit: Math.max(estimateLocalStorageLimit(estimate), localChars), estimate };
   };
   const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, lastMovement: prefs.lastMovement || {}, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {

@@ -51,7 +51,10 @@ node tests/count-tests.mjs    # conteo generado: comportamiento vs [texto]
 npx -y -p typescript@5.9.3 tsc --checkJs --noEmit -p jsconfig.json
 cd tests/e2e && npm install && npx playwright-core install chromium
 npm test                      # E2E; AINE_E2E_BROWSER=webkit para Safari
+node capturas-version.mjs --version v251 --out /tmp/aine-v251-capturas # --widths/--themes/--tabs/--font; sustituye a capturas-vNNN.mjs
 ```
+
+TypeScript fijado a **5.9.3** en README y en `docs/*-workflow.yml`.
 
 > La PWA necesita HTTPS (o localhost) para instalarse y para el
 > service worker. Cada versión sube la caché (`aine-vNN` en `sw.js` y
@@ -78,6 +81,15 @@ npm test                      # E2E; AINE_E2E_BROWSER=webkit para Safari
    «GitHub Actions» (en la misma sentada, tras ver build en verde).
    Hasta entonces manda el paso 2; para volver, Source otra vez a
    `main` y borrar la variable.
+4. Workflows preparados en `docs/` (escribir `.github/workflows/`
+   devuelve 403 a la integración; el CI real aún lleva tsc 5.6.3 y
+   Pages aún no exige E2E). Paso manual exacto: en GitHub, abrir
+   `.github/workflows/ci.yml` → lápiz (Edit) → sustituir todo por
+   el cuerpo de `docs/ci-workflow.yml` desde `name: CI` → Commit a
+   `main`; repetir con `.github/workflows/pages.yml` desde
+   `docs/pages-workflow.yml` (desde `name: Pages`: tsc 5.9.3 y
+   `deploy` depende de `build` **y** `e2e`). Comprobar Actions en
+   verde; hasta copiarlos, CI/despliegue reales no han cambiado.
 
 Netlify (deploy manual arrastrando la carpeta) y Vercel (importar el
 repo, sin build) también sirven: es HTML/CSS/JS estático. En Netlify,

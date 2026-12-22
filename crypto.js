@@ -257,15 +257,19 @@ async function encryptText(text, secret) {
     new TextEncoder().encode(text));
   return { salt: b64(salt), iv: b64(iv), ct: b64(ct), iter: PBKDF2_ITERATIONS, aad: 1, norm: 1 };
 }
+async function decryptBoxWithKey(box, key) {
+  const iterations = Number(box.iter) || PBKDF2_ITERATIONS;
+  const params = { name: 'AES-GCM', iv: unb64(box.iv) };
+  if (box.aad) params.additionalData = aadFor(box.v || 1, iterations);
+  const plain = await subtle().decrypt(params, key, unb64(box.ct));
+  return new TextDecoder().decode(plain);
+}
 async function decryptText(box, secret) {
   const iterations = Number(box.iter) || PBKDF2_ITERATIONS;
   if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS)
     throw new Error('Sobre cifrado con iteraciones fuera de rango: no abre tus datos.');
   const key = await deriveKey(secret, unb64(box.salt), iterations, box.norm === 1 ? 1 : 0);
-  const params = { name: 'AES-GCM', iv: unb64(box.iv) };
-  if (box.aad) params.additionalData = aadFor(box.v || 1, iterations);
-  const plain = await subtle().decrypt(params, key, unb64(box.ct));
-  return new TextDecoder().decode(plain);
+  return decryptBoxWithKey(box, key);
 }
 
 // Sesión de cifrado (v12 Fase 1.5): la clave se deriva UNA vez por
@@ -409,27 +413,56 @@ export async function encryptState(state, passphrase, recoveryCode = null, previ
 // Abre el sobre con la frase o con el código de recuperación y
 // devuelve también la frase (si entró el código, se recupera de `rec`:
 // las siguientes subidas cifran con la frase, no con el código).
-export async function unlockState(envelope, secret) {
+export async function unlockState(envelope, secret, existingSession = null) {
   if (!isEncryptedData(envelope))
     throw new Error('Lo de la nube no es un sobre cifrado de Áine.');
   if (!normalizeSecret(secret))
     throw new Error('Pon tu frase de cifrado o tu código de recuperación.');
-  for (const candidate of [...new Set([secret, normalizeSecret(secret)])]) {
+  const iterations = Number(envelope.iter) || PBKDF2_ITERATIONS;
+  if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS)
+    throw new Error('Sobre cifrado con iteraciones fuera de rango: no abre tus datos.');
+  // v251 (P3-25): con sesión viva de la MISMA sal, iteraciones y frase
+  // se descifra con su clave: cero derivaciones PBKDF2 por sync. La
+  // sesión solo vive en memoria y quien llama la invalida al cambiar
+  // de cuenta/frase o cerrar sesión; si la sal cambia, no se reutiliza.
+  if (existingSession?.key && existingSession.salt === envelope.salt &&
+      existingSession.iter === iterations &&
+      existingSession.passphrase === normalizeSecret(secret)) {
     try {
-      const state = JSON.parse(await decryptText(envelope, candidate));
-      return { state, passphrase: normalizeSecret(candidate),
-        session: await createE2ESession(candidate, envelope) };
-    } catch { /* prueba variante/código */ }
+      const key = envelope.norm === 1 ? existingSession.key
+        : (existingSession.legacyKey || existingSession.key);
+      const state = JSON.parse(await decryptBoxWithKey(envelope, key));
+      if (envelope.rec) existingSession.rec = envelope.rec;
+      return { state, passphrase: existingSession.passphrase,
+        session: existingSession };
+    } catch { /* clave que no abre: se deriva de cero abajo */ }
+  }
+  // Abre derivando UNA vez: la clave que descifra es la de la sesión
+  // (antes decryptText derivaba y createE2ESession volvía a derivar).
+  const openWith = async candidate => {
+    const norm = envelope.norm === 1 ? 1 : 0;
+    const key = await deriveKey(candidate, unb64(envelope.salt), iterations, norm);
+    const state = JSON.parse(await decryptBoxWithKey(envelope, key));
+    const passphrase = normalizeSecret(candidate);
+    // Sobre antiguo (norm 0) con normalización distinta: la sesión
+    // cifra en norm 1 y conserva la clave vieja como legacyKey.
+    const legacy = norm === 0 &&
+      normalizeSecret(candidate, 0) !== normalizeSecret(candidate, 1);
+    const sessionKey = legacy
+      ? await deriveKey(candidate, unb64(envelope.salt), iterations, 1) : key;
+    return { state, passphrase, session: { key: sessionKey,
+      legacyKey: legacy ? key : null, salt: envelope.salt, iter: iterations,
+      norm: 1, passphrase, rec: envelope.rec || null } };
+  };
+  for (const candidate of [...new Set([secret, normalizeSecret(secret)])]) {
+    try { return await openWith(candidate); }
+    catch { /* prueba variante/código */ }
   }
   if (envelope.rec) {
     try {
       const recovered = await decryptText(envelope.rec, secret);
-      let state;
-      try { state = JSON.parse(await decryptText(envelope, recovered)); }
-      catch { state = JSON.parse(await decryptText(envelope, normalizeSecret(recovered))); }
-      const passphrase = normalizeSecret(recovered);
-      return { state, passphrase,
-        session: await createE2ESession(passphrase, envelope) };
+      try { return await openWith(recovered); }
+      catch { return await openWith(normalizeSecret(recovered)); }
     } catch { /* ni frase ni código */ }
   }
   throw new Error('Esa frase o código no abre tus datos cifrados. Sin la frase ni el código de recuperación no se pueden recuperar los datos de la nube.');

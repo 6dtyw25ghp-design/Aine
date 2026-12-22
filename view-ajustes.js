@@ -114,7 +114,7 @@ export function createViewAjustes(ctx) {
     const exportMsg = !lastExport
       ? 'Nunca has exportado una copia en este aparato. Exporta una y guárdala donde quieras.'
       : stale
-        ? `Tu última copia es del ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} días. Exporta una nueva y guárdala donde quieras.`
+        ? `Tu última copia exportada es del ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} días. Exporta una nueva y guárdala donde quieras.`
         : `Última copia exportada el ${fmtDate(M.todayStr(new Date(Number(lastExport))))}, hace ${exportDays} ${exportDays === 1 ? 'día' : 'días'}.`;
     const datos = group('Datos', `
         ${link('export', 'download', 'blue', 'Exportar copia', '')}
@@ -258,11 +258,12 @@ export function createViewAjustes(ctx) {
     const indexRow = (v, ico, color, title, detail) =>
       `<button class="set-row set-link" data-action="push-view" data-v="${v}">${tile(ico, color)}${lines(title, detail)}${chev}</button>`;
     // v217 (S5): estado real arriba (sync + última copia) y Cuenta/Datos
-    // justo debajo. La fecha sale de la marca local de exportación y de
-    // las copias automáticas ya existentes; el aviso reusa el umbral
-    // vigente de 30 días, no crea otro recordatorio.
-    const autoAt = Math.max(0, ...backupRows.map(r => Number(r.at) || 0));
-    const copyAt = Math.max(Number(lastExport) || 0, autoAt);
+    // justo debajo. v251 (P3-27): la fecha es SOLO la de exportación.
+    // Antes se mezclaba con las copias automáticas vía Number(r.at)
+    // sobre una fecha ISO (siempre 0, código muerto) y el título
+    // «Última copia» hacía creer que la automática contaba como
+    // exportada: no cuenta, vive en el mismo aparato.
+    const copyAt = Number(lastExport) || 0;
     const copyDays = copyAt ? Math.floor((Date.now() - copyAt) / 864e5) : null;
     const copyWarn = !copyAt || copyDays > 30;
     const statusCard = `<section class="card settings-status" aria-label="Estado de sincronización y copia">
@@ -270,7 +271,7 @@ export function createViewAjustes(ctx) {
         <span class="grow"><span class="set-title">${session ? 'Sincronización' : 'Sin cuenta'}</span>
         <span class="set-detail" aria-live="polite">${session ? esc(syncStatusText()) : 'Solo en este aparato: nada sale de aquí.'}</span></span></div>
       <div class="settings-status-row">${tile('download', copyWarn ? 'orange' : 'blue')}
-        <span class="grow"><span class="set-title">Última copia</span>
+        <span class="grow"><span class="set-title">Última copia exportada</span>
         <span class="set-detail${copyWarn ? ' status-warn' : ''}">${copyAt
           ? `${fmtDate(M.todayStr(new Date(copyAt)))} · hace ${copyDays} ${copyDays === 1 ? 'día' : 'días'}${copyWarn ? ' · conviene exportar una nueva' : ''}`
           : 'Nunca exportada en este aparato · conviene exportar una'}</span></span></div>

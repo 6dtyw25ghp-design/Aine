@@ -168,7 +168,8 @@ export function createSyncUI(ctx) {
           if (reason === 'manual' || reason === 'auth') openUnlockSheet();
           return;
         }
-        const unlocked = await unlockState(cloudRaw.data, e2ePassphrase);
+        const unlocked = await unlockState(cloudRaw.data, e2ePassphrase,
+          e2eOwnerId === userId ? e2eSession : null); // v251: reutiliza clave si la sal no cambió
         assertCurrentSync();
         e2ePassphrase = unlocked.passphrase; e2eOwnerId = userId;
         e2eSession = unlocked.session || null; // clave derivada una vez
@@ -794,7 +795,7 @@ export function createSyncUI(ctx) {
       $('#e2e-unlock-go', sheet).onclick = () => {
         const secret = $('#e2e-secret', sheet).value.trim();
         if (!secret) { $('#e2e-error', sheet).textContent = 'Pon tu frase o tu código.'; return; }
-        e2ePassphrase = secret;
+        e2ePassphrase = secret; e2eSession = null; // frase/código nuevo: sesión vieja fuera
         closeSheet(); render();
         runSync('auth');
       };
@@ -916,7 +917,7 @@ export function createSyncUI(ctx) {
             // Confirmado: ahora sí se activa. Intención y sobre de
             // recuperación persisten en metadatos locales hasta que
             // la primera subida cifrada se confirme (v248 P0-3/4).
-            e2ePassphrase = passphrase;
+            e2ePassphrase = passphrase; e2eSession = null; // frase nueva al activar
             e2eEnvelope = envelope;
             e2eOwnerId = syncClient.session?.user?.id || '';
             syncClient.setMeta({ e2e: true,

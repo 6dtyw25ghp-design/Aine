@@ -1,62 +1,146 @@
-# Lista manual antes de alojar una copia
+# Pruebas manuales de Áine (estado aine-v251)
 
-Realizar en un perfil de navegador de prueba; no importar aquí datos privados.
+Checklist para probar a mano lo que los tests automatizados no pueden
+certificar. Marcar solo lo probado de verdad en el aparato indicado:
+que la suite Node, tsc o el E2E en Chromium estén en verde **no**
+marca ninguna casilla de iPhone, VoiceOver ni WebKit.
 
-## Arranque, perfiles y tema
+## Antes de empezar: datos y cuenta
 
-- [ ] Abrir la acogida, probar el perfil de ejemplo y terminar/cancelar el asistente del perfil personal.
-- [ ] Cambiar entre ejemplo y perfil personal; confirmar nombre, tema, movimientos y copias independientes.
-- [ ] Restablecer solo el ejemplo; confirmar que el perfil personal sigue intacto.
-- [ ] Cambiar claro/oscuro/sistema y recargar.
-- [ ] Activar en el sistema operativo “Reducir transparencia” y comprobar que la barra, las hojas y los menús pasan a fondos sólidos legibles.
+- [ ] Probar con datos ficticios en un perfil/aparato de prueba. No
+      importar datos privados para «probar rápido».
+- [ ] La app publicada apunta al proyecto Supabase de **producción**
+      (la URL vive en `sync.js`): crear una cuenta o entrar desde la
+      app publicada escribe en producción. No hay un interruptor en
+      la app para apuntar a «Aine pruebas»; las pruebas de cuenta,
+      sincronización y cifrado de abajo exigen una copia local
+      apuntando al proyecto de prueba o cuentas ficticias asumidas
+      como de producción. Nunca usar la cuenta ni los datos reales.
+- [ ] Sin cuenta, los datos viven solo en el aparato
+      (`aine-data-v1`, espejo localStorage + IndexedDB).
 
-## Dinero y turnos
+## Bienvenida y arranque
 
-- [ ] Introducir un gasto con teclado en pantalla y editar después su importe, cuenta, categoría, concepto y fecha.
-- [ ] Cerrar una jornada futura y confirmar que un bote pendiente no se marca como cobrado.
-- [ ] Apuntar un ingreso futuro y comprobar que no incrementa el saldo real antes de confirmarlo.
-- [ ] En una jornada nocturna y en una partida, cambiar el día de cierre y editar las horas sin perder gastos, botes ni notas.
-- [ ] Apuntar y deshacer un pago; comprobar que la fecha de vencimiento permanece separada de la fecha real.
-- [ ] Probar con cifras grandes, fecha inválida y saldo negativo; no guardar valores rechazados.
+- [ ] Primer arranque sin datos: bienvenida «Bienvenido a Áine» con
+      «Fijar mi dinero», «Importar copia» y «Entrar con mi cuenta».
+      No hay datos de ejemplo ni nada precargado.
+- [ ] «Fijar mi dinero» en 3 pasos (banco/efectivo, jornada,
+      vacaciones): importes inválidos avisan sin avanzar; dejar
+      vacaciones vacío o a 0 termina sin precargar días.
+- [ ] Recargar tras terminar: entra directa a Hoy, sin repetir la
+      bienvenida.
+- [ ] Datos dañados en el almacén: aviso en Hoy con decisión
+      (restaurar copia o empezar de cero), sin sobrescribir en
+      silencio; el texto dañado queda respaldado.
 
-## Interacción y navegación
+## Hoy, barra y navegación
 
-- [ ] Cambiar de pestaña y volver; comprobar que la posición de desplazamiento se conserva. Volver a tocar la pestaña activa para subir al inicio.
-- [ ] Deslizar la semana y el mes; probar pulsación larga en una fecha y deslizamiento de un movimiento.
-- [ ] Desactivar gestos en Ajustes y confirmar que los controles visibles siguen funcionando.
-- [ ] Abrir un formulario, cambiar su fecha, tocar fuera/cerrar/usar Escape y confirmar que los cambios no se descartan en silencio.
-- [ ] Repetir con teclado y pantalla estrecha/teclado móvil visible; comprobar el foco y los botones de guardar/cancelar.
+- [ ] Hoy gira en torno al dinero: «Mi dinero» → «Este mes» →
+      «Tu semana» → «Lo que viene»; bajo Banco, «Puedes gastar».
+- [ ] Barra inferior flotante tipo YouTube, solo iconos iOS sin
+      nombres, pastilla centrada en el icono activo y «+» con el
+      trisquel: deslizar el dedo entre pestañas, tocar una pestaña,
+      volver a tocar la activa sube al principio y cada pestaña
+      nueva empieza arriba.
+- [ ] El «+» es el único sitio para apuntar gasto, ingreso, bote o
+      turno; las hojas se abren/cierran con gesto, X y Escape sin
+      descartar cambios en silencio.
+- [ ] Tema oscuro/claro/sistema y recarga; «Reducir transparencia»
+      del sistema deja barra y hojas legibles.
 
-## Copias, conexión y entrega
+## Dinero, bote y turnos
 
-- [ ] Exportar JSON y CSV, importar una copia válida en un perfil de prueba y rechazar un archivo JSON inválido.
-- [ ] Editar en dos pestañas el mismo elemento y comprobar que el conflicto ofrece elegir entre la versión guardada y la propia.
-- [ ] Cargar una vez con HTTPS o `localhost`, dejar que el service worker termine de instalarse y volver a cargar sin conexión.
-- [ ] Probar anchos 320, 390, 431, 768, 1024 y 1440 px: sin desplazamiento horizontal accidental ni acciones inaccesibles.
-- [ ] Verificar que la configuración de nube continúa vacía y que no se usa ningún dato personal real.
+- [ ] Gasto/ingreso/transferencia con el teclado propio de importe
+      (rápidos aprendidos incluidos) y un solo «Guardar» en el pie;
+      editar importe, cuenta, categoría, concepto y fecha después.
+- [ ] Ingreso futuro no incrementa el saldo real antes de su fecha;
+      bote pendiente no se marca cobrado ni el día como trabajado
+      hasta apuntar el bote cobrado.
+- [ ] Turno partido y nocturno (cierre de madrugada con hora de
+      cambio de día): cambiar fecha/horas sin perder bote ni notas;
+      bolsa de horas y vacaciones se ven en Calendario.
+- [ ] Finanzas fuera del mes en curso oculta lo de hoy (banner,
+      cuentas, vencidos) y enseña el mes visto; vencidos cuentan lo
+      mismo que suman.
+- [ ] Cifras grandes, saldo negativo y fecha inválida: no se guarda
+      lo rechazado; dinero siempre en céntimos enteros.
 
-Estas pruebas manuales complementan `npm test`; no certificar conformidad normativa ni sustituyen una prueba en dispositivos reales.
+## Calendario
 
-## Cuenta, sincronización y cifrado (requiere proyecto Supabase de prueba)
+- [ ] Selector Mes|Semana (nace en Mes; la elección se guarda solo
+      en el aparato); días previstos con horario compacto, libre
+      futuro como «Libre prev.», festivos de Benidorm marcados y
+      números de fin de semana sin atenuar.
+- [ ] Leyenda solo con lo presente en el mes; cada día se distingue
+      por forma además de color (punto/palabra), no solo por color.
 
-Estas comprobaciones no quedan certificadas por los tests automatizados. Ejecutarlas
-solo con cuentas y datos ficticios. Antes, pegar y ejecutar el SQL actualizado de
-`schema.sql` en el proyecto de prueba; comprobar que la función
-`aine_delete_account()` existe. No usar la cuenta ni los datos personales reales.
+## Copias, dos pestañas y sin conexión
 
-- [ ] Crear una cuenta de prueba, confirmar el correo si está habilitado y entrar.
-- [ ] Guardar un cambio y comprobar que aparece en un segundo dispositivo al sincronizar.
-- [ ] Editar registros distintos en dos dispositivos sin conexión; reconectar y comprobar que se fusionan ambos cambios.
-- [ ] Editar el mismo registro en ambos dispositivos; comprobar que se ofrece resolver el conflicto y que se conserva una copia previa.
-- [ ] En un dispositivo, borrar la fila de la nube desde el panel; en el otro, comprobar que Áine pregunta y no la resube silenciosamente.
-- [ ] Activar el cifrado E2E, guardar el código de recuperación fuera del dispositivo y comprobar que la fila de Supabase contiene un sobre cifrado, no el estado legible.
-- [ ] Recargar la app, desbloquear con la frase y sincronizar; repetir el desbloqueo con el código de recuperación en un perfil/dispositivo de prueba.
-- [ ] Desactivar el cifrado con la frase disponible y comprobar que la siguiente subida vuelve a ser legible en el proyecto de prueba.
-- [ ] Borrar solo los datos de la nube; comprobar que la cuenta sigue existiendo y los datos locales permanecen.
-- [ ] Con otra cuenta de prueba, usar «Borrar mi cuenta»; comprobar que la cuenta desaparece de Auth y su fila de `aine_data` se elimina, mientras los datos locales de ese dispositivo permanecen.
-- [ ] Repetir el borrado de cuenta sin haber desplegado la función SQL y comprobar que la app muestra el error sin cerrar la sesión ni borrar datos locales.
+- [ ] Exportar copia (JSON) y CSV; importar una copia válida en el
+      perfil de prueba y rechazar un JSON inválido sin tocar lo
+      local. En Ajustes, «Última copia exportada» solo cuenta
+      exportaciones: la copia automática no la actualiza.
+- [ ] Dos pestañas abiertas: al guardar en una, la otra **adopta la
+      última guardada** sin recargar (manda la última; el deshacer
+      de la pestaña que adopta se limpia). No hay hoja de «elige
+      versión» entre pestañas. Si lo guardado trae filas ilegibles,
+      no se aplica y salta el aviso de datos dañados.
+- [ ] Cargar una vez con HTTPS o `localhost`, dejar instalar el
+      service worker y recargar sin conexión: la app abre con los
+      datos locales. Al publicar versión nueva avisa «Nueva versión
+      · Actualizar» y actualiza cuando la persona decide.
+- [ ] Anchos 320, 390, 431, 768, 1024 y 1440 px: sin desplazamiento
+      horizontal accidental ni acciones inaccesibles.
 
-No marcar estas casillas por el mero hecho de que CI esté en verde: requieren
-un proyecto Supabase configurado y, para los escenarios entre dispositivos,
-dos perfiles/dispositivos independientes.
+## Cuenta, sincronización y cifrado (proyecto de prueba)
 
+Solo con cuentas y datos ficticios, y con la copia local apuntando
+al proyecto de prueba (ver «Antes de empezar»). Antes, pegar y
+ejecutar el SQL de `schema.sql` en ese proyecto y comprobar que
+`aine_delete_account()` existe.
+
+- [ ] Crear cuenta de prueba, confirmar el correo (el enlace vuelve
+      a la URL de Áine, sin 404) y entrar.
+- [ ] Guardar un cambio y verlo en un segundo aparato al
+      sincronizar; editar registros distintos sin conexión en ambos
+      y reconectar: se fusionan.
+- [ ] Editar el mismo registro en ambos: hoja de decisión con copia
+      automática previa de lo que se sustituya; importar una copia
+      tampoco sube en silencio, pregunta qué manda.
+- [ ] Borrar la fila de la nube desde el panel: el otro aparato
+      pregunta y no la resube en silencio.
+- [ ] Activar cifrado E2E: exige teclear el primer grupo del código
+      de recuperación antes de activar; la fila en Supabase es un
+      sobre cifrado, no el estado legible. Recargar y desbloquear
+      con la frase; repetir con el código en otro perfil.
+- [ ] Desactivar el cifrado y recargar antes de que suba: la
+      desactivación no se revierte sola; la siguiente subida vuelve
+      a ser legible en el proyecto de prueba.
+- [ ] «Borrar mis datos de la nube» conserva la cuenta y lo local;
+      «Borrar mi cuenta» elimina la cuenta y su fila y conserva lo
+      local. Sin la función SQL desplegada, el error se muestra sin
+      cerrar sesión ni borrar datos locales.
+- [ ] Ledger: sigue en **observación** (Ajustes → Avanzado →
+      diagnóstico); no activa escrituras ni cambia la sync.
+
+## Pendientes reales: iPhone, VoiceOver y WebKit
+
+Sin declarar hechos: a aine-v251 esto sigue pendiente de probar en
+aparato real y no lo cubren Node/Chromium.
+
+- [ ] iPhone (Safari/PWA instalada) con texto grande (Dynamic
+      Type): importes enteros sin corte de euros, barra fluida al
+      deslizar/cambiar de pestaña, pastilla centrada, translucidez
+      como YouTube, hojas con teclado propio y modo avión.
+- [ ] VoiceOver real en iPhone: recorrer Hoy, barra, Calendario
+      (etiqueta completa de cada día), hojas y Ajustes; anuncios de
+      importe y de sincronización.
+- [ ] WebKit (Safari de escritorio o E2E `AINE_E2E_BROWSER=webkit`):
+      suite E2E completa y capturas; el E2E de referencia de cada
+      versión es Chromium, WebKit no se da por verde sin correrlo.
+- [ ] iPad y horizontal con isla dinámica; sincronización entre
+      aparatos reales con la misma cuenta de prueba.
+
+Estas pruebas complementan `node --test tests/*.test.mjs`, tsc y el
+E2E; no certifican conformidad normativa ni sustituyen probar en
+dispositivos reales.

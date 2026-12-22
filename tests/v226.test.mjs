@@ -45,8 +45,8 @@ test('v226/v227 C3: SUPABASE.md documenta producción; C2 pendiente y C5 en curs
   assert.match(diseno, /C5[^\n]*en curso/i);
 });
 
-test('v226 versión aine-v250', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v250'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v250'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v250$/m);
+test('v226 versión aine-v251', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v251'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v251'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v251$/m);
 });

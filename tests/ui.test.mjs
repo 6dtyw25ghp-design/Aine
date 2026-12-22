@@ -3,6 +3,9 @@
 // eso lo dan model/interaction/fase*-v9 y la suite E2E (tests/e2e/).
 // Cada título lleva el prefijo [texto] para que el conteo generado
 // (tests/count-tests.mjs) los separe del resto sin contar a mano.
+// v251 (P3-31): onboarding, nombre, iconos, cuenta y media de bote
+// salieron de aquí convertidos a comportamiento en tests/v251.test.mjs
+// (vistas pintadas/modelo), sin perder la cobertura que daban.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join, normalize } from 'node:path/posix';
@@ -17,25 +20,8 @@ test('[texto] la barra recuerda la pestaña pulsada: la captura del puntero no s
   assert.doesNotMatch(app, /e\.target\.closest\('\[data-tab\]'\)\?\.dataset\.tab;\n    if \(!target\)/);
 });
 
-test('[texto] sin onboarding no se pinta el panel en ceros', () => {
-  const hoy = app.slice(app.indexOf('function renderHoy()'), app.indexOf('function onboardingCard()'));
-  assert.match(app, /if \(!getState\(\)\.onboarded\) return[\s\S]*onboardingCard\(\)/);
-  assert.ok(hoy.indexOf('onboardingCard()') < hoy.indexOf('const parts'));
-  assert.match(app, /Fija al menos tu banco o tu efectivo/);
-});
 
-test('[texto] la app se llama Áine en título, manifest y bienvenida', () => {
-  assert.match(html, /<title>Áine<\/title>/);
-  assert.equal(manifest.name, 'Áine');
-  assert.equal(manifest.short_name, 'Áine');
-  assert.match(app, /Bienvenido a Áine/);
-});
 
-test('[texto] iconos SVG de un solo grosor y sin glifos de texto en la barra', () => {
-  assert.match(app, /const ICON_PATHS = \{/);
-  assert.match(css, /\.svg-ico\{[^}]*stroke-width:1\.8/);
-  assert.doesNotMatch(app, /ico: '[⌂▦▤⚙]'/);
-});
 
 test('[texto] sin cero con signo y sin mayúsculas en cada palabra', () => {
   assert.match(app, /fmtSignedEUR\(ms\.sale, '−'\)/);
@@ -105,14 +91,6 @@ test('[texto] teclado de importe con rápidos aprendidos en Bote, Movimiento y C
   assert.match(css, /\.quick-amounts button\.active\{background:var\(--silver\)/);
 });
 
-test('[texto] cuenta con tipo Tarjeta/Otra y borrado seguro desde su hoja', () => {
-  assert.match(app, /data-ac-type/);
-  assert.match(app, /\['tarjeta', 'Tarjeta'\], \['otra', 'Otra'\]/);
-  assert.match(app, /accountDeleteBlocker\(getState\(\), a\.id\)/);
-  assert.match(app, /deleteAccount\(getState\(\), a\.id\)/);
-  assert.match(app, /Guardar nombre y tipo/);
-  assert.match(app, /ACCOUNT_TYPES\[a\.type\]/);
-});
 
 test('[texto] ajuste de bolsa con atajos, puesta a cero y fecha', () => {
   assert.match(app, /data-hora-quick/);
@@ -745,26 +723,3 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   assert.match(sw, /aine-v[0-9]+/);
 });
 
-test('[texto] media de bote, gráfico de sobres y punto de vencido (v53)', () => {
-  // Hoy (Fase 2): bote del mes con su media diaria en la fila compacta
-  // «Este mes»; sin bote no se inventa media.
-  assert.match(app, /media \$\{M\.fmtEUR\(Math\.round\(ms\.bote\.totalCents/);
-  assert.match(app, /home-month/);
-  // Finanzas (Fase 2): el sobre vive integrado en la fila de categoría,
-  // con escala honesta (mayor de techo y gastado) y marca del techo.
-  assert.match(app, /Sobre de \$\{esc\(r\.category\)\}/);
-  assert.match(app, /const scale = b \? Math\.max\(1, b\.limitCents, b\.spentCents\) : 1/);
-  assert.match(app, /envelope-limit" data-left="\$\{Math\.round\(b\.limitCents \/ scale/);
-  assert.doesNotMatch(app, /Sobres del mes/);
-  assert.doesNotMatch(css, /\.envelope-track i\{[^}]*animation:bar-x/); // v224: sobre instantáneo
-  assert.match(css, /\.envelope-limit\{position:absolute/);
-  // Calendario: punto discreto + etiqueta accesible en mes y semana,
-  // leyenda, y vencidos calculados una vez con firma (no por celda).
-  assert.match(app, /overduePaymentsByDate\(st, t\)/);
-  assert.match(app, /class="overdue-dot" aria-hidden="true"/);
-  assert.match(app, /pago vencido: \$\{overdue\.map/);
-  assert.match(app, /overdue-legend-dot"><\/i>Vencido/); // v230
-  assert.match(app, /pago vencido: \$\{overdue\.map/);
-  assert.match(css, /\.day \.overdue-dot\{position:absolute;top:5px;right:5px/);
-  assert.match(sw, /aine-v[0-9]+/);
-});

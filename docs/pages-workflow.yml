@@ -1,10 +1,24 @@
 # Despliegue a GitHub Pages solo con dist/ (bloque C5).
 #
-# Estado: C5 en curso (aine-v227). Adri dio el OK el 2026-12-21 y
-# creó él mismo .github/workflows/pages.yml en GitHub pegando este
-# cuerpo (la integración no puede escribir workflows: 403). Este
-# archivo de docs/ es la copia documentada: su cuerpo debe coincidir
-# con el workflow real (test v227). Hoy Pages sigue publicando la
+# Estado: C5 en curso. Adri dio el OK el 2026-12-21 y creó él mismo
+# .github/workflows/pages.yml en GitHub pegando el cuerpo de
+# entonces (la integración no puede escribir workflows: 403).
+# v251 (P3-29): este cuerpo preparado añade tsc 5.9.3 (unificado
+# con README y docs/ci-workflow.yml) y un job e2e del que depende
+# deploy: sin E2E en verde no se despliega. Hasta que Adri lo copie
+# (paso manual abajo), el pages.yml real sigue siendo el anterior
+# y docs/ y el real divergen a propósito, sin fingir lo contrario.
+# Paso manual exacto para Adri (cuando quiera, en la misma sentada
+# que los pasos 2-3 de C5):
+#   1. Repo en GitHub → .github/workflows/pages.yml → lápiz (Edit).
+#   2. Sustituir todo el contenido por el cuerpo de este archivo
+#      desde «name: Pages» (la cabecera de comentarios puede
+#      quedarse o borrarse: no afecta).
+#   3. Commit a main y comprobar en Actions que Pages corre build
+#      + e2e en verde y deploy se salta sin la variable.
+#   4. Repetir con .github/workflows/ci.yml desde
+#      docs/ci-workflow.yml (tsc pasa de 5.6.3 a 5.9.3).
+# Hoy Pages sigue publicando la
 # raíz de la rama main —incluidos tests/, docs/ y experimental/— y
 # eso sigue siendo el modo vigente/fallback hasta completar:
 #   1. Hecho: workflow creado; corre el job build (tests + dist/) en
@@ -49,8 +63,9 @@ jobs:
           node --test tests/*.test.mjs | tee /tmp/aine-tests.txt
           grep -Eq 'cancelled 0' /tmp/aine-tests.txt
           grep -Eq 'fail 0' /tmp/aine-tests.txt
-          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=899)}' /tmp/aine-tests.txt
+          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=982)}' /tmp/aine-tests.txt
       - run: node tests/check-cache-version.mjs
+      - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
       - run: node scripts/build.mjs dist
       - uses: actions/configure-pages@v5
         if: vars.AINE_PAGES_ACTIONS == 'true'
@@ -58,9 +73,19 @@ jobs:
         if: vars.AINE_PAGES_ACTIONS == 'true'
         with:
           path: dist
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd tests/e2e && npm install && npx playwright-core install --with-deps chromium
+      - run: cd tests/e2e && npm test
   deploy:
     if: vars.AINE_PAGES_ACTIONS == 'true'
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

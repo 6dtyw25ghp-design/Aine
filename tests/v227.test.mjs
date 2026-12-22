@@ -28,9 +28,14 @@ test('v227 C5: workflow creado por Adri, despliegue aún cerrado', () => {
 test('v227 C5: docs sincronizada con el workflow real y estado honesto', () => {
   const doc = read('docs/pages-workflow.yml');
   const wf = read('.github/workflows/pages.yml');
-  // La copia de docs/ (con cabecera de pasos) lleva el mismo cuerpo
-  // que el workflow creado: si divergen, este test se pone rojo.
-  assert.ok(doc.endsWith(wf), 'docs/pages-workflow.yml = cabecera + pages.yml');
+  // v251 (P3-29): docs/ lleva el cuerpo PREPARADO (tsc 5.9.3 + job e2e
+  // del que depende deploy) pendiente de que Adri lo copie a
+  // .github/workflows/pages.yml (403 a la integración): divergen a
+  // propósito y no se finge que el real ya cambió.
+  assert.match(doc, /needs: \[build, e2e\]/);
+  assert.match(doc, /typescript@5\.9\.3/);
+  assert.ok(!doc.endsWith(wf), 'docs preparado != pages.yml real hasta copiarlo');
+  assert.match(doc, /Paso manual exacto/);
   assert.match(doc, /workflow creado/i);
   assert.match(doc, /AINE_PAGES_ACTIONS/);
   assert.match(doc, /Rollback/);
@@ -40,8 +45,8 @@ test('v227 C5: docs sincronizada con el workflow real y estado honesto', () => {
   assert.match(read('README.md'), /pages\.yml/);
 });
 
-test('v227 versión aine-v250', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v250'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v250'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v250$/m);
+test('v227 versión aine-v251', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v251'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v251'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v251$/m);
 });

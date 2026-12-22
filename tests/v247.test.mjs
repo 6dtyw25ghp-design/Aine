@@ -34,8 +34,8 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
   assert.match(doc, /404/);
 });
 
-test('v247 versión aine-v250', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v250'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v250'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v250$/m);
+test('v247 versión aine-v251', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v251'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v251'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v251$/m);
 });

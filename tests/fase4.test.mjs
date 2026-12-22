@@ -3,28 +3,13 @@
 // tabulación cerrada en hojas y háptica diferenciada honesta.
 // [texto] Solo texto (regex sobre fuentes): no cuentan como cobertura
 // de comportamiento; ver tests/count-tests.mjs y tests/e2e/.
+// v251 (P3-31): Hoy y Calendario salieron convertidos a comportamiento
+// en tests/v251.test.mjs; quedan Hojas (Tab) y Háptica.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { app, css } from './sources.mjs';
 
-test('[texto] Fase 4 Hoy: bote por cobrar destacado y previsión como estimación', () => {
-  // Fase 2: sin banner duplicado; el bote pendiente vive en Pendientes
-  // y la métrica de hoy se tiñe si el de hoy está por cobrar.
-  assert.doesNotMatch(app, /today-pending-bote/);
-  assert.match(app, /Bote pendiente de cobrar/);
-  assert.match(app, /coming-row/);
-  assert.doesNotMatch(app, /Cierre previsto|Cómo se calcula/); // v220: fuera tarjeta y cálculo
-  assert.match(app, /Puedes gastar/); // v220: bajo Banco
-});
 
-test('[texto] Fase 4 Calendario: mes único con etiqueta tipo+bote+turno y salto mes/año', () => {
-  assert.match(app, /const aria = \[fmtDate/);
-  assert.match(app, /bote pendiente de cobrar' : `bote /);
-  assert.match(app, /Vista del calendario/); // v217 S4: selector Mes|Semana, nace en Mes
-  assert.match(app, /class="month-grid"/);
-  assert.match(app, /data-period=\"\$\{esc\(period\)\}\"/); // v196: esc() en atributos
-  assert.match(css, /\.legend\{font-size:var\(--fs-xs\);gap:6px 10px\}/); // v217 V4: rejilla 3 en ios.css (v217.test)
-});
 
 test('[texto] Fase 4 Hojas: Tab cicla dentro y cifras con aria-live', () => {
   assert.match(app, /root\.onkeydown = e => \{\s*\n\s*if \(e\.key !== 'Tab'\) return;/);
