@@ -420,14 +420,14 @@ html[data-theme="light"] #tabbar{background:rgb(240,244,249);background-color:rg
    la misma barra de 64px; objetivo táctil de 56px intacto. */
 #tabbar .tab{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font-weight:500;color:rgb(196,198,208);min-width:0;min-height:72px;padding:8px 0 0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
 #tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:none;box-shadow:none}
-#tabbar .tab.add>.ico{width:40px;height:40px;margin:-4px 0;border-radius:50%;background:rgb(179,38,30);color:rgb(255,255,255);box-shadow:none;border:0}/* v238: círculo rojo al trisquel (Adri), márgenes -4 para alinear la etiqueta */
+#tabbar .tab.add>.ico{width:40px;height:40px;margin:-4px 0;border-radius:50%;background:linear-gradient(135deg,rgb(241,243,244),rgb(192,192,192) 55%,rgb(218,220,224));color:rgb(32,33,36);box-shadow:none;border:0}/* v239: círculo silver al trisquel (Adri), trisquel oscuro por contraste, márgenes -4 para alinear la etiqueta */
 #tabbar .tab .svg-ico{width:24px;height:24px;stroke-width:1.8}
 #tabbar .tab.active{color:rgb(227,226,233);font-weight:600}
-#tabbar .tab.active .ico{transform:none;color:rgb(255,218,214)}
-#tabbar .pill-bg{top:8px;height:32px;background:rgb(147,0,10);border-radius:16px;box-shadow:none;border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
-#tabbar.dragging .pill-bg{height:32px;top:8px;border-radius:16px;background:rgb(147,0,10);box-shadow:none;transition:opacity .12s ease-out}
-html[data-theme="light"] #tabbar .pill-bg{background:rgb(255,218,214);box-shadow:none}
-html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgb(255,218,214);box-shadow:none}
+#tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}
+#tabbar .pill-bg{top:8px;height:32px;background:rgb(95,99,104);border-radius:16px;box-shadow:none;border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
+#tabbar.dragging .pill-bg{height:32px;top:8px;border-radius:16px;background:rgb(95,99,104);box-shadow:none;transition:opacity .12s ease-out}
+html[data-theme="light"] #tabbar .pill-bg{background:rgb(218,220,224);box-shadow:none}
+html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgb(218,220,224);box-shadow:none}
 #tabbar,#tabbar .tab{touch-action:none}
 #tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
 #tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.8}/* v237: mismo grosor que en reposo */
@@ -615,7 +615,7 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
 html:not([data-theme="light"]) #tabbar{background:rgb(27,27,33);background-color:rgb(27,27,33)}
 html:not([data-theme="light"]) #tabbar .tab{color:rgb(196,198,208)}
 html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(227,226,233)}
-html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(147,0,10);border-radius:16px}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(95,99,104);border-radius:16px}
 #tabbar .tab.add .svg-ico{width:24px;height:24px;stroke-width:1.6}
 
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
@@ -1022,12 +1022,12 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    30px sin nombres, activa en acento, Añadir círculo de acento con
    trisquel blanco: lo aprobado se conserva, cambia el tacto. */
 #tabbar .tab.add .ico{box-shadow:none}
-#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(255,255,255)}/* v238: trisquel blanco también activa */
+#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(32,33,36)}/* v239: trisquel oscuro también activa, sobre silver */
 #tabbar.dragging .tab.active .ico{transform:none}
 #tabbar.dragging .tab.add.focused .ico{transform:none}
 @media (prefers-reduced-motion:reduce){
   #tabbar .tab .ico{transition:none}
-  #tabbar .tab.active .ico,#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(255,255,255)}/* v238: trisquel blanco también activa */
+  #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(32,33,36)}/* v239: activa blanca sobre silver oscuro; trisquel oscuro sobre silver */
 }
 
 /* v232 · Barra fluida en Safari + iconos rediseñados (Adri: la v231
@@ -1057,10 +1057,10 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    «Calendario» quepa entera a 320px con texto grande. */
 #tabbar .tab-label{font-size:clamp(10px,3.1vw,12px);line-height:16px;font-weight:inherit;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
 #tabbar .tab.focused{color:rgb(227,226,233);font-weight:600}
-html[data-theme="light"] #tabbar .tab.focused{color:rgb(65,0,2)}
-html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(65,0,2)}
-#tabbar .ripple{position:absolute;border-radius:50%;background:rgb(255,218,214);pointer-events:none;will-change:transform,opacity}
-html[data-theme="light"] #tabbar .ripple{background:rgb(147,0,10)}
+html[data-theme="light"] #tabbar .tab.focused{color:rgb(32,33,36)}
+html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(32,33,36)}
+#tabbar .ripple{position:absolute;border-radius:50%;background:rgb(218,220,224);pointer-events:none;will-change:transform,opacity}
+html[data-theme="light"] #tabbar .ripple{background:rgb(95,99,104)}
 
 /* v236 · Barra flotante con iconos iOS (Adri, tras v235 Android):
    se conserva Material (etiquetas, indicador 64×32, ripple,

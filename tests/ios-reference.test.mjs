@@ -23,7 +23,7 @@ test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {
   assert.match(util, /M15\.01 10\.29C14\.72 10\.41/);
   assert.match(util, /M12\.94 17\.79C12\.99 17\.47/);
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/); // v235: trisquel como icono Material 24px
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:-4px 0;border-radius:50%;background:rgb\(179,38,30\)/); // v238: círculo rojo vuelve (Adri), antes v235 sin círculo
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:-4px 0;border-radius:50%;background:linear-gradient\(135deg,rgb\(241,243,244\),rgb\(192,192,192\) 55%,rgb\(218,220,224\)\)/); // v238: círculo silver (v239, Adri; rojo en v238), antes v235 sin círculo
 });
 
 test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos', () => {
@@ -96,7 +96,7 @@ test('[texto] barra inferior: Material 3 como Android nativo (v235)', () => {
   assert.match(ios, /#tabbar\{left:max\(12px,env\(safe-area-inset-left\)\);right:max\(12px,env\(safe-area-inset-right\)\);[^}]*min-height:72px;border-radius:36px/);
   assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden/);
   // Indicador pastilla 64×32 tras el icono, opaco, sin cristal.
-  assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px;background:rgb\(147,0,10\)/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px;background:rgb\(95,99,104\)/);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:32px;top:8px/);
   assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
   assert.match(gestures, /tw = bw \/ TABS\.length/);

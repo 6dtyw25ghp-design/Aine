@@ -68,11 +68,11 @@ test('v205 C1: aparato nuevo con solo ajustes pregunta, no baja en silencio', ()
   }), 'download');
 });
 
-test('v205/v227: C2 sin activar, C5 en curso, C3 activado; versión aine-v238', () => {
+test('v205/v227: C2 sin activar, C5 en curso, C3 activado; versión aine-v239', () => {
   for (const f of ['app.js', 'sync.js', 'model.js', 'sw.js', 'index.html'])
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v238'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v238'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v239'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v239'/);
 });

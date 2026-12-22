@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v239
+
+## Barra silver y círculo silver al trisquel (Adri)
+
+- Hecho: a petición de Adri («Ponle un color silver»), el rojo de v238 pasa a silver en toda la barra: círculo del trisquel en degradado silver (`rgb(241,243,244)` → `rgb(192,192,192)` → `rgb(218,220,224)`) con el trisquel oscuro `rgb(32,33,36)` dentro —blanco sobre silver no se leería; contraste 8,85:1 sobre el tono medio—, indicador pastilla `rgb(95,99,104)` en oscuro con icono activo blanco (6,05:1) y `rgb(218,220,224)` en claro con icono oscuro (11,73:1), ripple en el mismo par silver. Sin rastro del rojo anterior en la barra; iconos fijos de v237, etiquetas, fondo opaco sin cristal y muelle WAAPI intactos. Test primero en rojo (`tests/v239.test.mjs`, 2 casos); expectativas históricas de color y de versión actualizadas explicándolo, sin borrar cobertura. v231 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra silver, círculo silver, etiquetas enteras y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v238
 
 ## Círculo rojo al trisquel y barra en rojo (Adri)
@@ -58,13 +66,4 @@
 - Hecho: Adri probó la v231 en su iPhone («sigue sin ir fluida») y pidió rediseñar los iconos de la barra con el trisquel intacto. Perfil de Safari de la v231 y arreglo sin simplificar la animación: el `backdrop-filter` volvía al soltar el dedo y Safari repintaba el cristal en cada frame del muelle (ahora la clase `moving` lo apaga durante todo el viaje, arrastre y asentamiento, y vuelve solo en reposo); `pointermove` leía `getBoundingClientRect`/`clientWidth` y reescribía clases/aria de las cinco pestañas en cada evento (ahora geometría cacheada medida una vez al agarrar, pintura una vez por frame con la última posición y `paintTabs` solo al cambiar de pestaña); al cruzar de pestaña se parseaba un SVG nuevo con `innerHTML` (ahora outline y fill van precargados apilados y el cambio es crossfade opacity/transform). Muelle, lente 1,07, clamp, háptica y funciones intactos.
 - Hecho: iconos de barra rediseñados como set propio coherente (esquinas muy redondas, trazo uniforme, detalle distintivo: puerta en Hoy, puntos de día en Calendario, bolsillo con moneda en Finanzas, mandos en Ajustes con su fill nuevo); trisquel de Añadir sin tocar, 30px y sin nombres visibles como aprobó Adri. Test primero en rojo (`tests/v232.test.mjs`, 3 casos); expectativas históricas de iconos (ui/v213) y de versión ajustadas explicándolo, sin borrar cobertura. v224 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez de la barra e iconos nuevos con su texto grande). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v231
-
-## Barra inferior rediseñada, animación incluida (Adri)
-
-- Hecho: a petición de Adri («Rediseña por completo la barra inferior animación incluida»), la barra se rehace por dentro y por fuera conservando lo aprobado (5 pestañas sin nombres visibles, iconos 30px, activa en acento sobre cápsula clara en oscuro, Añadir círculo de acento 44px con trisquel blanco, barra subida +6px, arrastre manteniendo el dedo, re-tocar sube, aria/teclado). DOM persistente: antes se recreaba en cada render y el muelle nacía de cero; ahora la cápsula viaja con muelle físico interrumpible (rigidez/amortiguación tipo iOS) que hereda la velocidad del dedo al soltar y se puede agarrar a mitad sin salto. La lente al arrastrar crece solo con transform (scale en el mismo translate3d, contado en el clamp para no asomar por Hoy/Ajustes), sin tocar width/height/top por frame y sin backdrop-filter mientras el dedo mueve. Iconos con escala muelle al activarse, háptica al cruzar de pestaña arrastrando donde la plataforma la permite, cristal con borde especular en claro y oscuro, reduced-motion instantáneo. Test primero en rojo (`tests/v231.test.mjs`, 2 casos); expectativas de versión ajustadas a v231. v223 archivada (≤8 entradas).
-- Hecho: libre previsto automático de v230 confirmado por Adri («automático bien»); sin cambios ahí.
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez y tacto de la barra con su texto grande). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
