@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v232
+
+## Barra fluida en Safari e iconos rediseñados (Adri)
+
+- Hecho: Adri probó la v231 en su iPhone («sigue sin ir fluida») y pidió rediseñar los iconos de la barra con el trisquel intacto. Perfil de Safari de la v231 y arreglo sin simplificar la animación: el `backdrop-filter` volvía al soltar el dedo y Safari repintaba el cristal en cada frame del muelle (ahora la clase `moving` lo apaga durante todo el viaje, arrastre y asentamiento, y vuelve solo en reposo); `pointermove` leía `getBoundingClientRect`/`clientWidth` y reescribía clases/aria de las cinco pestañas en cada evento (ahora geometría cacheada medida una vez al agarrar, pintura una vez por frame con la última posición y `paintTabs` solo al cambiar de pestaña); al cruzar de pestaña se parseaba un SVG nuevo con `innerHTML` (ahora outline y fill van precargados apilados y el cambio es crossfade opacity/transform). Muelle, lente 1,07, clamp, háptica y funciones intactos.
+- Hecho: iconos de barra rediseñados como set propio coherente (esquinas muy redondas, trazo uniforme, detalle distintivo: puerta en Hoy, puntos de día en Calendario, bolsillo con moneda en Finanzas, mandos en Ajustes con su fill nuevo); trisquel de Añadir sin tocar, 30px y sin nombres visibles como aprobó Adri. Test primero en rojo (`tests/v232.test.mjs`, 3 casos); expectativas históricas de iconos (ui/v213) y de versión ajustadas explicándolo, sin borrar cobertura. v224 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez de la barra e iconos nuevos con su texto grande). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v231
 
 ## Barra inferior rediseñada, animación incluida (Adri)
@@ -60,13 +69,4 @@
 - Hecho: a petición de Adri («No es del todo fluida cuando cierras la pestaña, revisa todas y cada una de las animaciones de la app entera»), los plegables (Tu semana, vencidos, categorías, fecha, privacidad, hojas) cierran y abren fluidos: altura del cuerpo envuelto con `contain:layout paint`, interrumpible a mitad desde la altura visual, chevron y `aria-expanded` al momento, semana persistida al tocar y reduced-motion instantáneo. Durante el movimiento se apaga el `backdrop-filter` de barra y compacta (Safari repintaba el cristal en cada frame: era el tirón), también con hoja abierta.
 - Hecho, revisión de todas las animaciones: la lente de la barra ya no transiciona `width/height/top/box-shadow/background` (iba por detrás del dedo) y al arrastrar no lleva transición; fuera la `transition:transform .5s` de la hoja que peleaba con entrada, cierre y arrastre, y corregida la transición inválida de `#app`; la hoja cierra bajando entera en 280ms sin la cola muerta de 350ms de las hojas con navegación; push/pop de 400 a 320ms; swipe de calendario con capa propia; salida de fila de pago solo transform/opacity. Quedan transform/opacity cortos en segmentado, interruptor, swipe de filas, toast, teclado y pulsación, ya correctos. Test primero en rojo (`tests/v225.test.mjs`, 4 casos) y E2E de altura intermedia al cerrar Tu semana con interrupción; expectativas v223/v224/ui ajustadas explicándolo. v217 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez real al cerrar Tu semana y la hoja). Nada declarado «verificado en iPhone».
-- No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v224
-
-## Animaciones simplificadas, no arregladas (Adri)
-
-- Hecho: a petición de Adri («Siguen estando mal las animaciones», «simplifica no arregla animaciones»), fuera la animación de altura de v223: los plegables (Tu semana, vencidos, categorías, fecha, privacidad y hojas) abren y cierran al instante, sin recalcular el layout de toda la página en cada frame; solo gira el chevron (transform). Cambiar de día con Anterior/Siguiente también instantáneo (`day-swap`, sin slide, sin morph de altura y sin la entrada de hoja que aún se aplicaba), con scrim fijo sin parpadeo.
-- Hecho: fuera las entradas escalonadas de página, tarjetas, pestaña, mes y barras/sobres (cascadas y slides que repintaban la pantalla entera al cambiar), y fuera el escalado de toda la app tras la hoja alta (queda atenuado por opacidad). Quedan solo animaciones cortas de transform/opacity: entrada/salida de hoja, cápsula/lente de la barra, segmentado, interruptor, chevron, pulsación y toast. Test primero en rojo (`tests/v224.test.mjs`, 5 casos); expectativas antiguas de animación ajustadas explicándolo, sin borrar cobertura. v216 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone (fluidez real). Nada declarado «verificado en iPhone».
 - No hecho: ledger en observación, registro público abierto, espejo localStorage, producción Supabase/SQL/RLS/grants, sync, cifrado, formato/SCHEMA y C2/C3/C5 sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

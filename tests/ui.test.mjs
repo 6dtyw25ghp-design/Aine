@@ -225,7 +225,7 @@ test('[texto] auditoría interfaz 3: multitáctil, pinch y re-agarrar animacione
   assert.match(app, /const currentTranslate = el =>/);
   assert.match(app, /baseDx = currentTranslate\(content\)\.x/);
   assert.match(app, /baseDy = Math\.max\(0, currentTranslate\(sheetEl\)\.y\)/);
-  assert.match(app, /grabOffset = \(barState\.x \+ pw \/ 2\)/);
+  assert.match(app, /grabOffset = \(barState\.x \+ g\.pw \/ 2\)/);
   assert.match(app, /e\.pointerId !== pid/);
   assert.match(app, /lostpointercapture/);
   assert.match(app, /suppressClickUntil = Date\.now\(\) \+ 450;/);
@@ -303,7 +303,7 @@ test('[texto] paridad Argent: cápsula solo-icono, iconos y calendario', () => {
   assert.doesNotMatch(css2, /html\[data-theme="light"\] #tabbar\{box-shadow/);
   assert.match(css2, /--accent-soft:rgba\(76,82,97,\.14\)/);
   assert.doesNotMatch(app, /M8 14\.5h\.01/); // v213: SF calendar sin puntitos (Adri)
-  assert.match(app, /M3\.4 6h10\.2/); // v213: slider.horizontal.3 de SF Symbols
+  assert.match(app, /M3\.6 6\.4h9/); // v232: sliders rediseñados (Adri), ya no SF Symbols
   assert.match(css2, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
   assert.match(css2, /\.day\.today\{box-shadow:inset 0 0 0 2px/);
 });
@@ -345,8 +345,8 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
   assert.match(css, /#tabbar \.tab\.add \.svg-ico\{width:21px;height:21px;stroke-width:2\.6\}/);
   // Calculo contra la pista real: clientWidth menos padding, origen en 6
-  assert.match(app, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
-  assert.match(app, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
+  assert.match(app, /tw = \(bw - 8\) \/ TABS\.length/);
+  assert.match(app, /pw: Math\.max\(0, tw - 2\)/);
   assert.match(app, /const restingX = idx => 4 \+ idx \* tabW\(\)/); // v192: un solo transform, lente por tamaño real
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
   // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
@@ -706,7 +706,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   assert.match(app, /dataset\.built/ /* v231: la barra no se recrea */);
   assert.match(app, /prevSegX/);
   assert.match(app, /const y = Math\.max\(0, currentTranslate\(sheet\)\.y\)/);
-  assert.match(app, /clampPillX\(x \+ grabOffset - pw \/ 2, bar\.clientWidth, pw/); // v184: burbuja dentro de la barra, sin goma que la saque
+  assert.match(app, /clampPillX\(x \+ grabOffset - g\.pw \/ 2, g\.bw, g\.pw/); // v184: burbuja dentro de la barra, sin goma que la saque
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/);
   assert.match(app, /rubber\(baseX \+ mx, -page, page, 28\)/); // 1:1 hasta el panel vecino
   assert.match(app, /track\.vel\(\) \* 110/); // momento de la cápsula al soltar

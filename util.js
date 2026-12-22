@@ -46,17 +46,22 @@ export const capFirst = text => { const t = String(text ?? ''); return t ? t[0].
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const announce = msg => { const a = $('#announcer'); if (a) { a.textContent = ''; setTimeout(() => { a.textContent = msg; }, 30); } };
 export const ICON_PATHS = {
-  // v213 (Adri): iconos de barra como SF Symbols de iOS — house, calendar,
-  // creditcard y slider.horizontal.3 — con su variante .fill en la pestaña
-  // activa, como la tab bar nativa. El trisquel de Añadir no se toca.
-  home: '<path d="M3.6 10.9 12 3.2l8.4 7.7"/><path d="M5.6 9.2V19.6A1.9 1.9 0 0 0 7.5 21.5h9a1.9 1.9 0 0 0 1.9-1.9V9.2"/><path d="M9.9 21.5v-5.4a2.1 2.1 0 0 1 4.2 0v5.4"/>',
-  homeFill: '<path class="sf-fill" fill-rule="evenodd" d="M12 2.4 21.6 11a1.6 1.6 0 0 1-2.2 2.3l-.9-.8v7.1a2.4 2.4 0 0 1-2.4 2.4H7.9a2.4 2.4 0 0 1-2.4-2.4v-7.1l-.9.8A1.6 1.6 0 0 1 2.4 11zM9.9 21.2v-5.1a2.1 2.1 0 0 1 4.2 0v5.1z"/>',
-  calendar: '<path d="M7.6 2.8v3.4M16.4 2.8v3.4"/><rect x="3" y="4.9" width="18" height="16.3" rx="3.2"/><path d="M3 10.1h18"/>',
-  calendarFill: '<path d="M7.6 2.8v3.4M16.4 2.8v3.4"/><path class="sf-fill" fill-rule="evenodd" d="M6.2 4.9h11.6A3.2 3.2 0 0 1 21 8.1v10A3.2 3.2 0 0 1 17.8 21.3H6.2A3.2 3.2 0 0 1 3 18.1v-10A3.2 3.2 0 0 1 6.2 4.9zM3 9.3h18v1.7H3z"/>',
+  // v232 (Adri: «rediseña los iconos de la barra», trisquel intacto):
+  // set propio y coherente — esquinas muy redondas, trazo uniforme y
+  // un detalle que distingue cada pestaña de un vistazo (puerta en
+  // Hoy, puntos de día en Calendario, bolsillo con moneda en
+  // Finanzas, mandos en Ajustes). Outline en reposo y fill macizo en
+  // la activa, precargados ambos en la barra (crossfade, sin parsear
+  // SVG al cruzar de pestaña: era parte del tirón en Safari).
+  home: '<path d="M4.2 11.2 12 4l7.8 7.2"/><path d="M6.2 9.6v9.2a2.2 2.2 0 0 0 2.2 2.2h7.2a2.2 2.2 0 0 0 2.2-2.2V9.6"/><path d="M10.2 21v-4.6a1.8 1.8 0 0 1 3.6 0V21"/>',
+  homeFill: '<path class="sf-fill" fill-rule="evenodd" d="M12 2.8 21.2 11a1.7 1.7 0 0 1-2.3 2.5l-1-.9v6.2a2.7 2.7 0 0 1-2.7 2.7H8.8a2.7 2.7 0 0 1-2.7-2.7v-6.2l-1 .9A1.7 1.7 0 0 1 2.8 11zM10.2 21.2v-4.8a1.8 1.8 0 0 1 3.6 0v4.8z"/>',
+  calendar: '<path d="M8 3v3.2M16 3v3.2"/><rect x="3.4" y="5" width="17.2" height="15.6" rx="3.6"/><path d="M3.4 10h17.2"/><circle class="sf-fill" cx="8" cy="14.2" r="1.25"/><circle class="sf-fill" cx="12" cy="14.2" r="1.25"/><circle class="sf-fill" cx="16" cy="14.2" r="1.25"/><circle class="sf-fill" cx="8" cy="17.6" r="1.25"/><circle class="sf-fill" cx="12" cy="17.6" r="1.25"/>',
+  calendarFill: '<path d="M8 3v3.2M16 3v3.2"/><path class="sf-fill" fill-rule="evenodd" d="M7 5h10a3.6 3.6 0 0 1 3.6 3.6v8.4A3.6 3.6 0 0 1 17 20.6H7A3.6 3.6 0 0 1 3.4 17V8.6A3.6 3.6 0 0 1 7 5zM3.4 9.2h17.2v1.8H3.4zM8 15.45a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM12 15.45a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM16 15.45a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM8 18.85a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM12 18.85a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  wallet: '<rect x="2.8" y="5.4" width="18.4" height="13.2" rx="2.9"/><path d="M2.8 9.7h18.4"/>',
-  walletFill: '<path class="sf-fill" fill-rule="evenodd" d="M5.7 5.4h12.6a2.9 2.9 0 0 1 2.9 2.9v7.4a2.9 2.9 0 0 1-2.9 2.9H5.7a2.9 2.9 0 0 1-2.9-2.9V8.3a2.9 2.9 0 0 1 2.9-2.9zM2.8 9h18.4v1.8H2.8z"/>',
-  sliders: '<path d="M3.4 6h10.2M18.4 6h2.2"/><circle class="sf-fill" cx="16" cy="6" r="2.3"/><path d="M3.4 12h2.2M10.4 12h10.2"/><circle class="sf-fill" cx="8" cy="12" r="2.3"/><path d="M3.4 18h8.2M16.4 18h4.2"/><circle class="sf-fill" cx="14" cy="18" r="2.3"/>',
+  wallet: '<path d="M4.6 7.2A2.8 2.8 0 0 1 7.4 4.4h9.4a2.8 2.8 0 0 1 2.8 2.8v1.4"/><path d="M4.6 7.2v9.6a2.8 2.8 0 0 0 2.8 2.8h10.4a2.8 2.8 0 0 0 2.8-2.8v-4.2a2.8 2.8 0 0 0-2.8-2.8H7.4a2.8 2.8 0 0 1-2.8-2.6z"/><circle class="sf-fill" cx="16.6" cy="14.7" r="1.35"/>',
+  walletFill: '<path class="sf-fill" fill-rule="evenodd" d="M7.4 4.6h9.4a2.8 2.8 0 0 1 2.8 2.8v9.4a2.8 2.8 0 0 1-2.8 2.8H7.4a2.8 2.8 0 0 1-2.8-2.8V7.4a2.8 2.8 0 0 1 2.8-2.8zM4.6 9.3h15v1.7h-15zM16.6 16.35a1.35 1.35 0 1 0 0-2.7 1.35 1.35 0 0 0 0 2.7z"/>',
+  sliders: '<path d="M3.6 6.4h9M17.6 6.4h2.8"/><circle cx="15.1" cy="6.4" r="2.5"/><path d="M3.6 12h3.4M12 12h8.4"/><circle cx="9.5" cy="12" r="2.5"/><path d="M3.6 17.6h7.2M15.8 17.6h4.6"/><circle cx="13.3" cy="17.6" r="2.5"/>',
+  slidersFill: '<path d="M3.6 6.4h9M17.6 6.4h2.8"/><circle class="sf-fill" cx="15.1" cy="6.4" r="2.9"/><path d="M3.6 12h3.4M12 12h8.4"/><circle class="sf-fill" cx="9.5" cy="12" r="2.9"/><path d="M3.6 17.6h7.2M15.8 17.6h4.6"/><circle class="sf-fill" cx="13.3" cy="17.6" r="2.9"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.4 4.4"/>',
   check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
   euro: '<path d="M17.5 6.2A7 7 0 1 0 17.5 17.8"/><path d="M4 10h8M4 14h7"/>',

@@ -1032,3 +1032,20 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
   #tabbar .tab .ico{transition:none}
   #tabbar .tab.active .ico,#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none}
 }
+
+/* v232 · Barra fluida en Safari + iconos rediseñados (Adri: la v231
+   «sigue sin ir fluida en mi iPhone»). Perfil: el cristal volvía al
+   soltar y Safari repintaba el backdrop-filter en cada frame del
+   muelle; ahora .moving lo apaga durante todo el viaje (arrastre y
+   asentamiento) y vuelve solo en reposo. Iconos outline/fill
+   precargados apilados: el cambio es crossfade opacity/transform,
+   sin parsear SVG al cruzar. Trisquel intacto. */
+#tabbar.moving,#tabbar.dragging{-webkit-backdrop-filter:none;backdrop-filter:none}
+#tabbar .ico-stack{position:relative;display:block;width:30px;height:30px}
+#tabbar .ico-stack .svg-ico{position:absolute;inset:0;transition:opacity .18s ease-out,transform .32s cubic-bezier(.28,1.25,.36,1)}
+#tabbar .ico-stack .svg-ico:last-child{opacity:0;transform:scale(.86)}
+#tabbar .tab.active .ico-stack .svg-ico:first-child{opacity:0;transform:scale(.86)}
+#tabbar .tab.active .ico-stack .svg-ico:last-child{opacity:1;transform:scale(1)}
+@media (prefers-reduced-motion:reduce){
+  #tabbar .ico-stack .svg-ico{transition:none}
+}

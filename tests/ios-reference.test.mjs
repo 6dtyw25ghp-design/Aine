@@ -83,7 +83,7 @@ test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el de
   // Mantener y deslizar: captura en la barra, seguimiento 1:1 y selección al soltar.
   assert.match(gestures, /setPointerCapture/);
   assert.match(gestures, /bar\.onpointermove/);
-  assert.match(gestures, /const next = indexAt\(e\.clientX\)/);
+  assert.match(gestures, /const next = indexAt\(dragX\)/);
   assert.match(gestures, /bar\.onpointerup = finish/);
   // Perder la captura implícita no cancela un arrastre ya en curso.
   assert.doesNotMatch(gestures, /onlostpointercapture[\s\S]{0,200}onpointercancel/);
@@ -104,7 +104,7 @@ test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, l
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:56px;top:4px/ /* v231: lente por scale, sin layout */);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.62\),inset 0 -1px 0 rgba\(255,255,255,\.30\)/);
   // La lente se forma al tocar (no solo al arrastrar) y la geometría es un tab casi entero.
-  assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
-  assert.match(gestures, /const tabW = \(\) => \(bar\.clientWidth - 8\) \/ TABS\.length/);
-  assert.match(gestures, /const pillW = \(\) => Math\.max\(0, tabW\(\) - 2\)/);
+  assert.match(gestures, /bar\.classList\.add\('dragging', 'moving'\)/);
+  assert.match(gestures, /tw = \(bw - 8\) \/ TABS\.length/);
+  assert.match(gestures, /pw: Math\.max\(0, tw - 2\)/);
 });

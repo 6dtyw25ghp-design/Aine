@@ -88,7 +88,7 @@ export function createGestures(ctx) {
     calendario: { label: 'Calendario', ico: 'calendar', icoFill: 'calendarFill' },
     anadir: { label: 'Añadir', ico: 'trisquel' },
     finanzas: { label: 'Finanzas', ico: 'wallet', icoFill: 'walletFill' },
-    ajustes: { label: 'Ajustes', ico: 'sliders' },
+    ajustes: { label: 'Ajustes', ico: 'sliders', icoFill: 'slidersFill' },
   };
   // v211 (Adri): sin nombres visibles en la barra; label queda solo
   // como nombre accesible (aria-label) para VoiceOver.
@@ -104,14 +104,26 @@ export function createGestures(ctx) {
   // Añadir círculo de acento con trisquel, activa en acento, arrastre
   // manteniendo el dedo, re-tocar sube, aria y teclado como siempre.
   const barState = { built: false, pill: null, btns: [], x: null, v: 0,
-    raf: 0, target: 0, dragging: false, activeIdx: 0 };
+    raf: 0, target: 0, dragging: false, activeIdx: 0, paintedIdx: -1, geom: null };
   function renderTabbar() {
     const bar = $('#tabbar');
     if (!bar) return;
     const activeIdx = Math.max(0, TABS.findIndex(t => t.id === getTab()));
     barState.activeIdx = activeIdx;
-    const tabW = () => (bar.clientWidth - 8) / TABS.length;
-    const pillW = () => Math.max(0, tabW() - 2);
+    // v232 (perfil Safari): la geometría se mide una vez y se cachea;
+    // leer clientWidth/getBoundingClientRect en cada pointermove y en
+    // cada frame del muelle forzaba layout con el dedo encima. Se
+    // remide al agarrar, al repintar la barra y al redimensionar.
+    const measure = () => {
+      const rect = bar.getBoundingClientRect();
+      const bw = bar.clientWidth, tw = (bw - 8) / TABS.length;
+      barState.geom = { left: rect.left, width: rect.width, bw, tw, pw: Math.max(0, tw - 2) };
+      if (barState.pill) barState.pill.style.width = `${barState.geom.pw}px`;
+      return barState.geom;
+    };
+    const geom = () => barState.geom || measure();
+    const tabW = () => geom().tw;
+    const pillW = () => geom().pw;
     const restingX = idx => 4 + idx * tabW() + (tabW() - pillW()) / 2;
     const paint = (scale = 1) => {
       const pill = barState.pill; if (!pill) return;
@@ -124,8 +136,13 @@ export function createGestures(ctx) {
       barState.target = target;
       if (vel !== null) barState.v = vel;
       if (reducedMotion() || barState.x === null) {
-        stopSpring(); barState.x = target; barState.v = 0; paint(); return;
+        stopSpring(); barState.x = target; barState.v = 0; paint();
+        bar.classList.remove('moving'); return;
       }
+      // v232: el cristal (backdrop-filter) queda apagado durante TODO
+      // el viaje, no solo con el dedo: en v231 volvía al soltar y
+      // Safari repintaba el blur en cada frame del muelle.
+      bar.classList.add('moving');
       if (barState.raf) return; // ya viaja: solo cambia el destino
       let last = performance.now();
       const frame = now => {
@@ -133,28 +150,30 @@ export function createGestures(ctx) {
         const s = springStep({ x: barState.x, v: barState.v }, barState.target, dt);
         barState.x = s.x; barState.v = s.v;
         // Nunca fuera de la barra, ni con el sobrepaso del muelle.
-        const pw = pillW();
-        barState.x = clampPillX(barState.x, bar.clientWidth, pw, 1, 2);
+        barState.x = clampPillX(barState.x, geom().bw, pillW(), 1, 2);
         paint();
         if (Math.abs(barState.x - barState.target) < 0.15 && Math.abs(barState.v) < 8) {
-          barState.x = barState.target; barState.v = 0; barState.raf = 0; paint(); return;
+          barState.x = barState.target; barState.v = 0; barState.raf = 0; paint();
+          bar.classList.remove('moving'); return;
         }
         barState.raf = requestAnimationFrame(frame);
       };
       barState.raf = requestAnimationFrame(frame);
     };
-    const paintTabs = focusIdx => {
+    const paintTabs = (focusIdx, force = false) => {
+      // v232: solo cuando cambia la pestaña enfocada. Antes se
+      // reescribían clases/aria de las cinco en cada pointermove y al
+      // cruzar se parseaba un SVG nuevo (innerHTML): estilo y layout
+      // por evento en Safari. Ahora outline y fill van precargados
+      // apilados (.ico-stack) y el cambio es crossfade por CSS.
+      if (!force && focusIdx === barState.paintedIdx) return;
+      barState.paintedIdx = focusIdx;
       barState.btns.forEach((el, i) => {
         const on = i === focusIdx;
         el.classList.toggle('active', on);
         el.classList.toggle('focused', on && TABS[i].id === 'anadir');
         if (on && TABS[i].id !== 'anadir') el.setAttribute('aria-current', 'page');
         else el.removeAttribute('aria-current');
-        const icoName = on && TABS[i].icoFill ? TABS[i].icoFill : TABS[i].ico;
-        if (el.dataset.ico !== icoName) {
-          el.dataset.ico = icoName;
-          const ico = el.querySelector('.ico'); if (ico) ico.innerHTML = icon(icoName);
-        }
       });
       if (barState.pill)
         barState.pill.style.opacity = TABS[focusIdx]?.id === 'anadir' ? '0' : '1';
@@ -164,54 +183,75 @@ export function createGestures(ctx) {
       bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
       bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
         `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-           <span class="ico" aria-hidden="true">${icon(i === activeIdx && t.icoFill ? t.icoFill : t.ico)}</span></button>`).join('')}</div>`;
+           <span class="ico" aria-hidden="true">${t.icoFill
+             ? `<span class="ico-stack">${icon(t.ico)}${icon(t.icoFill)}</span>`
+             : icon(t.ico)}</span></button>`).join('')}</div>`;
       if (bar.dataset) bar.dataset.built = '1';
       barState.built = true;
       barState.pill = $('.pill-bg', bar);
       barState.btns = [...bar.querySelectorAll('[data-tab]')];
-      barState.btns.forEach((el, i) => {
-        el.dataset.ico = i === activeIdx && TABS[i].icoFill ? TABS[i].icoFill : TABS[i].ico;
-      });
-      if (barState.pill) barState.pill.style.width = `${pillW()}px`;
+      barState.paintedIdx = -1; paintTabs(activeIdx);
+      measure();
       barState.x = restingX(activeIdx); paint();
 
       let moved = false, startX = 0, curIdx = activeIdx, grabOffset = 0;
       let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
       const track = tracker();
       const indexAt = clientX => {
-        const rect = bar.getBoundingClientRect();
-        const x = Math.min(Math.max(clientX - rect.left, 0), Math.max(0, rect.width - 1));
-        return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 4) / tabW())));
+        const g = geom();
+        const x = Math.min(Math.max(clientX - g.left, 0), Math.max(0, g.width - 1));
+        return Math.min(TABS.length - 1, Math.max(0, Math.floor((x - 4) / g.tw)));
       };
       const selectTab = (target, vel = 0) => {
         bumpChainToken();
         const cur = barState.activeIdx;
         if (!target) { springTo(restingX(cur), vel); return; }
         if (target === 'anadir') {
-          paintTabs(cur); springTo(restingX(cur), vel); openAddMenu(); return;
+          paintTabs(cur, true); springTo(restingX(cur), vel); openAddMenu(); return;
         }
         if (target === getTab()) {
           if (!onRetap?.()) scrollTopSmooth();
-          paintTabs(cur); springTo(restingX(cur), vel); return;
+          paintTabs(cur, true); springTo(restingX(cur), vel); return;
         }
         setTab(target); savePrefs(); render(); // renderTabbar hereda x/v y sigue el muelle
       };
       bar.onpointerdown = e => {
         if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
         const btn = e.target.closest?.('[data-tab]');
+        const g = measure(); // una sola lectura de layout, al agarrar
         downIdx = btn ? Number(btn.dataset.index) : indexAt(e.clientX);
         downTab = TABS[downIdx]?.id || null;
         curIdx = downIdx;
         barState.dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
         stopSpring(); // agarrar a mitad: parte de la posición visual
-        bar.classList.add('dragging');
+        bar.classList.add('dragging', 'moving');
         track.start(e.clientX, e.clientY);
-        const pw = pillW();
-        if (barState.pill) barState.pill.style.width = `${pw}px`;
-        grabOffset = (barState.x + pw / 2) - (e.clientX - bar.getBoundingClientRect().left);
+        grabOffset = (barState.x + g.pw / 2) - (e.clientX - g.left);
         paintTabs(downIdx);
         if (!reducedMotion()) paint(1.07);
         try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue sin captura */ }
+      };
+      // v232: Safari entrega pointermove más rápido que el refresco;
+      // pintar en cada evento (con layout y DOM) era el tirón. Se
+      // guarda la última posición y se pinta una vez por frame, 1:1
+      // con el dedo y solo transform/opacity.
+      let dragRaf = 0, dragX = 0;
+      const paintDrag = () => {
+        dragRaf = 0;
+        if (!barState.dragging) return;
+        const g = geom();
+        const x = Math.min(Math.max(dragX - g.left, 0), g.width);
+        const scale = reducedMotion() ? 1 : 1.07;
+        const px = clampPillX(x + grabOffset - g.pw / 2, g.bw, g.pw, scale);
+        barState.x = px;
+        paint(scale);
+        const next = indexAt(dragX);
+        if (next !== curIdx) { curIdx = next; vibrate('tap'); paintTabs(curIdx); }
+        if (barState.pill && TABS[curIdx]?.id !== 'anadir') {
+          const addCenter = 4 + 2 * g.tw + g.tw / 2;
+          barState.pill.style.opacity =
+            String(Math.min(1, Math.abs(px + g.pw / 2 - addCenter) / (g.tw * .72)));
+        }
       };
       bar.onpointermove = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
@@ -219,27 +259,12 @@ export function createGestures(ctx) {
         if (!moved) return;
         e.preventDefault();
         track.move(e.clientX, e.clientY);
-        const rect = bar.getBoundingClientRect();
-        const w = tabW(), pw = pillW();
-        const x = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
-        // 1:1 con el dedo; la lente (scale en el mismo transform) se
-        // cuenta en el clamp para que nunca asome por Hoy/Ajustes.
-        const px = clampPillX(x + grabOffset - pw / 2, bar.clientWidth, pw,
-          reducedMotion() ? 1 : 1.07);
-        barState.x = px;
-        paint(reducedMotion() ? 1 : 1.07);
-        const next = indexAt(e.clientX);
-        if (next !== curIdx) { curIdx = next; vibrate('tap'); }
-        const addCenter = 4 + 2 * w + w / 2;
-        if (barState.pill) barState.pill.style.opacity =
-          String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
-        paintTabs(curIdx);
-        if (barState.pill && TABS[curIdx]?.id !== 'anadir')
-          barState.pill.style.opacity =
-            String(Math.min(1, Math.abs(px + pw / 2 - addCenter) / (w * .72)));
+        dragX = e.clientX;
+        if (!dragRaf) dragRaf = requestAnimationFrame(paintDrag);
       };
       const finish = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragX = e.clientX; paintDrag(); }
         const vel = moved ? track.vel() * 1000 : 0; // px/ms -> px/s
         const projected = moved && Math.abs(track.vel()) > .25
           ? indexAt(e.clientX + track.vel() * 110) : curIdx;
@@ -252,8 +277,9 @@ export function createGestures(ctx) {
       bar.onpointerup = finish;
       bar.onpointercancel = e => {
         if (e.pointerId !== pointerId) return;
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
         barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
-        paintTabs(barState.activeIdx);
+        paintTabs(barState.activeIdx, true);
         springTo(restingX(barState.activeIdx), 0);
       };
       bar.onclick = e => {
@@ -272,21 +298,18 @@ export function createGestures(ctx) {
         btns[next].focus();
       };
       bar.onlostpointercapture = () => {};
-      bar.ontouchmove = e => e.preventDefault();
       bar.oncontextmenu = e => e.preventDefault();
       repositionPill = () => {
         if (barState.dragging) return;
-        if (barState.pill) barState.pill.style.width = `${pillW()}px`;
+        measure(); // rotación/redimensión: geometría nueva
         springTo(restingX(barState.activeIdx));
       };
       return;
     }
     // Re-render: mismo DOM, solo estado. La cápsula viaja desde donde
     // esté (con su velocidad) hasta la pestaña nueva.
-    if (barState.pill && !barState.dragging)
-      barState.pill.style.width = `${pillW()}px`;
     if (!barState.dragging) {
-      paintTabs(activeIdx);
+      paintTabs(activeIdx, true);
       springTo(restingX(activeIdx));
     }
   }
