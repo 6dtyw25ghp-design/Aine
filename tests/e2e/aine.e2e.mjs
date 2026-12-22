@@ -1157,7 +1157,7 @@ export const scenarios = [
       assert.deepEqual(barra.map(b => b.nombre),
         ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
       assert.deepEqual(barra.map(b => b.texto), ['','','','',''], `sin nombres visibles v242 a ${width}`);
-      assert.ok(barra.every(b => b.ico >= 20 && b.ico <= 29), `iconos 28px (trisquel 24 en círculo) a ${width}: ${JSON.stringify(barra)}`);
+      assert.ok(barra.every(b => b.ico >= 18 && b.ico <= 27), `iconos 26px (trisquel 18 en círculo) a ${width}: ${JSON.stringify(barra)}`);
       assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
       await ctx.close();
     }
@@ -1744,7 +1744,7 @@ export const scenarios = [
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
-      assert.equal(bar.backgroundColor, 'rgb(27, 27, 33)',
+      assert.equal(bar.backgroundColor, 'rgba(18, 18, 18, 0.78)',
         'barra Material opaca v235: surface-container sólido sin cristal');
       // v234 (Adri: v233 seguía transparentándose): un solo material
       // opaco sin backdrop en todo estado; .moving ya ni existe como
@@ -1757,18 +1757,18 @@ export const scenarios = [
         b.classList.remove('moving');
         return out;
       });
-      assert.equal(moving.bg, 'rgb(27, 27, 33)', 'barra opaca en movimiento v235, mismo material');
-      assert.equal(moving.bf, 'none', 'sin backdrop nunca (v234)');
+      assert.equal(moving.bg, 'rgba(18, 18, 18, 0.78)', 'cristal YouTube en movimiento v243, mismo material');
+      assert.match(moving.bf, /blur\(24px\)/, 'cristal único siempre (v243)');
       // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
       // cortar iconos/etiquetas por abajo con texto grande; la lente
       // sigue dentro por clampPillX y se verifica en el escenario v199.
       assert.equal(bar.overflowX, 'hidden'); assert.equal(bar.overflowY, 'hidden'); // v235: ripple recortado, todo dentro de 80px
       const tab = await cs(page, '#tab-hoy', ['color']);
-      assert.equal(tab.color, 'rgb(227, 226, 233)', 'etiqueta activa Material v235');
+      assert.equal(tab.color, 'rgb(255, 255, 255)', 'icono activo blanco YouTube v243');
       const pill = await cs(page, '#tabbar .pill-bg',
         ['backgroundColor', 'backgroundImage', 'borderTopLeftRadius', 'translate', 'scale', 'transform']);
-      assert.equal(pill.backgroundColor, 'rgb(95, 99, 104)', 'indicador silver v239 (Adri)');
-      assert.equal(pill.borderTopLeftRadius, '22px'); // indicador 64×44 v242
+      assert.equal(pill.backgroundColor, 'rgba(255, 255, 255, 0.18)', 'pastilla gris YouTube v243');
+      assert.equal(pill.borderTopLeftRadius, '24px'); // pastilla 48 de alto v243
       assert.equal(pill.translate, 'none', 'sin translate individual (v192)');
       assert.equal(pill.scale, 'none', 'sin scale individual (v192)');
       assert.match(pill.transform, /matrix/, 'un solo transform');
@@ -1874,7 +1874,7 @@ export const scenarios = [
       });
       assert.equal(label.nombre, 'Calendario');
       assert.equal(label.texto, '', 'sin nombres visibles v242 YouTube');
-      assert.ok(Math.abs(label.icoW - 28) <= 0.5 && Math.abs(label.icoH - 28) <= 0.5,
+      assert.ok(Math.abs(label.icoW - 26) <= 0.5 && Math.abs(label.icoH - 26) <= 0.5,
         `icono Calendario a 28px v242: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
       const tileStrong = await cs(page, '.patrimonio-account-amount', ['fontSize']); // v220: importe del desglose
@@ -1977,7 +1977,7 @@ export const scenarios = [
       });
       assert.ok(lens.l >= lens.barL - 0.5 && lens.r <= lens.barR + 0.5,
         `lente dentro de la barra: ${JSON.stringify(lens)}`);
-      assert.ok(Math.abs(lens.h - 44) <= 1.5, `indicador YouTube 44 de alto (v242): ${lens.h}`);
+      assert.ok(Math.abs(lens.h - 48) <= 1.5, `pastilla YouTube 48 de alto (v243): ${lens.h}`);
       assert.equal(lens.translate, 'none'); assert.equal(lens.scale, 'none');
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await cdp.detach(); await page.waitForTimeout(500);
@@ -2313,7 +2313,7 @@ export const scenarios = [
     });
     assert.ok(heights.mid.h < heights.openH - 5 && heights.mid.h > 46,
       `cierre con altura intermedia, no salto: ${JSON.stringify(heights)}`);
-    assert.equal(heights.mid.blur, 'none');
+    assert.match(heights.mid.blur, /blur\(24px\)/); // v243 cristal único
     assert.equal(heights.mid.expanded, 'false');
     assert.ok(heights.mid2 > heights.mid.h, `reapertura interrumpida sube: ${JSON.stringify(heights)}`);
     assert.equal(heights.open, true);

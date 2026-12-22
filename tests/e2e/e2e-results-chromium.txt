@@ -26,7 +26,10 @@
 ✔ v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)
 ✔ v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica
 ✔ v75 Calendario: gráfico anual de 12 meses sin recorte (375/390/430)
-✔ v75/v235 barra Material: etiquetas visibles, iconos 24 enteros de 320 a 430
+✖ v75/v242 barra YouTube: sin nombres, iconos enteros de 320 a 430
+  AssertionError [ERR_ASSERTION]: iconos 28px (trisquel 24 en círculo) a 320: [{"nombre":"Hoy","texto":"","ico":26,"alto":56},{"nombre":"Calendario","texto":"","ico":26,"alto":56},{"nombre":"Añadir","texto":"","ico":18,"alto":56},{"nombre":"Finanzas","texto":"","ico":26,"alto":56},{"nombre":"Ajustes","texto":"","ico":26,"alto":56}]
+      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1160:14)
+      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
 ✔ v75 hoja Añadir y Ajustes: sin descripción en Cerrar el día y ayudas atenuadas
 ✔ v93 importar CSV del banco: revisar, importar sin repetir, mantener el saldo y deshacer
 ✔ ledger: cola IndexedDB durable, idempotente y recuperable tras recarga
@@ -58,4 +61,4 @@
 ✔ cola ledger: enqueue plano no recicla batch_id de otra operación
 ✔ cola ledger: contadores sin incremento posible no se persisten
 ✔ rollout ledger: persistencia por cuenta, CAS entre pestañas y corrupción
-E2E chromium: 60 en verde, 0 en rojo, 0 saltados de 60.
+E2E chromium: 59 en verde, 1 en rojo, 0 saltados de 60.

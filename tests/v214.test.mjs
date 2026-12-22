@@ -93,7 +93,7 @@ test('v214 · Finanzas: «Puedes gastar» sustituye a «Entre todas tus cuentas�
 });
 
 test('v214 · versión y caché aine-v214', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v242'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v242'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v243'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v243'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
 });

@@ -269,9 +269,9 @@ test('2.5 barra opaca sin cristal, padding y etiquetas legibles', () => {
   // v234 (Adri: se transparentaba): opaco total sin desenfoque;
   // antes bar-bg .94+ con backdrop blur.
   assert.match(css, /#tabbar\{[^}]*background:rgb\(36,36,40\)/);
-  assert.doesNotMatch(css, /#tabbar[^{]*\{[^}]*backdrop-filter/);
+  assert.match(readProject('ios.css'), /#tabbar\{[^}]*backdrop-filter:blur\(24px\)/); // v243 cristal YouTube
   // Padding inferior del contenido ≥ barra (70) + margen (12) + safe-area.
-  assert.match(css, /--tabbar-h:64px/); assert.match(css, /#app\{[^}]*calc\(var\(--tabbar-h\) \+ 24px/);
+  assert.match(css, /--tabbar-h:56px/); assert.match(css, /#app\{[^}]*calc\(var\(--tabbar-h\) \+ 24px/);
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).
   assert.match(css, /#tabbar \.tab\{[^}]*color:var\(--[a-z][a-z0-9-]+\)/);
   assert.match(css, /html\[data-theme="light"\] #tabbar \.tab\{color:var\(--[a-z][a-z0-9-]+\)\}/);

@@ -196,6 +196,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
 });

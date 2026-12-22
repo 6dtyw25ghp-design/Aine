@@ -12,7 +12,7 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   assert.doesNotMatch(g, /icoFill/);
   assert.doesNotMatch(g, /ico-stack/);
   for (const line of [
-    "hoy: { label: 'Hoy', ico: 'home' }",
+    "hoy: { label: 'Hoy', ico: 'homeFill' }",
     "calendario: { label: 'Calendario', ico: 'calendar' }",
     "anadir: { label: 'Añadir', ico: 'trisquel' }",
     "finanzas: { label: 'Finanzas', ico: 'card' }",
@@ -21,18 +21,18 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   const ios = read('ios.css');
   assert.doesNotMatch(ios, /ico-stack/);
   // Mismo grosor activa que en reposo (1.8): ni 1.7 ni 1.4.
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:28px;height:28px;stroke-width:1\.8\}/);
-  assert.doesNotMatch(ios, /#tabbar \.tab\.active \.svg-ico[^{]*\{stroke-width:(?!1\.8\})/);
-  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.7\}/);
+  assert.doesNotMatch(ios, /#tabbar \.tab\.active \.svg-ico[^{]*\{stroke-width:(?!1\.7\})/);
+  assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px;stroke-width:1\.6\}/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.svg-ico,#tabbar \.tab\.add\.focused \.svg-ico\{stroke-width:1\.6\}/);
   // Lo que sí marca la activa: indicador pastilla y color.
-  assert.match(ios, /#tabbar \.pill-bg\{top:10px;height:44px/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px/);
   assert.match(ios, /#tabbar \.tab\.active \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
   assert.match(g, /paintTabs/);
 });
 
-test('v237 versión aine-v242', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
+test('v237 versión aine-v243', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
 });

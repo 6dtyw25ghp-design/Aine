@@ -6,7 +6,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { startServer, seedState } from './helpers.mjs';
-const out = process.argv[2] || '/home/hatch/workspace/aine-v242-capturas';
+const out = process.argv[2] || '/home/hatch/workspace/aine-v243-capturas';
 mkdirSync(out, { recursive: true });
 const { baseURL, close } = await startServer();
 const browser = await chromium.launch({ args: ['--no-sandbox'] });

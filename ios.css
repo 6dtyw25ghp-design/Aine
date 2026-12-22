@@ -404,7 +404,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
    56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
    sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
    dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
-#tabbar{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;max-width:560px;margin:0 auto;padding:0;bottom:max(12px,env(safe-area-inset-bottom));min-height:64px;border-radius:32px;transform:translateZ(0);background:rgb(27,27,33);background-color:rgb(27,27,33);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
+#tabbar{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));width:auto;max-width:560px;margin:0 auto;padding:0;bottom:max(12px,env(safe-area-inset-bottom));min-height:56px;border-radius:28px;transform:translateZ(0);background:rgba(18,18,18,.78);background-color:rgba(18,18,18,.78);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
      lente sobresale por arriba/abajo como la nativa al arrastrar. */
   /* v199 (captura de Adri, iPhone con texto grande): el recorte solo en X
      con Y visible puede computar en Safari como recorte
@@ -413,26 +413,26 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
      ambos ejes. min-height (no height) para que la barra crezca si
      el contenido crece con Dynamic Type, y translateZ(0) para que
      fixed tenga capa propia y no se corte al bajar. */
-  border:0;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.48);isolation:isolate}
-html[data-theme="light"] #tabbar{background:rgb(240,244,249);background-color:rgb(240,244,249);box-shadow:0 14px 36px rgba(20,20,40,.22)}
-#tabbar .tabs{min-height:64px;height:64px;padding:0 4px}
+  border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.45);isolation:isolate}
+html[data-theme="light"] #tabbar{background:rgba(248,248,248,.82);background-color:rgba(248,248,248,.82);box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),0 10px 30px rgba(20,20,40,.20)}
+#tabbar .tabs{min-height:56px;height:56px;padding:0 4px}
 /* v211 (Adri): sin nombres, icono más grande (25→30px) centrado en
    la misma barra de 64px; objetivo táctil de 56px intacto. */
-#tabbar .tab{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:500;color:rgb(196,198,208);min-width:0;min-height:64px;padding:0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
+#tabbar .tab{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:500;color:rgb(255,255,255);min-width:0;min-height:56px;padding:0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
 #tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:none;box-shadow:none}
-#tabbar .tab.add>.ico{width:40px;height:40px;margin:0;border-radius:50%;background:linear-gradient(135deg,rgb(241,243,244),rgb(192,192,192) 55%,rgb(218,220,224));color:rgb(32,33,36);box-shadow:none;border:0}/* v239: círculo silver al trisquel (Adri), trisquel oscuro por contraste, márgenes -4 para alinear la etiqueta */
-#tabbar .tab .svg-ico{width:28px;height:28px;stroke-width:1.8}
-#tabbar .tab.active{color:rgb(227,226,233);font-weight:600}
+#tabbar .tab.add>.ico{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb(255,255,255);box-shadow:none;border:2px solid currentColor}/* v239: círculo silver al trisquel (Adri), trisquel oscuro por contraste, márgenes -4 para alinear la etiqueta */
+#tabbar .tab .svg-ico{width:26px;height:26px;stroke-width:1.7}
+#tabbar .tab.active{color:rgb(255,255,255);font-weight:600}
 #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}
-#tabbar .pill-bg{top:10px;height:44px;background:rgb(95,99,104);border-radius:22px;box-shadow:none;border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
-#tabbar.dragging .pill-bg{height:44px;top:10px;border-radius:22px;background:rgb(95,99,104);box-shadow:none;transition:opacity .12s ease-out}
-html[data-theme="light"] #tabbar .pill-bg{background:rgb(218,220,224);box-shadow:none}
-html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgb(218,220,224);box-shadow:none}
+#tabbar .pill-bg{top:4px;height:48px;background:rgba(255,255,255,.18);border-radius:24px;box-shadow:none;border:0;filter:none;will-change:transform;transition:opacity .18s ease-out}
+#tabbar.dragging .pill-bg{height:48px;top:4px;border-radius:24px;background:rgba(255,255,255,.18);box-shadow:none;transition:opacity .12s ease-out}
+html[data-theme="light"] #tabbar .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
+html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
 #tabbar,#tabbar .tab{touch-action:none}
 #tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
-#tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.8}/* v237: mismo grosor que en reposo */
+#tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}/* v237: mismo grosor que en reposo */
 #tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.6}/* v237: trisquel igual que en reposo */
-@media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:44px;top:10px}}
+@media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:48px;top:4px}}
 /* v212 (Adri): hueco bajo la barra +6px (12→18 sin safe-area,
    safe-area-13→safe-area-7 en iPhone), igual en toda pestaña.
    v200 (captura de Adri): en Ajustes, la única página corta, la barra
@@ -572,7 +572,7 @@ details.fold .fold-body{opacity:1;border-radius:0 0 20px 20px}
    de styles.css: se redeclaran aquí, donde mandan. */
 .add-hero .chev{color:inherit}
 @media (prefers-contrast:more){:root{--dim:var(--contrast-dim);--muted:var(--contrast-dim);--chev:var(--contrast-dim);--hairline:var(--contrast-hairline)}}
-@media (prefers-reduced-transparency:reduce){#tabbar{background:var(--surface)}
+@media (prefers-reduced-transparency:reduce){#tabbar{background:rgb(18,18,18);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="light"] #tabbar{background:rgb(248,248,248)}
 #tabbar.dragging .pill-bg{background:var(--surface2)}}
 @media (forced-colors:active){.card,#tabbar,.segmented,.sheet{border:1px solid ButtonText}}
 .sheet-foot{background:var(--sheet-bg,var(--surface))}
@@ -612,11 +612,11 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
    casi invisible); Añadir es un círculo relleno de acento con el
    trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
-html:not([data-theme="light"]) #tabbar{background:rgb(27,27,33);background-color:rgb(27,27,33)}
-html:not([data-theme="light"]) #tabbar .tab{color:rgb(196,198,208)}
-html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(227,226,233)}
-html:not([data-theme="light"]) #tabbar .pill-bg{background:rgb(95,99,104);border-radius:22px}
-#tabbar .tab.add .svg-ico{width:24px;height:24px;stroke-width:1.6}
+html:not([data-theme="light"]) #tabbar{background:rgba(18,18,18,.78);background-color:rgba(18,18,18,.78)}
+html:not([data-theme="light"]) #tabbar .tab{color:rgb(255,255,255)}
+html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(255,255,255)}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.18);border-radius:24px}
+#tabbar .tab.add .svg-ico{width:18px;height:18px;stroke-width:1.6}
 
 /* v183 · texto grande: detalle de fila envuelve, no se corta */
 .row .detail,.home-coming-row .detail{overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
@@ -1022,12 +1022,12 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    30px sin nombres, activa en acento, Añadir círculo de acento con
    trisquel blanco: lo aprobado se conserva, cambia el tacto. */
 #tabbar .tab.add .ico{box-shadow:none}
-#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(32,33,36)}/* v239: trisquel oscuro también activa, sobre silver */
+#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(255,255,255)}/* v239: trisquel oscuro también activa, sobre silver */
 #tabbar.dragging .tab.active .ico{transform:none}
 #tabbar.dragging .tab.add.focused .ico{transform:none}
 @media (prefers-reduced-motion:reduce){
   #tabbar .tab .ico{transition:none}
-  #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(32,33,36)}/* v239: activa blanca sobre silver oscuro; trisquel oscuro sobre silver */
+  #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(255,255,255)}/* v239: activa blanca sobre silver oscuro; trisquel oscuro sobre silver */
 }
 
 /* v232 · Barra fluida en Safari + iconos rediseñados (Adri: la v231
@@ -1055,9 +1055,9 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
    (todo ancho, 80px + safe-area, indicador 64×32, icono 24px,
    opaca sin cristal). La etiqueta se acota por ancho para que
    «Calendario» quepa entera a 320px con texto grande. */
-#tabbar .tab.focused{color:rgb(227,226,233);font-weight:600}
+#tabbar .tab.focused{color:rgb(255,255,255);font-weight:600}
 html[data-theme="light"] #tabbar .tab.focused{color:rgb(32,33,36)}
-html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(32,33,36)}
+html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(15,15,15)}
 
 /* v242 · Barra flotante tipo YouTube sin nombres (Adri): cápsula
    opaca de 64px, solo iconos centrados, indicador 64×44 tras el
@@ -1070,3 +1070,14 @@ html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(32,33,36)}
    laterales, hueco inferior con safe-area, radio 36, sombra) e
    iconos estilo iOS/SF Symbols con .fill en la activa (Finanzas
    creditcard; trisquel intacto). */
+
+/* v243 · Barra exactamente YouTube (captura de Adri): cristal
+   negro translúcido siempre (un solo material en reposo, arrastre
+   y asentamiento: nada se enciende/apaga), inset 16, 56px, radio
+   28, pastilla gris 48px a 4px del borde, iconos blancos 26px
+   (casa maciza siempre, resto trazo, sin cambiar al seleccionar)
+   y Añadir círculo de trazo con el trisquel dentro. En claro, el
+   mismo cristal en blanco con iconos negros. */
+html[data-theme="light"] #tabbar .tab{color:rgb(15,15,15)}
+html[data-theme="light"] #tabbar .tab.add>.ico{color:rgb(15,15,15)}
+html[data-theme="light"] #tabbar .tab.add.active .ico,html[data-theme="light"] #tabbar .tab.add.focused .ico{color:rgb(15,15,15)}

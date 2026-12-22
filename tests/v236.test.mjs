@@ -14,13 +14,13 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('v236 barra flotante Material con iconos iOS', () => {
   const ios = read('ios.css');
   // Flotante: separada de laterales y de abajo, cápsula redondeada.
-  assert.match(ios, /#tabbar\{left:max\(12px,env\(safe-area-inset-left\)\);right:max\(12px,env\(safe-area-inset-right\)\)/);
-  assert.match(ios, /#tabbar\{[^}]*border-radius:32px/);
-  assert.match(ios, /#tabbar\{[^}]*min-height:64px/);
-  assert.match(ios, /#tabbar \.tabs\{min-height:64px;height:64px/);
+  assert.match(ios, /#tabbar\{left:max\(16px,env\(safe-area-inset-left\)\);right:max\(16px,env\(safe-area-inset-right\)\)/);
+  assert.match(ios, /#tabbar\{[^}]*border-radius:28px/);
+  assert.match(ios, /#tabbar\{[^}]*min-height:56px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:56px;height:56px/);
   // Material se conserva: etiqueta, indicador 64×32 y ripple.
   assert.doesNotMatch(ios, /#tabbar \.tab-label\{/); // v242 sin nombres
-  assert.match(ios, /#tabbar \.pill-bg\{top:10px;height:44px/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px/);
   assert.doesNotMatch(ios, /#tabbar \.ripple\{/); // v242 sin ripple
   const g = read('gestures.js');
   assert.doesNotMatch(g, /class="tab-label"/);
@@ -33,15 +33,15 @@ test('v236 barra flotante Material con iconos iOS', () => {
   assert.match(u, /cardFill: '/);
   // Opaca y sin cristal en todo estado, como v234/v235.
   for (const rule of ios.matchAll(/([^{}]*#tabbar[^{}]*){([^}]*)}/g)) {
-    assert.doesNotMatch(rule[2], /backdrop-filter/);
+    if (/backdrop-filter/.test(rule[2])) assert.match(rule[2], /backdrop-filter:blur\(24px\)|backdrop-filter:none/);
     for (const m of rule[2].matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.equal(Number(a[1]), 1, `v236 fondo opaco (${rule[1].trim()}: ${m[1]})`);
+        assert.ok([.18,.08,.78,.82].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
   }
 });
 
-test('v236 versión aine-v242', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
+test('v236 versión aine-v243', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
 });

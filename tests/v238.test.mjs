@@ -13,15 +13,15 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('v238/v239 círculo al trisquel y barra silver, sin azul ni rojo', () => {
   const ios = read('ios.css');
   // Círculo del trisquel: silver, trisquel oscuro siempre.
-  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:0;border-radius:50%;background:linear-gradient\(135deg,rgb\(241,243,244\),rgb\(192,192,192\) 55%,rgb\(218,220,224\)\);color:rgb\(32,33,36\)/);
-  assert.match(ios, /#tabbar \.tab\.add\.active \.ico,#tabbar \.tab\.add\.focused \.ico\{transform:none;color:rgb\(32,33,36\)\}/);
+  assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb\(255,255,255\)/);
+  assert.match(ios, /#tabbar \.tab\.add\.active \.ico,#tabbar \.tab\.add\.focused \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
   // Indicador e icono activo en silver (oscuro y claro).
-  assert.match(ios, /#tabbar \.pill-bg\{top:10px;height:44px;background:rgb\(95,99,104\)/);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:44px;top:10px;border-radius:22px;background:rgb\(95,99,104\)/);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(95,99,104\)/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px;background:rgba\(255,255,255,\.18\)/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:48px;top:4px;border-radius:24px;background:rgba\(255,255,255,\.18\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.18\)/);
   assert.match(ios, /#tabbar \.tab\.active \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
-  assert.match(ios, /html\[data-theme="light"\] #tabbar \.pill-bg\{background:rgb\(218,220,224\)/);
-  assert.match(ios, /html\[data-theme="light"\] #tabbar \.tab\.active \.ico\{color:rgb\(32,33,36\)\}/);
+  assert.match(ios, /html\[data-theme="light"\] #tabbar \.pill-bg\{background:rgba\(0,0,0,\.08\)/);
+  assert.match(ios, /html\[data-theme="light"\] #tabbar \.tab\.active \.ico\{color:rgb\(15,15,15\)\}/);
   assert.match(ios, /html\[data-theme="light"\] #tabbar \.tab\.focused\{color:rgb\(32,33,36\)\}/);
   // Ripple en silver.
   assert.doesNotMatch(ios, /#tabbar \.ripple\{/); // v242 YouTube sin ripple
@@ -29,8 +29,8 @@ test('v238/v239 círculo al trisquel y barra silver, sin azul ni rojo', () => {
   assert.doesNotMatch(ios, /rgb\(0,74,119\)|rgb\(194,231,255\)|rgb\(0,29,53\)/);
 });
 
-test('v238 versión aine-v242', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
+test('v238 versión aine-v243', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
 });

@@ -14,17 +14,17 @@ test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
   assert.doesNotMatch(g, /class="tab-label"/);
   assert.match(g, /aria-label="\$\{esc\(t\.label\)\}"/);
   assert.doesNotMatch(g, /rip\.className = 'ripple'/);
-  assert.match(css, /#tabbar\{[^}]*min-height:64px;border-radius:32px/);
-  assert.match(css, /#tabbar \.tabs\{min-height:64px;height:64px/);
-  assert.match(css, /#tabbar \.tab\{[^}]*justify-content:center[^}]*min-height:64px;padding:0/);
-  assert.match(css, /#tabbar \.tab \.svg-ico\{width:28px;height:28px/);
-  assert.match(css, /#tabbar \.pill-bg\{top:10px;height:44px/);
-  assert.match(css, /#tabbar \.tab\.add>\.ico\{width:40px;height:40px;margin:0;border-radius:50%;background:linear-gradient\(135deg,rgb\(241,243,244\),rgb\(192,192,192\) 55%,rgb\(218,220,224\)\)/);
+  assert.match(css, /#tabbar\{[^}]*min-height:56px;border-radius:28px/);
+  assert.match(css, /#tabbar \.tabs\{min-height:56px;height:56px/);
+  assert.match(css, /#tabbar \.tab\{[^}]*justify-content:center[^}]*min-height:56px;padding:0/);
+  assert.match(css, /#tabbar \.tab \.svg-ico\{width:26px;height:26px/);
+  assert.match(css, /#tabbar \.pill-bg\{top:4px;height:48px/);
+  assert.match(css, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent/);
   assert.doesNotMatch(css, /#tabbar \.tab-label\{/);
 });
 
-test('v242 versión aine-v242', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v242'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v242'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v242$/m);
+test('v242 versión aine-v243', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
 });

@@ -143,6 +143,6 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   const hoy = read('view-hoy.js');
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
-  assert.match(css, /background-color:rgb\(27,27,33\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v242/);
+  assert.match(css, /background-color:rgba\(18,18,18,\.78\)/ /* v233: reposo más opaco, antes .78 */);
+  assert.match(read('constants.js'), /aine-v243/);
 });
