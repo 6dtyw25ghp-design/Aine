@@ -1,3 +1,21 @@
+## aine-v250 · Tanda P2 auditoría externa: hojas, teclado, leyendas y confirmaciones
+
+- Hecho (P2-13): Gasto/Ingreso/Transferencia con un solo guardar, el de abajo en el pie; arriba solo Cancelar. El teclado se pega al pie, sin hueco vacío debajo.
+- Hecho (P2-14): teclado propio también en pago fijo, fecha exacta, apuntar pago y sobre mensual.
+- Hecho (P2-15, propuesta): recuerda última categoría y cuenta por tipo en pref local del aparato (sin tocar formato sincronizado) e importes rápidos visibles en Gasto/Ingreso.
+- Hecho (P2-17): Finanzas ya no repite el mes en cabecera y selector.
+- Hecho (P2-18): leyenda del calendario solo con lo presente en el mes, en rejilla alineada.
+- Hecho (P2-19): «Este mes» enseña la media del bote desde 2 días, no con uno.
+- Hecho (P2-20): Tombstones, Sincronización ledger y copia antigua de Argent tras «Modo diagnóstico» en Avanzado; «Gestos avanzados» pasa a Apariencia. Ledger sigue en observación, sin activar.
+- Hecho (P2-21, propuesta): «¿Qué datos mandan?» enseña en cada lado fecha, nº de movimientos y saldo, con lo ya descargado; sync y producción sin tocar.
+- Hecho (P2-22): «Cerrar sesión en todos los aparatos» pide confirmación antes.
+- Hecho (P2-23): «Copiar esta semana a la siguiente» vive en la vista Semana y copia la semana visible; fuera de la bolsa de horas.
+- Hecho (P2-24): leyenda del gráfico «Ingresos / Gastos» (antes «Gastos (punta)»).
+- Hecho: tests primero en rojo (`tests/v250.test.mjs`, 12 casos, 12 en rojo antes). Expectativas históricas actualizadas explicándolo: versión, un solo guardar (v217/v219), cabecera de Finanzas (ios-reference), Gestos en Apariencia (v195) y pref local `lastMovement` (modules), sin borrar cobertura. v242 archivada (≤8 entradas).
+- Parcial (P2-16): degradado inferior tras la barra para que el texto de detrás no compita, sin cambiar su forma ni opacarla: Adri pidió translúcida exactamente como YouTube (v244-245), así que la cápsula sigue igual y solo se vela el fondo bajo ella; su veredicto en iPhone manda. Parcial (P2-14): saldo de cuenta (con signo), saldo inicial de cuenta nueva, efectivo del bote mixto y gasto del día siguen con teclado del sistema: son importes secundarios o con signo y el teclado propio no encaja sin romper esas hojas.
+- Parcial: verificación suite Node 982/982, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v250 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar; barra YouTube sin nombres, iconos iOS fijos, burbuja centrada y trisquel intactos. Dinero en céntimos enteros.
+
 ## aine-v249 · Tanda P1 auditoría externa: búsqueda, nombres, mes visto, vencidos, CSV y fecha efectiva
 
 - Hecho (P1-6): buscar una categoría lleva a Finanzas → «Por categoría» (`#fin-categorias`) con su tipo (gasto/ingreso), no a Ajustes raíz.
@@ -49,10 +67,3 @@
 - Hecho: Adri («¿Puedes hacerla exactamente igual?»): medidas y colores tomados de su captura de YouTube escalada a 390pt —cápsula inset 16, 56px de alto, radio 28, cristal negro translúcido `rgba(18,18,18,.78)` con blur 24px/saturate 160% y borde claro, pastilla gris `rgba(255,255,255,.18)` de 48px a 4px del borde, iconos blancos de 26px (casa maciza siempre, resto trazo, sin cambiar al seleccionar) y Añadir como círculo de trazo de 28px con el trisquel blanco dentro, como el «+» de YouTube; sin nombres visibles, muelle WAAPI y arrastre intactos, un solo material de cristal en todo estado. En claro, cristal blanco con iconos negros. Sustituye el silver de v239 y la cápsula opaca de 64px de v242. Test primero en rojo (`tests/v243.test.mjs`, 2 casos); expectativas históricas de barra y de versión actualizadas explicándolo, sin borrar cobertura. v235 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra idéntica a YouTube, burbuja centrada y fluidez del cristal). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-## aine-v242 · Barra flotante tipo YouTube sin nombres (Adri)
-
-- Hecho: a petición de Adri (barra YouTube flotante sin nombres, como su captura), interpretación aplicada: cápsula flotante opaca de 64px con solo iconos iOS fijos de 28px centrados, indicador pastilla 64×44 tras el activo viajando con el muelle WAAPI y el arrastre de siempre, sin etiquetas visibles (los nombres quedan en `aria-label`) y sin ripple Material. Añadir conserva el círculo silver de 40px con el trisquel oscuro intacto. Sustituye las etiquetas de v235 y su acotado de v241. Test primero en rojo (`tests/v242.test.mjs`, 2 casos); expectativas históricas de etiquetas/altura/ripple y de versión actualizadas explicándolo, sin borrar cobertura. v234 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra tipo YouTube sin nombres, burbuja centrada y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-

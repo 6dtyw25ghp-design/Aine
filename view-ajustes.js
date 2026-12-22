@@ -123,7 +123,7 @@ export function createViewAjustes(ctx) {
         ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
         ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
         ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}
-        ${hasLegacyCopy?.() ? action('delete-legacy-copy', 'Borrar copia antigua de Argent', 'danger') : ''}`,
+}`,
     foot('La copia completa es el JSON; el CSV es para Excel o Numbers.', '',
       'El CSV lleva fecha, categoría, cuenta e importe. Para importar el CSV de tu banco hacen falta fecha, concepto e importe; lo que ya tienes no se repite.')
       + (backups.warning ? foot(esc(backups.warning)) : '')
@@ -195,7 +195,10 @@ export function createViewAjustes(ctx) {
           `<button data-action="theme" data-v="${v}" class="${(prefs?.theme || s.theme) === v ? 'active' : ''}" aria-pressed="${(prefs?.theme || s.theme) === v}">${l}</button>`).join(''), 'seg-3')}
         ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
           `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}" aria-pressed="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v}">${l}</button>`).join(''))}
-        ${'vibrate' in navigator ? switchRow('vibrate', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}`,
+        ${'vibrate' in navigator ? switchRow('vibrate', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}
+        ${switchRow('sliders', 'blue', 'Gestos avanzados',
+          'Cerrar hojas desde el cuerpo y deslizar filas.',
+          'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`,
     foot('Oscuro es el modo principal de Áine.'));
 
     // ----- Privacidad -----
@@ -221,11 +224,12 @@ export function createViewAjustes(ctx) {
         ${row('pulse', 'gray', `Versión ${VERSION}`,
           `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
         ${M.holidayTableWarning(M.todayStr()) ? row('pulse','gray','Festivos',M.holidayTableWarning(M.todayStr())) : ''}
-        ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length} caracteres (sin purga)`)}
-        ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
-        ${switchRow('sliders', 'blue', 'Gestos avanzados',
-          'Cerrar hojas desde el cuerpo y deslizar filas.',
-          'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`);
+        <div class="set-fold flush"><details class="privacy-fold adv-fold">
+          <summary>Modo diagnóstico${chev}</summary>
+          ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length} caracteres (sin purga)`)}
+          ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
+          ${hasLegacyCopy?.() ? action('delete-legacy-copy', 'Borrar copia antigua de Argent', 'danger') : ''}
+        </details></div>`);
     const errores = readErrorLog ? readErrorLog() : [];
     const registro = group('Registro de errores', `
         ${errores.length ? errores.slice(-5).reverse().map(r =>

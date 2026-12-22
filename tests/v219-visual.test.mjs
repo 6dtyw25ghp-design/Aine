@@ -23,7 +23,7 @@ test('v219 A1: gasto/ingreso/transferencia comparten hoja con teclado y huecos �
   assert.match(transfer, /amountKeypadHTML\('t', \{ compact: true, part: 'display' \}\)/);
   assert.match(transfer, /amountKeypadHTML\('t', \{ compact: true, part: 'keys' \}\)/);
   assert.match(transfer, /bindAmountKeypad\(sheet, 't'/);
-  assert.match(transfer, /nav: 'cancel-save', detent: 'tall', className: 'movement-sheet'/);
+  assert.match(transfer, /nav: 'cancel', detent: 'tall', className: 'movement-sheet'/); // v250 P2-13: un solo guardar
   assert.doesNotMatch(transfer, /id="t-amount"/);
   // Separación entre bloques y entre teclas: nunca menos de 8px.
   assert.match(ios, /\.movement-sheet \.keypad\{gap:8px/);
@@ -44,12 +44,12 @@ test('v219 A2: «Transferencia» no parte de 320 a 430 (segmentado y acciones)',
 test('v219 A3: leyenda equilibrada en 2 filas, sin huérfano a todo el ancho', () => {
   // Orden pensado para 4+3 por ancho natural: cortos con cortos.
   const cal = read('view-calendario.js');
-  const legend = cal.slice(cal.indexOf('class="legend"'));
+  const legend = cal.slice(cal.indexOf('class="legend legend-'));
   const order = ['Trabajado', 'Previsto', 'Baja', 'Festivo', 'Libre', 'Vacaciones', 'Libre prev.', 'Vencido']; // v230: 8 en 2 filas
   // El orden visible sale de LEGEND reordenada en la vista, no del CSS.
-  assert.match(cal, /const legendOrder = \['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones'\]/);
+  assert.match(cal, /\.filter\(k => present\.has\(k\)\);/); // v250 P2-18: solo lo presente
   assert.ok(legend.includes('Vencido'));
-  assert.match(ios, /\.legend\{display:flex;flex-wrap:wrap;justify-content:space-between/);
+  assert.match(ios, /\.legend\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/); // v250 P2-18
   assert.doesNotMatch(ios, /\.legend span:last-child\{grid-column:1\/-1/);
   assert.equal(order.length, 8);
 });

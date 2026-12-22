@@ -378,7 +378,7 @@ html[data-theme="light"] .pay-btn{color:var(--accent)}
 html:not([data-cal="relleno"]) .day .meta::before{
   width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
 .day .meta{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;line-height:max(12px,1.15em)}
-.legend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:10px 0 14px;font-size:clamp(12px,3.4vw,13px)}
+.legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;margin:10px 0 14px;font-size:clamp(12px,3.4vw,13px)} /* v250 P2-18 rejilla alineada */
 
 .mini-stats .card{border-radius:20px;padding:16px}
 .mini-stats .label{font-size:0.8125rem;font-weight:600;color:var(--dim)}
@@ -821,12 +821,13 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 /* V2: hoja Gasto/Ingreso compacta. Filas y teclas a 44px (mínimo Apple)
    para que la fila de la coma entre sobre el pie sin scroll a
    390x844 y 375x667; el pie sigue fuera del scroll (sheets.js). */
-.movement-sheet .sheet-scroll{padding-bottom:8px}
+.movement-sheet .sheet-scroll{padding-bottom:8px;display:flex;flex-direction:column}
 .movement-sheet .segmented button{min-height:44px}
 .movement-sheet .amount-display{font-size:max(12px,min(2.5rem,12vw));line-height:1.05;margin:0 0 8px;padding:4px 0}
 .movement-sheet .sheet-row{min-height:44px;padding-block:0;font-size:max(12px,min(1.0625rem,4.6vw))}
-.movement-sheet .quick-amounts button{min-height:44px}
-.movement-sheet .keypad{gap:8px;margin-bottom:0}
+.movement-sheet .quick-amounts{margin-top:8px}
+.movement-sheet .quick-amounts button{min-height:40px}
+.movement-sheet .keypad{gap:8px;margin-bottom:0;margin-top:auto}
 .movement-sheet .keypad button{min-height:44px;height:44px;font-size:1.375rem}
 .movement-sheet .sheet-foot{padding-top:10px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 @media (max-height:700px){
@@ -1084,3 +1085,16 @@ html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(15,15,15)}
 html[data-theme="light"] #tabbar .tab{color:rgb(15,15,15)}
 html[data-theme="light"] #tabbar .tab.add>.ico{color:rgb(15,15,15)}
 html[data-theme="light"] #tabbar .tab.add.active .ico,html[data-theme="light"] #tabbar .tab.add.focused .ico{color:rgb(15,15,15)}
+
+/* v250 P2-16: degradado inferior tras la barra flotante para que el
+   texto que pasa por detrás no compita con los iconos, sobre todo en
+   claro. La cápsula no cambia de forma ni se opaca: sigue translúcida
+   como YouTube (v244-245, petición de Adri); un solo material. */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:118px;background:linear-gradient(transparent,var(--bg));opacity:.62;pointer-events:none;z-index:49}
+body.sheet-open::after,body.welcome-open::after{display:none}
+/* v250 P2-13: sin hueco vacío bajo el teclado (margin-top:auto en
+   .keypad y columna flex en .sheet-scroll, arriba); guardar sigue en
+   el sheet-foot, alcanzable sin scroll. */
+/* v250 P2-18: leyenda en rejilla (regla .legend de arriba). */
+.legend-5,.legend-6{grid-template-columns:repeat(3,minmax(0,1fr))} /* 3+2 / 3+3, sin huérfano */
+@media (max-width:360px){.legend{grid-template-columns:repeat(3,minmax(0,1fr))}}

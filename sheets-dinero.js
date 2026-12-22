@@ -13,7 +13,7 @@ export function createSheetsDinero(ctx) {
   const { getState, toast, dispatch, openSheet, closeSheet, openSheetAfterClose, amountKeypadHTML,
     bindAmountKeypad, field, signField, accountOptions, categoryOptions, renameCategoryEverywhere,
     deleteCategoryReassignEverywhere, recurringStart, today, getFinMonth, openBoteSheet,
-    openContextMenu } = ctx;
+    openContextMenu, prefs = {}, savePrefs = () => {} } = ctx;
   function openTransferSheet() {
     const [first, second] = getState().accounts;
     // v219 A1: misma hoja que Gasto/Ingreso (segmentado, importe
@@ -33,8 +33,6 @@ export function createSheetsDinero(ctx) {
       ${amountKeypadHTML('t', { compact: true, part: 'keys' })}
       <button class="btn" id="t-save">Hacer transferencia</button>`, sheet => {
       const amount = bindAmountKeypad(sheet, 't', { initialCents: 0, source: 'gasto' });
-      const topSave = sheet.querySelector('[data-sheet-save]');
-      if (topSave) topSave.onclick = () => $('#t-save', sheet)?.click();
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
         if (b.dataset.kind !== 'mover')
           openSheetAfterClose(() => openMovementSheet(null, b.dataset.kind));
@@ -54,7 +52,7 @@ export function createSheetsDinero(ctx) {
           );
         } }) !== false && closeSheet();
       };
-    }, { nav: 'cancel-save', detent: 'tall', className: 'movement-sheet' });
+    }, { nav: 'cancel', detent: 'tall', className: 'movement-sheet' });
   }
   function openAddAccount() {
     let type = 'tarjeta';
@@ -129,7 +127,14 @@ export function createSheetsDinero(ctx) {
   function openMovementSheet(existing = null, presetKind = 'gasto') {
     // El movimiento del bote se edita desde su hoja, para que nunca se desincronicen.
     if (existing?.link?.type === 'bote') { openBoteSheet(existing.date); return; }
-    const m = existing || { date: today(), kind: presetKind, amountCents: 0, accountId: M.bankAccount(getState()).id, category: 'Otros', note: '' };
+    // v250 P2-15: última categoría/cuenta de ese tipo, pref local del
+    // aparato (aine-prefs-v1); sin pref, Otros/Banco como siempre.
+    const last = !existing ? prefs.lastMovement?.[presetKind] : null;
+    const lastCat = last && M.categoriesFor(getState(), presetKind).includes(last.category)
+      ? last.category : 'Otros';
+    const lastAcc = last && getState().accounts.some(a => String(a.id) === String(last.accountId))
+      ? last.accountId : M.bankAccount(getState()).id;
+    const m = existing || { date: today(), kind: presetKind, amountCents: 0, accountId: lastAcc, category: lastCat, note: '' };
     let kind = m.kind;
     const title = existing ? 'Editar movimiento' : kind === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
     openSheet(`<h2>${title}</h2>
@@ -144,6 +149,7 @@ export function createSheetsDinero(ctx) {
         <label class="sheet-row"><span>Nota</span><input id="m-note" value="${esc(m.note)}" placeholder="Opcional" aria-label="Nota"></label>
       </div>
       <p class="muted small" id="m-opening-warn" role="status" hidden></p>
+      ${amountKeypadHTML('m', { compact: true, part: 'quick' })}
       ${amountKeypadHTML('m', { compact: true, part: 'keys' })}
       <button class="btn" id="m-save">${existing ? 'Guardar' : kind === 'ingreso' ? 'Guardar ingreso' : 'Guardar gasto'}</button>
       ${existing ? '<button class="btn danger mt-10" id="m-delete">Borrar movimiento</button>' : ''}`, sheet => {
@@ -168,8 +174,6 @@ export function createSheetsDinero(ctx) {
       paintOpeningWarn();
       $('#m-date', sheet).addEventListener('change', () => paintOpeningWarn());
       $('#m-account', sheet).addEventListener('change', () => paintOpeningWarn());
-      const topSave = sheet.querySelector('[data-sheet-save]');
-      if (topSave) topSave.onclick = () => $('#m-save', sheet)?.click();
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
         if (b.dataset.kind === 'mover') { openSheetAfterClose(() => openTransferSheet()); return; }
         kind = b.dataset.kind;
@@ -180,7 +184,10 @@ export function createSheetsDinero(ctx) {
         sheet.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('active', x === b));
         amount.setSource(kind); // rápidos aprendidos de ese tipo
         const catSel = $('#m-category', sheet);
-        if (catSel) catSel.innerHTML = categoryOptions(catSel.value, kind);
+        const remembered = prefs.lastMovement?.[kind]?.category;
+        if (catSel) catSel.innerHTML = categoryOptions(
+          remembered && M.categoriesFor(getState(), kind).includes(remembered)
+            ? remembered : catSel.value, kind);
         paintOpeningWarn();
       });
       const delBtn = $('#m-delete', sheet);
@@ -220,9 +227,14 @@ export function createSheetsDinero(ctx) {
                 accountId: data.accountId, category: data.category, name: data.note || pay.name });
             }
           } else if (!existing) getState().movements.push({ id: M.uid(), ...data, origin: 'manual', link: null });
-        } }) !== false && closeSheet();
+        } }) !== false && (() => {
+          prefs.lastMovement = { ...(prefs.lastMovement || {}),
+            [kind]: { category: $('#m-category', sheet).value,
+              accountId: $('#m-account', sheet).value } };
+          savePrefs(); closeSheet();
+        })();
       };
-    }, { nav: 'cancel-save', detent: 'tall', className: 'movement-sheet' });
+    }, { nav: 'cancel', detent: 'tall', className: 'movement-sheet' });
   }
   function openRecurringSheet(existing = null) {
     const r = existing || { name: '', amountCents: 0, day: 1, kind: 'gasto', accountId: M.bankAccount(getState()).id, category: 'Otros', endDate: null, everyMonths: 1, anchorPeriod: getFinMonth() };
@@ -231,7 +243,9 @@ export function createSheetsDinero(ctx) {
       <div class="segmented"><button type="button" data-rkind="gasto" class="${kind === 'gasto' ? 'active' : ''}">Gasto</button>
         <button type="button" data-rkind="ingreso" class="${kind === 'ingreso' ? 'active' : ''}">Ingreso</button></div>
       ${field('Nombre', `<input id="r-name" value="${esc(r.name)}" placeholder="Coche, dentista…">`)}
-      ${field('Importe (€)', `<input id="r-amount" inputmode="decimal" value="${existing ? (r.amountCents / 100).toFixed(2).replace('.', ',') : ''}">`)}
+      ${amountKeypadHTML('r', { compact: true, part: 'display' })}
+      ${amountKeypadHTML('r', { compact: true, part: 'quick' })}
+      ${amountKeypadHTML('r', { compact: true, part: 'keys' })}
       <div class="row plain"><span class="grow"><span class="title lg">Último día del mes</span>
         <span class="detail lg">28 o 29 en febrero, 30 o 31 según el mes</span></span>
         <button type="button" class="switch ${r.lastDay ? 'on' : ''}" id="r-lastday" role="switch" aria-label="Último día del mes" aria-checked="${!!r.lastDay}"></button></div>
@@ -246,10 +260,13 @@ export function createSheetsDinero(ctx) {
       ${field('Último pago (opcional)', `<input type="date" id="r-end" value="${esc(r.endDate || '')}">`)}
       <button class="btn" id="r-save">Guardar</button>
       ${existing ? '<button class="btn danger mt-10" id="r-delete">Borrar pago fijo</button>' : ''}`, sheet => {
+      const amount = bindAmountKeypad(sheet, 'r',
+        { initialCents: existing ? r.amountCents : 0, source: kind });
       sheet.querySelectorAll('[data-rkind]').forEach(b => b.onclick = () => {
         kind = b.dataset.rkind;
         sheet.querySelectorAll('[data-rkind]').forEach(x => x.classList.toggle('active', x === b));
         $('#r-category', sheet).innerHTML = categoryOptions($('#r-category', sheet).value, kind);
+        amount.setSource(kind);
       });
       let lastDay = !!r.lastDay;
       $('#r-lastday', sheet).onclick = e => {
@@ -261,7 +278,7 @@ export function createSheetsDinero(ctx) {
       const del = $('#r-delete', sheet);
       if (del) del.onclick = () => confirmDeletePayment('recurring', existing.id, existing.name);
       $('#r-save', sheet).onclick = () => {
-        const cents = M.parseEUR($('#r-amount', sheet).value);
+        const cents = amount.cents();
         const day = parseIntStrict($('#r-day', sheet).value); // v206: «5abc»/0/32 ya no se clampa en silencio
         const anchor = $('#r-anchor', sheet).value;
         if (!(cents > 0) || !$('#r-name', sheet).value.trim() || (!lastDay && !(day >= 1 && day <= 31))) { toast('Revisa el nombre, el importe y el día del mes.', null, { kind: 'error' }); return; }
@@ -367,10 +384,12 @@ export function createSheetsDinero(ctx) {
     if (already) return;
     openSheet(`<h2>Apuntar ${esc(pay.name)}</h2>
       <p class="muted">${(pay.kind || 'gasto') === 'ingreso' ? 'Ingreso' : 'Gasto'} previsto de ${M.fmtEUR(pay.amountCents)}. Si este mes ha sido otro importe, pon el real.</p>
-      ${field('Importe real (€)', `<input id="pay-amount" inputmode="decimal" value="${(pay.amountCents / 100).toFixed(2).replace('.', ',')}">`)}
+      ${amountKeypadHTML('pay', { compact: true, label: 'Importe real' })}
       <button class="btn" id="pay-confirm">Apuntar</button>`, sheet => {
+      const amount = bindAmountKeypad(sheet, 'pay',
+        { initialCents: pay.amountCents, source: pay.kind || 'gasto' });
       $('#pay-confirm', sheet).onclick = () => {
-        const cents = M.parseEUR($('#pay-amount', sheet).value);
+        const cents = amount.cents();
         if (!(cents > 0)) { toast('Importe no válido.', null, { kind: 'error' }); return; }
         const exitClone = capturePayRowExit(type, id, period);
         try {
@@ -400,21 +419,26 @@ export function createSheetsDinero(ctx) {
       <div class="segmented"><button type="button" data-pkind="gasto" class="${kind === 'gasto' ? 'active' : ''}">Gasto</button>
         <button type="button" data-pkind="ingreso" class="${kind === 'ingreso' ? 'active' : ''}">Ingreso</button></div>
       ${field('Nombre', `<input id="p-name" value="${esc(p.name)}" placeholder="Taller, cuota…">`)}
-      ${field('Importe (€)', `<input id="p-amount" inputmode="decimal" value="${existing ? (p.amountCents / 100).toFixed(2).replace('.', ',') : ''}">`)}
+      ${amountKeypadHTML('p', { compact: true, part: 'display' })}
+      ${amountKeypadHTML('p', { compact: true, part: 'quick' })}
+      ${amountKeypadHTML('p', { compact: true, part: 'keys' })}
       ${field('Fecha', `<input type="date" id="p-date" value="${esc(p.date)}">`)}
       ${field('Cuenta', `<select id="p-account">${accountOptions(p.accountId)}</select>`)}
       ${field('Categoría', `<select id="p-category">${categoryOptions(p.category, kind)}</select>`)}
       <button class="btn" id="p-save">Guardar</button>
       ${existing ? '<button class="btn danger mt-10" id="p-delete">Borrar pago</button>' : ''}`, sheet => {
+      const amount = bindAmountKeypad(sheet, 'p',
+        { initialCents: existing ? p.amountCents : 0, source: kind });
       sheet.querySelectorAll('[data-pkind]').forEach(b => b.onclick = () => {
         kind = b.dataset.pkind;
         sheet.querySelectorAll('[data-pkind]').forEach(x => x.classList.toggle('active', x === b));
         $('#p-category', sheet).innerHTML = categoryOptions($('#p-category', sheet).value, kind);
+        amount.setSource(kind);
       });
       const del = $('#p-delete', sheet);
       if (del) del.onclick = () => confirmDeletePayment('scheduled', existing.id, existing.name);
       $('#p-save', sheet).onclick = () => {
-        const cents = M.parseEUR($('#p-amount', sheet).value);
+        const cents = amount.cents();
         const date = $('#p-date', sheet).value;
         if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.', null, { kind: 'error' }); return; }
         if (existing?.paidMovementId && kind !== (existing.kind || 'gasto')) { toast('Ya está apuntado: desapúntalo antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return; }
@@ -505,11 +529,13 @@ export function createSheetsDinero(ctx) {
     openContextMenu(`${name} · ${kind === 'gasto' ? 'Gasto' : 'Ingreso'}`, [
       { ico: 'wallet', label: currentBudget ? `Sobre: ${M.fmtEUR(currentBudget)} al mes` : 'Poner un sobre mensual', fn: () => openSheet(`<h2>Sobre de ${esc(name)}</h2>
         <p class="muted">Un techo mensual suave: Áine te avisa al acercarte y al pasarte, sin bloquear nada.</p>
-        ${field('Techo al mes (€)', `<input id="budget-amount" inputmode="decimal" placeholder="Sin sobre" value="${currentBudget ? (currentBudget / 100).toFixed(2).replace('.', ',') : ''}">`)}
+        ${amountKeypadHTML('budget', { compact: true, label: 'Techo al mes' })}
         <button class="btn" id="budget-save">Guardar sobre</button>
         ${currentBudget ? '<button class="btn secondary mt-10" id="budget-clear">Quitar sobre</button>' : ''}`, sheet => {
+        const amount = bindAmountKeypad(sheet, 'budget',
+          { initialCents: currentBudget || 0, source: kind });
         $('#budget-save', sheet).onclick = () => {
-          const cents = M.parseEUR($('#budget-amount', sheet).value);
+          const cents = amount.cents();
           if (!(cents > 0)) { toast('Pon un importe mayor que cero, o quita el sobre.', null, { kind: 'error' }); return; }
           dispatch({ msg: 'Sobre guardado.', mutate: () => M.setBudget(getState(), kind, name, cents) }) !== false && closeSheet();
         };

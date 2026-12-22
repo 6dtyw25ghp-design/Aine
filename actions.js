@@ -300,13 +300,19 @@ export function createActions(ctx) {
       toast(ok ? 'Copia antigua de Argent borrada.' : 'No se pudo borrar la copia antigua.', null, { kind: ok ? 'ok' : 'error' });
     };
   }),
-  'sync-logout-global': async () => {
-    bumpSyncGeneration();
-    await syncClient.signOut('global');
-    setSyncStatus('local');
-    toast('Sesión cerrada en todos los aparatos. Tus datos siguen en este dispositivo.', null, { kind: 'ok' });
-    render();
-  },
+  'sync-logout-global': () => openSheet(`<h2>Cerrar sesión en todos los aparatos</h2>
+    <p class="muted">Se cerrará tu sesión aquí y en el resto de aparatos. Tus datos siguen en este dispositivo y en tu cuenta.</p>
+    <button class="btn danger" id="logout-global-yes">Sí, cerrar en todos</button>
+    <button class="btn secondary mt-10" id="logout-global-no">Cancelar</button>`, sheet => {
+    $('#logout-global-no', sheet).onclick = () => closeSheet();
+    $('#logout-global-yes', sheet).onclick = async () => {
+      bumpSyncGeneration();
+      await syncClient.signOut('global');
+      setSyncStatus('local'); closeSheet();
+      toast('Sesión cerrada en todos los aparatos. Tus datos siguen en este dispositivo.', null, { kind: 'ok' });
+      render();
+    };
+  }),
   'sync-logout': async () => {
     bumpSyncGeneration(); // un sync en vuelo no aplica tras cerrar sesión
     await syncClient.signOut('local');

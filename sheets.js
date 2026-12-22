@@ -82,9 +82,9 @@ export function createSheets(ctx) {
       head = opts.nav === 'close'
         ? `<div class="sheet-head sheet-nav"><span class="sheet-nav-side"></span><h2>${m[1]}</h2>
           <button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="${esc(opts.closeLabel || 'Cerrar')}">${esc(opts.closeLabel || 'Cerrar')}</button></div>`
-        : opts.nav === 'cancel-save'
+        : opts.nav === 'cancel'
         ? `<div class="sheet-head sheet-nav"><button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-close aria-label="Cancelar">Cancelar</button><h2>${m[1]}</h2>
-          <button type="button" class="sheet-nav-btn sheet-nav-side strong" data-sheet-save aria-label="Guardar">Guardar</button></div>`
+          <span class="sheet-nav-side"></span></div>`
         : opts.nav === 'day'
         ? `<div class="sheet-head sheet-nav day-nav-head"><button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-prev aria-label="Día anterior">‹ Anterior</button><h2>${m[1]}</h2>
           <button type="button" class="sheet-nav-btn sheet-nav-side" data-sheet-next aria-label="Día siguiente">Siguiente ›</button></div>`

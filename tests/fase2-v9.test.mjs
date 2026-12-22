@@ -238,11 +238,11 @@ test('2.3 Calendario: siempre mes y resumen bajo la rejilla (Fase 4)', () => {
       getSubView: () => 'resumen-ano' }).renderCalendario();
   noUndefined(mes);
   assert.doesNotMatch(mes, /data-action="calview"|week-track/);
-  order(mes, ['id="cal-track"', 'class="legend"', 'Festivos', 'Tu bolsa de horas',
+  order(mes, ['id="cal-track"', 'class="legend legend-', 'Festivos', 'Tu bolsa de horas',
     'Resumen del año', 'Trabajados', 'El bote por meses', 'El año en cifras',
     'Turnos de', 'Bote del mes<span', 'Ajustes de bolsa']);
   assert.match(mes, /<details class="fold[^"]*">[\s\S]*?Festivos[\s\S]*?Navidad/);
-  assert.match(mes, /Copiar esta semana a la siguiente/);
+  assert.doesNotMatch(mes, /Copiar esta semana a la siguiente/); // v250 P2-23: vive en Semana
 });
 
 test('2.4 Ajustes: orden de secciones y festivo apilado sin recorte', () => {

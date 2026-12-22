@@ -200,7 +200,7 @@ export function createViewHoy(ctx) {
       <div class="home-month-stats">
         <span>Ingresos <strong class="selectable">${fmtSignedEUR(ms.entra,'+')}</strong></span>
         <span>Gastos <strong class="selectable">${fmtSignedEUR(ms.sale,'−')}</strong></span>
-        <span>Bote <strong class="selectable">${M.fmtEUR(ms.bote.totalCents)}</strong>${ms.bote.days?`<small>media ${M.fmtEUR(Math.round(ms.bote.totalCents/ms.bote.days))}/día</small>`:''}</span></div>
+        <span>Bote <strong class="selectable">${M.fmtEUR(ms.bote.totalCents)}</strong>${ms.bote.days>=2?`<small>media ${M.fmtEUR(Math.round(ms.bote.totalCents/ms.bote.days))}/día</small>`:''}</span></div>
       ${hm.month.budgets.map(b=>`<div class="home-budget" aria-label="Sobre ${esc(b.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro del sobre'}">
         <span class="grow">${esc(b.category)} <small>${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)} · ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro'}</small></span>
         <span class="envelope-track ${esc(b.level)}" aria-hidden="true"><i data-w="${Math.min(100,Math.round(b.spentCents/Math.max(1,b.limitCents)*100))}"></i></span></div>`).join('')}

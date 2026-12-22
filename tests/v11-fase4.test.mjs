@@ -95,7 +95,7 @@ test('4.2 Calendario: nace en Mes, resumen bajo la rejilla; Semana pref v217', (
     + createViewCalendario({ ...calCtx, getSubView: () => 'resumen-ano' }).renderCalendario();
   assert.match(html, /Vista del calendario/); assert.match(html, /data-v="semana"/); // v217 S4
   assert.doesNotMatch(html, /Copiar semana a la siguiente/);
-  order(html, ['id="cal-track"', 'class="legend"', 'Tu bolsa de horas', 'El bote por meses']);
+  order(html, ['id="cal-track"', 'class="legend legend-', 'Tu bolsa de horas', 'El bote por meses']);
 });
 
 test('4.3 Hoy: Mi dinero principal y Este mes/Tu semana debajo', () => {

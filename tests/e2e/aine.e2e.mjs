@@ -1420,6 +1420,10 @@ export const scenarios = [
       await pg.waitForTimeout(450);
       await pg.locator('[data-action="push-view"][data-v="avanzado"]').click();
       await pg.waitForTimeout(450);
+      // v250 P2-20: la jerga vive tras «Modo diagnóstico» plegado.
+      await pg.evaluate(() => { const d = [...document.querySelectorAll('details')]
+        .find(x => x.textContent.includes('Modo diagnóstico')); if (d) d.open = true; });
+      await pg.waitForTimeout(200);
     };
     const esperaDiag = async (pg, texto, fase) => {
       try {
@@ -1436,6 +1440,9 @@ export const scenarios = [
             await pg.waitForTimeout(450);
             await pg.locator('[data-action="push-view"][data-v="avanzado"]').click();
             await pg.waitForTimeout(450);
+            await pg.evaluate(() => { const d = [...document.querySelectorAll('details')]
+              .find(x => x.textContent.includes('Modo diagnóstico')); if (d) d.open = true; });
+            await pg.waitForTimeout(200);
           }
         }
         await waitText(pg, texto);

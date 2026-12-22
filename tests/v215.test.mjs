@@ -78,7 +78,7 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v249'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v249'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v249$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v250'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v250'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v250$/m);
 });

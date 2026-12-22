@@ -56,19 +56,19 @@ test('v217 V2: hoja de movimiento compacta, coma alcanzable sobre el botón', ()
   assert.match(css, /\.movement-sheet \.sheet-row\{min-height:44px/);
   const dinero = read('sheets-dinero.js');
   assert.match(dinero, /className: 'movement-sheet'/);
-  // Guardar de arriba y de abajo hacen lo mismo (ya era así: se fija).
-  assert.match(dinero, /topSave\.onclick = \(\) => \$\('#m-save', sheet\)\?\.click\(\)/);
+  // v250 P2-13: un solo guardar, el de abajo (antes también arriba).
+  assert.doesNotMatch(dinero, /topSave/);
+  assert.match(dinero, /nav: 'cancel', detent: 'tall', className: 'movement-sheet'/);
 });
 
 test('v217 V4: leyenda y marcadores con forma, no solo color', () => {
-  // v219 A3: la rejilla de 3 dejaba «Pago vencido» huérfano; ahora
-  // flex 4+3 equilibrado (geometría en el E2E v219).
-  assert.match(css, /\.legend\{display:flex;flex-wrap:wrap;justify-content:space-between/);
+  // v250 P2-18: solo lo presente en el mes, en rejilla alineada.
+  assert.match(css, /\.legend\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   for (const shape of ['dot-trab', 'dot-libre', 'dot-vac', 'dot-baja', 'dot-festivo', 'dot-prev'])
     assert.match(css, new RegExp(`\\.legend \\.dot\\.${shape}\\{`));
   assert.match(css, /clip-path:polygon\(50% 0,100% 50%,50% 100%,0 50%\)/); // rombo festivo
   const cal = read('view-calendario.js');
-  assert.match(cal, /class="legend" aria-label="Leyenda del calendario"/);
+  assert.match(cal, /class="legend legend-\$\{[^}]+\}" aria-label="Leyenda del calendario"/); // v250 P2-18
 });
 
 test('v217 V5/V6: Entra/Sale con signo y color simétricos; previsión en negrita', () => {
@@ -144,5 +144,5 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /background-color:rgba\(15,15,15,\.48\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v249/);
+  assert.match(read('constants.js'), /aine-v250/);
 });

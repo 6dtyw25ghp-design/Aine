@@ -16,6 +16,7 @@ export function createAmountKeypad({ getState, vibrate }) {
           `<button type="button" data-key="${k}" aria-label="${k === 'del' ? 'Borrar último dígito' : k === ',' ? 'Coma decimal' : `Dígito ${k}`}">${k === 'del' ? icon('backspace') : k}</button>`).join('')}
       </div>`;
     if (part === 'display') return display;
+    if (part === 'quick') return `<div class="quick-amounts" id="${prefix}-quick" role="group" aria-label="Importes rápidos"></div>`;
     if (part === 'keys') return keys;
     return `${label ? `<div class="field mb-0"><label>${label}</label></div>` : ''}${display}${quick ? `<div class="quick-amounts" id="${prefix}-quick" role="group" aria-label="Importes rápidos"></div>` : ''}${keys}`;
   }

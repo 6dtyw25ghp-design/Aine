@@ -23,6 +23,20 @@ import { createLedgerQueue } from './ledger-queue.js';
 const graveProblems = st =>
   M.assertInvariants(st).filter(p => !/apuntado fuera de ciclo/.test(p));
 
+// v250 P2-21: qué hay en cada lado antes de elegir. Solo lee lo ya
+// descargado (cloud.data ya descifrado si tocaba) y lo local; no
+// sincroniza ni toca producción. Saldo = suma de cuentas en céntimos.
+export function syncChoiceSummary(state, at) {
+  try {
+    const st = M.normalizeState(state);
+    const n = st.movements.length;
+    const when = at ? sepCorto(new Intl.DateTimeFormat('es-ES',
+      { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      .format(new Date(at))) : 'sin fecha';
+    return `${when} · ${n} ${n === 1 ? 'movimiento' : 'movimientos'} · saldo ${M.fmtEUR(M.totalBalance(st))}`;
+  } catch { return 'No se pudo resumir esta copia.'; }
+}
+
 export function createSyncUI(ctx) {
   const {
     getState, setState, save, ensureStateShape, saveAutoBackup, isCorruptDecisionPending,
@@ -468,12 +482,12 @@ export function createSyncUI(ctx) {
             <div class="sync-choice-options" role="group" aria-label="Elige qué copia conservar">
               <button class="sync-choice-option is-primary" id="sync-choose-cloud" aria-describedby="sync-cloud-detail">
                 <span class="sync-choice-icon" aria-hidden="true">${icon('cloud')}</span>
-                <span class="sync-choice-copy"><strong>Usar la nube</strong><small id="sync-cloud-detail">Reemplaza los datos de este aparato por los de tu cuenta.</small></span>
+                <span class="sync-choice-copy"><strong>Usar la nube</strong><small id="sync-cloud-detail">Reemplaza los datos de este aparato por los de tu cuenta.<br>${esc(syncChoiceSummary(cloud?.data, cloud?.updatedAt))}</small></span>
                 <span class="sync-choice-arrow" aria-hidden="true">›</span>
               </button>
               <button class="sync-choice-option" id="sync-choose-device" aria-describedby="sync-device-detail">
                 <span class="sync-choice-icon" aria-hidden="true">${icon('smartphone')}</span>
-                <span class="sync-choice-copy"><strong>Usar este aparato</strong><small id="sync-device-detail">Sube estos datos y reemplaza la copia de tu cuenta.</small></span>
+                <span class="sync-choice-copy"><strong>Usar este aparato</strong><small id="sync-device-detail">Sube estos datos y reemplaza la copia de tu cuenta.<br>${esc(syncChoiceSummary(getState(), Number(meta.localUpdatedAt) || 0))}</small></span>
                 <span class="sync-choice-arrow" aria-hidden="true">›</span>
               </button>
             </div>

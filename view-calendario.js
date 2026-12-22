@@ -61,6 +61,7 @@ export function createViewCalendario(ctx) {
         <button class="nav-btn" data-action="cal-week" data-d="7" aria-label="Semana siguiente">${icon('chevR')}</button>
         <button class="today-btn ${w.weekStart === mondayOf(today()) ? '' : 'away'}" data-action="cal-week-today">Hoy</button>
       </div>
+      <button class="btn secondary small-btn" data-action="copy-week" data-base="${w.weekStart}">Copiar esta semana a la siguiente</button>
       <section class="card list-card week-card" aria-label="Semana del ${range}">${rows}
         <div class="week-foot">
           <span>Horas trabajadas <strong>${hours(w.workedMinutes)}</strong>${w.contractMinutes ? ` de ${hours(w.contractMinutes)} de contrato (${w.diffMinutes >= 0 ? '+' : '−'}${hours(Math.abs(w.diffMinutes))})` : ''}${w.plannedMinutes ? ` · previstas ${hours(w.plannedMinutes)}` : ''}</span>
@@ -107,9 +108,18 @@ export function createViewCalendario(ctx) {
     const cmp = M.sameSpanComparison(getState(), today()); // v249: fecha efectiva
     const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
 
-    // v219 A3 + v230: leyenda en 2 filas (4+4) sin huérfano a 320;
-    // «Libre»/«Vencido» cortos para que el octavo (Libre prev.) quepa.
-    const legendOrder = ['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones'];
+    // v250 P2-18: leyenda solo con lo presente en el mes visto
+    // (antes 8 siempre, dos filas irregulares); rejilla alineada.
+    const present = new Set(getState().shifts
+      .filter(s => s.date.startsWith(getCalMonth())).map(s => s.type));
+    if (getState().bote.some(b => b.date.startsWith(getCalMonth()))) present.add('trabajado');
+    if (festivos.length) present.add('festivo');
+    const legendOrder = ['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones']
+      .filter(k => present.has(k));
+    const librePrev = getState().shifts.some(s => s.type === 'libre'
+      && s.date.startsWith(getCalMonth()) && s.date > today());
+    const vencidoMes = M.allPaymentsForMonth(getState(), getCalMonth(), today())
+      .some(p => p.status === 'vencido');
     const calView = prefs?.calView === 'semana' ? 'semana' : 'mes';
     const viewSwitch = `<div class="segmented cal-view-switch" role="group" aria-label="Vista del calendario">
       <button data-action="cal-view" data-v="mes" class="${calView === 'mes' ? 'active' : ''}" aria-pressed="${calView === 'mes'}">Mes</button>
@@ -119,11 +129,11 @@ export function createViewCalendario(ctx) {
       <section class="card cal-card">
         <div class="cal-viewport"><div class="cal-track" id="cal-track">${monthPanel(shiftPeriod(getCalMonth(), -1), 'prev')}${monthPanel(getCalMonth())}${monthPanel(shiftPeriod(getCalMonth(), 1), 'next')}</div></div>
       </section>
-      <div class="legend" aria-label="Leyenda del calendario">
+      <div class="legend legend-${legendOrder.length + (librePrev ? 1 : 0) + (vencidoMes ? 1 : 0)}" aria-label="Leyenda del calendario">
         ${legendOrder.map(key => { const label = LEGEND.find(([k]) => k === key)[1];
           return `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key}"></i>${label}</span>`; }).join('')}
-        <span><i class="dot dot-libre-prev"></i>Libre prev.</span>
-        <span aria-label="Pago vencido"><i class="dot overdue-legend-dot"></i>Vencido</span>
+        ${librePrev ? '<span><i class="dot dot-libre-prev"></i>Libre prev.</span>' : ''}
+        ${vencidoMes ? '<span aria-label="Pago vencido"><i class="dot overdue-legend-dot"></i>Vencido</span>' : ''}
       </div>`;
     const monthShifts = getState().shifts.filter(s => s.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
     const monthBotes = getState().bote.filter(b => b.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
@@ -233,7 +243,6 @@ export function createViewCalendario(ctx) {
         <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>
         <button class="btn secondary small-btn" data-action="vac-range">Vacaciones por rango</button>
       </div>
-      <button class="btn secondary small-btn mt-10" data-action="copy-week" data-base="${M.addDays(today(), -((new Date(today() + 'T12:00:00').getDay() + 6) % 7))}">Copiar esta semana a la siguiente</button>
     </section>
     <section class="card list-card push-entry-card"><button class="row push-entry" data-action="push-view" data-v="resumen-ano">
       <span class="tile-ico blue" aria-hidden="true">${icon('chart')}</span>

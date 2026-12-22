@@ -286,8 +286,8 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
     'el saldo se fija a fecha efectiva');
 });
 
-test('v249 · versión y caché aine-v249', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v249'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v249'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v249$/m);
+test('v249 · versión y caché aine-v250', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v250'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v250'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v250$/m);
 });

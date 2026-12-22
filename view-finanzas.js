@@ -171,7 +171,7 @@ export function createViewFinanzas(ctx) {
           ${bar(r.sale,'out')}</div>
         <button data-action="fin-chart-month" data-period="${esc(r.period)}" aria-pressed="${r.period===chartSel.period}"
           aria-label="${chartLabel(r)}: ingresos ${M.fmtEUR(r.entra)}, gastos ${M.fmtEUR(r.sale)}">${chartLabel(r)}</button></div>`).join('')}</div></div>
-      <div class="fin-chart-legend"><span>Ingresos</span><span>Gastos (punta)</span></div>
+      <div class="fin-chart-legend"><span>Ingresos</span><span>Gastos</span></div>
       ${chartCap<chartMax ? '<p class="muted small mt-8">Escala recortada: el mes más alto lleva su importe encima de la barra para que el resto se siga leyendo.</p>' : ''}
       <p class="fin-chart-value selectable">${chartLabel(chartSel)}: ingresos ${M.fmtEUR(chartSel.entra)} · gastos ${M.fmtEUR(chartSel.sale)} · balance ${M.fmtEUR(chartSel.queda)}</p>
       <table class="visually-hidden"><caption>Ingresos y gastos por mes</caption>
@@ -308,7 +308,7 @@ export function createViewFinanzas(ctx) {
       </div>
     </section>`;
     return `
-    ${header('Finanzas', { dateLine: capFirst(monthName(getFinMonth())) })}
+    ${header('Finanzas')}
     ${monthNav('fin-', getFinMonth(), isCurrent)}
     ${acciones}${cuentas}${mes}${pagos}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
   }

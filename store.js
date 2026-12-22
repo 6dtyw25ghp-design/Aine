@@ -115,6 +115,9 @@ export function createStore(ctx) {
     // v217 (S4): Mes|Semana es pref local; instalaciones existentes
     // nacen en Mes (sin pref guardada) y nunca es dato ni sync.
     prefs.calView = prefs.calView === 'semana' ? 'semana' : 'mes';
+    // v250 P2-15: última categoría/cuenta por tipo, solo este aparato.
+    if (!prefs.lastMovement || typeof prefs.lastMovement !== 'object'
+      || Array.isArray(prefs.lastMovement)) prefs.lastMovement = {};
     // Recordatorio de copia (Fase 2): pref local, nunca dato ni sync.
     if (!Number.isFinite(prefs.backupRemindAt) || prefs.backupRemindAt < 0) prefs.backupRemindAt = 0;
     // v213: «Tu semana» abierta por defecto (Adri). La clave antigua
@@ -486,7 +489,7 @@ export function createStore(ctx) {
       warning: [autoWarning, mirrorWarning].filter(Boolean).join(' '), mirrorWarning,
       localLimit: measureLocalStorageLimit(), estimate };
   };
-  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
+  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, lastMovement: prefs.lastMovement || {}, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
