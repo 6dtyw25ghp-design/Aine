@@ -1742,7 +1742,20 @@ export const scenarios = [
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
-      assert.equal(bar.backgroundColor, 'rgba(36, 36, 40, 0.78)', 'barra cristal v231');
+      assert.equal(bar.backgroundColor, 'rgba(36, 36, 40, 0.9)',
+        'barra cristal v233: reposo más opaco (antes .78)');
+      // v233 (vídeo de Adri): en movimiento el cristal se apaga por
+      // fluidez, pero el fondo va casi opaco: nada se lee a través.
+      const moving = await page.evaluate(() => {
+        const b = document.querySelector('#tabbar');
+        b.classList.add('moving');
+        const s = getComputedStyle(b);
+        const out = { bg: s.backgroundColor, bf: s.backdropFilter };
+        b.classList.remove('moving');
+        return out;
+      });
+      assert.equal(moving.bg, 'rgba(34, 34, 38, 0.97)', 'barra opaca en movimiento v233');
+      assert.equal(moving.bf, 'none', 'sin blur en movimiento (fluidez v232)');
       // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
       // cortar iconos/etiquetas por abajo con texto grande; la lente
       // sigue dentro por clampPillX y se verifica en el escenario v199.

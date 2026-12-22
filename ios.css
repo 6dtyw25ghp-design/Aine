@@ -415,7 +415,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
      el contenido crece con Dynamic Type, y translateZ(0) para que
      fixed+backdrop-filter tenga capa propia y no se corte al bajar. */
   border:0;overflow:visible;box-shadow:inset 0 .5px 0 rgba(255,255,255,.28),inset 0 -.5px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
-html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.38) 45%,rgba(255,255,255,.22)),rgba(248,248,252,.66);box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 -.5px 0 rgba(255,255,255,.55),0 14px 34px rgba(20,20,40,.18)}
+html[data-theme="light"] #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.38) 45%,rgba(255,255,255,.22)),rgba(248,248,252,.88)/* v233 */;box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 -.5px 0 rgba(255,255,255,.55),0 14px 34px rgba(20,20,40,.18)}
 #tabbar .tabs{min-height:64px;padding:4px}
 /* v211 (Adri): sin nombres, icono más grande (25→30px) centrado en
    la misma barra de 64px; objetivo táctil de 56px intacto. */
@@ -613,7 +613,7 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
    casi invisible); Añadir es un círculo relleno de acento con el
    trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
-html:not([data-theme="light"]) #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 42%,rgba(255,255,255,.02)),rgba(36,36,40,.78)}
+html:not([data-theme="light"]) #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 42%,rgba(255,255,255,.02)),rgba(36,36,40,.90)/* v233: reposo más opaco, sin salto al volver el blur */}
 html:not([data-theme="light"]) #tabbar .tab{color:rgba(255,255,255,.62)}
 html:not([data-theme="light"]) #tabbar .tab.active{color:var(--accent)}
 html:not([data-theme="light"]) #tabbar .pill-bg{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.14));border-radius:28px}
@@ -1049,3 +1049,22 @@ html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dash
 @media (prefers-reduced-motion:reduce){
   #tabbar .ico-stack .svg-ico{transition:none}
 }
+
+/* v233 · Barra opaca al cambiar de pestaña (Adri, vídeo 2026-12-22:
+   «Cada vez que se cambia de pestaña se transparenta»). En v232 el
+   cristal (backdrop-filter) se apaga durante todo el viaje para que
+   Safari no lo repinte por frame, pero el fondo seguía translúcido
+   (.78 en oscuro): sin blur el texto de detrás se leía a través de
+   la barra mientras la cápsula viajaba. Arreglo sin perder fluidez:
+   el blur sigue apagado en movimiento, pero el fondo pasa a casi
+   opaco con el mismo tono y el mismo brillo especular; en reposo la
+   opacidad sube (.78→.90 oscuro, .66→.88 claro) para que al volver
+   el blur al asentar no haya salto de material. La barra compacta,
+   que pierde el blur con plegable/hoja (v225), recibe el mismo
+   fondo casi opaco mientras tanto. */
+#tabbar.moving,#tabbar.dragging,html:not([data-theme="light"]) #tabbar.moving,html:not([data-theme="light"]) #tabbar.dragging{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 42%,rgba(255,255,255,.02)),rgba(34,34,38,.97)}
+html[data-theme="light"] #tabbar.moving,html[data-theme="light"] #tabbar.dragging{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.38) 45%,rgba(255,255,255,.22)),rgba(247,247,251,.97)}
+body.fold-animating #tabbar,body.sheet-open #tabbar,html:not([data-theme="light"]) body.fold-animating #tabbar,html:not([data-theme="light"]) body.sheet-open #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 42%,rgba(255,255,255,.02)),rgba(34,34,38,.97)}
+html[data-theme="light"] body.fold-animating #tabbar,html[data-theme="light"] body.sheet-open #tabbar{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.38) 45%,rgba(255,255,255,.22)),rgba(247,247,251,.97)}
+body.fold-animating #compact-bar,body.sheet-open #compact-bar{background:rgba(28,28,30,.97)}
+html[data-theme="light"] body.fold-animating #compact-bar,html[data-theme="light"] body.sheet-open #compact-bar{background:rgba(249,249,251,.97)}
