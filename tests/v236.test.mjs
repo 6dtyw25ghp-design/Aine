@@ -19,7 +19,7 @@ test('v236 barra flotante Material con iconos iOS', () => {
   assert.match(ios, /#tabbar\{[^}]*min-height:72px/);
   assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px/);
   // Material se conserva: etiqueta, indicador 64×32 y ripple.
-  assert.match(ios, /#tabbar \.tab-label\{[^}]*font-size:clamp\(10px,3\.1vw,12px\)/);
+  assert.match(ios, /#tabbar \.tab-label\{[^}]*font-size:clamp\(8\.5px,2\.65vw,11px\)/);
   assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px/);
   assert.match(ios, /#tabbar \.ripple\{/);
   const g = read('gestures.js');
@@ -40,8 +40,8 @@ test('v236 barra flotante Material con iconos iOS', () => {
   }
 });
 
-test('v236 versión aine-v240', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v240'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v240'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v240$/m);
+test('v236 versión aine-v241', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v241'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v241'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v241$/m);
 });

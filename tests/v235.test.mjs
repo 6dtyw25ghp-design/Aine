@@ -19,7 +19,7 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   assert.match(v235, /#tabbar\{left:max\(12px,[^}]*border-radius:36px/);
   assert.match(v235, /min-height:72px/);
   assert.match(v235, /#tabbar \.pill-bg\{top:8px;height:32px/);
-  assert.match(v235, /#tabbar \.tab-label\{[^}]*font-size:clamp\(10px,3\.1vw,12px\)/);
+  assert.match(v235, /#tabbar \.tab-label\{[^}]*font-size:clamp\(8\.5px,2\.65vw,11px\)/);
   assert.match(v235, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
   // Opaca y sin cristal, como v234: ningún fondo con alfa en la barra.
   for (const rule of v235.matchAll(/([^{}]*#tabbar[^{}]*)\{([^}]*)\}/g))
@@ -35,8 +35,8 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   assert.match(g, /Math\.min\(64,/);
 });
 
-test('v235 versión aine-v240', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v240'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v240'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v240$/m);
+test('v235 versión aine-v241', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v241'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v241'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v241$/m);
 });
