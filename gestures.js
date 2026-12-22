@@ -110,13 +110,16 @@ export function createGestures(ctx) {
   // la duración completa ni un arrastre lento sale disparado.
   const settleMs = (dist, vel) => Math.round(Math.min(320, Math.max(170, 250 + Math.abs(dist) * .35 - Math.min(Math.abs(vel), 1.4) * 80)));
   // ---------- Barra de pestañas ----------
-  /** @type {Record<string, {label: string, ico: string, icoFill?: string}>} */
+  // v237 (Adri: «que los iconos de la barra no cambien cuando estén
+  // seleccionados»): un solo icono por pestaña, siempre el mismo;
+  // la activa se marca solo con el indicador pastilla y el color.
+  /** @type {Record<string, {label: string, ico: string}>} */
   const TAB_META = {
-    hoy: { label: 'Hoy', ico: 'home', icoFill: 'homeFill' },
-    calendario: { label: 'Calendario', ico: 'calendar', icoFill: 'calendarFill' },
+    hoy: { label: 'Hoy', ico: 'home' },
+    calendario: { label: 'Calendario', ico: 'calendar' },
     anadir: { label: 'Añadir', ico: 'trisquel' },
-    finanzas: { label: 'Finanzas', ico: 'card', icoFill: 'cardFill' },
-    ajustes: { label: 'Ajustes', ico: 'sliders', icoFill: 'slidersFill' },
+    finanzas: { label: 'Finanzas', ico: 'card' },
+    ajustes: { label: 'Ajustes', ico: 'sliders' },
   };
   // v211 (Adri): sin nombres visibles en la barra; label queda solo
   // como nombre accesible (aria-label) para VoiceOver.
@@ -209,10 +212,10 @@ export function createGestures(ctx) {
     };
     const paintTabs = (focusIdx, force = false) => {
       // v232: solo cuando cambia la pestaña enfocada. Antes se
-      // reescribían clases/aria de las cinco en cada pointermove y al
-      // cruzar se parseaba un SVG nuevo (innerHTML): estilo y layout
-      // por evento en Safari. Ahora outline y fill van precargados
-      // apilados (.ico-stack) y el cambio es crossfade por CSS.
+      // reescribían clases/aria de las cinco en cada pointermove:
+      // estilo y layout por evento en Safari. v237: el icono ya no
+      // cambia al seleccionar (sin crossfade a .fill); solo cambian
+      // clase activa (color) y el indicador.
       if (!force && focusIdx === barState.paintedIdx) return;
       barState.paintedIdx = focusIdx;
       barState.btns.forEach((el, i) => {
@@ -229,9 +232,7 @@ export function createGestures(ctx) {
       bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
       bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
         `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
-           <span class="ico" aria-hidden="true">${t.icoFill
-             ? `<span class="ico-stack">${icon(t.ico)}${icon(t.icoFill)}</span>`
-             : icon(t.ico)}</span><span class="tab-label" aria-hidden="true">${esc(t.label)}</span></button>`).join('')}</div>`;
+           <span class="ico" aria-hidden="true">${icon(t.ico)}</span><span class="tab-label" aria-hidden="true">${esc(t.label)}</span></button>`).join('')}</div>`;
       if (bar.dataset) bar.dataset.built = '1';
       barState.built = true;
       barState.pill = $('.pill-bg', bar);

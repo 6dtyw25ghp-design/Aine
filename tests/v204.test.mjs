@@ -79,6 +79,6 @@ test('v204/v205/v227: C2 sin activar, C5 en curso; C3 ya en schema.sql', () => {
   // tras la variable, copia documentada en docs/.
   assert.ok(read('.github/workflows/pages.yml').includes('AINE_PAGES_ACTIONS'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v236'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v236'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v237'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v237'/);
 });

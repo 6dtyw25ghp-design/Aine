@@ -1,11 +1,11 @@
-# RESULTADOS · aine-v236
+# RESULTADOS · aine-v237
 
-- Checkout confirmado en aine-v235 pese al aviso de ejecución; suite base 923/923 antes de editar y remoto `main` en `bb9f99e`.
-- Adri pidió «Iconos de iOS en la barra y hazla flotante» justo después de la v235 Android. Interpretación aplicada: se conserva Material (etiquetas visibles, indicador pastilla 64×32, ripple, colores tonales, fondo 100% opaco sin cristal, muelle WAAPI en el compositor con arrastre con el dedo) y solo cambian las dos cosas pedidas. Test primero en rojo: `tests/v236.test.mjs`, 2 casos.
-- Hecho: la barra flota como cápsula separada de los bordes —12px laterales con safe-area, hueco inferior `max(12px, safe-area)`, 72px de alto, radio 36, sombra, máximo 560px— anclada por `100dvh` para no moverse entre pestañas.
-- Hecho: iconos estilo iOS/SF Symbols con `.fill` en la activa (house, calendar, creditcard nuevo en Finanzas, slider.horizontal.3), precargados outline/fill con crossfade; trisquel de Añadir intacto.
-- Expectativas históricas de barra/versión y E2E actualizadas explicándolo, sin borrar cobertura; v228 archivada (≤8 entradas), CAMBIOS regenerado.
-- Suite final: 925 tests, 925 pasados, 0 fallados/cancelados/omitidos. TypeScript 5.9.3: 0 errores. E2E Chromium: 60/60. WebKit no ejecutado.
-- Sonda Chromium raíz 23px a 320/390/402/430 oscuro y 402 claro: barra flotante (izquierda 12, alto 72, hueco inferior 12), fondo computado `rgb(27,27,33)` / `rgb(240,244,249)`, `backdropFilter: none`, indicador 64×32 (51×32 a 320) dentro de la barra en Ajustes, 5 etiquetas enteras sin desbordar, 0 fuera.
-- Caché aine-v236, hash 30a4770655181d02, `check-cache-version` ok. Build `dist/`: 46 archivos, aine-v236, huella 483593cc2f4ae0e9.
-- Parcial: falta el veredicto de Adri en su iPhone (flotante, iconos iOS, etiquetas enteras y fluidez sin transparentarse con su texto grande); nada declarado «verificado en iPhone». C5 sigue sin desplegar (variable y Source pendientes). C2 sin activar; ledger en observación; registro público abierto; sync/cifrado/formato/producción Supabase sin tocar; cifras intactas, dinero en céntimos enteros.
+- Checkout confirmado en aine-v236 pese al aviso de ejecución; suite base 925/925 antes de editar y remoto `main` en `5efa90a`.
+- Adri pidió: «Que los iconos de la barra no cambien cuando estén seleccionados». Test primero en rojo: `tests/v237.test.mjs`, 2 casos.
+- Hecho: un solo icono por pestaña, siempre el mismo outline iOS (house, calendar, trisquel intacto, creditcard, slider.horizontal.3). Fuera el crossfade outline→`.fill` (`.ico-stack`/`icoFill`) y el cambio de grosor al activarse: 1.8 en las cuatro pestañas y 1.6 en el trisquel, igual que en reposo. La activa se marca solo con el indicador pastilla y el color.
+- Conservado: barra flotante Material de v236 (etiquetas visibles, indicador 64×32, ripple, fondo 100% opaco sin cristal, muelle WAAPI en el compositor con arrastre con el dedo).
+- Expectativas históricas v213/v232/v236/ios-reference y de versión actualizadas explicándolo, sin borrar cobertura; v229 archivada (≤8 entradas), CAMBIOS regenerado.
+- Suite final: 927 tests, 927 pasados, 0 fallados/cancelados/omitidos. TypeScript 5.9.3: 0 errores. E2E Chromium: 60/60. WebKit no ejecutado.
+- Sonda Chromium raíz 23px a 320/390/402/430 oscuro y 402 claro: 1 SVG por pestaña, grosores computados 1.8/1.8/1.6/1.8/1.8 con Ajustes activa, indicador dentro de la barra, 5 etiquetas enteras, fondo opaco y `backdropFilter: none`, 0 fuera. Capturas en `~/workspace/aine-v237-capturas/`.
+- Caché aine-v237, hash b810bce407105788, `check-cache-version` ok. Build `dist/`: 46 archivos, aine-v237, huella 99f7f064565d9a5e.
+- Parcial: falta el veredicto de Adri en su iPhone (iconos iguales seleccionados o no, indicador y color marcando la activa, fluidez sin transparentarse con su texto grande); nada declarado «verificado en iPhone». C5 sigue sin desplegar (variable y Source pendientes). C2 sin activar; ledger en observación; registro público abierto; sync/cifrado/formato/producción Supabase sin tocar; cifras intactas, dinero en céntimos enteros.

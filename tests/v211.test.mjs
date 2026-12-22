@@ -61,6 +61,6 @@ test('v211/v235: iconos Material 24px, barra 80px a todo ancho', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v236'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v236'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v237'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v237'/);
 });

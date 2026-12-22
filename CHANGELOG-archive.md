@@ -1,3 +1,9 @@
+## aine-v229 · Chips de Tipo uniformes con texto grande (Adri)
+
+- Hecho: a petición de Adri («Se ve mal», captura 2026-12-21 con texto grande), los chips de «Tipo» en «Turno o día» dejan de salir enormes y desiguales según el largo de la palabra (4 + 2, con el padding asimétrico de los chips de categoría): rejilla 3×2 de celdas iguales, 48px de alto, padding simétrico y letra acotada por ancho de pantalla (`clamp(12px,4.1vw,17px)`) para que «Vacaciones» quepa entera a 320-430 sin recorte. Test primero en rojo (`tests/v229.test.mjs`, 2 casos); expectativas de versión anteriores ajustadas a v229 explicándolo, sin borrar cobertura. v221 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium con raíz 23px (320/390/402/430: seis celdas iguales, sin recorte); falta el veredicto de Adri en su iPhone con su tamaño de texto. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v228 · Build de Pages en verde: CI preparada sin fingirla activa
 
 - Hecho: el run de Pages de v227 salió rojo y la causa no era C5: en un checkout limpio, los tests v219/v222 exigían en `.github/workflows/ci.yml` la guardia de cancelados, tsc 5.9.3, check-cache-version y build, pero ese contenido solo vivía en local/`docs/` —la integración no puede escribir workflows (403) y el `ci.yml` real sigue antiguo—. Reproducido en local con el `ci.yml` real y Node 22: 900/902, exactamente esos 2 fallos.

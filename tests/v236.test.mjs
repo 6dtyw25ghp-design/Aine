@@ -27,7 +27,7 @@ test('v236 barra flotante Material con iconos iOS', () => {
   assert.match(g, /ripple/);
   assert.match(g, /Math\.min\(64,/);
   // Iconos iOS: Finanzas pasa a creditcard (no wallet/bolsillo).
-  assert.match(g, /finanzas: \{ label: 'Finanzas', ico: 'card', icoFill: 'cardFill' \}/);
+  assert.match(g, /finanzas: \{ label: 'Finanzas', ico: 'card' \}/); // v237: sin icoFill, icono fijo
   const u = read('util.js');
   assert.match(u, /card: '/);
   assert.match(u, /cardFill: '/);
@@ -40,8 +40,8 @@ test('v236 barra flotante Material con iconos iOS', () => {
   }
 });
 
-test('v236 versión aine-v236', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v236'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v236'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v236$/m);
+test('v236 versión aine-v237', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v237'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v237'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v237$/m);
 });
