@@ -310,14 +310,21 @@ frente a ~5M) da la señal temprana en el propio aparato.
 
 En el panel de Supabase, **Authentication → URL Configuration**:
 
-- **Site URL**: la URL pública de Áine (hoy,
-  `https://6dtyw25ghp-design.github.io/Aine/`).
-- **Redirect URLs**: la misma URL. Hace falta para los enlaces de los
-  correos de confirmación y de recuperación de contraseña: el cliente
-  pide la recuperación con `redirect_to` = origen + ruta de la página
-  actual, y Supabase solo redirige a URLs permitidas; si la URL de Áine
-  cambia (otro dominio o repo) y no se actualiza aquí, esos correos
-  aterrizan en el sitio equivocado o fallan.
+- **Site URL**: `https://6dtyw25ghp-design.github.io/Aine/`
+- **Redirect URLs**: la misma URL,
+  `https://6dtyw25ghp-design.github.io/Aine/`. Hace falta para los
+  enlaces de los correos de confirmación y de recuperación de
+  contraseña: desde v247 el cliente pide ambos con `redirect_to` =
+  origen + ruta de la página actual, y Supabase solo redirige a URLs
+  permitidas; si la URL pedida no está en Redirect URLs, Supabase
+  ignora el `redirect_to` y manda el enlace a la Site URL. Si la
+  Site URL no es la URL pública de Áine (p. ej. quedó la de ejemplo
+  `http://localhost:3000` o la raíz de GitHub Pages sin `/Aine/`), el
+  correo de confirmación aterriza en un **404** (pasó el 2026-12-22:
+  el alta no pasaba `redirect_to` y dependía solo de la Site URL).
+  Cura: dejar Site URL y Redirect URLs exactamente como arriba,
+  guardar, y volver a crear la cuenta o reenviar la confirmación: el
+  enlace ya enviado lleva la URL vieja y seguirá dando 404.
 
 El alta puede exigir confirmar el correo antes de la primera sesión
 (según la configuración de Auth del proyecto); Áine lo contempla y avisa

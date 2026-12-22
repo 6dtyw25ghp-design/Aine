@@ -344,10 +344,16 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
     get session() { return session; },
     get meta() { return meta; },
     setMeta(patch) { meta = { ...meta, ...patch }; saveMeta(); },
-    async signUp(email, password) {
+    async signUp(email, password, redirectTo) {
       const problem = passwordProblem(password);
       if (problem) throw new Error(problem);
-      const data = await request('/auth/v1/signup', {
+      // v247: sin redirect_to, el enlace de confirmación cae en la
+      // Site URL del panel; si esa no es la URL pública de Áine, el
+      // correo aterriza en un 404 (Adri, 2026-12-22). Como en la
+      // recuperación, se pide volver a la página actual; Supabase
+      // solo lo honra si está en Redirect URLs (ver SUPABASE.md).
+      const q = redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : '';
+      const data = await request(`/auth/v1/signup${q}`, {
         method: 'POST', body: { email, password },
       });
       const s = sessionFrom(data);

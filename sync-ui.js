@@ -610,7 +610,7 @@ export function createSyncUI(ctx) {
         try {
           const wantE2E = signup && !!$('#auth-e2e', sheet)?.checked;
           if (signup) {
-            const r = await syncClient.signUp(email, pass);
+            const r = await syncClient.signUp(email, pass, location.origin + location.pathname);
             if (r.needsConfirmation) {
               if (wantE2E) syncClient.setMeta({ e2eOfferPending: true });
               closeSheet(); render();

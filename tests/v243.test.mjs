@@ -27,8 +27,8 @@ test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
   assert.doesNotMatch(g, /class="tab-label"/);
 });
 
-test('v243 versión aine-v246', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v246'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v246'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v246$/m);
+test('v243 versión aine-v247', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v247'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v247'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v247$/m);
 });

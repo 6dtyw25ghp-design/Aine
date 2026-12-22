@@ -1,3 +1,9 @@
+## aine-v239 · Barra silver y círculo silver al trisquel (Adri)
+
+- Hecho: a petición de Adri («Ponle un color silver»), el rojo de v238 pasa a silver en toda la barra: círculo del trisquel en degradado silver (`rgb(241,243,244)` → `rgb(192,192,192)` → `rgb(218,220,224)`) con el trisquel oscuro `rgb(32,33,36)` dentro —blanco sobre silver no se leería; contraste 8,85:1 sobre el tono medio—, indicador pastilla `rgb(95,99,104)` en oscuro con icono activo blanco (6,05:1) y `rgb(218,220,224)` en claro con icono oscuro (11,73:1), ripple en el mismo par silver. Sin rastro del rojo anterior en la barra; iconos fijos de v237, etiquetas, fondo opaco sin cristal y muelle WAAPI intactos. Test primero en rojo (`tests/v239.test.mjs`, 2 casos); expectativas históricas de color y de versión actualizadas explicándolo, sin borrar cobertura. v231 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra silver, círculo silver, etiquetas enteras y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v237 · Iconos de la barra fijos al seleccionar (Adri)
 
 ## aine-v238 · Círculo rojo al trisquel y barra en rojo (Adri)
