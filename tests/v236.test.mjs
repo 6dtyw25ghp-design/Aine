@@ -33,15 +33,15 @@ test('v236 barra flotante Material con iconos iOS', () => {
   assert.match(u, /cardFill: '/);
   // Opaca y sin cristal en todo estado, como v234/v235.
   for (const rule of ios.matchAll(/([^{}]*#tabbar[^{}]*){([^}]*)}/g)) {
-    if (/backdrop-filter/.test(rule[2])) assert.match(rule[2], /backdrop-filter:blur\(24px\)|backdrop-filter:none/);
+    if (/backdrop-filter/.test(rule[2])) assert.match(rule[2], /backdrop-filter:blur\(28px\)|backdrop-filter:none/);
     for (const m of rule[2].matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.ok([.18,.08,.78,.82].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
+        assert.ok([.18,.08,.55,.62].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
   }
 });
 
-test('v236 versión aine-v243', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
+test('v236 versión aine-v244', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
 });

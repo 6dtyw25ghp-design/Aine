@@ -75,11 +75,11 @@ test('[texto] v94 · ios.css es la fuente efectiva de los estados: los semántic
 
 test('[texto] v94 · un solo desenfoque y una sola sombra para la barra compacta y la de pestañas', () => {
   // v234: barras opacas sin cristal; --material-blur queda para el menú contextual.
-  assert.match(ios, /#tabbar\{[^}]*backdrop-filter:blur\(24px\) saturate\(160%\)/); // v243 cristal YouTube
+  assert.match(ios, /#tabbar\{[^}]*backdrop-filter:blur\(28px\) saturate\(180%\)/); // v243 cristal YouTube
   assert.doesNotMatch(ios, /#compact-bar[^{]*\{[^}]*backdrop-filter/);
   assert.match(ios, /--bar-bg:rgb\(28,28,30\)/);
-  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\);overflow:hidden;box-shadow:0 10px 30px/); // v197: --bar-shadow estaba sombreada por la sombra Liquid Glass efectiva
-  assert.equal((ios.match(/blur\(24px\)/g) || []).length, 3); // v243: -webkit- y estándar, un solo desenfoque
+  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\),0 10px 30px/); // v197: --bar-shadow estaba sombreada por la sombra Liquid Glass efectiva
+  assert.equal((ios.match(/blur\(28px\)/g) || []).length, 2); // v244: -webkit- y estándar, un solo desenfoque
 });
 
 test('[texto] v94 · los gráficos usan el acento y el gris de sistema, no los grises plateados --chart*', () => {

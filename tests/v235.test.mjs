@@ -25,8 +25,8 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   for (const rule of v235.matchAll(/([^{}]*#tabbar[^{}]*)\{([^}]*)\}/g))
     for (const m of rule[2].matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.ok([.18,.08,.78,.82].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
-  assert.match(v235, /#tabbar\{[^}]*backdrop-filter:blur\(24px\)/); // v243 cristal único
+        assert.ok([.18,.08,.55,.62].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
+  assert.match(v235, /#tabbar\{[^}]*backdrop-filter:blur\(28px\)/); // v243 cristal único
   // Etiqueta visible en el DOM y ripple Material al tocar.
   const g = read('gestures.js');
   assert.doesNotMatch(g, /class="tab-label"/); // v242 YouTube
@@ -35,8 +35,8 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   assert.match(g, /Math\.min\(64,/);
 });
 
-test('v235 versión aine-v243', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
+test('v235 versión aine-v244', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
 });

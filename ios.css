@@ -404,7 +404,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
    56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
    sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
    dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
-#tabbar{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));width:auto;max-width:560px;margin:0 auto;padding:0;bottom:max(12px,env(safe-area-inset-bottom));min-height:56px;border-radius:28px;transform:translateZ(0);background:rgba(18,18,18,.78);background-color:rgba(18,18,18,.78);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
+#tabbar{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));width:auto;max-width:560px;margin:0 auto;padding:0;bottom:max(32px,calc(env(safe-area-inset-bottom) - 2px));min-height:56px;border-radius:28px;transform:translateZ(0);background:rgba(15,15,15,.55);background-color:rgba(15,15,15,.55);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
      lente sobresale por arriba/abajo como la nativa al arrastrar. */
   /* v199 (captura de Adri, iPhone con texto grande): el recorte solo en X
      con Y visible puede computar en Safari como recorte
@@ -414,7 +414,7 @@ html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
      el contenido crece con Dynamic Type, y translateZ(0) para que
      fixed tenga capa propia y no se corte al bajar. */
   border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.45);isolation:isolate}
-html[data-theme="light"] #tabbar{background:rgba(248,248,248,.82);background-color:rgba(248,248,248,.82);box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),0 10px 30px rgba(20,20,40,.20)}
+html[data-theme="light"] #tabbar{background:rgba(248,248,248,.62);background-color:rgba(248,248,248,.62);box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),0 10px 30px rgba(20,20,40,.20)}
 #tabbar .tabs{min-height:56px;height:56px;padding:0 4px}
 /* v211 (Adri): sin nombres, icono más grande (25→30px) centrado en
    la misma barra de 64px; objetivo táctil de 56px intacto. */
@@ -444,7 +444,7 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgba(0,0,0,.08);bo
    su propio alto: el borde inferior queda idéntico en toda pestaña.
    Sin dvh (Safari antiguo) manda la regla base con bottom. */
 html,body{min-height:100dvh}
-@supports (height:100dvh){#tabbar{top:100dvh;bottom:auto;transform:translateY(calc(-100% - max(12px,env(safe-area-inset-bottom)))) translateZ(0)}}
+@supports (height:100dvh){#tabbar{top:100dvh;bottom:auto;transform:translateY(calc(-100% - max(32px,calc(env(safe-area-inset-bottom) - 2px)))) translateZ(0)}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
 .scrim{background:rgba(0,0,0,.4)}
@@ -572,7 +572,7 @@ details.fold .fold-body{opacity:1;border-radius:0 0 20px 20px}
    de styles.css: se redeclaran aquí, donde mandan. */
 .add-hero .chev{color:inherit}
 @media (prefers-contrast:more){:root{--dim:var(--contrast-dim);--muted:var(--contrast-dim);--chev:var(--contrast-dim);--hairline:var(--contrast-hairline)}}
-@media (prefers-reduced-transparency:reduce){#tabbar{background:rgb(18,18,18);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="light"] #tabbar{background:rgb(248,248,248)}
+@media (prefers-reduced-transparency:reduce){#tabbar{background:rgb(15,15,15);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="light"] #tabbar{background:rgb(248,248,248)}
 #tabbar.dragging .pill-bg{background:var(--surface2)}}
 @media (forced-colors:active){.card,#tabbar,.segmented,.sheet{border:1px solid ButtonText}}
 .sheet-foot{background:var(--sheet-bg,var(--surface))}
@@ -612,7 +612,7 @@ html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(-
    las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
    casi invisible); Añadir es un círculo relleno de acento con el
    trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
-html:not([data-theme="light"]) #tabbar{background:rgba(18,18,18,.78);background-color:rgba(18,18,18,.78)}
+html:not([data-theme="light"]) #tabbar{background:rgba(15,15,15,.55);background-color:rgba(15,15,15,.55)}
 html:not([data-theme="light"]) #tabbar .tab{color:rgb(255,255,255)}
 html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(255,255,255)}
 html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.18);border-radius:24px}

@@ -117,5 +117,5 @@ test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas',
   assert.match(bar, /transform:translateZ\(0\)/);
   // Pegada abajo con safe-area y colores WhatsApp intactos.
   // v212 (Adri): hueco +6px, max(18px, safe-area-7px).
-  assert.match(bar, /bottom:max\(12px,env\(safe-area-inset-bottom\)\)/); // v236 flotante
+  assert.match(bar, /bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/); // v236 flotante
 });

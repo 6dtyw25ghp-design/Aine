@@ -22,14 +22,14 @@ test('v234/v243 barra: un solo material de cristal en todo estado', () => {
     const css = read(file);
     for (const { sel, body } of tabbarRules(css)) {
       if (!/prefers-reduced-transparency/.test(sel) && /backdrop-filter/.test(body))
-        assert.match(body, /backdrop-filter:blur\(24px\) saturate\(160%\)|backdrop-filter:none/,
+        assert.match(body, /backdrop-filter:blur\(28px\) saturate\(180%\)|backdrop-filter:none/,
           `${file} ${sel}: cristal único v243`);
       // Fondo de la barra (no cápsula ni pestaña): ninguna capa con
       // alfa < 1; opaco de verdad, no .97.
       if (!/\.pill-bg|\.tab\b|\.tabs\b|\.ico/.test(sel)) {
         for (const m of body.matchAll(/background:([^;}]+)/g)) {
           for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-            assert.ok([.78,.82].includes(Number(a[1])), `${file} ${sel}: cristal YouTube (${m[1]})`);
+            assert.ok([.55,.62].includes(Number(a[1])), `${file} ${sel}: cristal YouTube (${m[1]})`);
           assert.doesNotMatch(m[1], /var\(--bar-bg\)/,
             `${file} ${sel}: sin --bar-bg translúcido`);
         }
@@ -44,7 +44,7 @@ test('v234/v243 barra: un solo material de cristal en todo estado', () => {
   for (const { sel, body } of tabbarRules(v234))
     for (const m of body.matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.ok([.18,.08,.78,.82].includes(Number(a[1])), `v243 ${sel}: cristal (${m[1]})`);
+        assert.ok([.18,.08,.55,.62].includes(Number(a[1])), `v243 ${sel}: cristal (${m[1]})`);
   // Sin clase de material que cambie al moverse.
   assert.doesNotMatch(read('gestures.js'), /classList\.(add|remove)\('moving'\)/);
 });
@@ -76,8 +76,8 @@ test('v234 muelle: keyframes WAAPI en compositor, interrumpible, antes del rende
     .transform.match(/translate3d\((-?[\d.]+)px/)[1]), 100);
 });
 
-test('v234 versión aine-v243', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
+test('v234 versión aine-v244', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
 });

@@ -1744,7 +1744,7 @@ export const scenarios = [
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
-      assert.equal(bar.backgroundColor, 'rgba(18, 18, 18, 0.78)',
+      assert.equal(bar.backgroundColor, 'rgba(15, 15, 15, 0.55)',
         'barra Material opaca v235: surface-container sólido sin cristal');
       // v234 (Adri: v233 seguía transparentándose): un solo material
       // opaco sin backdrop en todo estado; .moving ya ni existe como
@@ -1757,8 +1757,8 @@ export const scenarios = [
         b.classList.remove('moving');
         return out;
       });
-      assert.equal(moving.bg, 'rgba(18, 18, 18, 0.78)', 'cristal YouTube en movimiento v243, mismo material');
-      assert.match(moving.bf, /blur\(24px\)/, 'cristal único siempre (v243)');
+      assert.equal(moving.bg, 'rgba(15, 15, 15, 0.55)', 'cristal YouTube en movimiento v244, mismo material');
+      assert.match(moving.bf, /blur\(28px\)/, 'cristal único siempre (v243)');
       // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
       // cortar iconos/etiquetas por abajo con texto grande; la lente
       // sigue dentro por clampPillX y se verifica en el escenario v199.
@@ -2032,7 +2032,7 @@ export const scenarios = [
           worstBottom: Math.max(...parts.map(r => r.bottom)),
           worstTop: Math.min(...parts.map(r => r.top)) };
       });
-      assert.ok(Math.abs((g.vh - g.barBottom) - 12) <= 1, // v236: flotante, hueco 12px
+      assert.ok(Math.abs((g.vh - g.barBottom) - 32) <= 1, // v244: flotante YouTube, hueco 32px
         `${tab}: barra flotante (bottom=${g.barBottom}, vh=${g.vh})`);
       assert.ok(g.worstBottom <= g.barBottom - 2 && g.worstTop >= g.barTop + 2,
         `${tab}: iconos/etiquetas enteros dentro de la barra ${JSON.stringify(g)}`);
@@ -2313,7 +2313,7 @@ export const scenarios = [
     });
     assert.ok(heights.mid.h < heights.openH - 5 && heights.mid.h > 46,
       `cierre con altura intermedia, no salto: ${JSON.stringify(heights)}`);
-    assert.match(heights.mid.blur, /blur\(24px\)/); // v243 cristal único
+    assert.match(heights.mid.blur, /blur\(28px\)/); // v244 cristal único
     assert.equal(heights.mid.expanded, 'false');
     assert.ok(heights.mid2 > heights.mid.h, `reapertura interrumpida sube: ${JSON.stringify(heights)}`);
     assert.equal(heights.open, true);

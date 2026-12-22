@@ -94,7 +94,7 @@ test('[texto] barra inferior: Material 3 como Android nativo (v235)', () => {
   // v235 (Adri: «igual que android nativo»): Navigation Bar a todo
   // ancho pegada abajo, 80px + safe-area, sin radio ni sombra.
   assert.match(ios, /#tabbar\{left:max\(16px,env\(safe-area-inset-left\)\);right:max\(16px,env\(safe-area-inset-right\)\);[^}]*min-height:56px;border-radius:28px/);
-  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\);overflow:hidden/);
+  assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\),0 10px 30px/);
   // Indicador pastilla 64×32 tras el icono, opaco, sin cristal.
   assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:48px;background:rgba\(255,255,255,\.18\)/);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:48px;top:4px/);

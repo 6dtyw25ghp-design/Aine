@@ -66,7 +66,7 @@ test('[texto] v168 · chevron AA en claro y blanco en «Cerrar el día»', () =>
 
 test('[texto] v168 · accesibilidad no anulada por la capa iOS', () => {
   assert.match(ios, /@media \(prefers-contrast:more\)\{:root\{--dim:var\(--contrast-dim\)/);
-  assert.match(ios, /@media \(prefers-reduced-transparency:reduce\)\{#tabbar\{background:rgb\(18,18,18\)/); // v234: ya sin cristal siempre
+  assert.match(ios, /@media \(prefers-reduced-transparency:reduce\)\{#tabbar\{background:rgb\(15,15,15\)/); // v234: ya sin cristal siempre
   assert.match(ios, /@media \(forced-colors:active\)\{\.card,#tabbar,\.segmented,\.sheet\{border:1px solid ButtonText\}/);
 });
 

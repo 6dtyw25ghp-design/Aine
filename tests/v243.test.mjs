@@ -12,7 +12,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // pestañas nuestras: la pastilla se estrecha a su segmento.
 test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
   const css = read('ios.css'), g = read('gestures.js');
-  assert.match(css, /#tabbar\{left:max\(16px,env\(safe-area-inset-left\)\);right:max\(16px,env\(safe-area-inset-right\)\)[^}]*min-height:56px;border-radius:28px[^}]*background:rgba\(18,18,18,\.78\)[^}]*backdrop-filter:blur\(24px\) saturate\(160%\)[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\)/);
+  assert.match(css, /#tabbar\{left:max\(16px,env\(safe-area-inset-left\)\);right:max\(16px,env\(safe-area-inset-right\)\)[^}]*min-height:56px;border-radius:28px[^}]*background:rgba\(15,15,15,\.55\)[^}]*backdrop-filter:blur\(28px\) saturate\(180%\)[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\)/);
   assert.match(css, /#tabbar \.tabs\{min-height:56px;height:56px;padding:0 4px\}/);
   assert.match(css, /#tabbar \.tab\{[^}]*color:rgb\(255,255,255\)[^}]*min-height:56px/);
   assert.match(css, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.7\}/);
@@ -27,8 +27,8 @@ test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
   assert.doesNotMatch(g, /class="tab-label"/);
 });
 
-test('v243 versión aine-v243', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
+test('v243 versión aine-v244', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
 });

@@ -23,7 +23,7 @@ test('v232 barra: sin layout ni DOM por evento; cristal fuera hasta asentar', ()
   assert.match(g, /\.animate\(frames/);
   const css = read('ios.css');
   const v232 = css.slice(css.indexOf('v232'));
-  assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(24px\)/); // v243 cristal único siempre
+  assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(28px\)/); // v243 cristal único siempre
   assert.doesNotMatch(v232, /transition:[^;}]*\b(width|height|top|left|box-shadow|background)\b/);
 });
 
@@ -38,8 +38,8 @@ test('v232 iconos de barra rediseñados, trisquel intacto', () => {
   assert.match(g, /ajustes: \{ label: 'Ajustes', ico: 'sliders' \}/); // v237 sin icoFill
 });
 
-test('v232 versión aine-v243', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v243'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v243'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v243$/m);
+test('v232 versión aine-v244', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v244'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v244'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v244$/m);
 });
