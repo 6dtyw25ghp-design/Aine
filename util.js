@@ -53,9 +53,13 @@ export const ICON_PATHS = {
   // Finanzas, mandos en Ajustes). Outline en reposo y fill macizo en
   // la activa, precargados ambos en la barra (crossfade, sin parsear
   // SVG al cruzar de pestaña: era parte del tirón en Safari).
-  home: '<path d="M4.2 11.2 12 4l7.8 7.2"/><path d="M6.2 9.6v9.2a2.2 2.2 0 0 0 2.2 2.2h7.2a2.2 2.2 0 0 0 2.2-2.2V9.6"/><path d="M10.2 21v-4.6a1.8 1.8 0 0 1 3.6 0V21"/>',
+  // v246 (Adri: «mismo iconos que iOS»): glifos SF Symbols en
+  // contorno en la barra YouTube — house, calendar, creditcard y
+  // slider.horizontal.3. Fuera la casa maciza de YouTube (v243) y
+  // los puntos del calendario; trisquel intacto.
+  home: '<path d="M3.6 10.8 12 3.4l8.4 7.4"/><path d="M5.8 9.2v10a1.8 1.8 0 0 0 1.8 1.8h8.8a1.8 1.8 0 0 0 1.8-1.8v-10"/><path d="M9.8 21v-5.2a2.2 2.2 0 0 1 4.4 0V21"/>',
   homeFill: '<path class="sf-fill" fill-rule="evenodd" d="M12 2.8 21.2 11a1.7 1.7 0 0 1-2.3 2.5l-1-.9v6.2a2.7 2.7 0 0 1-2.7 2.7H8.8a2.7 2.7 0 0 1-2.7-2.7v-6.2l-1 .9A1.7 1.7 0 0 1 2.8 11zM10.2 21.2v-4.8a1.8 1.8 0 0 1 3.6 0v4.8z"/>',
-  calendar: '<path d="M8 3v3.2M16 3v3.2"/><rect x="3.4" y="5" width="17.2" height="15.6" rx="3.6"/><path d="M3.4 10h17.2"/><circle class="sf-fill" cx="8" cy="14.2" r="1.25"/><circle class="sf-fill" cx="12" cy="14.2" r="1.25"/><circle class="sf-fill" cx="16" cy="14.2" r="1.25"/><circle class="sf-fill" cx="8" cy="17.6" r="1.25"/><circle class="sf-fill" cx="12" cy="17.6" r="1.25"/>',
+  calendar: '<path d="M7.5 3v3M16.5 3v3"/><rect x="3.2" y="5" width="17.6" height="15.8" rx="3.4"/><path d="M3.2 10.2h17.6"/>',
   calendarFill: '<path d="M8 3v3.2M16 3v3.2"/><path class="sf-fill" fill-rule="evenodd" d="M7 5h10a3.6 3.6 0 0 1 3.6 3.6v8.4A3.6 3.6 0 0 1 17 20.6H7A3.6 3.6 0 0 1 3.4 17V8.6A3.6 3.6 0 0 1 7 5zM3.4 9.2h17.2v1.8H3.4zM8 15.45a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM12 15.45a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM16 15.45a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM8 18.85a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM12 18.85a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   wallet: '<path d="M4.6 7.2A2.8 2.8 0 0 1 7.4 4.4h9.4a2.8 2.8 0 0 1 2.8 2.8v1.4"/><path d="M4.6 7.2v9.6a2.8 2.8 0 0 0 2.8 2.8h10.4a2.8 2.8 0 0 0 2.8-2.8v-4.2a2.8 2.8 0 0 0-2.8-2.8H7.4a2.8 2.8 0 0 1-2.8-2.6z"/><circle class="sf-fill" cx="16.6" cy="14.7" r="1.35"/>',

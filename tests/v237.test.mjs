@@ -12,7 +12,7 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   assert.doesNotMatch(g, /icoFill/);
   assert.doesNotMatch(g, /ico-stack/);
   for (const line of [
-    "hoy: { label: 'Hoy', ico: 'homeFill' }",
+    "hoy: { label: 'Hoy', ico: 'home' }",
     "calendario: { label: 'Calendario', ico: 'calendar' }",
     "anadir: { label: 'Añadir', ico: 'trisquel' }",
     "finanzas: { label: 'Finanzas', ico: 'card' }",
@@ -21,8 +21,8 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   const ios = read('ios.css');
   assert.doesNotMatch(ios, /ico-stack/);
   // Mismo grosor activa que en reposo (1.8): ni 1.7 ni 1.4.
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.7\}/);
-  assert.doesNotMatch(ios, /#tabbar \.tab\.active \.svg-ico[^{]*\{stroke-width:(?!1\.7\})/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.8\}/);
+  assert.doesNotMatch(ios, /#tabbar \.tab\.active \.svg-ico[^{]*\{stroke-width:(?!1\.8\})/);
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px;stroke-width:1\.6\}/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.svg-ico,#tabbar \.tab\.add\.focused \.svg-ico\{stroke-width:1\.6\}/);
   // Lo que sí marca la activa: indicador pastilla y color.
@@ -31,8 +31,8 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   assert.match(g, /paintTabs/);
 });
 
-test('v237 versión aine-v245', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v245'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v245'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v245$/m);
+test('v237 versión aine-v246', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v246'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v246'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v246$/m);
 });

@@ -78,7 +78,7 @@ test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el de
   assert.match(ios, /#tabbar \.pill-bg\{top:6px;height:40px;[^}]*border-radius:20px;[^}]*border:0;[^}]*filter:none[^}]*\}/); // v235 indicador 64×32
   // Ningún icono lleva sombra/filtro y el activo no engorda el trazo.
   assert.match(ios, /#tabbar \.tab \.ico,#tabbar \.tab \.svg-ico\{box-shadow:none;filter:none;text-shadow:none\}/);
-  assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/); // v237: mismo trazo que en reposo, icono fijo
+  assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.8\}/); // v237: mismo trazo que en reposo, icono fijo
   assert.match(ios, /#tabbar,#tabbar \.tab\{touch-action:none\}/);
   // Mantener y deslizar: captura en la barra, seguimiento 1:1 y selección al soltar.
   assert.match(gestures, /setPointerCapture/);

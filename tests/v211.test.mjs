@@ -46,7 +46,7 @@ test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
   const ios = src('ios.css');
   assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:52px/);
   assert.match(ios, /#tabbar \.tab \.ico\{width:32px;height:32px/);
-  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.7\}/);
+  assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.8\}/);
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px;stroke-width:1\.6\}/);
   // Misma altura de barra que v199-v210: no se mueve en Ajustes.
   assert.match(ios, /#tabbar \.tabs\{min-height:52px;height:52px;padding:0 4px\}/);
@@ -61,6 +61,6 @@ test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v245'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v245'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v246'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v246'/);
 });

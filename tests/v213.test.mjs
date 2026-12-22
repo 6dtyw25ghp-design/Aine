@@ -45,7 +45,8 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('v213 · iconos de barra; trisquel intacto (set v232, sin cambio al seleccionar desde v237)', async () => {
   const { ICON_PATHS } = await import('../util.js');
   for (const n of ['homeFill', 'calendarFill', 'walletFill']) assert.ok(ICON_PATHS[n], n);
-  assert.match(ICON_PATHS.calendar, /sf-fill/); // v232: puntos de día en el calendario nuevo
+  assert.doesNotMatch(ICON_PATHS.calendar, /sf-fill/); // v246: calendar SF sin puntos (antes v232 con puntos)
+  assert.match(ICON_PATHS.calendarFill, /sf-fill/);
   assert.equal((ICON_PATHS.sliders.match(/<circle/g) || []).length, 3); // tres mandos, también en el set v232
   const g = src('gestures.js');
   assert.match(g, /anadir: \{ label: 'Añadir', ico: 'trisquel' \}/);

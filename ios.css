@@ -421,7 +421,7 @@ html[data-theme="light"] #tabbar{background:rgba(248,248,248,.55);background-col
 #tabbar .tab{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:500;color:rgb(255,255,255);min-width:0;min-height:52px;padding:0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
 #tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:none;box-shadow:none}
 #tabbar .tab.add>.ico{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb(255,255,255);box-shadow:none;border:2px solid currentColor}/* v239: círculo silver al trisquel (Adri), trisquel oscuro por contraste, márgenes -4 para alinear la etiqueta */
-#tabbar .tab .svg-ico{width:26px;height:26px;stroke-width:1.7}
+#tabbar .tab .svg-ico{width:26px;height:26px;stroke-width:1.8}/* v246: trazo SF iOS */
 #tabbar .tab.active{color:rgb(255,255,255);font-weight:600}
 #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}
 #tabbar .pill-bg{top:6px;height:40px;background:rgba(255,255,255,.20);border-radius:20px;box-shadow:none;border:0;filter:none;will-change:transform;transition:none}
@@ -430,7 +430,7 @@ html[data-theme="light"] #tabbar .pill-bg{background:rgba(0,0,0,.08);box-shadow:
 html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
 #tabbar,#tabbar .tab{touch-action:none}
 #tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
-#tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.7}/* v237: mismo grosor que en reposo */
+#tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.8}/* v237: mismo grosor que en reposo */
 #tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.6}/* v237: trisquel igual que en reposo */
 @media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:40px;top:6px}}
 /* v212 (Adri): hueco bajo la barra +6px (12→18 sin safe-area,

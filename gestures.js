@@ -134,7 +134,7 @@ export function createGestures(ctx) {
   // la activa se marca solo con el indicador pastilla y el color.
   /** @type {Record<string, {label: string, ico: string}>} */
   const TAB_META = {
-    hoy: { label: 'Hoy', ico: 'homeFill' },
+    hoy: { label: 'Hoy', ico: 'home' },
     calendario: { label: 'Calendario', ico: 'calendar' },
     anadir: { label: 'Añadir', ico: 'trisquel' },
     finanzas: { label: 'Finanzas', ico: 'card' },
