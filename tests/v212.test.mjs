@@ -14,22 +14,22 @@ test('v212: la barra sube 6px, igual en toda pestaña', () => {
   const supports = ios.match(/@supports \(height:100dvh\)\{[^}]*#tabbar\{[^}]*\}[^}]*\}/)?.[0] || '';
   assert.match(supports, /top:100dvh/);
   assert.match(supports, /bottom:auto/);
-  assert.match(supports, /transform:translateY\(-100%\) translateZ\(0\)/);
-  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*bottom:0/);
+  assert.match(supports, /transform:translateY\(calc\(-100% - max\(12px,env\(safe-area-inset-bottom\)\)\)\) translateZ\(0\)/);
+  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*bottom:max\(12px,env\(safe-area-inset-bottom\)\)/);
   // Ni rastro del hueco anterior en la barra.
   assert.doesNotMatch(ios, /#tabbar\{[^}]*max\(12px,calc\(env\(safe-area-inset-bottom\) - 13px\)\)/);
 });
 
 test('v212: altura, iconos y colores sin cambio', () => {
   const ios = src('ios.css');
-  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*min-height:calc\(80px/);
-  assert.match(ios, /#tabbar \.tabs\{min-height:80px;height:80px;padding:0\}/);
+  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*min-height:72px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px;padding:0 4px\}/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px;stroke-width:1\.8\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgb\(27,27,33\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgb\(0,74,119\)/);
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v235'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v235'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v236'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v236'/);
 });

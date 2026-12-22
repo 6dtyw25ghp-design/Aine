@@ -60,6 +60,11 @@ export const ICON_PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   wallet: '<path d="M4.6 7.2A2.8 2.8 0 0 1 7.4 4.4h9.4a2.8 2.8 0 0 1 2.8 2.8v1.4"/><path d="M4.6 7.2v9.6a2.8 2.8 0 0 0 2.8 2.8h10.4a2.8 2.8 0 0 0 2.8-2.8v-4.2a2.8 2.8 0 0 0-2.8-2.8H7.4a2.8 2.8 0 0 1-2.8-2.6z"/><circle class="sf-fill" cx="16.6" cy="14.7" r="1.35"/>',
   walletFill: '<path class="sf-fill" fill-rule="evenodd" d="M7.4 4.6h9.4a2.8 2.8 0 0 1 2.8 2.8v9.4a2.8 2.8 0 0 1-2.8 2.8H7.4a2.8 2.8 0 0 1-2.8-2.8V7.4a2.8 2.8 0 0 1 2.8-2.8zM4.6 9.3h15v1.7h-15zM16.6 16.35a1.35 1.35 0 1 0 0-2.7 1.35 1.35 0 0 0 0 2.7z"/>',
+  // v236 (Adri: «iconos de iOS en la barra»): creditcard de SF
+  // Symbols para Finanzas (sustituye al bolsillo v232 en la barra;
+  // wallet sigue para otros usos). Outline y .fill precargados.
+  card: '<rect x="2.8" y="5.2" width="18.4" height="13.6" rx="2.8"/><path d="M2.8 9.6h18.4"/><path d="M6 15.2h4"/>',
+  cardFill: '<path class="sf-fill" fill-rule="evenodd" d="M5.6 5.2h12.8a2.8 2.8 0 0 1 2.8 2.8v8a2.8 2.8 0 0 1-2.8 2.8H5.6A2.8 2.8 0 0 1 2.8 16V8a2.8 2.8 0 0 1 2.8-2.8zM2.8 9.6h18.4v1.8H2.8zM6 16.1h4v-1.8H6z"/>',
   sliders: '<path d="M3.6 6.4h9M17.6 6.4h2.8"/><circle cx="15.1" cy="6.4" r="2.5"/><path d="M3.6 12h3.4M12 12h8.4"/><circle cx="9.5" cy="12" r="2.5"/><path d="M3.6 17.6h7.2M15.8 17.6h4.6"/><circle cx="13.3" cy="17.6" r="2.5"/>',
   slidersFill: '<path d="M3.6 6.4h9M17.6 6.4h2.8"/><circle class="sf-fill" cx="15.1" cy="6.4" r="2.9"/><path d="M3.6 12h3.4M12 12h8.4"/><circle class="sf-fill" cx="9.5" cy="12" r="2.9"/><path d="M3.6 17.6h7.2M15.8 17.6h4.6"/><circle class="sf-fill" cx="13.3" cy="17.6" r="2.9"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.4 4.4"/>',

@@ -37,7 +37,7 @@
 ✔ v194 a 320: mínimo 12px y objetivos táctiles ≥44
 ✔ geometría v180-v195: barra, calendario, texto grande y lente (sustituye regex CSS)
 ✔ v199 geometría: gráfico y Transferencia sin pegarse a 320 con raíz 23
-✔ v199/v235 barra Material: pegada al borde e iconos enteros a 402 raíz 23 tras scroll
+✔ v199/v236 barra flotante Material: separada del borde e iconos enteros a 402 raíz 23 tras scroll
 ✔ v217 V1 estrecho 195/260: sin desborde horizontal ni solape título-importe
 ✔ v217 V2 teclado: la coma se ve entera y cambia el importe
 ✔ v217 S4 Semana: cambiar, navegar, abrir día y volver a Mes

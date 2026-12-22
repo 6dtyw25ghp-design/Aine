@@ -75,7 +75,7 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
 test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {
   const gestures = read('gestures.js');
   // La cápsula cubre icono+etiqueta (58px), sin sombra ni borde que la despegue.
-  assert.match(ios, /#tabbar \.pill-bg\{top:12px;height:32px;[^}]*border-radius:16px;[^}]*border:0;[^}]*filter:none[^}]*\}/); // v235 indicador 64×32
+  assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px;[^}]*border-radius:16px;[^}]*border:0;[^}]*filter:none[^}]*\}/); // v235 indicador 64×32
   // Ningún icono lleva sombra/filtro y el activo no engorda el trazo.
   assert.match(ios, /#tabbar \.tab \.ico,#tabbar \.tab \.svg-ico\{box-shadow:none;filter:none;text-shadow:none\}/);
   assert.match(ios, /#tabbar \.tab\.active \.svg-ico,#tabbar \.tab\.focused \.svg-ico\{stroke-width:1\.7\}/); // trazo sin engordar
@@ -93,11 +93,11 @@ test('[texto] barra inferior: Material 3 como Android nativo (v235)', () => {
   const gestures = read('gestures.js');
   // v235 (Adri: «igual que android nativo»): Navigation Bar a todo
   // ancho pegada abajo, 80px + safe-area, sin radio ni sombra.
-  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*min-height:calc\(80px \+ env\(safe-area-inset-bottom\)\);border-radius:0/);
+  assert.match(ios, /#tabbar\{left:max\(12px,env\(safe-area-inset-left\)\);right:max\(12px,env\(safe-area-inset-right\)\);[^}]*min-height:72px;border-radius:36px/);
   assert.match(ios, /#tabbar\{[^}]*border:0;overflow:hidden/);
   // Indicador pastilla 64×32 tras el icono, opaco, sin cristal.
-  assert.match(ios, /#tabbar \.pill-bg\{top:12px;height:32px;background:rgb\(0,74,119\)/);
-  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:32px;top:12px/);
+  assert.match(ios, /#tabbar \.pill-bg\{top:8px;height:32px;background:rgb\(0,74,119\)/);
+  assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:32px;top:8px/);
   assert.match(gestures, /bar\.classList\.add\('dragging'\)/);
   assert.match(gestures, /tw = bw \/ TABS\.length/);
   assert.match(gestures, /pw: Math\.min\(64,/);

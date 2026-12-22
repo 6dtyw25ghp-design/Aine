@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v236
+
+## Barra flotante con iconos iOS, Material conservado (Adri)
+
+- Hecho: a petición de Adri («Iconos de iOS en la barra y hazla flotante», justo después de la v235 Android), interpretación aplicada: se conserva Material —etiquetas visibles, indicador pastilla 64×32, ripple al tocar, colores tonales azules, fondo 100% opaco sin cristal y muelle WAAPI en el compositor con arrastre con el dedo— y solo cambian las dos cosas pedidas. La barra deja de ir a todo ancho pegada abajo y flota como cápsula separada de los bordes: 12px laterales (con safe-area), hueco inferior `max(12px, safe-area)`, 72px de alto, radio 36 y sombra; anclada por `100dvh` como siempre para que no se mueva entre pestañas.
+- Hecho: iconos estilo iOS/SF Symbols con `.fill` en la activa (house, calendar, creditcard —nuevo, sustituye al bolsillo de Finanzas en la barra— y slider.horizontal.3), precargados outline/fill con crossfade como en v232; trisquel de Añadir intacto. Test primero en rojo (`tests/v236.test.mjs`, 2 casos); expectativas históricas de barra/versión actualizadas explicándolo, sin borrar cobertura. v228 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (flotante, iconos iOS, etiquetas enteras y fluidez sin transparentarse). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v235
 
 ## Barra inferior Material 3, como Android nativo (Adri)
@@ -60,12 +69,3 @@
 - Hecho: a petición de Adri («Se ve mal», captura 2026-12-21 con texto grande), los chips de «Tipo» en «Turno o día» dejan de salir enormes y desiguales según el largo de la palabra (4 + 2, con el padding asimétrico de los chips de categoría): rejilla 3×2 de celdas iguales, 48px de alto, padding simétrico y letra acotada por ancho de pantalla (`clamp(12px,4.1vw,17px)`) para que «Vacaciones» quepa entera a 320-430 sin recorte. Test primero en rojo (`tests/v229.test.mjs`, 2 casos); expectativas de versión anteriores ajustadas a v229 explicándolo, sin borrar cobertura. v221 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium con raíz 23px (320/390/402/430: seis celdas iguales, sin recorte); falta el veredicto de Adri en su iPhone con su tamaño de texto. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v228
-
-## Build de Pages en verde: CI preparada sin fingirla activa
-
-- Hecho: el run de Pages de v227 salió rojo y la causa no era C5: en un checkout limpio, los tests v219/v222 exigían en `.github/workflows/ci.yml` la guardia de cancelados, tsc 5.9.3, check-cache-version y build, pero ese contenido solo vivía en local/`docs/` —la integración no puede escribir workflows (403) y el `ci.yml` real sigue antiguo—. Reproducido en local con el `ci.yml` real y Node 22: 900/902, exactamente esos 2 fallos.
-- Hecho: expectativas corregidas explicándolo, sin borrar cobertura: la guardia se exige donde sí está (`docs/ci-workflow.yml` preparada y `pages.yml` creado por Adri, que sí falla con cancelados) y el `ci.yml` local del checkout queda igualado al real para que un verde local no vuelva a mentir. Test primero en rojo (`tests/v228.test.mjs`, 2 casos). v220 archivada (≤8 entradas).
-- Parcial: actualizar el `ci.yml` real sigue siendo paso manual de Adri (pegar `docs/ci-workflow.yml`); hasta entonces CI corre la suite sin guardia y con tsc 5.6.3, aunque Pages sí lleva guardia. C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions tras build en verde. Nada declarado «verificado en iPhone».
-- No hecho: C2 sigue sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

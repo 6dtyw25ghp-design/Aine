@@ -2011,7 +2011,7 @@ export const scenarios = [
       `Transferencia desborda: ${JSON.stringify(geo.transfer)}`);
     assert.deepEqual(errors, []); await ctx.close();
   }],
-  ['v199/v235 barra Material: pegada al borde e iconos enteros a 402 raíz 23 tras scroll',
+  ['v199/v236 barra flotante Material: separada del borde e iconos enteros a 402 raíz 23 tras scroll',
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 402 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
@@ -2032,8 +2032,8 @@ export const scenarios = [
           worstBottom: Math.max(...parts.map(r => r.bottom)),
           worstTop: Math.min(...parts.map(r => r.top)) };
       });
-      assert.ok(Math.abs(g.barBottom - g.vh) <= 1, // v235: pegada al borde inferior
-        `${tab}: barra pegada abajo (bottom=${g.barBottom}, vh=${g.vh})`);
+      assert.ok(Math.abs((g.vh - g.barBottom) - 12) <= 1, // v236: flotante, hueco 12px
+        `${tab}: barra flotante (bottom=${g.barBottom}, vh=${g.vh})`);
       assert.ok(g.worstBottom <= g.barBottom - 2 && g.worstTop >= g.barTop + 2,
         `${tab}: iconos/etiquetas enteros dentro de la barra ${JSON.stringify(g)}`);
       assert.ok(g.pillL >= g.barL - 0.5 && g.pillR <= g.barR + 0.5,

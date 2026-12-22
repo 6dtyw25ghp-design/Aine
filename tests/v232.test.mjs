@@ -38,8 +38,8 @@ test('v232 iconos de barra rediseñados, trisquel intacto', () => {
   assert.match(g, /ajustes: \{ label: 'Ajustes', ico: 'sliders', icoFill: 'slidersFill' \}/);
 });
 
-test('v232 versión aine-v235', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v235'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v235'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v235$/m);
+test('v232 versión aine-v236', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v236'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v236'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v236$/m);
 });

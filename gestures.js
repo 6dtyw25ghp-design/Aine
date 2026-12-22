@@ -115,7 +115,7 @@ export function createGestures(ctx) {
     hoy: { label: 'Hoy', ico: 'home', icoFill: 'homeFill' },
     calendario: { label: 'Calendario', ico: 'calendar', icoFill: 'calendarFill' },
     anadir: { label: 'Añadir', ico: 'trisquel' },
-    finanzas: { label: 'Finanzas', ico: 'wallet', icoFill: 'walletFill' },
+    finanzas: { label: 'Finanzas', ico: 'card', icoFill: 'cardFill' },
     ajustes: { label: 'Ajustes', ico: 'sliders', icoFill: 'slidersFill' },
   };
   // v211 (Adri): sin nombres visibles en la barra; label queda solo

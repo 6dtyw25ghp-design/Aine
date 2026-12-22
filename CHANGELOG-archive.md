@@ -1,3 +1,10 @@
+## aine-v228 · Build de Pages en verde: CI preparada sin fingirla activa
+
+- Hecho: el run de Pages de v227 salió rojo y la causa no era C5: en un checkout limpio, los tests v219/v222 exigían en `.github/workflows/ci.yml` la guardia de cancelados, tsc 5.9.3, check-cache-version y build, pero ese contenido solo vivía en local/`docs/` —la integración no puede escribir workflows (403) y el `ci.yml` real sigue antiguo—. Reproducido en local con el `ci.yml` real y Node 22: 900/902, exactamente esos 2 fallos.
+- Hecho: expectativas corregidas explicándolo, sin borrar cobertura: la guardia se exige donde sí está (`docs/ci-workflow.yml` preparada y `pages.yml` creado por Adri, que sí falla con cancelados) y el `ci.yml` local del checkout queda igualado al real para que un verde local no vuelva a mentir. Test primero en rojo (`tests/v228.test.mjs`, 2 casos). v220 archivada (≤8 entradas).
+- Parcial: actualizar el `ci.yml` real sigue siendo paso manual de Adri (pegar `docs/ci-workflow.yml`); hasta entonces CI corre la suite sin guardia y con tsc 5.6.3, aunque Pages sí lleva guardia. C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions tras build en verde. Nada declarado «verificado en iPhone».
+- No hecho: C2 sigue sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v227 · C5 en curso: workflow de Pages creado, test corregido (Adri)
 
 - Hecho: con el OK de Adri, C5 avanza un paso: él mismo creó `.github/workflows/pages.yml` en GitHub el 2026-12-21 (la integración no puede escribir workflows, 403), con tests con guardia de fallos/cancelados, `check-cache-version`, build de `dist/` (46 archivos, sin tests/docs/experimental) y configure/upload/deploy cerrados tras la variable `AINE_PAGES_ACTIONS`. La copia documentada `docs/pages-workflow.yml` queda sincronizada con el workflow real (mismo cuerpo, acciones Pages v5/v4/v4) y `docs/bloque-c-diseno.md`/`README.md` cuentan el estado real.

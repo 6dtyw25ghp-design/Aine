@@ -44,13 +44,13 @@ test('v211/v235: etiqueta visible Material; nombre accesible intacto', () => {
 
 test('v211/v235: iconos Material 24px, barra 80px a todo ancho', () => {
   const ios = src('ios.css');
-  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:80px/);
+  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:72px/);
   assert.match(ios, /#tabbar \.tab \.ico\{width:32px;height:32px/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px;stroke-width:1\.8\}/);
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:24px;height:24px;stroke-width:1\.6\}/);
   // Misma altura de barra que v199-v210: no se mueve en Ajustes.
-  assert.match(ios, /#tabbar \.tabs\{min-height:80px;height:80px;padding:0\}/);
-  assert.match(ios, /#tabbar\{left:0;right:0;[^}]*min-height:calc\(80px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px;padding:0 4px\}/);
+  assert.match(ios, /#tabbar\{left:max\(12px,[^}]*min-height:72px/);
   // Sin etiqueta, ninguna regla de etiqueta puede caer sobre .ico
   // (ahora es el último span): fuera los span:last-child de la barra.
   assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
@@ -61,6 +61,6 @@ test('v211/v235: iconos Material 24px, barra 80px a todo ancho', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v235'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v235'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v236'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v236'/);
 });

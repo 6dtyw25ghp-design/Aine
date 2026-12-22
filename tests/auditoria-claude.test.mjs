@@ -29,7 +29,7 @@ test('auditoría · pie libre de la barra, Apuntar ≥44 y pestañas con icono g
   assert.match(ios, /#app\{[^}]*padding:[^}]*calc\(118px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(ios, /\.pay-btn\{min-height:44px;height:44px/);
   // v211 (Adri): sin nombres visibles; icono 30px y objetivo 56px.
-  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:80px/);
+  assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:72px/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
 });
 

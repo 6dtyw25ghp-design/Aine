@@ -101,7 +101,7 @@ test('H10: en CI, E2E sin navegador es rojo, no verde', () => {
 
 test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas', () => {
   const ios = read('ios.css');
-  const bar = ios.match(/#tabbar\{left:0;right:0;[^}]*\}/)?.[0] || ''; // v235 Material todo ancho
+  const bar = ios.match(/#tabbar\{left:max\(12px,[^}]*\}/)?.[0] || ''; // v235 Material todo ancho
   // overflow-x:clip + overflow-y:visible: en Safari esa combinación
   // puede computar el eje Y como recorte y cortar iconos/etiquetas por
   // abajo con texto grande; la lente ya queda dentro por clampPillX.
@@ -109,13 +109,13 @@ test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas',
   assert.match(bar, /overflow:hidden/); // v235: ripple recortado, etiqueta dentro de 80px
   // Alto mínimo, no fijo: si el contenido crece (Dynamic Type), la
   // barra crece con él en vez de recortarlo contra 64px.
-  assert.match(bar, /min-height:calc\(80px/);
-  assert.doesNotMatch(bar, /(?<!min-)height:80px/);
-  assert.match(ios, /#tabbar \.tabs\{min-height:80px;height:80px;padding:0\}/);
+  assert.match(bar, /min-height:72px/);
+  assert.doesNotMatch(bar, /(?<!min-)height:72px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:72px;height:72px;padding:0 4px\}/);
   // Capa propia: fixed + backdrop-filter sin capa se repinta mal al
   // hacer scroll en Safari/PWA (la barra «se cortaba» al bajar).
   assert.match(bar, /transform:translateZ\(0\)/);
   // Pegada abajo con safe-area y colores WhatsApp intactos.
   // v212 (Adri): hueco +6px, max(18px, safe-area-7px).
-  assert.match(bar, /bottom:0/);
+  assert.match(bar, /bottom:max\(12px,env\(safe-area-inset-bottom\)\)/); // v236 flotante
 });

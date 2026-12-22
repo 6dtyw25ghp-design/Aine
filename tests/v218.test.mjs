@@ -41,9 +41,9 @@ test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro',
 });
 
 test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versión', () => {
-  assert.match(ios, /#tabbar\{[^}]*min-height:calc\(80px/);
+  assert.match(ios, /#tabbar\{[^}]*min-height:72px/);
   assert.match(ios, /bottom:0/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:24px;height:24px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v235'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v235'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v236'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v236'/);
 });
