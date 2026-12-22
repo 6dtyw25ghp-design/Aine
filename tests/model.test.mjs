@@ -943,7 +943,7 @@ test('auditoría 4: secuencia larga editar/mover/borrar/deshacer y recargar cuad
     big.bote.push({ id: 'b' + d, date: d, amountCents: 5000, status: 'cobrado', historical: true });
     big.movements.push({ id: 'm' + d, date: d, kind: 'ingreso', amountCents: 5000, accountId: 'efectivo', category: 'Bote' });
   }
-  assert.equal(totalBalance(big), 30 * 365 * 5000);
+  assert.equal(totalBalance(big, '2029-12-31'), 30 * 365 * 5000); // v252: a esa fecha, no hoy
   assert.equal(yearStats(big, 2026).totalCents, 365 * 5000);
   assert.equal(yearStats(big, 2026).months.reduce((s, m) => s + m.totalCents, 0), 365 * 5000);
 });

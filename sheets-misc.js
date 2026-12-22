@@ -87,7 +87,7 @@ export function createSheetsMisc(ctx) {
         /** @type {Array<[string, string[]]>} */ const groups = [];
         const movs = getState().movements.filter(m => match(`${m.note} ${m.category} ${dateText(m.date)}`, m.amountCents)).sort(byDateDesc);
         if (movs.length) groups.push(['Movimientos', movs.map(m =>
-          `<button class="row" data-go="movement" data-id="${esc(m.id)}"><span class="grow"><span class="title">${esc(m.note || m.category)}</span><span class="detail">${fmtDate(m.date)}</span></span><span class="amount">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`)]);
+          `<button class="row" data-go="movement" data-id="${esc(m.id)}"><span class="grow"><span class="title">${esc(m.note || m.category)}</span><span class="detail">${fmtDate(m.date)}${m.date > today() ? ' · Programado' : ''}</span></span><span class="amount">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`)]);
         const botes = getState().bote.filter(b => match(`bote ${dateText(b.date)} ${b.note || ''} ${b.method || ''}`, b.amountCents)).sort(byDateDesc);
         if (botes.length) groups.push(['Bote', botes.map(b =>
           `<button class="row" data-go="day" data-date="${esc(b.date)}"><span class="grow"><span class="title">${capFirst(fmtDate(b.date))}</span></span><span class="amount">${M.fmtEUR(b.amountCents)}</span></button>`)]);
@@ -352,7 +352,7 @@ export function createSheetsMisc(ctx) {
       const paintFoot = () => {
         const st = getState();
         const account = st.accounts.find(a => a.id === ui.accountId);
-        const sum = I.summarize(ui.items, account);
+        const sum = I.summarize(ui.items, account, today());
         const sk = ui.prepared?.skipped || { fecha: 0, importe: 0, cero: 0, divisa: 0, doble: 0 };
         const invalid = sk.fecha + sk.importe + sk.cero + sk.doble;
         const linked = ui.items.filter(i => i.include && i.payLink).length;
@@ -371,7 +371,7 @@ export function createSheetsMisc(ctx) {
         }
         const applyKeep = sum.beforeCutoff > 0 && ui.keepBalance;
         const now = account ? M.accountBalance(st, account) : 0;
-        const after = now + sum.net - (applyKeep ? sum.beforeCutoffNet : 0);
+        const after = now + sum.net - sum.futureNet - (applyKeep ? sum.beforeCutoffNet : 0);
         q('#csv-balance').textContent = account && sum.chosen ? `Saldo de ${account.name}: ${money(now)} → ${money(after)}. Compáralo con el de tu banco.` : '';
         const go = /** @type {HTMLButtonElement} */ (q('#csv-go'));
         go.disabled = !sum.chosen;

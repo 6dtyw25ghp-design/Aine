@@ -475,7 +475,7 @@ export function createSheetsDinero(ctx) {
           !getState().accounts.some(x => x.id !== a.id && x.type === v));
     openSheet(`<h2>${esc(a.name)}</h2>
       <p class="muted">Saldo actual en Áine: <strong class="text-strong">${M.fmtEUR(M.accountBalance(getState(), a))}</strong>.
-      ${a.openingDate ? `Saldo de partida desde el ${fmtDate(a.openingDate)}.` : 'Todavía sin fijar.'}</p>
+      ${a.openingDate ? `Saldo de partida desde el ${fmtDate(a.openingDate)}.` : 'Todavía sin fijar.'}${M.accountProgrammedCents(getState(), a) ? ` Programado: ${M.fmtEUR(M.accountProgrammedCents(getState(), a))} (aún no cuenta).` : ''}</p>
       ${signField('Tu saldo real hoy (€)', 'a-amount', 'placeholder="0,00"')}
       <button class="btn" id="a-save">Ajustar al saldo real</button>
       ${field('Nombre', `<input id="a-name" value="${esc(a.name)}">`)}

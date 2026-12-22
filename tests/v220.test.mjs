@@ -83,7 +83,7 @@ test('v220 · turno que termina 3:00 de madrugada: cerrar ayer desde las 3', () 
 });
 
 test('v220 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v251'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v251'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v251$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v252'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v252'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v252$/m);
 });

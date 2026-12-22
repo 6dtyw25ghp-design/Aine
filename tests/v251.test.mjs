@@ -143,7 +143,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v251|v251/);
+  assert.match(doc, /aine-v252|v251/);
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {

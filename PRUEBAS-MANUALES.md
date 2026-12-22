@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v251)
+# Pruebas manuales de Áine (estado aine-v252)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -53,9 +53,11 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
 - [ ] Gasto/ingreso/transferencia con el teclado propio de importe
       (rápidos aprendidos incluidos) y un solo «Guardar» en el pie;
       editar importe, cuenta, categoría, concepto y fecha después.
-- [ ] Ingreso futuro no incrementa el saldo real antes de su fecha;
-      bote pendiente no se marca cobrado ni el día como trabajado
-      hasta apuntar el bote cobrado.
+- [ ] Ingreso futuro no incrementa el saldo real antes de su fecha y
+      se ve como «Programado»; un gasto futuro dentro del horizonte
+      resta en «Puedes gastar» sin bajar hoy el saldo, y apuntar por
+      adelantado un pago fijo no infla la cifra. Bote pendiente no se
+      marca cobrado ni el día como trabajado hasta apuntar el cobrado.
 - [ ] Turno partido y nocturno (cierre de madrugada con hora de
       cambio de día): cambiar fecha/horas sin perder bote ni notas;
       bolsa de horas y vacaciones se ven en Calendario.
@@ -125,7 +127,7 @@ ejecutar el SQL de `schema.sql` en ese proyecto y comprobar que
 
 ## Pendientes reales: iPhone, VoiceOver y WebKit
 
-Sin declarar hechos: a aine-v251 esto sigue pendiente de probar en
+Sin declarar hechos: a aine-v252 esto sigue pendiente de probar en
 aparato real y no lo cubren Node/Chromium.
 
 - [ ] iPhone (Safari/PWA instalada) con texto grande (Dynamic

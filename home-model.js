@@ -17,7 +17,10 @@ const keyPay = p => `pago:${p.type}:${p.id}:${p.period||''}:${p.date}`;
  *  deltas es -forecast.horizonPendingCents. Sin pagos: [] (no se pinta).
  *  @param {any} st @param {string} today @param {any} [f] */
 export function spendEvolution(st, today, f = M.forecast(st, today)) {
-  const pending = [...(f.pending || [])].sort((a,b)=>a.date.localeCompare(b.date));
+  // v252: los gastos programados también bajan escalones; si no, el
+  // último no sería forecast.puedesGastar.
+  const pending = [...(f.pending || []), ...(f.programmedPending || [])]
+    .sort((a,b)=>a.date.localeCompare(b.date));
   if (!pending.length) return [];
   let cents = f.spendable;
   /** @type {any[]} */ const steps = [{ date: today, cents, deltaCents: 0, label: 'Hoy', today: true }];
@@ -153,7 +156,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const excluded = M.excludedFromSpendable(st);
   const heroState = setup ? 'setup' : f.puedesGastar<0 ? 'negative' : f.puedesGastar===0 ? 'zero' : 'ok';
   const causes = heroState==='negative'
-    ? [...(f.pending||[])].sort((a,b)=>b.amountCents-a.amountCents).slice(0,2)
+    ? [...(f.pending||[]), ...(f.programmedPending||[])].sort((a,b)=>b.amountCents-a.amountCents).slice(0,2)
         .map(p=>({name:p.name,date:p.date,amountCents:p.amountCents}))
     : [];
   if (heroState==='negative' && f.spendable<=0 && causes.length<2)

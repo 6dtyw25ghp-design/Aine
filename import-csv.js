@@ -555,18 +555,22 @@ export function prepareImport(rows, mapping, st, accountId, opts = {}) {
 
 /** Resumen de lo elegido para el pie de la hoja.
  * @param {CsvItem[]} items @param {import('./types.js').AineState['accounts'][number]|undefined} account */
-export function summarize(items, account) {
+export function summarize(items, account, today) {
   const chosen = items.filter(i => i.include);
   const income = chosen.filter(i => i.kind === 'ingreso').reduce((s, i) => s + i.amountCents, 0);
   const spent = chosen.filter(i => i.kind === 'gasto').reduce((s, i) => s + i.amountCents, 0);
   const cutoff = account && isDateStr(account.openingDate) ? account.openingDate : null;
   const beforeCutoff = cutoff ? chosen.filter(i => i.date <= cutoff) : [];
+  // v252: lo futuro entra como Programado y no mueve el saldo de hoy.
+  const future = isDateStr(today) ? chosen.filter(i => i.date > today) : [];
   return {
     chosen: chosen.length, income, spent, net: income - spent,
     dup: items.filter(i => i.status === 'dup').length,
     near: items.filter(i => i.status === 'near').length,
     cutoff, beforeCutoff: beforeCutoff.length,
     beforeCutoffNet: beforeCutoff.reduce((s, i) => s + (i.kind === 'ingreso' ? i.amountCents : -i.amountCents), 0),
+    future: future.length,
+    futureNet: future.reduce((s, i) => s + (i.kind === 'ingreso' ? i.amountCents : -i.amountCents), 0),
   };
 }
 

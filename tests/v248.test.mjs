@@ -128,7 +128,7 @@ test('v248 P0-1 · scheduled: pagar en uno y editar el nombre en otro', () => {
   assert.equal(r.state.scheduled[0].name, 'Taller (revisado)');
   assert.ok(r.state.scheduled[0].paidMovementId, 'el pago no se pierde');
   assert.equal(r.state.movements.length, 1);
-  assert.equal(M.totalBalance(r.state), -12113);
+  assert.equal(M.totalBalance(r.state, '2026-12-31'), -12113); // v252: el 31 es Programado hasta su fecha
   // Desapuntar de verdad (tombstone) sí quita el pago.
   const basePaid = baseState();
   M.payScheduled(basePaid, 's1');
@@ -418,7 +418,10 @@ test('v248 P0-4 · desactivar E2E: si la subida en claro falla y se recarga, no 
   const unlock2 = bindLast(reloaded.sheets);
   unlock2.querySelector('#e2e-secret').value = pass;
   unlock2.querySelector('#e2e-unlock-go').onclick();
-  for (let i = 0; i < 100 && !reloaded.writes().length; i++) await sleep(50);
+  // La escritura se registra antes de limpiar la intención en metadatos:
+  // esperar a ambas cosas (bajo carga, mirar solo writes era intermitente).
+  for (let i = 0; i < 100 && (!reloaded.writes().length ||
+    reloaded.ui.syncMeta().pendingEncryptUpload !== false); i++) await sleep(50);
   const [write] = reloaded.writes();
   assert.ok(!isEncryptedData(write.body.data), 'resube en claro');
   assert.equal(write.body.data.movements[0].id, 'local');

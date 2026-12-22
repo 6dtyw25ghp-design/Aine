@@ -131,9 +131,11 @@ export function createViewHoy(ctx) {
         <span class="patrimonio-account-name">Puedes gastar</span>
         <span class="patrimonio-account-amount selectable${hm.hero.puedesGastar<0?' neg':''}">${M.fmtEUR(hm.hero.puedesGastar)}</span></li>`;
     const breakdown = accounts.length ? `<ul class="patrimonio-accounts" aria-label="Desglose por cuentas">${accounts.map(a => {
-      const bal = M.accountBalance(getState(), a);
-      const note = a.excludeFromSpendable ? 'fuera del margen'
-        : a.confirmed ? '' : 'sin fijar';
+      const bal = M.accountBalance(getState(), a, hm.today);
+      const prog = M.accountProgrammedCents(getState(), a, hm.today);
+      const note = [a.excludeFromSpendable ? 'fuera del margen' : a.confirmed ? '' : 'sin fijar',
+        prog ? `Programado ${prog > 0 ? '+' : '−'}${M.fmtEUR(Math.abs(prog))}` : '']
+        .filter(Boolean).join(' · ');
       return `<li class="patrimonio-account">
         <span class="patrimonio-account-name">${esc(a.name)}${note?` <span class="patrimonio-account-note">${note}</span>`:''}</span>
         <span class="patrimonio-account-amount selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span></li>${a.id===bankId?spendRow:''}`;

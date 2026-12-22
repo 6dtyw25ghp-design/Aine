@@ -1,5 +1,15 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v252
+
+## Punto 2 auditoría externa: futuros como Programado (decisión de Adri)
+
+- Hecho (P0-2): Adri decidió «Futuros no cuentan hoy, como Programado». El saldo de cada cuenta, el total y el disponible son los de la fecha efectiva de hoy: un movimiento con fecha futura no cuenta hasta que llega su fecha y se enseña como «Programado» en Finanzas (fila y cuenta), Hoy (desglose), búsqueda y hoja de saldo. Un ingreso futuro ya no sube hoy el saldo ni «Puedes gastar».
+- Hecho: un gasto programado dentro del horizonte sí resta en «Puedes gastar», aunque aún no baje el saldo de hoy. Apuntar por adelantado un pago fijo lo pasa de pendiente a programado y resta una sola vez, sin inflar la cifra ni descontarlo dos veces. Una transferencia interna futura no castiga; el neto programado del mes entra en el cierre previsto y un CSV con filas futuras tampoco mueve el saldo de hoy al importar.
+- Hecho: tests primero en rojo (`tests/v252.test.mjs`, 6 casos). Expectativas históricas actualizadas explicándolo: saldo a fecha explícita en el total de años de datos (model) y en el scheduled del 31 (v248), y de versión, sin borrar cobertura. v244 archivada (≤8 entradas).
+- Parcial: verificación suite Node 998/998 (0 fail/cancelled/skipped), tsc 5.9.3 limpio, E2E Chromium 60/60, build `dist/` aine-v252 y capturas 320/390/430 oscuro+claro raíz 23px (24, sin desborde); falta el veredicto de Adri en su iPhone con su texto grande (saldo de hoy sin futuros, «Programado» visible y «Puedes gastar» restando el gasto del horizonte). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar; barra YouTube sin nombres, iconos iOS fijos, burbuja centrada y trisquel intactos. Dinero en céntimos enteros.
+
 # Cambios · aine-v251
 
 ## Tanda P3 auditoría externa: derivaciones, estimación, docs y capturas
@@ -83,12 +93,4 @@
 
 - Hecho: Adri probó la v244 y la barra seguía sin estar como la de YouTube o no iba fluida. Medida fina de su captura (515×1120, escalada a 402pt): cápsula inset ~21, alto ~51 y pastilla ancha (~80×39, casi todo el segmento); la nuestra era inset 16, alto 56 y pastilla estrecha de 64×48, y ahí estaba la diferencia. Ahora inset 20, alto 52, radio 26, pastilla de segmento+4 × 40 centrada en el icono (v240) y cristal más translúcido y ligero: `rgba(15,15,15,.48)` con blur 18px/saturate 160% en oscuro y `.55` en claro, un solo material en reposo, arrastre y asentamiento. Fluidez: el blur de 28px obligaba a Safari a repintar el cristal cada frame; baja a 18px, la pastilla ya no transiciona opacidad y el muelle pasa de k=340 a k=520 (asentamiento corto, sin flotar), todo en transform/WAAPI como siempre. Test primero en rojo (`tests/v245.test.mjs`, 2 casos); expectativas históricas de barra/versión actualizadas explicándolo, sin borrar cobertura. v237 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (barra como YouTube: cápsula baja, pastilla ancha, translucidez y fluidez al cambiar de pestaña). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v244
-
-## Barra YouTube más arriba y translúcida (Adri)
-
-- Hecho: Adri comparó la v243 con su captura de YouTube («parece estar situada un poco más para arriba» y «un poco translúcida; déjala exactamente igual»). Medida sobre la captura (515×1120): el borde inferior de la cápsula queda a ~42px del borde, ~32px escalado a 390–402pt, así que el hueco inferior pasa a `max(32px, safe-area - 2px)` en la regla base y en el ancla `100dvh` (misma posición en toda pestaña). El cristal baja de `rgba(18,18,18,.78)` a `rgba(15,15,15,.55)` con blur 28px/saturate 180% en oscuro y a `.62` en claro, un solo material en reposo, arrastre y asentamiento; `prefers-reduced-transparency` sigue opaco. Test primero en rojo (`tests/v244.test.mjs`, 2 casos); expectativas históricas de barra/versión actualizadas explicándolo, sin borrar cobertura. v236 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (altura y translucidez como YouTube, burbuja centrada y fluidez del cristal). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

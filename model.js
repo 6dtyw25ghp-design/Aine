@@ -352,29 +352,45 @@ export function budgetStatus(st, period) {
 }
 
 export const signedCents = m => m.kind === 'ingreso' ? m.amountCents : -m.amountCents;
-export function accountBalance(st, account) {
-  // Saldo fijado menos lo que ya sumaban los movimientos de hasta ese día,
-  // más todos los movimientos actuales: editar, borrar, mover de fecha o
-  // apuntar algo con fecha anterior al corte mueve el saldo solo por la
-  // diferencia real, nunca dos veces ni ninguna.
+// v252 (P0-2, decisión de Adri): saldo a fecha efectiva de hoy; un
+// movimiento futuro es «Programado» y no cuenta hasta su fecha. La fecha
+// por parámetro deja fijar el día en forecast/tests sin depender del reloj.
+const balanceDate = (st, today) => isDateStr(today) ? today
+  : effectiveToday(new Date(), st.settings?.dayCutoffHour || 0);
+export function accountBalance(st, account, today) {
+  // Saldo fijado menos su baseline, más movimientos hasta hoy: editar o
+  // mover de fecha mueve solo la diferencia real. Lo futuro no entra.
+  const until = balanceDate(st, today);
   let total = (account.openingCents || 0) - (account.openingBaselineCents || 0);
-  for (const m of st.movements) if (m.accountId === account.id) total += signedCents(m);
+  for (const m of st.movements)
+    if (m.accountId === account.id && isDateStr(m.date) && m.date <= until)
+      total += signedCents(m);
   return total;
 }
-const balancesByAccount = st => {
+export function programmedMovements(st, today) {
+  const from = balanceDate(st, today);
+  return (st.movements || []).filter(m => isDateStr(m.date) && m.date > from)
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+}
+export const accountProgrammedCents = (st, account, today) =>
+  programmedMovements(st, today).filter(m => m.accountId === account.id)
+    .reduce((sum, m) => sum + signedCents(m), 0);
+const balancesByAccount = (st, today) => {
+  const until = balanceDate(st, today);
   const byAccount = new Map(st.accounts.map(a =>
     [a.id, (a.openingCents || 0) - (a.openingBaselineCents || 0)]));
   for (const m of st.movements)
-    if (byAccount.has(m.accountId)) byAccount.set(m.accountId, byAccount.get(m.accountId) + signedCents(m));
+    if (byAccount.has(m.accountId) && isDateStr(m.date) && m.date <= until)
+      byAccount.set(m.accountId, byAccount.get(m.accountId) + signedCents(m));
   return byAccount;
 };
-export const totalBalance = st =>
-  [...balancesByAccount(st).values()].reduce((sum, v) => sum + v, 0);
+export const totalBalance = (st, today) =>
+  [...balancesByAccount(st, today).values()].reduce((sum, v) => sum + v, 0);
 // v10: saldo que cuenta en «puedes gastar». excludeFromSpendable es
 // opcional (ausente = false = comportamiento de siempre): el ahorro
 // marcado fuera no infla la previsión, pero sí suma en el total.
-export const spendableBalance = st => {
-  const byAccount = balancesByAccount(st);
+export const spendableBalance = (st, today) => {
+  const byAccount = balancesByAccount(st, today);
   return st.accounts.filter(a => !a.excludeFromSpendable)
     .reduce((sum, a) => sum + (byAccount.get(a.id) || 0), 0);
 };
@@ -1366,7 +1382,7 @@ export function spendHorizon(st, today = todayStr()) {
   return { mode: 'month', monthEnd, nextPayDate: null, date };
 }
 export function forecast(st, today = todayStr(), pendingList = null) {
-  const total = totalBalance(st);
+  const total = totalBalance(st, today);
   const horizon = spendHorizon(st, today);
   const monthPending = pendingList || pendingPayments(st, today);
   const horizonAll = paymentsUntil(st, today, horizon.date);
@@ -1379,15 +1395,41 @@ export function forecast(st, today = todayStr(), pendingList = null) {
        ...horizonAll.filter(p => p.date > horizon.monthEnd && !monthKeys.has(keyOf(p)))]
     : horizonAll;
   const pending = horizonPending.filter(p => p.kind === 'gasto');
-  const horizonPendingCents = pending.reduce((s, p) => s + p.amountCents, 0);
-  const horizonExtra = pending.filter(p => p.date > horizon.monthEnd);
+  // v252 (P0-2): un gasto programado en el horizonte resta en «Puedes
+  // gastar» sin bajar hoy el saldo: el pago fijo adelantado pasa de
+  // pendiente a programado y resta una vez. Transferencia interna futura
+  // no castiga; pago enlazado en excluida reserva como su pendiente.
+  const spendableIds = new Set(st.accounts.filter(a => !a.excludeFromSpendable).map(a => a.id));
+  const programmed = programmedMovements(st, today);
+  const transferInSpendable = new Set(programmed
+    .filter(m => m.kind === 'ingreso' && m.link?.type === 'transfer' && spendableIds.has(m.accountId))
+    .map(m => m.link.id));
+  const isLinkedPayment = m => m.link?.type === 'recurring' || m.link?.type === 'scheduled';
+  const programmedPending = programmed
+    .filter(m => m.kind === 'gasto' && m.date <= horizon.date &&
+      (spendableIds.has(m.accountId) || isLinkedPayment(m)) &&
+      !(m.link?.type === 'transfer' && transferInSpendable.has(m.link.id)))
+    .map(m => ({ type: 'programado', id: m.id, name: m.note || m.category || 'Programado',
+      amountCents: m.amountCents, date: m.date, status: 'programado', kind: 'gasto',
+      accountId: m.accountId }));
+  const programmedPendingCents = programmedPending.reduce((s, p) => s + p.amountCents, 0);
+  const horizonPendingCents = pending.reduce((s, p) => s + p.amountCents, 0) +
+    programmedPendingCents;
+  const horizonExtra = [...pending, ...programmedPending]
+    .filter(p => p.date > horizon.monthEnd)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  // Neto programado del cierre: disponibles y pagos enlazados.
+  const programmedMonthCents = programmed
+    .filter(m => m.date <= horizon.monthEnd &&
+      (spendableIds.has(m.accountId) || isLinkedPayment(m)))
+    .reduce((s, m) => s + signedCents(m), 0);
   const pendingCents = monthPending.filter(p => p.kind === 'gasto')
     .reduce((s, p) => s + p.amountCents, 0);
   // Ingresos ya apuntados con fecha (no una nómina media): no engordan el
   // «puedes gastar» de hoy, pero sí el cierre previsto de fin de mes.
   const pendingIncomeCents = monthPending.filter(p => p.kind === 'ingreso')
     .reduce((s, p) => s + p.amountCents, 0);
-  const spendable = spendableBalance(st);
+  const spendable = spendableBalance(st, today);
   const puedesGastar = spendable - horizonPendingCents;
     // Se reparte hasta la MISMA fecha que se muestra (incluida), en los dos
   // modos: dividir solo hasta fin de mes inflaba el €/día.
@@ -1406,11 +1448,13 @@ export function forecast(st, today = todayStr(), pendingList = null) {
     .reduce((s, b) => s + b.amountCents, 0);
   return { total, spendable, excludedCents: total - spendable, pending, pendingCents,
     pendingIncomeCents, pendingBoteCents, puedesGastar,
+    programmedPending, programmedPendingCents, programmedMonthCents,
     perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote,
     boteAvgPerDay: avgPerDay,
     horizonMode: horizon.mode, horizonDate: horizon.date,
     nextPayDate: horizon.nextPayDate, horizonPendingCents, horizonExtra,
-    cierre: spendable - pendingCents + pendingIncomeCents + pendingBoteCents + projectedBote };
+    cierre: spendable - pendingCents + pendingIncomeCents + pendingBoteCents +
+      projectedBote + programmedMonthCents };
 }
 export function sameSpanComparison(st, today) {
   // v249 (P1-12): sin fecha, la efectiva (hora de cambio de día), no la natural.

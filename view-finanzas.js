@@ -15,7 +15,9 @@ export function createViewFinanzas(ctx) {
     getFinCatKind, monthNav, getFinFilter, swipeRow, getFinShow, getFinFiltersOpen, getChartSel } = ctx;
   // ---------- Finanzas ----------
   function paymentRow(p) {
-    const statusPill = p.status === 'pagado' ? '<span class="pill ok">Apuntado ✓</span>'
+    const programmed = p.status === 'pagado' && p.date > today();
+    const statusPill = programmed ? '<span class="pill">Programado</span>'
+      : p.status === 'pagado' ? '<span class="pill ok">Apuntado ✓</span>'
       : p.status === 'omitido' ? '<span class="pill">Omitido</span>'
       : p.status === 'vencido' ? '<span class="pill bad">Vencido</span>'
       : p.status === 'hoy' ? '<span class="pill warn">Vence hoy</span>' : '<span class="pill">Pendiente</span>';
@@ -35,7 +37,7 @@ export function createViewFinanzas(ctx) {
       <button class="row pay-main" data-action="edit-payment" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}"
         aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${esc(p.status)}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
         <span class="title lg">${esc(p.name)}</span>
-        <span class="detail lg${p.status === 'vencido' ? ' detail-overdue' : ''}">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span></button>
+        <span class="detail lg${p.status === 'vencido' ? ' detail-overdue' : ''}">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${programmed ? 'Programado' : p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span></button>
       <span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span>
       ${p.status === 'pagado'
         ? `<button class="pay-btn secondary" data-action="unpay" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
@@ -108,7 +110,8 @@ export function createViewFinanzas(ctx) {
     const movementRow = m => { const esBote = M.isBoteMovement(m);
       const titulo = m.note || m.category;
       const mismaCategoria = M.normalizeText(titulo) === M.normalizeText(m.category || '');
-      const detalle = [esBote && !mismaCategoria ? 'Bote cobrado' : '',
+      const detalle = [m.date > today() ? 'Programado' : '',
+        esBote && !mismaCategoria ? 'Bote cobrado' : '',
         !mismaCategoria && !esBote ? m.category : '',
         getState().accounts.find(a => a.id === m.accountId)?.name || '']
         .filter(Boolean).map(esc).join(' · ');
@@ -189,9 +192,10 @@ export function createViewFinanzas(ctx) {
       <p class="spend-kicker">Puedes gastar</p>
       <div class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</div>
       <p class="spend-sub">≈ ${M.fmtEUR(fc.perDay)}/día hasta el ${fmtDate(fc.horizonMode==='payday'?fc.nextPayDate:fc.horizonDate,{day:'numeric',month:'short'})}</p>
-      <div class="mt-16">${getState().accounts.map(a => `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}"${a.confirmed ? '' : ` aria-label="${esc(a.name)}: saldo sin fijar, toca para fijarlo. ${M.fmtEUR(M.accountBalance(getState(), a))}"`}>
-        <span class="aname"><span class="aname-main">${esc(a.name)}${M.normalizeText(String(a.name).trim()) !== M.normalizeText(M.ACCOUNT_TYPES[a.type] || 'Otra') ? ` <span class="muted small">· ${M.ACCOUNT_TYPES[a.type] || 'Otra'}</span>` : ''}</span>${a.confirmed ? '' : '<span class="unfixed-pill">sin fijar</span>'}${a.excludeFromSpendable ? '<span class="excluded-tag">fuera de «puedes gastar»</span>' : ''}</span>
-        <span class="abal">${M.fmtEUR(M.accountBalance(getState(), a))}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}
+      <div class="mt-16">${getState().accounts.map(a => { const prog = M.accountProgrammedCents(getState(), a, today());
+        return `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}"${a.confirmed ? '' : ` aria-label="${esc(a.name)}: saldo sin fijar, toca para fijarlo. ${M.fmtEUR(M.accountBalance(getState(), a, today()))}"`}>
+        <span class="aname"><span class="aname-main">${esc(a.name)}${M.normalizeText(String(a.name).trim()) !== M.normalizeText(M.ACCOUNT_TYPES[a.type] || 'Otra') ? ` <span class="muted small">· ${M.ACCOUNT_TYPES[a.type] || 'Otra'}</span>` : ''}</span>${a.confirmed ? '' : '<span class="unfixed-pill">sin fijar</span>'}${a.excludeFromSpendable ? '<span class="excluded-tag">fuera de «puedes gastar»</span>' : ''}${prog ? `<span class="excluded-tag">Programado ${fmtSignedEUR(prog, prog > 0 ? '+' : '−')}</span>` : ''}</span>
+        <span class="abal">${M.fmtEUR(M.accountBalance(getState(), a, today()))}</span><span class="chev" aria-hidden="true">›</span></button>`; }).join('')}
       <button class="add-account" data-action="add-account">+ Otra cuenta</button></div>
     </section>
 `;
