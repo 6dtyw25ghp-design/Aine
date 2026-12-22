@@ -654,7 +654,9 @@ export const scenarios = [
     // Botones: transición de presión declarada (transform/opacity).
     const btnTransition = await page.evaluate(() =>
       getComputedStyle(document.querySelector('#tabbar .tab')).transitionProperty);
-    assert.match(btnTransition, /transform|color|opacity/);
+    // v234: sin transición de color en pestañas (pintura por frame);
+    // el movimiento va en transform/opacity de iconos y cápsula.
+    assert.doesNotMatch(btnTransition, /color/);
     assert.deepEqual(errors, []); await ctx.close();
   }],
   ['v13 Hoy: pagar vencido desde Lo que viene actualiza el hero', async (browser, baseURL) => {
@@ -1742,10 +1744,11 @@ export const scenarios = [
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
       await waitText(page, 'Hoy'); await page.waitForTimeout(350);
       const bar = await cs(page, '#tabbar', ['backgroundColor', 'overflowX', 'overflowY']);
-      assert.equal(bar.backgroundColor, 'rgba(36, 36, 40, 0.9)',
-        'barra cristal v233: reposo más opaco (antes .78)');
-      // v233 (vídeo de Adri): en movimiento el cristal se apaga por
-      // fluidez, pero el fondo va casi opaco: nada se lee a través.
+      assert.equal(bar.backgroundColor, 'rgb(36, 36, 40)',
+        'barra opaca v234: sólido sin cristal (antes .90 con blur)');
+      // v234 (Adri: v233 seguía transparentándose): un solo material
+      // opaco sin backdrop en todo estado; .moving ya ni existe como
+      // cambio de material, el fondo no cambia al viajar.
       const moving = await page.evaluate(() => {
         const b = document.querySelector('#tabbar');
         b.classList.add('moving');
@@ -1754,8 +1757,8 @@ export const scenarios = [
         b.classList.remove('moving');
         return out;
       });
-      assert.equal(moving.bg, 'rgba(34, 34, 38, 0.97)', 'barra opaca en movimiento v233');
-      assert.equal(moving.bf, 'none', 'sin blur en movimiento (fluidez v232)');
+      assert.equal(moving.bg, 'rgb(36, 36, 40)', 'barra opaca en movimiento v234, mismo material');
+      assert.equal(moving.bf, 'none', 'sin backdrop nunca (v234)');
       // v199 (H21, captura de Adri): sin recorte en X — en Safari podía
       // cortar iconos/etiquetas por abajo con texto grande; la lente
       // sigue dentro por clampPillX y se verifica en el escenario v199.

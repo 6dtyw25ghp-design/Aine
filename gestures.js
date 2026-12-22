@@ -52,6 +52,34 @@ export function springStep(s, target, dt) {
   return { x, v };
 }
 
+// v234 · El muelle se muestrea a keyframes WAAPI y corre en el
+// compositor (Adri: v233 seguía sin ir fluida). Antes un rAF en el
+// hilo principal integraba y pintaba cada frame, compitiendo con el
+// render completo de la pestaña nueva: el primer tramo del viaje se
+// frenaba justo al cambiar. Muestreado a 120 Hz con la misma física
+// (springStep), el compositor lo mueve aunque el hilo principal
+// esté renderizando; interrumpir lee el estado muestreado en ese
+// instante y parte de ahí, sin salto. Solo transform, clamp siempre.
+export function springFrames(x0, v0, target, minX, maxX) {
+  const clamp = x => Math.min(maxX, Math.max(minX, x));
+  const dt = 1 / 120, frames = [], samples = [];
+  let s = { x: clamp(x0), v: Number.isFinite(v0) ? v0 : 0 }, t = 0;
+  const push = () => {
+    samples.push({ t: t * 1000, x: clamp(s.x), v: s.v });
+    frames.push({ transform: `translate3d(${clamp(s.x)}px,0,0)`, offset: 0 });
+  };
+  push();
+  while (t < 0.7) {
+    s = springStep(s, target, dt); t += dt; push();
+    if (Math.abs(s.x - target) < 0.15 && Math.abs(s.v) < 8) break;
+  }
+  const duration = Math.max(16, Math.round(t * 1000));
+  frames.forEach((f, i) => { f.offset = frames.length === 1 ? 1 : i / (frames.length - 1); });
+  frames[frames.length - 1] = { transform: `translate3d(${target}px,0,0)`, offset: 1 };
+  samples[samples.length - 1] = { t: duration, x: target, v: 0 };
+  return { frames, samples, duration };
+}
+
 export function createGestures(ctx) {
   const {
     getTab, setTab, savePrefs, render, openAddMenu, vibrate, onRetap,
@@ -104,7 +132,8 @@ export function createGestures(ctx) {
   // Añadir círculo de acento con trisquel, activa en acento, arrastre
   // manteniendo el dedo, re-tocar sube, aria y teclado como siempre.
   const barState = { built: false, pill: null, btns: [], x: null, v: 0,
-    raf: 0, target: 0, dragging: false, activeIdx: 0, paintedIdx: -1, geom: null };
+    anim: null, spring: null, target: 0, dragging: false, activeIdx: 0,
+    paintedIdx: -1, geom: null };
   function renderTabbar() {
     const bar = $('#tabbar');
     if (!bar) return;
@@ -131,34 +160,52 @@ export function createGestures(ctx) {
         ? `translate3d(${barState.x}px,0,0)`
         : `translate3d(${barState.x}px,0,0) scale(${scale})`;
     };
-    const stopSpring = () => { if (barState.raf) cancelAnimationFrame(barState.raf); barState.raf = 0; };
-    const springTo = (target, vel = null) => {
-      barState.target = target;
-      if (vel !== null) barState.v = vel;
-      if (reducedMotion() || barState.x === null) {
-        stopSpring(); barState.x = target; barState.v = 0; paint();
-        bar.classList.remove('moving'); return;
-      }
-      // v232: el cristal (backdrop-filter) queda apagado durante TODO
-      // el viaje, no solo con el dedo: en v231 volvía al soltar y
-      // Safari repintaba el blur en cada frame del muelle.
-      bar.classList.add('moving');
-      if (barState.raf) return; // ya viaja: solo cambia el destino
-      let last = performance.now();
-      const frame = now => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
-        const s = springStep({ x: barState.x, v: barState.v }, barState.target, dt);
-        barState.x = s.x; barState.v = s.v;
-        // Nunca fuera de la barra, ni con el sobrepaso del muelle.
-        barState.x = clampPillX(barState.x, geom().bw, pillW(), 1, 2);
+    // v234: estado visual del muelle en este instante, desde el
+    // muestreo que corre en el compositor (interrumpir sin salto).
+    const springNow = () => {
+      const sp = barState.spring;
+      if (!sp) return { x: barState.x, v: barState.v };
+      const el = Math.min(sp.duration, Math.max(0, performance.now() - sp.start));
+      let a = sp.samples[0], b = sp.samples[sp.samples.length - 1];
+      for (let i = 1; i < sp.samples.length; i++)
+        if (sp.samples[i].t >= el) { a = sp.samples[i - 1]; b = sp.samples[i]; break; }
+      const f = b.t > a.t ? (el - a.t) / (b.t - a.t) : 1;
+      return { x: a.x + (b.x - a.x) * f, v: a.v + (b.v - a.v) * f };
+    };
+    const stopSpring = () => {
+      if (barState.anim) {
+        const now = springNow();
+        barState.x = now.x; barState.v = now.v;
+        barState.anim.cancel(); barState.anim = null; barState.spring = null;
         paint();
-        if (Math.abs(barState.x - barState.target) < 0.15 && Math.abs(barState.v) < 8) {
-          barState.x = barState.target; barState.v = 0; barState.raf = 0; paint();
-          bar.classList.remove('moving'); return;
-        }
-        barState.raf = requestAnimationFrame(frame);
+      }
+    };
+    const springTo = (target, vel = null) => {
+      // Re-render tras arrancar el viaje (selectTab arranca antes de
+      // renderizar): mismo destino y ya viajando, no reiniciar.
+      if (barState.anim && vel === null && Math.abs(barState.target - target) < 0.01) return;
+      if (reducedMotion() || barState.x === null || !barState.pill?.animate) {
+        stopSpring(); barState.target = target; barState.x = target; barState.v = 0;
+        paint(); return;
+      }
+      const now = barState.anim ? springNow() : { x: barState.x, v: barState.v };
+      if (barState.anim) { barState.anim.cancel(); barState.anim = null; }
+      barState.x = now.x;
+      barState.v = vel !== null ? vel : now.v;
+      barState.target = target;
+      const g = geom();
+      const { frames, samples, duration } = springFrames(
+        barState.x, barState.v, target, 2, Math.max(2, g.bw - 2 - g.pw));
+      paint(); // base bajo la animación: al cancelar no hay flash
+      const anim = barState.pill.animate(frames,
+        { duration, easing: 'linear', fill: 'forwards' });
+      barState.anim = anim;
+      barState.spring = { samples, duration, start: performance.now() };
+      anim.onfinish = () => {
+        if (barState.anim !== anim) return;
+        barState.anim = null; barState.spring = null;
+        barState.x = target; barState.v = 0; paint(); anim.cancel();
       };
-      barState.raf = requestAnimationFrame(frame);
     };
     const paintTabs = (focusIdx, force = false) => {
       // v232: solo cuando cambia la pestaña enfocada. Antes se
@@ -213,7 +260,13 @@ export function createGestures(ctx) {
           if (!onRetap?.()) scrollTopSmooth();
           paintTabs(cur, true); springTo(restingX(cur), vel); return;
         }
-        setTab(target); savePrefs(); render(); // renderTabbar hereda x/v y sigue el muelle
+        // v234: el muelle arranca ANTES del render completo de la
+        // vista; al correr en el compositor (WAAPI) el render en el
+        // hilo principal ya no frena el viaje. renderTabbar hereda
+        // el viaje y no lo reinicia (mismo destino).
+        paintTabs(TABS.findIndex(t => t.id === target), true);
+        springTo(restingX(TABS.findIndex(t => t.id === target)), vel);
+        setTab(target); savePrefs(); render();
       };
       bar.onpointerdown = e => {
         if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -224,7 +277,7 @@ export function createGestures(ctx) {
         curIdx = downIdx;
         barState.dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
         stopSpring(); // agarrar a mitad: parte de la posición visual
-        bar.classList.add('dragging', 'moving');
+        bar.classList.add('dragging');
         track.start(e.clientX, e.clientY);
         grabOffset = (barState.x + g.pw / 2) - (e.clientX - g.left);
         paintTabs(downIdx);

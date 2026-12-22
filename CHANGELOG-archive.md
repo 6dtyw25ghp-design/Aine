@@ -1,3 +1,10 @@
+## aine-v226 · C3 activado: Supabase endurecido en producción (Adri)
+
+- Hecho: con el OK explícito de Adri, C3 se ejecutó primero en Aine pruebas y después en producción Aine. La verificación devolvió RLS forzada, `anon` sin lectura, los cuatro privilegios de `authenticated` y el CHECK de objeto JSON; una lectura anónima posterior contra producción devolvió 401 / 42501. El endurecimiento queda incorporado a `schema.sql` y al SQL embebido de `SUPABASE.md` (`force row level security`, revoke a `public`/`anon`, CHECK `aine_data_data_object`, `search_path = ''` en el trigger y grant solo a `authenticated`), para que una instalación nueva nazca endurecida. `docs/bloque-c-diseno.md` y la migración quedan actualizados como registro; rollback preparado sin re-conceder nada a `anon`/`public`.
+- Hecho: test primero en rojo (`tests/v226.test.mjs`, 3 casos); expectativas históricas de v204/v205/v210 y de versión actualizadas explicándolo, sin borrar cobertura. v218 archivada (≤8 entradas).
+- Parcial: falta que Adri sincronice desde la app tras C3 (subir y bajar) para cerrar la comprobación con su sesión; la denegación anónima en producción sí está verificada. Nada declarado «verificado en iPhone» por esta versión documental/SQL.
+- No hecho: C2 y C5 siguen sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 ## aine-v225 · Animaciones arregladas, no simplificadas (Adri)
 
 - Hecho: a petición de Adri («No es del todo fluida cuando cierras la pestaña, revisa todas y cada una de las animaciones de la app entera»), los plegables (Tu semana, vencidos, categorías, fecha, privacidad, hojas) cierran y abren fluidos: altura del cuerpo envuelto con `contain:layout paint`, interrumpible a mitad desde la altura visual, chevron y `aria-expanded` al momento, semana persistida al tocar y reduced-motion instantáneo. Durante el movimiento se apaga el `backdrop-filter` de barra y compacta (Safari repintaba el cristal en cada frame: era el tirón), también con hoja abierta.

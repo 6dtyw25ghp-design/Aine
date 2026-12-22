@@ -265,14 +265,11 @@ test('2.4 Ajustes: orden de secciones y festivo apilado sin recorte', () => {
   assert.match(css, /\.holiday-form input\{[^}]*min-width:0/);
 });
 
-test('2.5 barra más opaca con desenfoque, padding y etiquetas legibles', () => {
-  const alpha = re => Number(css.match(re)?.[1]);
-  const darkA = [...css.matchAll(/--bar-bg:rgba\(18,18,20,([\d.]+)\)/g)].pop();
-  const lightA = [...css.matchAll(/--bar-bg:rgba\(252,252,253,([\d.]+)\)/g)].pop();
-  assert.ok(Number(darkA[1]) >= 0.94, `bar-bg oscuro ${darkA[1]}`);
-  assert.ok(Number(lightA[1]) >= 0.94, `bar-bg claro ${lightA[1]}`);
-  assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(/);
-  assert.match(css, /#tabbar\{[^}]*-webkit-backdrop-filter:blur\(/);
+test('2.5 barra opaca sin cristal, padding y etiquetas legibles', () => {
+  // v234 (Adri: se transparentaba): opaco total sin desenfoque;
+  // antes bar-bg .94+ con backdrop blur.
+  assert.match(css, /#tabbar\{[^}]*background:rgb\(36,36,40\)/);
+  assert.doesNotMatch(css, /#tabbar[^{]*\{[^}]*backdrop-filter/);
   // Padding inferior del contenido ≥ barra (70) + margen (12) + safe-area.
   assert.match(css, /--tabbar-h:82px/); assert.match(css, /#app\{[^}]*calc\(var\(--tabbar-h\) \+ 24px/);
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).

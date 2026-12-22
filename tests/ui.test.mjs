@@ -45,7 +45,10 @@ test('[texto] sin cero con signo y sin mayúsculas en cada palabra', () => {
 
 test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono', () => {
   const bar = css.slice(css.indexOf('#tabbar{'), css.indexOf('/* ---------- Calendario'));
-  assert.match(bar, /backdrop-filter:blur\(22px\)/); // desenfoque intencional v9 2.5, sin sombra cuadrada
+  // v234 (Adri: se transparentaba): material opaco sin cristal,
+  // sin sombra cuadrada. Antes desenfoque intencional v9 2.5.
+  assert.doesNotMatch(bar, /backdrop-filter/);
+  assert.match(bar, /background:rgb\(36,36,40\)/);
   assert.match(css, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/); // v197: regla fusionada fuera del corte
   assert.match(bar, /#tabbar \.tab \.svg-ico\{width:22px;height:22px/);
   assert.match(bar, /tab\.active \.ico[^{]*\{transform:scale\(1\.16\)\}/);

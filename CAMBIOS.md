@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v234
+
+## Barra opaca sin cristal y muelle en compositor (Adri)
+
+- Hecho: Adri probó v233 en su iPhone y la barra seguía transparentándose o sin ir fluida. Replanteo, no otro parche: fuera el cristal de la barra inferior —sin `backdrop-filter` en ningún estado y fondo sólido 100% opaco (oscuro y claro, reposo/arrastre/hoja/plegable el mismo material; cápsula también sólida)—, porque el intercambio reposo-con-blur/viaje-sin-blur de v232-v233 es lo que Safari enseñaba como transparencia. Se pierde el translúcido a propósito: manda que no se transparente.
+- Hecho: el muelle de la cápsula deja el rAF en el hilo principal (competía con el render completo de la pestaña nueva y frenaba el primer tramo) y pasa a keyframes WAAPI muestreados de la misma física (`springFrames`, 120 Hz, clamp siempre, velocidad del dedo heredada, interrumpible desde el estado visual) que corren en el compositor; arranca antes del render de la vista y el re-render no lo reinicia. Sin transición de color en pestañas (pintura por frame); iconos siguen en opacity/transform. Test primero en rojo (`tests/v234.test.mjs`, 3 casos); expectativas v225/v232/v233/ui/ios-reference y de versión actualizadas explicándolo, sin borrar cobertura. v226 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (que ya no se transparente al cambiar de pestaña y que el viaje vaya fluido). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v233
 
 ## Barra opaca al cambiar de pestaña (Adri)
@@ -60,12 +69,3 @@
 - Hecho: el primer run destapó que el test histórico de v210 exigía que `pages.yml` NO existiera; corregida esa expectativa y las de v173/v204/v205/v226 explicándolo, sin borrar cobertura. Test primero en rojo (`tests/v227.test.mjs`, 3 casos). v219 archivada (≤8 entradas).
 - Parcial: C5 aún no despliega. Faltan, en la misma sentada y tras ver build en verde, la variable `AINE_PAGES_ACTIONS=true` y Settings → Pages → Source: «GitHub Actions»; hasta entonces Pages sigue sirviendo la raíz de `main` y el job deploy se omite. Nada declarado «verificado en iPhone» por esta versión documental/test.
 - No hecho: C2 sigue sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v226
-
-## C3 activado: Supabase endurecido en producción (Adri)
-
-- Hecho: con el OK explícito de Adri, C3 se ejecutó primero en Aine pruebas y después en producción Aine. La verificación devolvió RLS forzada, `anon` sin lectura, los cuatro privilegios de `authenticated` y el CHECK de objeto JSON; una lectura anónima posterior contra producción devolvió 401 / 42501. El endurecimiento queda incorporado a `schema.sql` y al SQL embebido de `SUPABASE.md` (`force row level security`, revoke a `public`/`anon`, CHECK `aine_data_data_object`, `search_path = ''` en el trigger y grant solo a `authenticated`), para que una instalación nueva nazca endurecida. `docs/bloque-c-diseno.md` y la migración quedan actualizados como registro; rollback preparado sin re-conceder nada a `anon`/`public`.
-- Hecho: test primero en rojo (`tests/v226.test.mjs`, 3 casos); expectativas históricas de v204/v205/v210 y de versión actualizadas explicándolo, sin borrar cobertura. v218 archivada (≤8 entradas).
-- Parcial: falta que Adri sincronice desde la app tras C3 (subir y bajar) para cerrar la comprobación con su sesión; la denegación anónima en producción sí está verificada. Nada declarado «verificado en iPhone» por esta versión documental/SQL.
-- No hecho: C2 y C5 siguen sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.

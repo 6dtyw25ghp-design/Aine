@@ -74,7 +74,10 @@ test('[texto] v94 · ios.css es la fuente efectiva de los estados: los semántic
 });
 
 test('[texto] v94 · un solo desenfoque y una sola sombra para la barra compacta y la de pestañas', () => {
-  assert.match(ios, /#compact-bar,#tabbar\{-webkit-backdrop-filter:var\(--material-blur\);backdrop-filter:var\(--material-blur\)\}/);
+  // v234: barras opacas sin cristal; --material-blur queda para el menú contextual.
+  assert.doesNotMatch(ios, /#tabbar[^{]*\{[^}]*backdrop-filter/);
+  assert.doesNotMatch(ios, /#compact-bar[^{]*\{[^}]*backdrop-filter/);
+  assert.match(ios, /--bar-bg:rgb\(28,28,30\)/);
   assert.match(ios, /#tabbar\{[^}]*border:0;[^}]*box-shadow:inset 0 \.5px 0/); // v197: --bar-shadow estaba sombreada por la sombra Liquid Glass efectiva
   assert.doesNotMatch(ios.replace(iosRoot, ''), /blur\(2[24]px\)/);
 });

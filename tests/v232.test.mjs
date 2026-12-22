@@ -18,10 +18,12 @@ test('v232 barra: sin layout ni DOM por evento; cristal fuera hasta asentar', ()
   assert.match(move, /requestAnimationFrame/); // pintar 1 vez por frame
   assert.doesNotMatch(g, /ico\.innerHTML = icon/); // sin parsear SVG al cruzar
   assert.match(g, /ico-stack/); // outline+fill precargados, crossfade
-  assert.match(g, /classList\.add\('moving'\)/);
+  // v234: sin clase .moving ni cristal que apagar; muelle WAAPI.
+  assert.doesNotMatch(g, /classList\.add\('moving'\)/);
+  assert.match(g, /\.animate\(frames/);
   const css = read('ios.css');
   const v232 = css.slice(css.indexOf('v232'));
-  assert.match(v232, /#tabbar\.moving[^{]*\{[^}]*backdrop-filter:none/);
+  assert.doesNotMatch(css, /#tabbar[^{]*\{[^}]*backdrop-filter/); // v234 opaca
   assert.doesNotMatch(v232, /transition:[^;}]*\b(width|height|top|left|box-shadow|background)\b/);
 });
 
@@ -36,8 +38,8 @@ test('v232 iconos de barra rediseñados, trisquel intacto', () => {
   assert.match(g, /ajustes: \{ label: 'Ajustes', ico: 'sliders', icoFill: 'slidersFill' \}/);
 });
 
-test('v232 versión aine-v233', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v233'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v233'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v233$/m);
+test('v232 versión aine-v234', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v234'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v234'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v234$/m);
 });

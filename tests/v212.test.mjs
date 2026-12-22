@@ -26,10 +26,10 @@ test('v212: altura, iconos y colores sin cambio', () => {
   assert.match(ios, /#tabbar \.tabs\{min-height:64px;padding:4px\}/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:30px;height:30px;stroke-width:1\.7\}/);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:linear-gradient/ /* v231 cristal */);
-  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:linear-gradient\(180deg,rgba\(255,255,255,\.24\)/);
+  assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:linear-gradient\(180deg,rgb\(84,84,94\)/);
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v233'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v233'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v234'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v234'/);
 });

@@ -98,13 +98,13 @@ test('[texto] barra inferior: Liquid Glass como la nativa (64pt, reposo plano, l
   assert.match(ios, /--material-blur:blur\(24px\) saturate\(1\.8\)/);
   assert.match(ios, /#tabbar\{[^}]*box-shadow:inset 0 \.5px 0 rgba\(255,255,255,\.28\),inset 0 -\.5px 0 rgba\(255,255,255,\.18\)/);
   // En reposo el indicador NO es cristal: inset oscuro y plano de 56pt, sin gradiente ni brillo.
-  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:linear-gradient\(180deg,rgba\(255,255,255,\.24\)/ /* v231 */);
+  assert.match(ios, /#tabbar \.pill-bg\{top:4px;height:56px;background:linear-gradient\(180deg,rgb\(84,84,94\)/ /* v234: cápsula sólida, antes cristal v231 */);
   // Al mantener el dedo se forma la lente: 73pt (56 x 1.30) sobresaliendo 4,5pt por arriba/abajo
   // y un tab + 16pt de ancho, con borde especular arriba/abajo y laterales oscuros.
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{height:56px;top:4px/ /* v231: lente por scale, sin layout */);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*inset 0 1px 0 rgba\(255,255,255,\.62\),inset 0 -1px 0 rgba\(255,255,255,\.30\)/);
   // La lente se forma al tocar (no solo al arrastrar) y la geometría es un tab casi entero.
-  assert.match(gestures, /bar\.classList\.add\('dragging', 'moving'\)/);
+  assert.match(gestures, /bar\.classList\.add\('dragging'\)/); // v234: sin .moving, material único opaco
   assert.match(gestures, /tw = \(bw - 8\) \/ TABS\.length/);
   assert.match(gestures, /pw: Math\.max\(0, tw - 2\)/);
 });
