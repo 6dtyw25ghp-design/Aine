@@ -31,7 +31,7 @@ test('la barra se ancla al alto real del viewport, igual en toda pestaña', () =
   assert.match(supports, /bottom:auto/);
   assert.match(supports, /transform:translateY\(calc\(-100% - max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)\)\) translateZ\(0\)/);
   // Respaldo sin dvh: la regla base con bottom sigue existiendo.
-  assert.match(ios, /#tabbar\{left:max\(16px,[^}]*bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/);
+  assert.match(ios, /#tabbar\{left:max\(20px,[^}]*bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/);
 });
 
 test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () => {

@@ -101,7 +101,7 @@ test('H10: en CI, E2E sin navegador es rojo, no verde', () => {
 
 test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas', () => {
   const ios = read('ios.css');
-  const bar = ios.match(/#tabbar\{left:max\(16px,[^}]*\}/)?.[0] || ''; // v235 Material todo ancho
+  const bar = ios.match(/#tabbar\{left:max\(20px,[^}]*\}/)?.[0] || ''; // v235 Material todo ancho
   // overflow-x:clip + overflow-y:visible: en Safari esa combinación
   // puede computar el eje Y como recorte y cortar iconos/etiquetas por
   // abajo con texto grande; la lente ya queda dentro por clampPillX.
@@ -109,9 +109,9 @@ test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas',
   assert.match(bar, /overflow:hidden/); // v235: ripple recortado, etiqueta dentro de 80px
   // Alto mínimo, no fijo: si el contenido crece (Dynamic Type), la
   // barra crece con él en vez de recortarlo contra 64px.
-  assert.match(bar, /min-height:56px/);
-  assert.doesNotMatch(bar, /(?<!min-)height:56px/);
-  assert.match(ios, /#tabbar \.tabs\{min-height:56px;height:56px;padding:0 4px\}/);
+  assert.match(bar, /min-height:52px/);
+  assert.doesNotMatch(bar, /(?<!min-)height:52px/);
+  assert.match(ios, /#tabbar \.tabs\{min-height:52px;height:52px;padding:0 4px\}/);
   // Capa propia: fixed + backdrop-filter sin capa se repinta mal al
   // hacer scroll en Safari/PWA (la barra «se cortaba» al bajar).
   assert.match(bar, /transform:translateZ\(0\)/);
