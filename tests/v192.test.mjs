@@ -42,8 +42,8 @@ test('v192/v235 · un solo transform translate3d, sin propiedades individuales',
   assert.match(pill.style.transform,/^translate3d\([\d.-]+px,0,0\)$/); // v235: sin lente
   assert.equal(pill.style.translate,undefined);
   assert.equal(pill.style.scale,undefined);
-  assert.ok(Math.abs(parseFloat(pill.style.width)-64)<0.01,
-    'indicador Material de 64: '+pill.style.width);
+  assert.ok(Math.abs(parseFloat(pill.style.width)-78)<0.01,
+    'pastilla ancha YouTube segmento+4 (370/5+4=78): '+pill.style.width);
 });
 test('v192 · con la lente a tamaño real, el borde queda dentro de la barra', () => {
   const barW = 370, pw = 70.4, lensW = pw * PILL_LENS_SCALE_X;
