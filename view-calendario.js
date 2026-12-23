@@ -51,7 +51,7 @@ export function createViewCalendario(ctx) {
         data-action="day" data-date="${esc(d.date)}" aria-label="${aria}">
         <span class="week-day-date" aria-hidden="true"><span>${capFirst(fmtDate(d.date, { weekday: 'short' }).replace('.', ''))}</span><strong>${Number(d.date.split('-').pop())}</strong></span>
         <span class="grow"><span class="title lg">${esc(d.holiday && d.type === 'festivo' ? d.holiday : typeLabel)}</span>
-        <span class="detail lg">${detail || 'Toca para marcar el día'}</span></span>
+        <span class="detail lg">${detail || (d.type ? '' : 'Toca para marcar el día')}</span></span>
         ${d.overdue ? '<span class="pill bad">Vencido</span>' : ''}
         <span class="chev" aria-hidden="true">›</span></button>`;
     }).join('');

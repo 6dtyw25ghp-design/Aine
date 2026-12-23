@@ -5,7 +5,7 @@
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
   --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgb(28,28,30);--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
-  --hairline:rgba(255,255,255,.15);--border:transparent;
+  --hairline:rgba(255,255,255,.24);--border:transparent;
   --dim:#9a9aa0;--muted:#9a9aa0;
   --radius:20px;--card-shadow:none;--shadow-card:none;
   /* v94 · Estados con los colores de sistema (antes pasteles de la paleta plata, que convivían con
@@ -18,10 +18,10 @@
   --material-blur:blur(24px) saturate(1.8);--contrast-dim:#c7c7cc;--contrast-hairline:rgba(255,255,255,.4);--bar-shadow:0 8px 30px rgba(0,0,0,.28);--pay-btn-bg:var(--surface2);
 }
 html[data-theme="light"]{
-  --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.2);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
+  --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.32);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
   --ios-fill:#005ec2;--bar-bg:rgb(249,249,251);--switch-on:var(--sys-green);
   --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
-  --hairline:rgba(60,60,67,.2);--dim:#5c5c62;--muted:#5c5c62;
+  --hairline:rgba(60,60,67,.32);--dim:#5c5c62;--muted:#5c5c62;
   /* En claro los colores de sistema no llegan a AA como texto: versiones más oscuras del mismo tono. */
   --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;--contrast-dim:#2c2c2e;--contrast-hairline:rgba(0,0,0,.45);--sheet-bg:#f2f2f7;
   /* La barrita del festivo (--p-fest-d) pasa de 3,00 a 3,44:1 sobre --surface2 (tira semanal de Hoy). */
@@ -1098,3 +1098,22 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 /* v250 P2-18: leyenda en rejilla (regla .legend de arriba). */
 .legend-5,.legend-6{grid-template-columns:repeat(3,minmax(0,1fr))} /* 3+2 / 3+3, sin huérfano */
 @media (max-width:360px){.legend{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v254 · iPhone texto grande (Adri): fecha/hora nativas dentro de la
+   hoja (Safari les da ancho intrínseco y se salían en Bote/Cerrar el
+   día), Semana sin «Toca para marcar» en días marcados, nombre de
+   Movimientos a todo el ancho y separadores/aire/Buscar sin corte. */
+.sheet input[type="date"],.sheet input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;font-size:max(12px,min(1rem,4.6vw));padding-inline:12px;text-align:left}
+.sheet .grid2>.field{min-width:0}
+.week-day-row .title,.week-day-row .detail{display:block}
+.week-day-row .detail:empty{display:none}
+[data-action="copy-week"]{margin-bottom:12px}
+.pay-row:has(>.movement-main){padding-inline:0;gap:0}
+.movement-main{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center}
+.movement-main .move-ico{grid-column:1;grid-row:1/3}
+.movement-main .grow{display:contents}
+.movement-main .title{grid-column:2/4;grid-row:1;min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.movement-main .detail{grid-column:2/4;grid-row:2;min-width:0;overflow-wrap:anywhere}
+.movement-main .amount{grid-column:3;grid-row:3;justify-self:end}
+.search-input:focus{border-color:transparent}
+.search-input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--silver)}

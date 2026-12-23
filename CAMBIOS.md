@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v254
+
+## iPhone texto grande: fecha/hora, Semana, Movimientos y separadores (Adri)
+
+- Hecho: Adri, tras probar en iPhone: (1) campos de fecha y hora nativos acotados dentro de la hoja (ancho completo, sin ancho intrínseco de Safari y letra acotada por pantalla), para que no se salgan en Bote ni en «Cerrar el día» (ni en Turno); (2) en Semana, «Toca para marcar el día» solo en días sin marcar —un día marcado sin detalle ya no lo enseña— y título/detalle en bloque; (3) en Movimientos el nombre usa todo el ancho de la fila (rejilla: nombre arriba a todo ancho, detalle e importe debajo); (4) separadores más visibles en oscuro y claro, 12px de aire bajo «Copiar esta semana a la siguiente» y borde de Buscar dentro del campo (sombra interior), sin cortarse contra la hoja. Test primero en rojo (`tests/v254.test.mjs`, 5 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v246 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande de estos 4 puntos. Nada declarado «verificado en iPhone».
+- No hecho: C2 sin activar; ledger, tombstones, workflows y scripts como están por decisión de Adri; registro público abierto; espejo localStorage intacto; SCHEMA/formato, SQL y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v253
 
 ## C5 activado: Pages despliega solo dist/ (Adri)
@@ -86,12 +94,4 @@
 
 - Hecho: Adri («Cuando voy a confirmar el correo la página da error 404»). Causa: el alta no pasaba `redirect_to` (la recuperación sí), así que el enlace de confirmación caía en la Site URL del panel de Supabase; si esa no es la URL pública de Áine, 404. Ahora `signUp` pide volver a la página actual (`location.origin + location.pathname`), igual que `recoverPassword`, y `SUPABASE.md` deja la configuración exacta del panel (Site URL y Redirect URLs = `https://6dtyw25ghp-design.github.io/Aine/`), el síntoma y la cura, incluido que el enlace ya enviado seguirá dando 404 y hay que reenviar la confirmación. Test primero en rojo (`tests/v247.test.mjs`, 2 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v239 archivada (≤8 entradas).
 - Parcial: falta que Adri compruebe en el panel de Supabase (Authentication → URL Configuration) que Site URL y Redirect URLs son exactamente la URL de Áine, y que un alta nueva confirme sin 404; el código no puede cambiar la configuración del panel. C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v246
-
-## Iconos de la barra como iOS (Adri)
-
-- Hecho: Adri («Mismo iconos que iOS»): la cápsula YouTube de v245 se queda, pero los glifos pasan a los de iOS en contorno SF —house, calendar, creditcard y slider.horizontal.3— con trazo 1.8 a 26px, fijos al seleccionarse (v237: solo cambian pastilla y color). Fuera la casa maciza de YouTube de v243 y los puntos de día del calendario; trisquel intacto en su círculo. Test primero en rojo (`tests/v246.test.mjs`, 2 casos); expectativas históricas de icono/trazo/versión actualizadas explicándolo, sin borrar cobertura. v238 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande (iconos como iOS en la barra YouTube y fluidez al cambiar de pestaña). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; sync, cifrado, formato/SCHEMA y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
