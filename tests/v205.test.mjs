@@ -1,8 +1,8 @@
 // v205 · C1 activado con el OK de Adri («Activa C1»): el hasData del
 // runtime (sync.js) ve los ajustes y cuentas de H1, para que en un
 // aparato nuevo decideSync pregunte antes de bajar la nube encima.
-// C2 sigue sin activar; C3 se activó en v226 con su OK; C5 está en
-// curso desde v227 (workflow creado por Adri, falta variable/Source)
+// C2 sigue sin activar; C3 se activó en v226 con su OK; C5 se
+// activó en v253 (2026-12-23, variable y Source hechos por Adri)
 // y C4 sigue abierto por decisión suya.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,11 +68,11 @@ test('v205 C1: aparato nuevo con solo ajustes pregunta, no baja en silencio', ()
   }), 'download');
 });
 
-test('v205/v227: C2 sin activar, C5 en curso, C3 activado; versión aine-v252', () => {
+test('v205/v253: C2 sin activar, C5 activado, C3 activado; versión aine-v253', () => {
   for (const f of ['app.js', 'sync.js', 'model.js', 'sw.js', 'index.html'])
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v252'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v252'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v253'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v253'/);
 });

@@ -8,10 +8,10 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // .github/workflows/pages.yml en GitHub (la integración no puede
 // escribir workflows). El primer run destapó que el test histórico
 // de v210 exigía que ese archivo NO existiera: v227 corrige esa
-// expectativa. C5 aún no despliega: faltan la variable
-// AINE_PAGES_ACTIONS=true y Source=GitHub Actions, así que Pages
-// sigue sirviendo la raíz de main y el job deploy se omite.
-test('v227 C5: workflow creado por Adri, despliegue aún cerrado', () => {
+// expectativa. C5 se activó en v253 (2026-12-23): Adri puso la
+// variable AINE_PAGES_ACTIONS=true y Source=GitHub Actions, así
+// que Pages despliega solo dist/; sin la variable, deploy se omite.
+test('v227/v253 C5: workflow creado por Adri, despliegue tras la variable', () => {
   assert.ok(existsSync(new URL('../.github/workflows/pages.yml',
     import.meta.url)), 'pages.yml existe en .github/workflows/');
   const wf = read('.github/workflows/pages.yml');
@@ -40,13 +40,13 @@ test('v227 C5: docs sincronizada con el workflow real y estado honesto', () => {
   assert.match(doc, /AINE_PAGES_ACTIONS/);
   assert.match(doc, /Rollback/);
   const diseno = read('docs/bloque-c-diseno.md');
-  assert.match(diseno, /C5[^\n]*en curso/i);
+  assert.match(diseno, /C5[^\n]*activado[^\n]*aine-v253/i);
   assert.match(diseno, /pages\.yml[^\n]*creado/i);
   assert.match(read('README.md'), /pages\.yml/);
 });
 
-test('v227 versión aine-v252', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v252'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v252'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v252$/m);
+test('v227 versión aine-v253', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v253'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v253'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v253$/m);
 });

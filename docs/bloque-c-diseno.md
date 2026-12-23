@@ -1,4 +1,4 @@
-# Bloque C · C1 activado en aine-v205, C3 activado en aine-v226, C5 en curso en aine-v227; C2 sin activar
+# Bloque C · C1 activado en aine-v205, C3 activado en aine-v226, C5 activado en aine-v253; C2 sin activar
 
 Diseño y tests de las cinco propuestas del bloque C de la auditoría
 v201, preparados sin activar nada en v204. En v205 Adri activó SOLO
@@ -7,9 +7,11 @@ v208/v209. El 2026-12-21 Adri dio también el OK a C3: se ejecutó
 primero en Aine pruebas y después en producción, y aine-v226 lo
 incorpora a `schema.sql`/`SUPABASE.md`. El mismo día Adri dio el OK
 a C5 y creó él mismo `.github/workflows/pages.yml` en GitHub; C5
-está **en curso** en aine-v227: faltan la variable
-`AINE_PAGES_ACTIONS=true` y Source=GitHub Actions, así que Pages
-sigue sirviendo la raíz de `main` y el despliegue se omite. C2 sigue
+quedó **en curso** en aine-v227 y se **activó el 2026-12-23**
+(aine-v253): Adri creó la variable `AINE_PAGES_ACTIONS=true` y
+cambió Source a «GitHub Actions», así que Pages despliega solo
+`dist/` vía Actions y `tests/`, `docs/` y `experimental/` dan 404
+en la web. C2 sigue
 **sin activar** y C4 sigue abierto por decisión de Adri. Cada punto
 restante necesita el **OK explícito de Adri por punto**; «Sigue»
 prepara, no activa. Los tests históricos se actualizaron en v226/v227
@@ -114,11 +116,12 @@ tests/docs/experimental.
   límites de velocidad y protección contra contraseñas filtradas.
   Cada cuenta puede guardar hasta 5 MiB (CHECK de `schema.sql`).
 
-## C5 · Publicar solo `dist/` — en curso, workflow creado
+## C5 · Publicar solo `dist/` — activado el 2026-12-23
 
-- Hoy Pages sirve la raíz del repo, incluidos `tests/`, `docs/` y
-  `experimental/` (código y diseño legibles en la web; sin datos de
-  nadie, que viven en el aparato y en Supabase). Adri dio el OK el
+- Hasta el 2026-12-23 Pages servía la raíz del repo, incluidos
+  `tests/`, `docs/` y `experimental/` (código y diseño legibles en
+  la web; sin datos de nadie, que viven en el aparato y en
+  Supabase). Adri dio el OK el
   2026-12-21 y creó él mismo `.github/workflows/pages.yml` en GitHub
   (escribir en `.github/workflows/` devuelve 403 a la integración);
   `docs/pages-workflow.yml` guarda la copia documentada y su cuerpo
@@ -135,26 +138,25 @@ tests/docs/experimental.
 - Activación (OK de Adri ya dado; pasos manuales suyos en GitHub,
   orden exacto en la cabecera de `docs/pages-workflow.yml`):
   1. Hecho el 2026-12-21: `pages.yml` creado; el workflow corre el
-     job build (tests + `dist/`) y el despliegue se salta sin la
-     variable. No activar los pasos 2/3 hasta ver build en verde.
-  2. Variable `AINE_PAGES_ACTIONS = true`.
-  3. Settings → Pages → Source: «GitHub Actions» (pasos 2 y 3 en la
-     misma sentada).
-  4. Verificar: workflow en verde, la URL de siempre sirve la misma
-     versión, la app carga y sincroniza, y tests/docs/experimental
-     dan 404.
-- Recomendación: completar 2/3 solo tras build en verde; es higiene
-  (no servir el taller en la web) con rollback inmediato. Sin prisa:
-  hoy no se expone ningún dato personal.
+     job build (tests + `dist/`).
+  2. Hecho el 2026-12-23: variable `AINE_PAGES_ACTIONS = true`.
+  3. Hecho el 2026-12-23: Settings → Pages → Source:
+     «GitHub Actions» (pasos 2 y 3 en la misma sentada).
+  4. Verificar en cada despliegue: workflow en verde, la URL de
+     siempre sirve la misma versión, la app carga y sincroniza, y
+     tests/docs/experimental dan 404.
+- Era higiene (no servir el taller en la web) con rollback
+  inmediato; nunca se expuso ningún dato personal.
 - Rollback: Source otra vez a la rama `main` (raíz) y borrar la
   variable; la raíz del repo sigue siendo la app completa.
 
 ## Qué queda
 
-- C5: con build en verde, Adri pone la variable
-  `AINE_PAGES_ACTIONS=true` y cambia Source a «GitHub Actions» en la
-  misma sentada, y se verifica URL/versión/sync y 404 de
-  tests/docs/experimental. C2 sigue necesitando OK explícito por
+- C5 activado el 2026-12-23 (variable y Source hechos por Adri);
+  queda verificar en el despliegue de aine-v253 URL/versión/sync y
+  404 de tests/docs/experimental, y copiar los cuerpos preparados
+  de `docs/` a `.github/workflows/` cuando Adri quiera (tsc 5.9.3
+  y deploy tras E2E). C2 sigue necesitando OK explícito por
   punto (C1 activado en v205, C3 activado en v226 y C4 abierto por
   decisión suya); recomendación en llano: C2 solo en su alcance 1 y
   sin prisa.

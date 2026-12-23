@@ -70,17 +70,15 @@ TypeScript fijado a **5.9.3** en README y en `docs/*-workflow.yml`.
 1. Sube los archivos a un repositorio de GitHub. Si falta un solo
    módulo JS, la caché atómica no activa la versión nueva y la anterior
    sigue sirviendo: comprueba en Ajustes que la versión ha cambiado.
-2. «Settings» → «Pages» → Source: rama `main`, carpeta raíz. La URL
-   será `https://tu-usuario.github.io/tu-repo/` y no cambia al
-   actualizar; los datos de cada persona se quedan en su dispositivo.
-3. Pipeline C5 en curso: `.github/workflows/pages.yml` ya existe
-   (creado a mano en GitHub; copia documentada en
-   `docs/pages-workflow.yml`). Construye `dist/` con
-   `scripts/build.mjs` tras los tests, pero aún no despliega: falta
-   poner la variable `AINE_PAGES_ACTIONS=true` y cambiar Source a
-   «GitHub Actions» (en la misma sentada, tras ver build en verde).
-   Hasta entonces manda el paso 2; para volver, Source otra vez a
-   `main` y borrar la variable.
+2. «Settings» → «Pages» → Source: «GitHub Actions». La URL será
+   `https://tu-usuario.github.io/tu-repo/` y no cambia al actualizar;
+   los datos de cada persona se quedan en su dispositivo.
+3. Pipeline C5 activado (2026-12-23): `.github/workflows/pages.yml`
+   (copia en `docs/pages-workflow.yml`) corre los tests, construye
+   `dist/` con `scripts/build.mjs` y despliega solo eso: `tests/`,
+   `docs/` y `experimental/` ya no se sirven (404). Sin la variable
+   `AINE_PAGES_ACTIONS=true` el job deploy se omite. Rollback:
+   Source otra vez a la rama `main` (raíz) y borrar la variable.
 4. Workflows preparados en `docs/` (escribir `.github/workflows/`
    devuelve 403 a la integración; el CI real aún lleva tsc 5.6.3 y
    Pages aún no exige E2E). Paso manual exacto: en GitHub, abrir

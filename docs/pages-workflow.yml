@@ -1,18 +1,44 @@
 # Despliegue a GitHub Pages solo con dist/ (bloque C5).
 #
-# Estado: C5 en curso. Adri dio el OK el 2026-12-21 y creó él mismo
-# .github/workflows/pages.yml en GitHub pegando el cuerpo de
-# entonces (la integración no puede escribir workflows: 403).
+# Estado: C5 activado el 2026-12-23. Adri dio el OK el 2026-12-21 y
+# creó él mismo .github/workflows/pages.yml en GitHub pegando el
+# cuerpo de entonces (la integración no puede escribir workflows:
+# 403). El 2026-12-23, en la misma sentada guiada, creó la variable
+# AINE_PAGES_ACTIONS=true y cambió Settings → Pages → Source a
+# «GitHub Actions»: desde el siguiente push a main, Pages despliega
+# solo dist/ y tests/, docs/ y experimental/ dan 404 en la web
+# (es lo buscado). Los datos no se tocan: viven en el aparato y en
+# Supabase, no en Pages.
 # v251 (P3-29): este cuerpo preparado añade tsc 5.9.3 (unificado
 # con README y docs/ci-workflow.yml) y un job e2e del que depende
 # deploy: sin E2E en verde no se despliega. Hasta que Adri lo copie
 # (paso manual abajo), el pages.yml real sigue siendo el anterior
-# y docs/ y el real divergen a propósito, sin fingir lo contrario.
-# Paso manual exacto para Adri (cuando quiera, en la misma sentada
-# que los pasos 2-3 de C5):
+# (build + deploy, sin e2e ni tsc) y docs/ y el real divergen a
+# propósito, sin fingir lo contrario.
+# Paso manual exacto para Adri (cuando quiera):
 #   1. Repo en GitHub → .github/workflows/pages.yml → lápiz (Edit).
 #   2. Sustituir todo el contenido por el cuerpo de este archivo
 #      desde «name: Pages» (la cabecera de comentarios puede
+#      quedarse o borrarse: no afecta).
+#   3. Commit a main y comprobar en Actions que Pages corre build
+#      + e2e en verde y deploy despliega (la variable ya existe).
+#   4. Repetir con .github/workflows/ci.yml desde
+#      docs/ci-workflow.yml (tsc pasa de 5.6.3 a 5.9.3).
+# Activación de C5, ya hecha:
+#   1. Hecho el 2026-12-21: workflow creado; corre el job build
+#      (tests + dist/) en cada push a main.
+#   2. Hecho el 2026-12-23: variable AINE_PAGES_ACTIONS=true.
+#   3. Hecho el 2026-12-23: Settings → Pages → Source:
+#      «GitHub Actions» (antes era la rama main).
+#   4. Verificar en cada despliegue: Actions → Pages en verde; la
+#      URL de siempre sirve la misma versión (Ajustes en la app),
+#      la app carga y sincroniza, y tests/, docs/ y experimental/
+#      dan 404 en la web.
+# Rollback: Settings → Pages → Source otra vez a la rama main
+# (carpeta raíz) y borrar la variable del paso 2; la raíz del repo
+# sigue siendo la app completa y vuelve a servirse tal cual. El
+# workflow puede quedarse: sin la variable no despliega.
+name: Pages» (la cabecera de comentarios puede
 #      quedarse o borrarse: no afecta).
 #   3. Commit a main y comprobar en Actions que Pages corre build
 #      + e2e en verde y deploy se salta sin la variable.

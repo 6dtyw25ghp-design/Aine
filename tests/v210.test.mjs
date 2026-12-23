@@ -1,10 +1,10 @@
 // v210 · Fase 3 (prompt v207): bloque C preparado sin activar, con
 // vigencia revisada tras v208/v209. C1 ya estaba activo desde v205.
 // En v226 Adri activó C3 tras probarlo en Aine pruebas y aplicarlo en
-// producción. En v227 C5 está en curso: Adri creó él mismo
-// .github/workflows/pages.yml con su OK, pero faltan la variable
-// AINE_PAGES_ACTIONS=true y Source=GitHub Actions, así que Pages
-// sigue sirviendo la raíz de main. C2 sigue sin activar y C4 abierto
+// producción. C5 estuvo en curso desde v227 y se activó en v253
+// (2026-12-23): Adri creó .github/workflows/pages.yml con su OK,
+// puso AINE_PAGES_ACTIONS=true y Source=GitHub Actions; Pages
+// despliega solo dist/. C2 sigue sin activar y C4 abierto
 // por decisión suya. Estos tests fijan ese estado actual sin borrar
 // la cobertura histórica de la preparación.
 import { test } from 'node:test';
@@ -114,10 +114,10 @@ test('v210/v226 C3 activado: schema.sql endurecido, migración y rollback listos
   assert.ok(!/grant[^;]*to (anon|public)/i.test(rollback));
 });
 
-test('v210/v227 C5 en curso: workflow creado, Pages aún desde la raíz y dist/ limpio', () => {
+test('v210/v253 C5 activado: workflow creado, Pages solo dist/ y dist/ limpio', () => {
   // v227: Adri creó pages.yml en GitHub con su OK (la integración no
-  // puede escribir workflows). Hasta poner la variable y cambiar
-  // Source, el despliegue se omite y Pages sirve la raíz de main.
+  // puede escribir workflows). v253: variable puesta y Source en
+  // GitHub Actions (2026-12-23); Pages despliega solo dist/.
   assert.ok(existsSync(new URL('../.github/workflows/pages.yml',
     import.meta.url)), 'el workflow de Pages ya existe');
   assert.deepEqual(
@@ -156,7 +156,7 @@ test('v210/v226: diseño vigente, C3 activado y OK por punto restante', () => {
     assert.ok(diseno.includes(marca), `diseño lleva: ${marca}`);
   // CSP estricta intacta, sin unsafe-inline.
   assert.ok(!read('index.html').includes('unsafe-inline'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v252'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v252'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v252$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v253'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v253'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v253$/m);
 });

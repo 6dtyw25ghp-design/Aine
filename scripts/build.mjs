@@ -5,8 +5,9 @@
 // a dist/ e inyecta VERSION y ASSETS en el sw.js de dist con la
 // huella del contenido en build-manifest.json.
 //
-// El modo actual (GitHub Pages desde la rama main, raíz) sigue
-// funcionando sin build: esto es el pipeline nuevo, no un requisito.
+// Desde C5 (2026-12-23) GitHub Pages despliega solo dist/ vía
+// Actions; servir la raíz de la rama main sigue funcionando sin
+// build y es el rollback, no el modo vigente.
 // Código muerto pendiente de borrado, experimental/, tests y docs
 // quedan fuera de dist aunque sigan en el repo (v198).
 //

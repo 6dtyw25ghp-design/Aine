@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v252)
+# Pruebas manuales de Áine (estado aine-v253)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -127,7 +127,7 @@ ejecutar el SQL de `schema.sql` en ese proyecto y comprobar que
 
 ## Pendientes reales: iPhone, VoiceOver y WebKit
 
-Sin declarar hechos: a aine-v252 esto sigue pendiente de probar en
+Sin declarar hechos: a aine-v253 esto sigue pendiente de probar en
 aparato real y no lo cubren Node/Chromium.
 
 - [ ] iPhone (Safari/PWA instalada) con texto grande (Dynamic

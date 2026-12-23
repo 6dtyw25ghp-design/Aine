@@ -325,6 +325,8 @@ En el panel de Supabase, **Authentication → URL Configuration**:
   Cura: dejar Site URL y Redirect URLs exactamente como arriba,
   guardar, y volver a crear la cuenta o reenviar la confirmación: el
   enlace ya enviado lleva la URL vieja y seguirá dando 404.
+  Hecho en producción el 2026-12-23: la Site URL ya era la correcta
+  y Adri añadió la misma URL a Redirect URLs (Total URLs: 1).
 
 El alta puede exigir confirmar el correo antes de la primera sesión
 (según la configuración de Auth del proyecto); Áine lo contempla y avisa
