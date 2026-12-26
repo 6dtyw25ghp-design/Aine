@@ -354,9 +354,12 @@ export function createActions(ctx) {
     $('#logout-global-no', sheet).onclick = () => closeSheet();
     $('#logout-global-yes', sheet).onclick = async () => {
       bumpSyncGeneration();
-      await syncClient.signOut('global');
+      const globalOk = await syncClient.signOut('global');
       setSyncStatus('local'); closeSheet();
-      toast('Sesión cerrada en todos los aparatos. Tus datos siguen en este dispositivo.', null, { kind: 'ok' });
+      toast(globalOk
+        ? 'Sesión cerrada en todos los aparatos. Tus datos siguen en este dispositivo.'
+        : 'Sesión cerrada aquí, pero sin conexión no se pudo cerrar en los demás aparatos: inténtalo cuando tengas cobertura.',
+        null, { kind: globalOk ? 'ok' : 'error', duration: globalOk ? undefined : 8000 });
       render();
     };
   }),

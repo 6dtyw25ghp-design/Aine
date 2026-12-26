@@ -723,15 +723,16 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .set-link .chev .svg-ico{width:18px;height:18px;display:block}
 .set-link .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1;display:grid;place-items:center}
 /* Ayudas de una línea y resto tras ⓘ. */
-.set-hint-row,.set-foot-row{display:flex;align-items:flex-start;gap:4px}
+.set-hint-row,.set-foot-row{display:flex;align-items:flex-start;gap:4px;flex-wrap:wrap}
 .set-hint-row .set-hint{flex:1;min-width:0}
 .set-foot-row .set-foot{flex:1;min-width:0}
-.set-info{flex:none}
+.set-info{flex:none;min-width:0}
+.set-info[open]{flex:1 1 100%;order:2}
 .set-info summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;
   margin:-10px -8px -10px 0;color:var(--dim);cursor:pointer}
 .set-info summary::-webkit-details-marker{display:none}
 .set-info summary .svg-ico{width:18px;height:18px}
-.set-info p{margin:0 16px 12px;font-size:var(--fs-sm);line-height:1.45;color:var(--dim)}
+.set-info p{margin:0 16px 12px;font-size:var(--fs-sm);line-height:1.45;color:var(--dim);overflow-wrap:break-word}
 .set-foot-row .set-info p{margin-left:16px}
 /* «Ir a un mes»: año ‹ 2026 › y rejilla de meses. */
 .mj-year{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px}
@@ -776,7 +777,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .day-nav-head .sheet-nav-btn:last-child{justify-self:end}
 /* Tras .sheet-nav h2 (misma especificidad, ganaba su 1.0625rem en rem
    y con texto grande el título corto aún envolvía). */
-.day-nav-head h2{font-size:max(12px,min(1.0625rem,4.3vw));white-space:nowrap;overflow:visible;text-overflow:clip;line-height:max(20px,1.18em);padding:6px 4px;text-align:center}
+.day-nav-head h2{font-size:max(12px,min(1.0625rem,4.3vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:max(20px,1.18em);padding:6px 4px;text-align:center}
 /* v213 (Adri): banner Puedes gastar en Finanzas.
    v214 (Adri): en Hoy manda Patrimonio total como banner principal
    (hero) y debajo quedan solo Cierre previsto y Próx. 7 días en dos
@@ -1313,3 +1314,10 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 .home-total-label{font-size:max(12px,min(.9375rem,4.4vw));font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 .home-total-value{font-size:max(12px,min(1.625rem,8.5vw));font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-total-value.neg{color:var(--danger)}
+
+/* v283 · texto grande extremo (320/r28): las palabras no se parten a
+   mitad; la columna de texto envuelve por palabras y las etiquetas de
+   semanas se acotan por ancho de columna. */
+.row .grow,.set-row .grow{min-width:0}
+.row .title,.row .detail,.set-title,.set-detail{overflow-wrap:break-word;hyphens:none}
+.bars.weeks .lab{font-size:max(12px,min(var(--fs-xs),3.4vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

@@ -17,7 +17,7 @@ const graveImportProblems = st =>
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsMisc(ctx) {
-  const { getState, setState, save, render, toast, snapshot, pushUndo, dispatch, markImportedState, accountOptions, categoryOptions, openSheet, closeSheet, chainSheet,
+  const { getState, setState, save, render, toast, snapshot, pushUndo, dispatch, markImportedState, accountOptions, categoryOptions, openSheet, closeSheet, closeSheetIfCurrent, chainSheet,
     holidayName, freqLabel, today, dias, corrupt, safeGet, saveAutoBackup, getAutoBackups, getTab, setTab, setCalMonth,
     setCatKind, setSkipTypedOnce, openHoraAdjust, openBoteSheet,
     openShiftSheet, openCloseDay, openDaySheet, openTransferSheet, openMovementSheet,
@@ -183,7 +183,7 @@ export function createSheetsMisc(ctx) {
     const result = await shareOrDownload(blob, `aine-copia-${today()}.json`);
     if (result === 'cancelled') { toast('Exportación cancelada: no se ha guardado ninguna copia.', null, { kind: 'error' }); return; }
     try { localStorage.setItem('aine-last-export', String(Date.now())); } catch { /* sin marca */ }
-    toast(result === 'shared' ? 'Copia compartida. Guárdala donde quieras.' : 'Copia exportada.', null, { kind: 'ok' }); announce('Copia de seguridad exportada.');
+    toast(result === 'shared' ? 'Copia compartida. Guárdala donde quieras.' : 'Copia exportada.', null, { kind: 'ok' });
     render();
   }
   async function exportCSV(kind) {
@@ -245,9 +245,9 @@ export function createSheetsMisc(ctx) {
             render(); return;
           }
           markImportedState?.();
-          closeSheet();
+          closeSheetIfCurrent(sheet); // v283: no cerrar la hoja siguiente
           setSkipTypedOnce(true); render();
-          announce(doneMsg); pushUndo(doneMsg, before);
+          pushUndo(doneMsg, before); // el toast de deshacer ya lo anuncia
         } finally {
           replaceBusy = false;
           if (yes && yes.isConnected) { yes.disabled = false; yes.textContent = 'Sí, sustituir mis datos'; }
@@ -500,9 +500,15 @@ export function createSheetsMisc(ctx) {
           ui.csvBusy = false;
           toast('Con esto superarías el máximo de movimientos que Áine guarda.', null, { kind: 'error' }); return;
         }
-        const ok = dispatch({ msg: `Importados ${n} ${n === 1 ? 'movimiento' : 'movimientos'}.`,
-          mutate: () => { I.applyImport(getState(), ui.items, ui.accountId, { keepBalance: ui.keepBalance }); } });
-        ui.csvBusy = false;
+        // v283: applyImport puede lanzar (duplicado aparecido tras la
+        // revisión, cuenta borrada…): el motivo se anuncia y el botón
+        // revive; antes era excepción muda con csvBusy atascado.
+        let ok = false;
+        try {
+          ok = dispatch({ msg: `Importados ${n} ${n === 1 ? 'movimiento' : 'movimientos'}.`,
+            mutate: () => { I.applyImport(getState(), ui.items, ui.accountId, { keepBalance: ui.keepBalance }); } });
+        } catch (e) { toast(e.message || 'No se pudo importar: revisa la lista y vuelve a intentarlo.', null, { kind: 'error', duration: 8000 }); }
+        finally { ui.csvBusy = false; }
         if (ok !== false) closeSheet();
       });
       paintMapping();

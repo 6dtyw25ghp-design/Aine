@@ -16,7 +16,9 @@ export function createToast(ctx) {
     root.classList?.toggle('toast-top', document.body?.classList?.contains('sheet-open'));
     root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span class="toast-msg">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
     const node = root.firstChild;
+    let undoBusy = false; // v283: doble toque no deshace dos acciones
     if (undo) $('#toast-undo').onclick = () => {
+      if (undoBusy) return; undoBusy = true;
       bumpChain();
       if ($('.sheet') && !opts.keepSheet) closeSheet(false, true);
       if (!undo()) { root.innerHTML = ''; if (undoStack.length) showUndo(); else if (!opts.noRender) render(); }

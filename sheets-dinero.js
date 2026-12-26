@@ -9,7 +9,16 @@ export function createSheetsDinero(ctx) {
     deleteCategoryReassignEverywhere, recurringStart, today, getFinMonth, openBoteSheet,
     openContextMenu, prefs = {}, savePrefs = () => {} } = ctx;
   function openTransferSheet(draft = null) {
-    const [first, second] = getState().accounts;
+    const [first] = getState().accounts;
+    // v283: Hasta se conserva en el borrador y por defecto es otra
+    // cuenta distinta de Desde (antes nacía Desde=Hasta si Desde era
+    // la segunda cuenta).
+    const fromId = draft?.accountId && getState().accounts.some(a => String(a.id) === String(draft.accountId))
+      ? draft.accountId : first?.id;
+    const toId = draft?.toAccountId && String(draft.toAccountId) !== String(fromId)
+      && getState().accounts.some(a => String(a.id) === String(draft.toAccountId))
+      ? draft.toAccountId
+      : getState().accounts.find(a => String(a.id) !== String(fromId))?.id || fromId;
     // v219 A1: misma hoja que Gasto/Ingreso (segmentado, importe
     // grande y teclado propio), no un formulario con input decimal:
     // el teclado completo entra sin scroll a 375×667 y el importe se
@@ -20,8 +29,8 @@ export function createSheetsDinero(ctx) {
         <button type="button" data-kind="mover" class="active">Transferencia</button></div>
       ${amountKeypadHTML('t', { compact: true, part: 'display' })}
       <div class="sheet-group movement-fields">
-        <label class="sheet-row"><span>Desde</span><select id="t-from" aria-label="Desde">${accountOptions(draft?.accountId || first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
-        <label class="sheet-row"><span>Hasta</span><select id="t-to" aria-label="Hasta">${accountOptions(second?.id || first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Desde</span><select id="t-from" aria-label="Desde">${accountOptions(fromId)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Hasta</span><select id="t-to" aria-label="Hasta">${accountOptions(toId)}</select><span class="chev" aria-hidden="true">›</span></label>
         <label class="sheet-row"><span>Fecha</span><input type="date" id="t-date" value="${esc(draft?.date || today())}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
       </div>
       ${amountKeypadHTML('t', { compact: true, part: 'keys' })}
@@ -30,7 +39,8 @@ export function createSheetsDinero(ctx) {
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
         if (b.dataset.kind !== 'mover') {
           const draft2 = { cents: amount.cents(), date: $('#t-date', sheet).value,
-            accountId: $('#t-from', sheet).value, note: draft?.note || '', category: draft?.category || '' };
+            accountId: $('#t-from', sheet).value, toAccountId: $('#t-to', sheet).value,
+            note: draft?.note || '', category: draft?.category || '' };
           openSheetAfterClose(() => openMovementSheet(null, b.dataset.kind, draft2));
         }
       });
@@ -172,15 +182,21 @@ export function createSheetsDinero(ctx) {
       amount = bindAmountKeypad(sheet, 'm', { initialCents: existing ? m.amountCents : draft?.cents || 0,
         source: kind, onChange: paintOpeningWarn });
       paintOpeningWarn();
-      let catTouched = !!draft?.category;
-      $('#m-category', sheet).addEventListener('change', () => { catTouched = true; });
+      // v283: la categoría de un movimiento existente ya está elegida;
+      // ir y volver de tipo no la sustituye por la recordada. Y la
+      // tecleada sobrevive a pasar por Transferencia (savedCategory).
+      let catTouched = !!existing || !!draft?.category;
+      let savedCategory = draft?.category || '';
+      $('#m-category', sheet).addEventListener('change', e => {
+        catTouched = true; savedCategory = e.target.value; });
       $('#m-date', sheet).addEventListener('change', () => paintOpeningWarn());
       $('#m-account', sheet).addEventListener('change', () => paintOpeningWarn());
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
         if (b.dataset.kind === 'mover') {
           const draft2 = { cents: amount.cents(), date: $('#m-date', sheet).value,
-            accountId: $('#m-account', sheet).value, note: $('#m-note', sheet).value,
-            category: $('#m-category', sheet).value };
+            accountId: $('#m-account', sheet).value, toAccountId: draft?.toAccountId,
+            note: $('#m-note', sheet).value,
+            category: savedCategory || $('#m-category', sheet).value };
           openSheetAfterClose(() => openTransferSheet(draft2)); return;
         }
         kind = b.dataset.kind;
@@ -193,7 +209,9 @@ export function createSheetsDinero(ctx) {
         const catSel = $('#m-category', sheet);
         const remembered = prefs.lastMovement?.[kind]?.category;
         if (catSel) catSel.innerHTML = categoryOptions(
-          !catTouched && remembered && M.categoriesFor(getState(), kind).includes(remembered)
+          savedCategory && M.categoriesFor(getState(), kind).includes(savedCategory)
+            ? savedCategory
+            : !catTouched && remembered && M.categoriesFor(getState(), kind).includes(remembered)
             ? remembered : catSel.value, kind);
         paintOpeningWarn();
       });
@@ -469,10 +487,15 @@ export function createSheetsDinero(ctx) {
     const blocker = M.accountDeleteBlocker(getState(), a.id);
     const soleCash = a.type === 'efectivo' &&
       !getState().accounts.some(x => x.id !== a.id && x.type === 'efectivo');
+    // v283: el único Banco también es papel único; convertirlo a Otra
+    // hacía que el bote por tarjeta cayera en otra cuenta sin avisar.
+    const soleBank = a.type === 'banco' &&
+      !getState().accounts.some(x => x.id !== a.id && x.type === 'banco');
     // Efectivo y Banco son papeles únicos (ahí entra el bote por método):
     // convertir otra cuenta en un segundo Efectivo/Banco hacía que las patas
     // del bote cayeran en la cuenta equivocada según el orden de la lista.
     const typeOptions = soleCash ? [['efectivo', 'Efectivo']]
+      : soleBank ? [['banco', 'Banco']]
       : [['efectivo', 'Efectivo'], ['banco', 'Banco'], ['tarjeta', 'Tarjeta'], ['otra', 'Otra']]
         .filter(([v]) => v === a.type ||
           !['efectivo', 'banco'].includes(v) ||

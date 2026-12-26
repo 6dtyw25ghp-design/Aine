@@ -243,7 +243,8 @@ export function createViewHoy(ctx) {
     const context = w.elevated && endTime
       ? `<p class="work-elevated-note">Tu turno acabó a las ${esc(endTime)}. Ciérralo con el bote de hoy.</p>`
       : w.closed
-      ? `<p class="work-closed-note">Día cerrado ✓${sh?.start ? ` · ${esc(sh.start)}${endTime ? '–' + esc(endTime) : ''}` : ''} · ${esc(bote)}</p>`
+      // v283: horas y bote ya van en la línea principal; la nota solo marca.
+      ? `<p class="work-closed-note">Día cerrado ✓</p>`
       : '';
     // v219 B: franja compacta — estado y única acción en la misma
     // línea. «Apuntar bote» no se repite aquí: cerrar el día ya pide

@@ -1286,13 +1286,16 @@ export function monthEntraDetail(st, period) {
   const botePendiente = (st.bote || []).filter(b => b.date.startsWith(period) &&
     b.status === 'pendiente' && b.amountCents > 0)
     .reduce((sum, b) => sum + b.amountCents, 0);
+  // v283: el bote cobrado ya va en su tile del héroe; la frase no lo
+  // repite ni dice «aparte de tu nómina» sin nómina. Solo avisa si el
+  // bote no suma en Entra o si hay pendiente.
   const text = !boteCobrado
     ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · sin bote cobrado este mes${botePendiente ? ` · bote pendiente de cobrar ${fmtEUR(botePendiente)}` : ''}`
     : !st.settings?.boteIncome
-      ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (no suma: el bote no cuenta como ingreso)`
+      ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · el bote cobrado no suma en Entra (ajuste apagado)${botePendiente ? ` · bote pendiente de cobrar ${fmtEUR(botePendiente)}` : ''}`
       : boteEnEntra < boteCobrado
-        ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (parte cobrada con el ajuste apagado, no suma)`
-        : `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (aparte de tu nómina)`;
+        ? `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · parte del bote cobrado no suma (cobrada con el ajuste apagado)${botePendiente ? ` · bote pendiente de cobrar ${fmtEUR(botePendiente)}` : ''}`
+        : `Ingresos apuntados ${fmtEUR(ingresosApuntados)}${botePendiente ? ` · bote pendiente de cobrar ${fmtEUR(botePendiente)}` : ''}`;
   return { ingresosApuntados, boteCobrado, boteEnEntra, botePendiente, text };
 }
 // Desglose de ingresos del mes (v256, Adri): nóminas + bote + otros,

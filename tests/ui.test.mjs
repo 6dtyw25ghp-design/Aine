@@ -108,7 +108,7 @@ test('[texto] auditoría: método del bote en el listado y movimiento del bote r
 test('[texto] auditoría app: corrupto con aviso, mover sin pisar y enlaces protegidos', () => {
   assert.match(app, /aine-corrupt-backup/);
   assert.match(app, /datos guardados están dañados/);
-  assert.match(app, /Ese día ya tiene bote: edítalo o bórralo antes de mover este/);
+  assert.match(app, /Ese día ya tiene bote: edítalo o bórralo antes de apuntar este/); // v283: también sin bote de origen
   assert.match(app, /Ese día ya tiene una marca/);
   assert.match(app, /su marca de trabajado no se puede mover/);
   assert.match(app, /M\.moveBote\(getState\(\), date, data\)/); // mover sin borrar ni recrear (v170)
@@ -263,7 +263,7 @@ test('[texto] residual v4: roles de pestaña, anuncios, previsión y festivos', 
   assert.doesNotMatch(app, /role="tablist"/);
   assert.doesNotMatch(app, /role="tabpanel"/);
   assert.match(app, /Coma decimal/);
-  assert.match(app, /announce\('Copia de seguridad exportada\.'\)/);
+  assert.doesNotMatch(app, /announce\('Copia de seguridad exportada\.'\)/); // v283 sin doble anuncio
   assert.match(app, /confirmReplace\(next, 'Importar esta copia'/);
   assert.match(app, /Saldo de \$\{name\} ajustado/);
   assert.doesNotMatch(app, /Cierre previsto|Cómo se calcula/); // v220: fuera tarjeta y cálculo

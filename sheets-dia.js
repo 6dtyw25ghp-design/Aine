@@ -125,8 +125,10 @@ export function createSheetsDia(ctx) {
         // Pendiente puede ir sin importe: aún no sabes cuánto te darán.
         const cents = amount.cents() ?? (pending ? 0 : null);
         if (!M.isDateStr(d) || cents === null || cents < 0 || (!pending && cents <= 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
-        if (existing && d !== date && getState().bote.some(b => b.date === d)) {
-          toast('Ese día ya tiene bote: edítalo o bórralo antes de mover este.', null, { kind: 'error' }); return;
+        // v283: también sin bote de origen — cambiar la fecha a un día
+        // con bote lo sobrescribía en silencio (saldo incluido).
+        if (getState().bote.some(b => b.date === d) && !(existing && d === date)) {
+          toast('Ese día ya tiene bote: edítalo o bórralo antes de apuntar este.', null, { kind: 'error' }); return;
         }
         const cashCents = method === 'mixto' ? M.parseEUR($('#b-cash', sheet).value) : null;
         if (method === 'mixto' && (cashCents === null || cashCents < 0 || cashCents > cents)) { toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return; }
@@ -301,6 +303,10 @@ export function createSheetsDia(ctx) {
       </details>
       <button class="btn" id="c-save">Cerrar el día<span class="chev" aria-hidden="true">›</span></button></div>`, sheet => {
       const existingBote = getState().bote.find(b => b.date === date);
+      // v283: el gasto viene precargado del día abierto; si la fecha
+      // cambia y no se tocó, no viaja al día destino ni lo borra.
+      let expenseTouched = false;
+      $('#c-expense', sheet)?.addEventListener?.('input', () => { expenseTouched = true; });
       const amount = bindAmountKeypad(sheet, 'c', { initialCents: existingBote?.amountCents || 0, source: 'bote' });
       let worked = !isFree;
       const paintWorked = () => {
@@ -358,10 +364,10 @@ export function createSheetsDia(ctx) {
           end2: worked && shiftMode === 'partido' ? $('#c-end2', sheet).value : null,
           breakMinutes: worked ? parseInt($('#c-break', sheet).value, 10) || 0 : 0,
           boteCents: bote, method, cashCents,
-          expenseCents: expense > 0 ? expense : null,
+          expenseCents: d !== date && !expenseTouched ? null : expense > 0 ? expense : null,
           expenseCategory: $('#c-expense-cat', sheet).value,
           expenseAccountId: $('#c-expense-account', sheet).value,
-          clearExpense: !expenseRaw || expense === 0,
+          clearExpense: !(d !== date && !expenseTouched) && (!expenseRaw || expense === 0),
         }) }) !== false && closeSheet();
       };
     });

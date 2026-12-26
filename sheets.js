@@ -269,6 +269,9 @@ export function createSheets(ctx) {
         if (x !== undefined) armGhostClickShield(x, y);
         const vel = performance.now() - dragT > 90 ? 0 : dragVel; // flick + pausa no cierra
         if (type !== 'cancel' && (dy > 110 || (dy > 45 && vel > 0.55))) {
+          // v283: en salida ya no es tocable (antes Guardar/Borrar del
+          // pie respondían durante el flick de descarte).
+          sheetEl.classList.add('closing'); scrimEl?.classList.add('closing');
           sheetEl.style.animation = 'none';
           // Cierre rápido y smooth: continúa con la velocidad del dedo,
           // sin cola muerta (140–220 ms según inercia y recorrido).
@@ -289,7 +292,7 @@ export function createSheets(ctx) {
         sheetEl.style.opacity = '';
         if (scrimEl) { scrimEl.style.transition = `opacity ${Math.min(backMs, 200)}ms ease-out`; scrimEl.style.opacity = ''; }
         sheetEl.style.transform = 'translate3d(0,0,0)';
-        setTimeout(() => { sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetEl.style.animation = '';
+        setTimeout(() => { if (draggingSheet) return; sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetEl.style.animation = '';
           if (scrimEl) scrimEl.style.transition = ''; }, backMs + 20);
       };
       // Táctil: touch events (ver cabecera del bloque).
@@ -460,8 +463,14 @@ export function createSheets(ctx) {
     input.focus({ preventScroll: true });
   });
   const bumpChainToken = () => { chainToken++; };
+  // v283: cerrar solo si sigue siendo ESA hoja. Una acción async
+  // (importar, elección sync) que termina tarde cerraba la hoja
+  // siguiente que Adri hubiera abierto, con lo tecleado dentro.
+  const closeSheetIfCurrent = sheetEl => {
+    if (sheetEl?.isConnected && $('.sheet', $('#sheet-root')) === sheetEl) closeSheet();
+  };
   return {
-    openSheet, closeSheet, openSheetAfterClose, chainSheet, labelGroups,
+    openSheet, closeSheet, closeSheetIfCurrent, openSheetAfterClose, chainSheet, labelGroups,
     armGhostClickShield, markSheetChangedForActivePointers, bumpChainToken,
   };
 }

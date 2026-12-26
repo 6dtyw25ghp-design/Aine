@@ -2,7 +2,7 @@
 // No toca nada hasta revisar y confirmar; filas como movimientos normales.
 import { LIMITS, isDateStr, daysInMonth, normalizeText, categoriesFor, signedCents, uid,
   addPeriods, recurringDueDate, isRecurringPeriod, isSkippedPeriod,
-  normalizeEveryMonths, anchorPeriodOf, isPeriodStr } from './model.js';
+  normalizeEveryMonths, anchorPeriodOf, isPeriodStr, upsertBote } from './model.js';
 
 export const MAX_CSV_BYTES = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20000;
@@ -691,14 +691,37 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     transferLink.set(a.idx, linkId); transferLink.set(b.idx, linkId);
     usedLeg.add(a.idx); usedLeg.add(b.idx);
   }
-  const added = chosen.map((i, idx) => ({ id: uid(), date: i.date, kind: i.kind, amountCents: i.amountCents,
+  // v283: el CSV propio marca Tipo=Bote; reimportarlo reconstruye el
+  // bote (fila + patas + trabajado), no un ingreso genérico que luego
+  // se duplicaría al apuntar el bote de ese día.
+  const boteRows = chosen.filter(i => i.csvType === 'bote' && !i.payLink);
+  const added = chosen.map((i, idx) => i.csvType === 'bote' && !i.payLink ? null
+    : ({ id: uid(), date: i.date, kind: i.kind, amountCents: i.amountCents,
     accountId: i.accountId || accountId, category: i.category, note: i.note, origin: 'manual',
     link: transferLink.has(idx) ? { type: 'transfer', id: transferLink.get(idx) }
       : !targets[idx] ? null
       : i.payLink.type === 'recurring'
         ? { type: 'recurring', id: i.payLink.id, period: i.payLink.period }
         : { type: 'scheduled', id: i.payLink.id } }));
-  for (const m of added) st.movements.push(/** @type {any} */ (m));
+  for (const m of added) if (m) st.movements.push(/** @type {any} */ (m));
+  // Patas del mismo día se agrupan: efectivo en cuenta efectivo,
+  // resto tarjeta; mixto si hay de los dos.
+  const boteByDate = new Map();
+  for (const i of boteRows) {
+    const g = boteByDate.get(i.date) || { total: 0, cash: 0, note: '' };
+    g.total += i.amountCents;
+    const acc = st.accounts.find(a => a.id === (i.accountId || accountId));
+    if (acc?.type === 'efectivo') g.cash += i.amountCents;
+    if (!g.note && i.note && !/^bote( ·|$)/i.test(i.note)) g.note = i.note;
+    boteByDate.set(i.date, g);
+  }
+  for (const [date, g] of boteByDate) {
+    const beforeIds = new Set(st.movements.map(m => m.id));
+    upsertBote(st, { date, amountCents: g.total, status: 'cobrado', note: g.note,
+      method: g.cash === g.total ? 'efectivo' : g.cash === 0 ? 'tarjeta' : 'mixto',
+      cashCents: g.cash });
+    for (const m of st.movements) if (!beforeIds.has(m.id)) added.push(m);
+  }
   // Periodo apuntado sobre el movimiento importado, sin duplicar.
   let linked = 0;
   targets.forEach((t, idx) => {
@@ -719,12 +742,12 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     // Por cuenta (v273): cada saldo fijado descuenta solo lo suyo.
     for (const acc of st.accounts || []) {
       if (!isDateStr(acc.openingDate)) continue;
-      const kept = added.filter(m => m.accountId === acc.id && m.date <= acc.openingDate)
+      const kept = added.filter(m => m && m.accountId === acc.id && m.date <= acc.openingDate)
         .reduce((s, m) => s + signedCents(m), 0);
       if (!kept) continue;
       acc.openingBaselineCents = (acc.openingBaselineCents || 0) + kept;
       if (acc.id === accountId) keptCents = kept;
     }
   }
-  return { added: added.length, keptCents, linked };
+  return { added: added.filter(Boolean).length, keptCents, linked };
 }

@@ -117,8 +117,11 @@ export function createStore(ctx) {
   let lastDurableAttempt = null;
   const durableAttempts = new Map();
   const createDurableAttempt = text => {
+    // v283: reutilizar solo si es el último intento. X→Y→X con la
+    // cuota llena devolvía el intento viejo de X sin encolar escritura:
+    // IndexedDB quedaba con Y y saveDurable sellaba X sin guardar.
     for (const a of durableAttempts.values())
-      if (a.text === text && !a.settled) return a;
+      if (a.text === text && !a.settled && a === lastDurableAttempt) return a;
     const attempt = { seq: ++durableSeq, text, settled: false, resolve: null, promise: null };
     attempt.promise = new Promise(resolve => { attempt.resolve = resolve; });
     durableAttempts.set(attempt.seq, attempt);
@@ -276,8 +279,9 @@ export function createStore(ctx) {
     let text;
     try { text = JSON.stringify(snapshot); } catch { return false; }
     if (durableText === text || safeGet(STORE_KEY) === text) return true;
-    for (const a of durableAttempts.values())
-      if (a.text === text && !a.settled) return a.promise;
+    const pending = [...durableAttempts.values()]
+      .filter(a => a.text === text && !a.settled).sort((a, b) => b.seq - a.seq)[0];
+    if (pending) return pending.promise;
     if (text === JSON.stringify(state)) return saveDurable({ stamp: false });
     return false;
   };

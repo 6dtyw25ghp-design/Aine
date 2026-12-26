@@ -414,14 +414,15 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       await authed('/rest/v1/rpc/aine_delete_account', {
         method: 'POST', body: {}, headers: { Prefer: 'return=minimal' } });
     },
+    // v283: devuelve si el servidor confirmó el cierre (global sin
+    // red no cierra los demás aparatos y no debe anunciarse como hecho).
     async signOut(scope = 'local') {
       const t = session?.access_token;
       saveSession(null);
-      if (t) {
-        const safeScope = scope === 'global' ? 'global' : 'local';
-        try { await request(`/auth/v1/logout?scope=${safeScope}`, { method: 'POST', token: t }); }
-        catch { /* la sesión local ya está cerrada */ }
-      }
+      if (!t) return true;
+      const safeScope = scope === 'global' ? 'global' : 'local';
+      try { await request(`/auth/v1/logout?scope=${safeScope}`, { method: 'POST', token: t }); return true; }
+      catch { return false; /* la sesión local ya está cerrada */ }
     },
     // Adaptador de protocolo ledger preparado para la transición.
     // No se conecta al flujo sync actual hasta superar los gates de rollout:

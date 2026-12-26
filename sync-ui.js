@@ -33,7 +33,7 @@ export function syncChoiceSummary(state, at) {
 export function createSyncUI(ctx) {
   const {
     getState, setState, save, ensureStateShape, saveAutoBackup, isCorruptDecisionPending,
-    getTab, render, toast, field, openSheet, closeSheet, clearUndo,
+    getTab, render, toast, field, openSheet, closeSheet, closeSheetIfCurrent, clearUndo,
     setSkipTypedOnce, shareOrDownload,
   } = ctx;
   // v281: confirmación durable local inyectada desde store.js. Sin ella
@@ -387,14 +387,14 @@ export function createSyncUI(ctx) {
                   e2eProblemAcceptedFor = e2eProblemKey;
                   syncClient.setMeta({ e2eSyncSeqMax: cloudSeq || 0 });
                 }
-                syncChoiceOpen = false; closeSheet(); render(); scheduleSync(300);
+                syncChoiceOpen = false; closeSheetIfCurrent(sheet); render(); scheduleSync(300);
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
             });
             $('#e2e-problem-reencrypt', sheet).onclick = guardChoice(async () => {
-              const doUpload = async () => {
+              const doUpload = async (fromSheet = sheet) => {
                 await backupBoth(); assertCurrentSync();
                 await applyUpload(false, 'Lo de este aparato se ha vuelto a cifrar y subir. Lo anterior quedó en la copia automática previa.', true);
-                syncChoiceOpen = false; syncStatus = 'idle'; closeSheet(); render();
+                syncChoiceOpen = false; syncStatus = 'idle'; closeSheetIfCurrent(fromSheet); render();
               };
               try {
                 if (e2ePassphrase) await doUpload();
@@ -402,12 +402,18 @@ export function createSyncUI(ctx) {
                   <p class="muted">Ponla para volver a cifrar lo de este aparato y subirlo.</p>
                   ${field('Frase de cifrado', '<input id="e2e-reencrypt-pass" type="password" autocomplete="off" placeholder="Tu frase">')}
                   <button class="btn" id="e2e-reencrypt-go">Cifrar y subir lo mío</button>`, sheet2 => {
+                  let reencryptBusy = false; // v283: sin doble subida
                   $('#e2e-reencrypt-go', sheet2).onclick = async () => {
+                    if (reencryptBusy) return;
                     const pass = $('#e2e-reencrypt-pass', sheet2).value.trim();
                     if (!pass) return;
+                    reencryptBusy = true;
+                    const goBtn = $('#e2e-reencrypt-go', sheet2);
+                    if (goBtn) goBtn.disabled = true;
                     e2ePassphrase = pass; e2eSession = null;
-                    try { await doUpload(); }
+                    try { await doUpload(sheet2); }
                     catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
+                    finally { reencryptBusy = false; if (goBtn?.isConnected) goBtn.disabled = false; }
                   };
                 });
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
@@ -451,6 +457,9 @@ export function createSyncUI(ctx) {
             syncQueued = true; return;
           }
           setState(ensureStateShape(merged.state));
+          // v283: como la descarga, la hoja abierta editaba el estado
+          // anterior; guardarla pisaría la fusión con valores viejos.
+          if ($('.sheet')) closeSheet();
           suppressSyncMark = true;
           let okMerge = false;
           try { okMerge = await saveDurable({ stamp: false }); }
@@ -496,7 +505,7 @@ export function createSyncUI(ctx) {
               try {
                 await applyUpload(false, 'Datos subidos de nuevo a tu cuenta.', true);
                 syncChoiceOpen = false; syncStatus = 'idle';
-                closeSheet(); render();
+                closeSheetIfCurrent(sheet); render();
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
             });
             $('#sync-signout-keep', sheet).onclick = guardChoice(async () => {
@@ -504,7 +513,7 @@ export function createSyncUI(ctx) {
               await syncClient.signOut();
               syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
               syncStatus = 'local'; syncChoiceOpen = false;
-              closeSheet(); render();
+              closeSheetIfCurrent(sheet); render();
               toast('Sesión cerrada. Tus datos de este aparato no se han tocado.', null, { kind: 'ok', duration: 7000 });
             });
             $('#sync-cloud-cancel', sheet).onclick = guardChoice(() => {
@@ -561,7 +570,7 @@ export function createSyncUI(ctx) {
                 syncChoiceOpen = false;
                 syncChoiceDismissedFor = '';
                 syncStatus = syncMeta().dirty ? 'pending' : 'idle';
-                closeSheet(); render();
+                closeSheetIfCurrent(sheet); render();
               } catch (e) {
                 if (e?.code === 'AINE_SYNC_RACE') {
                   // La nube cambió mientras decidías: nada se pisó y se
@@ -710,7 +719,9 @@ export function createSyncUI(ctx) {
           err.textContent = syncErrorText(e);
         }
       });
+      let authBusy = false; // v283: Enter no salta el botón deshabilitado
       const go = async () => {
+        if (authBusy) return;
         const email = $('#auth-email', sheet).value.trim();
         const pass = $('#auth-pass', sheet).value;
         const err = $('#auth-error', sheet);
@@ -719,6 +730,7 @@ export function createSyncUI(ctx) {
         if (signup && passwordProblem(pass)) { err.textContent = passwordProblem(pass); return; }
         if (!pass) { err.textContent = 'Pon tu contraseña.'; return; }
         const btn = $('#auth-go', sheet);
+        authBusy = true;
         btn.disabled = true; btn.textContent = signup ? 'Creando…' : 'Entrando…';
         try {
           const wantE2E = signup && !!$('#auth-e2e', sheet)?.checked;
@@ -742,6 +754,7 @@ export function createSyncUI(ctx) {
             openE2ESheet();
           }
         } catch (e) {
+          authBusy = false;
           btn.disabled = false; btn.textContent = signup ? 'Crear cuenta' : 'Entrar';
           err.textContent = /invalid login|invalid credentials/i.test(e?.message || '')
             ? 'Correo o contraseña incorrectos.'

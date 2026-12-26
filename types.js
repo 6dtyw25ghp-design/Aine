@@ -168,6 +168,7 @@
  * @property {Function|object} [chainSheet]
  * @property {Function|object} [clearErrorLog]
  * @property {Function|object} [closeSheet]
+ * @property {Function|object} [closeSheetIfCurrent]
  * @property {Function|object} [exportErrorLog]
  * @property {Function|object} [getAutoBackups]
  * @property {Function|object} [getChartSel]

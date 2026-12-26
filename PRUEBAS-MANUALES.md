@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v282)
+# Pruebas manuales de Áine (estado aine-v283)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -18,6 +18,11 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
       como de producción. Nunca usar la cuenta ni los datos reales.
 - [ ] Sin cuenta, los datos viven solo en el aparato
       (`aine-data-v1`, espejo localStorage + IndexedDB).
+- [ ] v283: ayuda ⓘ de Ajustes legible entera; fecha de la hoja
+      de día sin solapar Anterior/Siguiente; importar una copia y
+      abrir otra hoja mientras guarda no la cierra al terminar;
+      deslizar la hoja para descartarla no deja tocar Guardar;
+      bote cambiando la fecha a un día con bote avisa sin pisarlo.
 - [ ] v282: vencidos una vez en Hoy (píldora), pagos fijos sin
       repetir en Finanzas, resumen sin totales repetidos y «% neto
       registrado», barra de categorías con % y leyenda, vacío de

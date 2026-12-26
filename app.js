@@ -54,6 +54,7 @@ const syncUI = createSyncUI({
   field: (...args) => field(.../** @type {Parameters<typeof field>} */ (args)),
   openSheet: (...args) => openSheet(.../** @type {Parameters<typeof openSheet>} */ (args)),
   closeSheet: (...args) => closeSheet(.../** @type {Parameters<typeof closeSheet>} */ (args)),
+  closeSheetIfCurrent: sheetEl => closeSheetIfCurrent(sheetEl),
   clearUndo: (...args) => clearUndo(.../** @type {Parameters<typeof clearUndo>} */ (args)),
   setSkipTypedOnce: value => setUI({ skipTypedOnce: value }),
   // v248: exportar el código de recuperación usa el mismo camino que
@@ -149,7 +150,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 // Hojas (sheets.js): escudo anti-ghost-tap y open/close/chain verbatim;
 // render y el aviso de refresco se inyectan, sin capturar estado.
 const {
-  openSheet, closeSheet, openSheetAfterClose, chainSheet, labelGroups,
+  openSheet, closeSheet, closeSheetIfCurrent, openSheetAfterClose, chainSheet, labelGroups,
   armGhostClickShield, bumpChainToken,
 } = createSheets({
   render, gesturesOff,
@@ -246,7 +247,7 @@ const late = name => (...args) => {
 const appCtx = {
   getState: store.getState, setState, save, saveDurable, awaitDurableState, savePrefs, render, toast,
   dispatch, withUndo, clearUndo, snapshot, pushUndo,
-  openSheet, closeSheet, openSheetAfterClose, chainSheet, labelGroups,
+  openSheet, closeSheet, closeSheetIfCurrent, openSheetAfterClose, chainSheet, labelGroups,
   armGhostClickShield, bumpChainToken,
   amountKeypadHTML, bindAmountKeypad, field, signField,
   accountOptions, categoryOptions, header,
@@ -313,7 +314,7 @@ Object.assign(extracted,
   createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu prefs savePrefs'.split(' '))),
-  createSheetsMisc(pickCtx('getState setState save saveDurable render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
+  createSheetsMisc(pickCtx('getState setState save saveDurable render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet closeSheetIfCurrent chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
 // Al arrancar, no al primer toque: cada entrada late() debe resolver a
 // una función de verdad; si un módulo deja de exportarla, error claro.
 for (const name of LATE_NAMES)
@@ -640,8 +641,13 @@ try {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (esIOS && !instalada && state.onboarded &&
       !localStorage.getItem('aine-aviso-instalar-v1')) {
-    setTimeout(() => { localStorage.setItem('aine-aviso-instalar-v1', '1');
-      toast('Para que el iPhone no borre tus datos: Compartir → «Añadir a pantalla de inicio». Y exporta una copia en Ajustes.', null, { kind: 'info', duration: 9000 }); }, 2500);
+    // v283: no quemar el aviso en segundo plano; espera a ser visible.
+    const showInstallHint = () => {
+      if (document.hidden) { setTimeout(showInstallHint, 3000); return; }
+      localStorage.setItem('aine-aviso-instalar-v1', '1');
+      toast('Para que el iPhone no borre tus datos: Compartir → «Añadir a pantalla de inicio». Y exporta una copia en Ajustes.', null, { kind: 'info', duration: 9000 });
+    };
+    setTimeout(showInstallHint, 2500);
   }
 } catch { /* aviso opcional */ }
 // Enlace de recuperación del correo: #access_token=…&type=recovery.

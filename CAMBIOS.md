@@ -1,5 +1,45 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v283
+
+## Revisión finita tras v282 (Adri: «Más cosas a mejorar?»)
+
+Hecho:
+- Datos: saveDurable ya no reutiliza un intento viejo si hubo otro
+  distinto en medio (X→Y→X con cuota sellaba sin guardar); apuntar
+  bote cambiando la fecha a un día con bote ya no lo sobrescribe;
+  el gasto precargado de Cerrar el día no viaja a otra fecha sin
+  tocarlo; el único Banco no se convierte a Otra (el bote por
+  tarjeta caía en otra cuenta); reimportar el CSV propio
+  reconstruye el bote con sus patas y marca de trabajado.
+- Sync/hojas: la fusión cierra la hoja que editaba el estado
+  anterior; una acción async (importar, elecciones sync) ya no
+  cierra la hoja siguiente; error al importar CSV se anuncia y el
+  botón revive; cifrar de nuevo y entrar sin doble envío; cerrar
+  sesión en todos solo se anuncia si el servidor confirma.
+- Gestos: hoja que sale por flick no es tocable; re-agarrarla en
+  su vuelta no salta; pulsación larga + deslizar no repinta otra
+  pestaña; deslizar la barra en vertical cancela; pointercancel
+  en el borde no hace pop; Deshacer sin doble toque.
+- Interfaz: ayuda ⓘ de Ajustes dentro de pantalla; fecha de la
+  hoja de día sin solapar Anterior/Siguiente; Hoy día cerrado y
+  héroe de Finanzas sin repetir bote (y sin «aparte de tu nómina»
+  sin nómina); total del año una vez menos en Calendario; aviso
+  de instalar no se quema en segundo plano; doble anuncio de
+  exportar/importar fuera.
+- Test en rojo primero (`tests/v283.test.mjs`, 19 casos). v275
+  archivada (≤8 entradas).
+
+Parcial:
+- Texto grande extremo 320/r28: palabras sin partir y etiquetas
+  de semanas acotadas; veredicto en iPhone pendiente, como
+  v261–v282. Splash en claro sigue negro (decisión de Adri).
+
+No hecho:
+- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
+  ledger, tombstones, scripts y workflows reales sin tocar. Sin
+  vibración ni notificaciones (decisión de Adri pendiente).
+
 # Cambios · aine-v282
 
 ## Duplicados anotados fuera (Adri: «Quita los duplicados anotados»)
@@ -188,32 +228,3 @@ No hecho:
   Nada «verificado en iPhone».
 - **No hecho:** cifras/fórmulas, sync, Supabase/SQL, formato, ledger,
   tombstones, scripts, workflows reales, barra YouTube/trisquel.
-
-# Cambios · aine-v275
-
-## Animaciones revisadas todas (Adri: «van un poco mal»)
-
-- **Hecho:** hojas —sin opacidad en la entrada, scrim más oscuro sin
-  atenuar toda la app, cristal de la barra siempre el mismo (sin pop
-  al abrir hoja/plegable), cierre que ya no se reinicia con su propio
-  popstate, posición visual capturada antes de `.closing`, scrim que
-  sigue al dedo, arrastre pintado por frame—; barra —muelle tras el
-  render (primer frame visible), punto de suelta exacto, pulsación
-  larga de Añadir con escala real, will-change solo arrastrando—;
-  gestos —filas, swipe de mes y borde izquierdo por frame con
-  cancelación, mes con ancho cacheado y contención—; plegables sin
-  doble animación ni opacidad, con guarda de interrupción; segmentados,
-  interruptor y swipe sin overshoot al encajar y thumb en un frame;
-  press de teclado/botones/filas/día que por fin anima (cascada CSS);
-  toast con posición fija al crear y salida desde lo visual; push/pop
-  tras todo el render; cabecera compacta por frame con histéresis;
-  búsqueda y resize coalescidos; latido de importe sin montar/repetir;
-  menú contextual con menos blur; entradas sin capas retenidas.
-  Test primero en rojo (`tests/v275.test.mjs`, 15 casos).
-- **Parcial:** veredicto en iPhone pendiente con checklist; medición
-  Chromium 4× antes: pestañas a Calendario/Finanzas 50–117 ms y commit
-  de swipe 50–67 ms por el repintado completo (no representativo del
-  cristal en Safari). Nada «verificado en iPhone».
-- **No hecho:** cifras, sync, Supabase/SQL, formato, ledger,
-  tombstones, scripts, workflows reales, forma YouTube/trisquel/
-  iconos y paleta sin tocar. Sin simplificar ni quitar efectos.

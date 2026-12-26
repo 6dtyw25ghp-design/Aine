@@ -361,11 +361,14 @@ export function createGestures(ctx) {
       };
       const finish = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
-        if (e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); }
+        // v283: tras la pulsación larga no se repinta el arrastre: la
+        // barra quedaba marcando la pestaña bajo el dedo sin cambiar.
+        if (!longFired && e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); }
         clearTimeout(longTimer); longTimer = null;
         barState.btns.forEach(b => b.classList.remove('add-pressing'));
         if (longFired) { // la pulsación larga ya abrió Bote: sin menú ni ghost
           longFired = false; barState.dragging = false; pointerId = null;
+          paintTabs(barState.activeIdx, true); springTo(restingX(barState.activeIdx), 0);
           bar.classList.remove('dragging');
           barSuppressUntil = Date.now() + 600;
           armGhostClickShield(e.clientX, e.clientY);
@@ -376,6 +379,14 @@ export function createGestures(ctx) {
         // v270: sin proyección por velocidad (como YouTube): manda la
         // posición del dedo al soltar; proyectar pasaba de pestaña.
         const projected = curIdx;
+        // v283: deslizar fuera en vertical cancela el toque, como iOS.
+        if (!moved && Math.abs(e.clientY - startY) > 44) {
+          barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
+          barSuppressUntil = Date.now() + 450;
+          paintTabs(barState.activeIdx, true); springTo(restingX(barState.activeIdx), 0);
+          armGhostClickShield(e.clientX, e.clientY);
+          return;
+        }
         const target = moved ? TABS[projected]?.id : (downTab || TABS[indexAt(e.clientX)]?.id);
         barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
         barSuppressUntil = Date.now() + 450;
@@ -694,7 +705,7 @@ export function createGestures(ctx) {
         if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
         if (!active) return;
         suppressClickUntil = Date.now() + 350;
-        if (dx > 80 || track.vel() > .45) { page.style.transition = ''; page.style.transform = ''; onBack(); }
+        if (ev.type !== 'pointercancel' && (dx > 80 || track.vel() > .45)) { page.style.transition = ''; page.style.transform = ''; onBack(); }
         else {
           page.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
           page.style.transform = 'translate3d(0,0,0)';

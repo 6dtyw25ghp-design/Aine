@@ -155,7 +155,7 @@ export function createViewCalendario(ctx) {
     const resumen = `
     <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día con bote` : ''}.</p>
     <section class="card card-bars">
-      <div class="chart-head"><h2>El bote por meses</h2><span class="chart-total">${y} · ${M.fmtEUR(year.totalCents)}</span></div>
+      <div class="chart-head"><h2>El bote por meses</h2><span class="chart-total">${y}</span></div>
       <div class="bars">${year.months.map((mo, bi) => {
         const h = Math.max(2, Math.round(mo.totalCents / chartMax * 100));
         const cls = mo.period === sel ? 'selected' : mo.period === today().slice(0, 7) ? 'current' : '';
