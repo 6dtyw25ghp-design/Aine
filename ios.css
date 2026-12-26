@@ -743,10 +743,10 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .mj-year .nav-btn .svg-ico{width:22px;height:22px}
 .mj-year-label{font-size:1.25rem;font-weight:700;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
 /* Finanzas: acciones arriba del todo. */
-.quick-actions{margin:0 0 14px}
+.quick-actions{margin:14px 0}
 /* 3,9vw (v199): a 4,4vw «Transferencia» tocaba los bordes a 320/375
    con texto grande; a 320 quedan 12,5px, sobre el suelo de 12. */
-.quick-actions button{border-radius:16px;font-size:max(12px,min(1rem,3.9vw));white-space:normal;overflow-wrap:anywhere;line-height:1.15;min-height:68px;padding-inline:6px}
+.quick-actions button{background:var(--surface);border-radius:18px;font-size:max(12px,min(1rem,3.9vw));white-space:normal;overflow-wrap:anywhere;line-height:1.15;min-height:64px;padding-inline:6px}
 /* Gráfico 6 meses: cuadrícula con valores a la izquierda, gastos con
    relleno sólido en punta (forma, no solo color) y atípico marcado. */
 .fin-chart-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:12px}
@@ -1131,3 +1131,36 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 .patrimonio-spendable .patrimonio-account-name{font-weight:700}
 .patrimonio-spendable .patrimonio-account-amount{font-size:max(var(--fs-list-amount),min(1.375rem,6vw));font-weight:700}
 .week-overdue-pill{display:inline-flex;margin-top:6px}
+
+/* v258 (Adri): Finanzas entera rehecha, nativo iOS. Hero del mes,
+   tiles 2 columnas con importes acotados por vw (texto grande sin
+   cortar euros), secciones agrupadas y bolsa de días libres
+   destacada. Sin paletas nuevas: fondo y tarjetas vía tokens,
+   azul iOS, verde/rojo solo Entra/Sale. */
+.fin-hero{padding:18px 16px 16px;border-radius:24px}
+.fin-hero-kicker{margin:0;font-size:max(12px,min(.9375rem,4.2vw));font-weight:600;color:var(--dim)}
+.fin-hero-amount{font-size:max(var(--fs-hero-amount),min(3rem,12.5vw));line-height:1.08;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0 14px}
+.fin-hero-amount.neg{color:var(--danger)}
+.fin-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fin-tile{min-width:0;background:var(--surface2);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.fin-tile-wide{grid-column:1/-1}
+.fin-tile-label{display:flex;align-items:center;gap:7px;font-size:max(12px,min(.875rem,4vw));font-weight:600;color:var(--dim);overflow-wrap:anywhere}
+.fin-tile-value{font-size:max(var(--fs-list-amount),min(1.375rem,6.2vw));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.fin-tile-value.pos{color:var(--ok)}.fin-tile-value.neg{color:var(--danger)}
+.fin-tile-detail{font-size:max(12px,min(.8125rem,3.8vw));font-weight:500;color:var(--dim);white-space:normal;overflow-wrap:anywhere}
+.fin-hero .flow-dot,.fin-summary .flow-dot{flex:none}
+.fin-summary .fin-tiles{margin-bottom:6px}
+.fin-work .fin-bag:first-child{margin-top:0}
+.fin-work .fin-bag:first-child .fvalue{font-size:max(var(--fs-hero-amount),min(1.5rem,7vw));font-weight:800;white-space:nowrap}
+.fin-work .fin-progress{height:10px}
+.fin-work .fin-tiles-work{margin:14px 0 4px}
+.spend-banner{padding:16px;border-radius:24px}
+.spend-banner .big.fin{font-size:max(var(--fs-hero-amount),min(2.75rem,12vw));white-space:nowrap}
+.month-grid{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+.month-grid .chip{min-width:0;width:100%;padding-inline:4px;justify-content:center;font-size:max(12px,min(1rem,4.4vw));white-space:nowrap}
+.month-grid .chip.active{box-shadow:inset 0 0 0 2px var(--accent)}
+@media (max-width:340px){
+  .fin-hero,.spend-banner{padding-inline:14px}
+  .fin-tile{padding:11px 12px}
+  .fin-tile-value{font-size:max(var(--fs-row),min(1.25rem,6.4vw))}
+}

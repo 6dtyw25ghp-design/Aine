@@ -5,7 +5,7 @@
 // pasan por dispatch (5.2); la navegación vive en `nav` (getters y
 // setters de app.js) y el estado se pide fresco con getState().
 import * as M from './model.js';
-import { $, fmtDate, monthName, capFirst, announce, diasConModo, parseHoursText, parseIntStrict } from './util.js';
+import { $, fmtDate, monthName, capFirst, announce, diasConModo, parseHoursText, parseIntStrict, esc, icon, sepCorto } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js */
 export function createActions(ctx) {
@@ -176,20 +176,40 @@ export function createActions(ctx) {
       nav.monthSlide = Number(el.dataset.d) > 0 ? 1 : -1;
       nav.finMonth = shiftPeriod(nav.finMonth, Number(el.dataset.d)); nav.finShow = 120;
     }, after: () => announce(capFirst(monthName(nav.finMonth))) }),
-  'fin-month-jump': el => openSheet(`<h2>Ir a un mes</h2>
-    ${field('Mes', `<input type="month" id="fj-month" value="${nav.finMonth}" placeholder="AAAA-MM" autocomplete="off">`)}
-    <button class="btn" id="fj-go">Ir</button>`, sheet => {
-    $('#fj-go', sheet).onclick = () => {
-      const v = $('#fj-month', sheet).value;
-      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '0001-01') {
-        closeSheet();
-        dispatch({ undo: false, persist: false, mutate: () => {
-          nav.monthSlide = v > nav.finMonth ? 1 : -1;
-          nav.finMonth = clampPeriod(v); nav.finShow = 120;
-        }, after: () => announce(capFirst(monthName(nav.finMonth))) });
-      }
-    };
-  }),
+  // v258 (Adri, captura): fuera el input nativo de mes de iOS, que con
+  // texto grande dejaba el lado derecho vacío/recortado. Mismo patrón
+  // aprobado en Calendario: selector de año + rejilla de 12 meses.
+  'fin-month-jump': el => {
+    let year = Number(nav.finMonth.slice(0, 4));
+    const grid = () => Array.from({ length: 12 }, (_, i) => {
+      const period = `${String(year).padStart(4, '0')}-${String(i + 1).padStart(2, '0')}`;
+      return `<button class="chip${period === nav.finMonth ? ' active' : ''}" data-period="${esc(period)}"
+        aria-pressed="${period === nav.finMonth}" aria-label="${esc(capFirst(monthName(period)))}">${capFirst(sepCorto(new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(new Date(period + '-15T12:00:00')).replace('.', '')))}</button>`;
+    }).join('');
+    openSheet(`<h2>Ir a un mes</h2>
+      <div class="mj-year">
+        <button class="nav-btn" id="fj-prev-year" aria-label="Año anterior">${icon('chevL')}</button>
+        <span class="mj-year-label" id="fj-year-label" aria-live="polite">${year}</span>
+        <button class="nav-btn" id="fj-next-year" aria-label="Año siguiente">${icon('chevR')}</button>
+      </div>
+      <div class="month-grid" id="fj-grid" role="group" aria-labelledby="fj-year-label">${grid()}</div>`, sheet => {
+      const paint = () => {
+        $('#fj-year-label', sheet).textContent = String(year);
+        $('#fj-grid', sheet).innerHTML = grid();
+        sheet.querySelectorAll('[data-period]').forEach(b => b.onclick = () => {
+          const v = b.dataset.period;
+          closeSheet();
+          dispatch({ undo: false, persist: false, mutate: () => {
+            nav.monthSlide = v > nav.finMonth ? 1 : v < nav.finMonth ? -1 : 0;
+            nav.finMonth = clampPeriod(v); nav.finShow = 120;
+          }, after: () => announce(capFirst(monthName(nav.finMonth))) });
+        });
+      };
+      $('#fj-prev-year', sheet).onclick = () => { year = Math.max(1, year - 1); paint(); };
+      $('#fj-next-year', sheet).onclick = () => { year = Math.min(9999, year + 1); paint(); };
+      paint();
+    });
+  },
   movement: el => openMovementSheet(getState().movements.find(m => m.id === el.dataset.id)),
   'delete-movement': el => deleteMovement(el.dataset.id),
   'add-movement': el => openMovementSheet(),

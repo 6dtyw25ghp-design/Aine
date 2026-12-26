@@ -1,3 +1,21 @@
+## aine-v250 · Tanda P2 auditoría externa: hojas, teclado, leyendas y confirmaciones
+
+- Hecho (P2-13): Gasto/Ingreso/Transferencia con un solo guardar, el de abajo en el pie; arriba solo Cancelar. El teclado se pega al pie, sin hueco vacío debajo.
+- Hecho (P2-14): teclado propio también en pago fijo, fecha exacta, apuntar pago y sobre mensual.
+- Hecho (P2-15, propuesta): recuerda última categoría y cuenta por tipo en pref local del aparato (sin tocar formato sincronizado) e importes rápidos visibles en Gasto/Ingreso.
+- Hecho (P2-17): Finanzas ya no repite el mes en cabecera y selector.
+- Hecho (P2-18): leyenda del calendario solo con lo presente en el mes, en rejilla alineada.
+- Hecho (P2-19): «Este mes» enseña la media del bote desde 2 días, no con uno.
+- Hecho (P2-20): Tombstones, Sincronización ledger y copia antigua de Argent tras «Modo diagnóstico» en Avanzado; «Gestos avanzados» pasa a Apariencia. Ledger sigue en observación, sin activar.
+- Hecho (P2-21, propuesta): «¿Qué datos mandan?» enseña en cada lado fecha, nº de movimientos y saldo, con lo ya descargado; sync y producción sin tocar.
+- Hecho (P2-22): «Cerrar sesión en todos los aparatos» pide confirmación antes.
+- Hecho (P2-23): «Copiar esta semana a la siguiente» vive en la vista Semana y copia la semana visible; fuera de la bolsa de horas.
+- Hecho (P2-24): leyenda del gráfico «Ingresos / Gastos» (antes «Gastos (punta)»).
+- Hecho: tests primero en rojo (`tests/v250.test.mjs`, 12 casos, 12 en rojo antes). Expectativas históricas actualizadas explicándolo: versión, un solo guardar (v217/v219), cabecera de Finanzas (ios-reference), Gestos en Apariencia (v195) y pref local `lastMovement` (modules), sin borrar cobertura. v242 archivada (≤8 entradas).
+- Parcial (P2-16): degradado inferior tras la barra para que el texto de detrás no compita, sin cambiar su forma ni opacarla: Adri pidió translúcida exactamente como YouTube (v244-245), así que la cápsula sigue igual y solo se vela el fondo bajo ella; su veredicto en iPhone manda. Parcial (P2-14): saldo de cuenta (con signo), saldo inicial de cuenta nueva, efectivo del bote mixto y gasto del día siguen con teclado del sistema: son importes secundarios o con signo y el teclado propio no encaja sin romper esas hojas.
+- Parcial: verificación suite Node 982/982, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v250 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar; barra YouTube sin nombres, iconos iOS fijos, burbuja centrada y trisquel intactos. Dinero en céntimos enteros.
+
 ## aine-v249 · Tanda P1 auditoría externa: búsqueda, nombres, mes visto, vencidos, CSV y fecha efectiva
 
 - Hecho (P1-6): buscar una categoría lleva a Finanzas → «Por categoría» (`#fin-categorias`) con su tipo (gasto/ingreso), no a Ajustes raíz.

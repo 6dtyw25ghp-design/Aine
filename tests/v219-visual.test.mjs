@@ -94,11 +94,11 @@ test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', 
   assert.match(ios, /\.patrimonio-account\{[^}]*padding:6px 0/);
 });
 
-test('v219 B: Finanzas «Puedes gastar» arriba y tarjeta Pagos con título alineado', () => {
+test('v219 B/v258: Finanzas hero→acciones→cuentas y tarjeta Pagos con título alineado', () => {
   const fin = read('view-finanzas.js');
   const ret = fin.slice(fin.lastIndexOf('return `'));
-  assert.ok(ret.indexOf('${cuentas}') < ret.indexOf('${mes}'),
-    'Puedes gastar antes que el resumen del mes');
+  assert.ok(ret.indexOf('${mes}') < ret.indexOf('${acciones}') && ret.indexOf('${acciones}') < ret.indexOf('${cuentas}'),
+    'hero del mes, acciones y después Puedes gastar (v258)');
   assert.ok(ret.indexOf('${cuentas}') < ret.indexOf('${pagos}'),
     'Puedes gastar antes que Pagos');
   assert.match(fin, /<h2 class="fin-card-title pay-card-title">Pagos<\/h2>/);

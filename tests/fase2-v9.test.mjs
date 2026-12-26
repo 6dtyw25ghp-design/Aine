@@ -173,8 +173,8 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   const html = finView(seed()).renderFinanzas();
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
-  // v219 B: «Puedes gastar» arriba, antes del mes y de Pagos.
-  order(html, ['Puedes gastar', 'Balance del mes', 'id="fin-pagos"',
+  // v258: hero del mes primero; «Puedes gastar» tras acciones.
+  order(html, ['Balance de', 'Puedes gastar', 'id="fin-pagos"',
     'Por categoría', 'id="fin-movimientos"']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);

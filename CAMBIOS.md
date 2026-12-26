@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v258
+
+## Finanzas rediseñada e «Ir a un mes» sin input nativo (Adri)
+
+- Hecho: la hoja «Ir a un mes» de Finanzas deja el input nativo de mes de iOS (en la captura de Adri, con texto grande, el lado derecho quedaba vacío/recortado) y usa el patrón de Calendario: selector de año ‹ › y rejilla de 12 meses a ancho completo, mes actual marcado por forma+color+aria-pressed, sin chips ±1.
+- Hecho: página Finanzas rehecha en orden iOS —hero del mes (balance grande, tiles Entra/Sale/Bote cobrado), acciones Gasto/Ingreso/Transferencia, Puedes gastar y cuentas solo en el mes actual, Resumen financiero del año en tiles (ingresos/gastos/neto/ahorrado) con detalle de ingresos, medias, detalle del mes y Mes a mes plegables, Trabajo y descanso con bolsa de días libres X/95 destacada y vacaciones aparte, Pagos, gráfico 6 meses, Por categoría con sobres y Movimientos con filtros—. Inventario anterior conservado sin duplicar; cifras y fórmulas intactas. Test primero en rojo (`tests/v258.test.mjs`, 7 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v250 archivada (≤8 entradas).
+- Parcial: suite Node 1032/1032, tsc 5.9.3 limpio, build `dist/` aine-v258 (46 archivos) y 48 capturas de toda Finanzas por tramos + hoja «Ir a un mes» a 320/390/430 claro+oscuro raíz 23px sin desborde ni euros cortados. E2E Chromium 58/60: los 2 rojos preexistentes (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112); WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
+- No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts, workflows reales y barra inferior sin tocar; dinero en céntimos enteros.
+
 # Cambios · aine-v257
 
 ## Finanzas: resumen financiero completo y bolsa de días libres (Adri)
@@ -67,23 +76,3 @@
 - Parcial (P3-29): el CI y el despliegue reales no han cambiado: `.github/workflows/ci.yml` sigue con tsc 5.6.3 y `pages.yml` sin job E2E hasta que Adri copie los cuerpos de `docs/` (paso manual exacto en README). C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - Parcial (P3-31): los 29 `capturas-vNNN.mjs` (97.841 bytes) y los 93 [texto] restantes quedan: el snapshot no borra archivos remotos. Borrar los 29 scripts serían 29 borrados (una tarjeta por archivo si se hace por la herramienta de borrado; o un commit manual de Adri en GitHub) y exige su OK; convertir los 93 [texto] restantes va por tandas. Verificación: suite Node 992/992 (899 comportamiento + 93 [texto]), tsc 5.9.3 limpio, build `dist/` aine-v251, E2E Chromium 60/60 y capturas parametrizadas 320/390/430 oscuro+claro raíz 23px (24, sin desborde); falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho (P3-30, propuesta): retirar los módulos `ledger-*` del runtime queda como propuesta en `docs/ledger-runtime-propuesta.md` (67.231 bytes medidos, ≈16.717 gzip; qué sale, cómo volver y qué observación/diagnóstico se pierde), pendiente del OK de Adri. Ledger sigue en observación, sin activar; C2 sin activar; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato, SQL y producción Supabase sin tocar; barra YouTube, iconos iOS, burbuja centrada y trisquel intactos. Dinero en céntimos enteros.
-
-# Cambios · aine-v250
-
-## Tanda P2 auditoría externa: hojas, teclado, leyendas y confirmaciones
-
-- Hecho (P2-13): Gasto/Ingreso/Transferencia con un solo guardar, el de abajo en el pie; arriba solo Cancelar. El teclado se pega al pie, sin hueco vacío debajo.
-- Hecho (P2-14): teclado propio también en pago fijo, fecha exacta, apuntar pago y sobre mensual.
-- Hecho (P2-15, propuesta): recuerda última categoría y cuenta por tipo en pref local del aparato (sin tocar formato sincronizado) e importes rápidos visibles en Gasto/Ingreso.
-- Hecho (P2-17): Finanzas ya no repite el mes en cabecera y selector.
-- Hecho (P2-18): leyenda del calendario solo con lo presente en el mes, en rejilla alineada.
-- Hecho (P2-19): «Este mes» enseña la media del bote desde 2 días, no con uno.
-- Hecho (P2-20): Tombstones, Sincronización ledger y copia antigua de Argent tras «Modo diagnóstico» en Avanzado; «Gestos avanzados» pasa a Apariencia. Ledger sigue en observación, sin activar.
-- Hecho (P2-21, propuesta): «¿Qué datos mandan?» enseña en cada lado fecha, nº de movimientos y saldo, con lo ya descargado; sync y producción sin tocar.
-- Hecho (P2-22): «Cerrar sesión en todos los aparatos» pide confirmación antes.
-- Hecho (P2-23): «Copiar esta semana a la siguiente» vive en la vista Semana y copia la semana visible; fuera de la bolsa de horas.
-- Hecho (P2-24): leyenda del gráfico «Ingresos / Gastos» (antes «Gastos (punta)»).
-- Hecho: tests primero en rojo (`tests/v250.test.mjs`, 12 casos, 12 en rojo antes). Expectativas históricas actualizadas explicándolo: versión, un solo guardar (v217/v219), cabecera de Finanzas (ios-reference), Gestos en Apariencia (v195) y pref local `lastMovement` (modules), sin borrar cobertura. v242 archivada (≤8 entradas).
-- Parcial (P2-16): degradado inferior tras la barra para que el texto de detrás no compita, sin cambiar su forma ni opacarla: Adri pidió translúcida exactamente como YouTube (v244-245), así que la cápsula sigue igual y solo se vela el fondo bajo ella; su veredicto en iPhone manda. Parcial (P2-14): saldo de cuenta (con signo), saldo inicial de cuenta nueva, efectivo del bote mixto y gasto del día siguen con teclado del sistema: son importes secundarios o con signo y el teclado propio no encaja sin romper esas hojas.
-- Parcial: verificación suite Node 982/982, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v250 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar; barra YouTube sin nombres, iconos iOS fijos, burbuja centrada y trisquel intactos. Dinero en céntimos enteros.

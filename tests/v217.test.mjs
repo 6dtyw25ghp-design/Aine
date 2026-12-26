@@ -74,7 +74,7 @@ test('v217 V4: leyenda y marcadores con forma, no solo color', () => {
 test('v217 V5/V6: Entra/Sale con signo y color simétricos; previsión en negrita', () => {
   const fin = read('view-finanzas.js');
   assert.match(fin, /fin-flow entra[\s\S]*?fvalue pos/);
-  assert.match(fin, /fin-flow sale[\s\S]*?fvalue neg/);
+  assert.match(fin, /fin-tile-label[\s\S]*?fin-tile-value neg/); // v258 tiles
   assert.match(fin, /<strong class="forecast-amount">\$\{M\.fmtEUR\(forecastBote\)\}<\/strong>/);
   assert.match(css, /\.fin-flow\.sale \.fvalue\{color:var\(--danger\)\}/);
   assert.doesNotMatch(css, /\.neg\{color:var\(--text\)\}/);
@@ -144,5 +144,5 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /background-color:rgba\(15,15,15,\.48\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v257/);
+  assert.match(read('constants.js'), /aine-v258/);
 });

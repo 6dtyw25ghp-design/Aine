@@ -128,7 +128,7 @@ test('v249 P1-9 · Finanzas en un mes pasado no enseña cifras de hoy', () => {
   assert.doesNotMatch(past, /spend-banner|Puedes gastar|account-row/);
   assert.doesNotMatch(past, /overdue-fold|Cuotas con fecha exacta pendientes/);
   // Dentro lo del mes visto: resumen, su pago pendiente y movimientos.
-  assert.match(past, /El mes de noviembre, en claro/);
+  assert.match(past, /Balance de noviembre/); // v258 hero
   assert.match(past, /Alquiler/);
   assert.match(past, /Mercado noviembre/);
   assert.match(past, /Por categoría · Noviembre/);
@@ -286,8 +286,8 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
     'el saldo se fija a fecha efectiva');
 });
 
-test('v249 · versión y caché aine-v257', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v257'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v257'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v257$/m);
+test('v249 · versión y caché aine-v258', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v258'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v258'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v258$/m);
 });
