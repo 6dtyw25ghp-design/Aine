@@ -290,7 +290,7 @@ test('2.1/2.4 UI: Hoy dice el horizonte, Ajustes lo ofrece y Finanzas omite', as
   // (−300,00, con su horizonte) vive en Finanzas; el extra del
   // horizonte ya no se pinta en Hoy.
   // v261: héroe = Puedes gastar (−300,00); total 300,00 secundario.
-  assert.match(hoy, /Mi dinero[\s\S]*?home-spend-amount[^>]*>−300,00/);
+  assert.match(hoy, /Mi dinero[\s\S]*?home-spend-amount[^>]*>−300<span class=\"hero-cents\">,00/);
   assert.match(hoy, /Total 300,00/);
   assert.doesNotMatch(hoy, /Patrimonio total|Incluye 600,00/i);
   // v249 (P1-9): el banner es cifra de hoy, solo en el mes en curso;

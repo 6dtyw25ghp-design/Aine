@@ -10,9 +10,9 @@ test('v264-1 · CSS común de hojas: tokens, filas y guardar visible', () => {
   const css = src('ios.css');
   const block = css.slice(css.indexOf('v264'));
   assert.ok(block.length > 200, 'bloque v264');
-  assert.match(block, /\.sheet\{[^}]*--sheet-radius:28px/);
+  assert.match(block, /body \.sheet\{[^}]*--sheet-radius:28px/);
   assert.match(block, /\.sheet \.sheet-row,\.sheet \.menu-item\{[^}]*min-height:52px/);
-  assert.match(block, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*box-sizing:border-box[^}]*min-width:0/);
+  assert.match(block, /body \.sheet input\[type=\"date\"\],body \.sheet input\[type=\"time\"\]\{[^}]*box-sizing:border-box[^}]*min-width:0/);
   assert.match(block, /\.sheet \.btn\[id\$=\"-save\"\]\{[^}]*position:sticky[^}]*bottom:/);
 });
 
@@ -24,7 +24,7 @@ test('v264-2 · cada hoja de apuntar tiene un solo guardar principal', () => {
   }
 });
 
-test('v264-3 · versión aine-v266', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v266'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v266$/m);
+test('v264-3 · versión aine-v267', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v267'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v267$/m);
 });

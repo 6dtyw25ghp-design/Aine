@@ -1240,19 +1240,19 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 @media (max-width:360px){.home-week{margin-inline:2px;padding-inline:0}.home-week .week-fold summary{padding-inline:14px}}
 
 /* ===== v262: fila «Lo que viene» compacta (alto ≤100 a raíz grande) ===== */
-.home-coming-row{padding-block:6px;row-gap:0}
-.home-coming-row .title{line-height:1.15}
-.home-coming-row .detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.18}
-.home-coming-row .amount{line-height:1.15}
+#app .home-coming-row{padding-block:6px;row-gap:0}
+#app .home-coming-row .title{line-height:1.15}
+#app .home-coming-row .detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.18}
+#app .home-coming-row .amount{line-height:1.15}
 
 /* ===== v263: Ajustes índice agrupado ===== */
-.settings-status-row{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+button.settings-status-row{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
 .ajustes-version{text-align:center;color:var(--muted);font-size:.85rem;margin:18px 0 8px}
 
 /* ===== v264: hojas de apuntar, lenguaje común ===== */
-.sheet{--sheet-radius:28px;--sheet-pad:20px;border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
+body .sheet{--sheet-radius:28px;--sheet-pad:20px;border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
 .sheet .sheet-row,.sheet .menu-item{min-height:52px}
-.sheet input[type="date"],.sheet input[type="time"]{box-sizing:border-box;min-width:0;max-width:100%}
+body .sheet input[type="date"],body .sheet input[type="time"]{box-sizing:border-box;min-width:0;max-width:100%}
 .sheet .btn[id$="-save"]{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .sheet h2{letter-spacing:-.01em}
 
@@ -1269,3 +1269,16 @@ details>summary{min-height:44px}
 html[data-theme="light"] .fin-tile{background:var(--surface2)}
 html[data-theme="light"] .add-tile,html[data-theme="light"] .search-suggest{background:var(--surface);box-shadow:inset 0 0 0 1px var(--hairline)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+/* ===== v267: pasada de sistema de diseño ===== */
+html{--card:var(--surface);--radius-card:20px;--page-pad:20px;--section-gap:14px}
+#app .card{border-radius:var(--radius-card)}
+.amount,.fin-tile-value,.fvalue{font-variant-numeric:tabular-nums}
+.hero-cents{font-size:.62em;font-weight:700}
+#app .pos{color:var(--ok)}
+#app .neg{color:var(--danger)}
+.card .svg-ico,.sheet .svg-ico{stroke-width:2}
+button.card:active,.set-link:active{transform:scale(.99)}
+button.card,.set-link{transition:transform .15s ease}
+#app .fin-chart-bar{border-radius:6px 6px 0 0}
+@media (prefers-reduced-motion:reduce){button.card:active,.set-link:active{transform:none}}

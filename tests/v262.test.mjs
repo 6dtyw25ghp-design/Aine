@@ -21,13 +21,13 @@ test('v262-1 · E2E v75 Finanzas siembra dos accionables sin depender de la fech
 test('v262-2 · fila Lo que viene compacta, Apuntar sigue ≥44', () => {
   const css = src('ios.css');
   const block = css.slice(css.indexOf('v262'));
-  assert.match(block, /\.home-coming-row\{[^}]*padding-block:6px/);
-  assert.match(block, /\.home-coming-row \.detail\{[^}]*white-space:nowrap/);
+  assert.match(block, /#app \.home-coming-row\{[^}]*padding-block:6px/);
+  assert.match(block, /#app \.home-coming-row \.detail\{[^}]*white-space:nowrap/);
   assert.doesNotMatch(block, /\.pay-btn\{[^}]*height:(3\d|4[0-3])px/);
 });
 
-test('v262-3 · versión aine-v266', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v266'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v266'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v266$/m);
+test('v262-3 · versión aine-v267', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v267'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v267'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v267$/m);
 });

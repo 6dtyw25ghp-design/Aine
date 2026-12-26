@@ -1179,6 +1179,26 @@ export const scenarios = [
     assert.ok(h.length >= 2 && h.every(x => x.ok), 'ayudas sueltas en tono secundario y tamaño pequeño');
     await ctx.close();
   }],
+  ['v261 pulsación larga en Añadir abre Bote de hoy sin hoja', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });
+    const box = await page.locator('#tab-anadir').boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(450);
+    assert.ok(await page.locator('.add-grid').count(), 'toque normal abre la hoja con rejilla');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+    await page.evaluate(() => {
+      const el = document.querySelector('#tab-anadir');
+      const r = el.getBoundingClientRect();
+      const opts = { pointerId: 7, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true };
+      el.dispatchEvent(new PointerEvent('pointerdown', opts));
+      setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', opts)), 650);
+    });
+    await page.waitForTimeout(1100);
+    const sheet = await page.evaluate(() => document.querySelector('.sheet')?.textContent || '');
+    assert.match(sheet, /Bote/, 'la pulsación larga abre Bote de hoy');
+    assert.equal(await page.locator('.add-grid').count(), 0, 'sin pasar por la hoja Añadir');
+    assert.deepEqual(errors, []); await ctx.close();
+  }],
   ['v93 importar CSV del banco: revisar, importar sin repetir, mantener el saldo y deshacer', async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL);
     const before = await storedState(page);

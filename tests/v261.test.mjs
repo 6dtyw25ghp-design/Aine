@@ -81,8 +81,11 @@ test('v261-2 · Mi dinero: Puedes gastar héroe, tiles de cuentas y total secund
   const f = M.forecast(st, TODAY);
   assert.match(hero, /Mi dinero/);
   assert.match(hero, /home-spend-label[^>]*>Puedes gastar</);
-  assert.ok(hero.includes(`home-spend-amount selectable${f.puedesGastar < 0 ? ' neg' : ''}">${M.fmtEUR(f.puedesGastar)}`),
+  // v267: decimales héroe en span menor; mismo valor del forecast.
+  const heroText = hero.replace(/<span class="hero-cents">/g, '').replace(/<\/span>/g, '');
+  assert.ok(heroText.includes(`home-spend-amount selectable${f.puedesGastar < 0 ? ' neg' : ''}" aria-label=`),
     'la cifra héroe es puedesGastar del forecast, sin fórmula nueva');
+  assert.ok(heroText.includes(`>${M.fmtEUR(f.puedesGastar)}<`), 'valor héroe intacto');
   assert.match(hero, /fin-tiles home-account-tiles/);
   for (const a of st.accounts) assert.ok(hero.includes(a.name), a.name);
   assert.ok(hero.includes(`Total ${M.fmtEUR(f.total)}`), 'total en línea secundaria');
@@ -165,8 +168,8 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
   assert.match(block, /\.home-month-progress/);
 });
 
-test('v261-10 · versión aine-v266', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v266'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v266'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v266$/m);
+test('v261-10 · versión aine-v267', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v267'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v267'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v267$/m);
 });
