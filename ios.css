@@ -1262,3 +1262,10 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .search-suggests{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .search-suggest{min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--accent);font-weight:650;border:0}
 .home-month-empty{margin:10px 0 0}
+
+/* ===== v266: claro completo y accesibilidad ===== */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+details>summary{min-height:44px}
+html[data-theme="light"] .fin-tile{background:var(--surface2)}
+html[data-theme="light"] .add-tile,html[data-theme="light"] .search-suggest{background:var(--surface);box-shadow:inset 0 0 0 1px var(--hairline)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}

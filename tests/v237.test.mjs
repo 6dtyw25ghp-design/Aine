@@ -31,8 +31,8 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
   assert.match(g, /paintTabs/);
 });
 
-test('v237 versión aine-v265', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v265'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v265'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v265$/m);
+test('v237 versión aine-v266', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v266'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v266'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v266$/m);
 });

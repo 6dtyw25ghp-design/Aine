@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v266
+
+## Modo claro completo y accesibilidad (Adri)
+
+- Hecho: «Rediseña y arregla todo», punto 5. Foco visible con el azul de acción en claro y oscuro, cabeceras de plegables con objetivo de al menos 44px, tiles y sugerencias con fondo propio en modo claro y movimiento reducido respetado; nombres accesibles, aria-pressed en segmentados y estado de plegables nativo conservados. Test primero en rojo (`tests/v266.test.mjs`, 3 casos). v258 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar suite/E2E/capturas claro/oscuro de esta tanda; VoiceOver real solo se confirma en su iPhone. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 # Cambios · aine-v265
 
 ## Estados vacíos y búsqueda cuidados (Adri)
@@ -62,12 +70,3 @@
 - Hecho: tests primero en rojo (`tests/v259.test.mjs`, 5 casos: tiles de la captura, barrido, rangos exactos 2027 = 49/49, finde+festivo naturales, versión); expectativas históricas actualizadas explicándolo: versión, vacaciones siempre naturales (model) y fuera vac-mode de Ajustes (v11-fase5/v88), sin borrar cobertura. v251 archivada (≤8 entradas).
 - Parcial: suite Node 1037/1037, tsc 5.9.3 limpio, build `dist/` aine-v259 (46 archivos), E2E Chromium 58/60 con los 2 rojos preexistentes v75; geometría Chromium con importes de la captura y ±12.345,67 € a 320/390/402/430, raíz 23 y 28px, claro y oscuro: scrollWidth≤clientWidth y € dentro del tile en todos; capturas Finanzas hero+resumen 320/390/430 claro/oscuro raíz 23px revisadas. Falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
 - No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v258
-
-## Finanzas rediseñada e «Ir a un mes» sin input nativo (Adri)
-
-- Hecho: la hoja «Ir a un mes» de Finanzas deja el input nativo de mes de iOS (en la captura de Adri, con texto grande, el lado derecho quedaba vacío/recortado) y usa el patrón de Calendario: selector de año ‹ › y rejilla de 12 meses a ancho completo, mes actual marcado por forma+color+aria-pressed, sin chips ±1.
-- Hecho: página Finanzas rehecha en orden iOS —hero del mes (balance grande, tiles Entra/Sale/Bote cobrado), acciones Gasto/Ingreso/Transferencia, Puedes gastar y cuentas solo en el mes actual, Resumen financiero del año en tiles (ingresos/gastos/neto/ahorrado) con detalle de ingresos, medias, detalle del mes y Mes a mes plegables, Trabajo y descanso con bolsa de días libres X/95 destacada y vacaciones aparte, Pagos, gráfico 6 meses, Por categoría con sobres y Movimientos con filtros—. Inventario anterior conservado sin duplicar; cifras y fórmulas intactas. Test primero en rojo (`tests/v258.test.mjs`, 7 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v250 archivada (≤8 entradas).
-- Parcial: suite Node 1032/1032, tsc 5.9.3 limpio, build `dist/` aine-v258 (46 archivos) y 48 capturas de toda Finanzas por tramos + hoja «Ir a un mes» a 320/390/430 claro+oscuro raíz 23px sin desborde ni euros cortados. E2E Chromium 58/60: los 2 rojos preexistentes (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112); WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
-- No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts, workflows reales y barra inferior sin tocar; dinero en céntimos enteros.
