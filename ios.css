@@ -14,7 +14,6 @@
   --ok:var(--sys-green);--danger:#ff776f;--amber:var(--sys-orange);
   --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
   --overdue-dot:var(--sys-red);
-  /* Materiales: un solo desenfoque y una sola sombra para la barra compacta y la de pestañas. */
   --material-blur:blur(24px) saturate(1.8);--contrast-dim:#c7c7cc;--contrast-hairline:rgba(255,255,255,.4);--bar-shadow:0 8px 30px rgba(0,0,0,.28);--pay-btn-bg:var(--surface2);
 }
 html[data-theme="light"]{
@@ -22,14 +21,11 @@ html[data-theme="light"]{
   --ios-fill:#005ec2;--bar-bg:rgb(249,249,251);--switch-on:var(--sys-green);
   --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
   --hairline:rgba(60,60,67,.32);--dim:#5c5c62;--muted:#5c5c62;
-  /* En claro los colores de sistema no llegan a AA como texto: versiones más oscuras del mismo tono. */
   --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;--contrast-dim:#2c2c2e;--contrast-hairline:rgba(0,0,0,.45);--sheet-bg:#f2f2f7;
-  /* La barrita del festivo (--p-fest-d) pasa de 3,00 a 3,44:1 sobre --surface2 (tira semanal de Hoy). */
   --p-fest-d:#917a38;--p-trab-d:#b06a5c;--p-libre-d:#5f8a6b;--p-vac-d:#5d7d9c;--p-baja-d:#7d6899;
   --ok-bg:rgba(52,199,89,.12);--danger-bg:rgba(255,59,48,.12);--amber-bg:rgba(255,149,0,.12);
   --bar-shadow:0 8px 30px rgba(20,20,40,.16);
 }
-/* Tarjetas planas, agrupadas sobre el fondo (como Ajustes de iOS). */
 
 header.top h1{font-weight:700;letter-spacing:.01em}
 /* Materiales: barra compacta y de pestañas translúcidas. */
@@ -37,14 +33,12 @@ header.top h1{font-weight:700;letter-spacing:.01em}
 
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 
-/* Botones: relleno systemBlue con texto blanco; secundario tintado; acción en fila tintada. */
 .btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:rgb(255,255,255)}
 
 /* Secundario: acento sobre superficie sólida (≥4.5:1). El rgba de --accent-soft
    compuesto en WebKit bajaba a ~1.8:1 en el botón «Añadir» de categorías. */
 .btn.secondary{background:var(--surface2);color:var(--accent);font-weight:600}
 .pay-btn:not(.secondary){background:var(--accent-soft);color:var(--accent);font-weight:600}
-/* Icono en cuadrado redondeado con color de sistema (Lo que viene). */
 .tile-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:rgb(255,255,255)}
 .tile-ico .svg-ico{width:18px;height:18px;stroke-width:2}
 .tile-ico.red{background:var(--sys-red)}.tile-ico.orange{background:var(--sys-orange)}.tile-ico.green{background:var(--sys-green)}
@@ -352,6 +346,7 @@ html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 .pay-btn{min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:var(--pay-btn-bg);color:var(--accent);font-weight:600;font-size:0.9375rem}
 html[data-theme="light"] .pay-btn{color:var(--accent)}
 .btn{box-shadow:none;min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
+.btn:active{transition-duration:.09s;transition-timing-function:var(--ease-out)}
 .btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97);opacity:.85}
 .btn.secondary.tonal{background:rgba(10,132,255,.18);color:var(--accent)}
 /* Hoy */
@@ -432,8 +427,8 @@ html[data-theme="light"] #tabbar{background:rgba(248,248,248,.55);background-col
 #tabbar .tab .svg-ico{width:26px;height:26px;stroke-width:1.8}/* v246: trazo SF iOS */
 #tabbar .tab.active{color:rgb(255,255,255);font-weight:600}
 #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}
-#tabbar .pill-bg{top:6px;height:40px;background:rgba(255,255,255,.20);border-radius:20px;box-shadow:none;border:0;filter:none;will-change:transform;transition:none}
-#tabbar.dragging .pill-bg{height:40px;top:6px;border-radius:20px;background:rgba(255,255,255,.20);box-shadow:none;transition:none}
+#tabbar .pill-bg{top:6px;height:40px;background:rgba(255,255,255,.20);border-radius:20px;box-shadow:none;border:0;filter:none;will-change:auto;transition:none}
+#tabbar.dragging .pill-bg{height:40px;top:6px;border-radius:20px;background:rgba(255,255,255,.20);box-shadow:none;will-change:transform;transition:none}
 html[data-theme="light"] #tabbar .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
 html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
 #tabbar,#tabbar .tab{touch-action:none}
@@ -455,22 +450,20 @@ html,body{min-height:100dvh}
 @supports (height:100dvh){#tabbar{top:100dvh;bottom:auto;transform:translateY(calc(-100% - max(32px,calc(env(safe-area-inset-bottom) - 2px)))) translateZ(0)}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
-.scrim{background:rgba(0,0,0,.4)}
+.scrim{background:rgba(0,0,0,.58)}
 .sheet{border-top:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none}
 html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet .grab{opacity:.45;width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
 .sheet.detent-medium{max-height:72dvh}
 .sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
 .sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
-body.sheet-medium #app{opacity:.28}
 /* v224: sin escalar toda la app tras la hoja (repintado entero). */
-body.sheet-tall #app{opacity:.28}
-#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .18s var(--ease-ref)}
+#app{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
 .menu-item{min-height:60px;padding:8px 16px;gap:12px;font-size:1.0625rem;background:var(--surface2);border-radius:0}
-.menu-item:active,.set-row:active,.row:active{background:var(--surface2);transition:background .25s var(--ease-ref)}
+.menu-item:active,.set-row:active,.row:active{background:var(--surface2);transition:transform .18s var(--ease-out),opacity .18s ease-out,background-color .16s ease-out}
 html[data-theme="light"] .menu-item:active{background:var(--surface2)}
 .add-hero{color:rgb(255,255,255);min-height:50px;border-radius:14px;background:var(--ios-fill);color:var(--white);font-size:1.0625rem;font-weight:600;padding:0 16px}
 .add-hero .ico{color:rgb(255,255,255);background:transparent;width:auto;height:auto}
@@ -484,7 +477,7 @@ html[data-theme="light"] .sheet-group{background:var(--white)}
 .amount-display{padding:12px 0}
 .amount-display .amt{font-size:max(12px,min(3.5rem,15vw));line-height:max(64px,1.14em);font-weight:700;letter-spacing:0}
 .amount-display .eur{font-size:max(12px,min(3.5rem,15vw));font-weight:700;color:var(--dim)}
-.keypad{gap:8px}.keypad button{min-height:52px;height:52px;border-radius:12px;background:var(--surface2);font-size:1.5rem;transition:background .2s var(--ease-ref)}
+.keypad{gap:8px}.keypad button{min-height:52px;height:52px;border-radius:12px;background:var(--surface2);font-size:1.5rem;transition:transform .16s var(--spring-soft),background .2s var(--ease-ref)}
 .keypad button:active{background:var(--key-active)}
 html[data-theme="light"] .keypad button{background:var(--white)}
 .day-block{background:var(--surface2);border-radius:20px;padding:16px;box-shadow:none}
@@ -493,7 +486,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .day-block .db-detail{font-size:0.9375rem;color:var(--dim);opacity:1}
 /* Bienvenida */
 .welcome{min-height:calc(100dvh - 110px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(20px,6dvh,56px) 24px 24px;box-sizing:border-box}
-.welcome-logo{width:min(96px,24vw);height:min(96px,24vw);border-radius:24px;animation:welcome-in .5s var(--ease-ref) both}
+.welcome-logo{width:min(96px,24vw);height:min(96px,24vw);border-radius:24px;animation:welcome-in .35s var(--ease-ref) backwards}
 .welcome-caption{font-size:max(12px,min(0.8125rem,4.2vw));font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:clamp(10px,3dvh,24px) 0 6px}
 .welcome h1{font-size:max(12px,min(2rem,11vw));line-height:max(38px,1.18em);font-weight:700;margin:0}
 .welcome-text{font-size:max(12px,min(1.0625rem,5.3vw));color:var(--dim);margin:12px 0 0;max-width:320px}
@@ -502,8 +495,8 @@ html[data-theme="light"] .day-block{background:var(--white)}
 .welcome .btn{font-size:max(12px,min(var(--fs-base),5.3vw))}
 .welcome-legal{font-size:max(12px,min(0.75rem,3.8vw));color:var(--dim);margin:4px 0 0}
 @keyframes welcome-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
-.day:active{transform:scale(.9)}
-.context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:var(--material-blur);backdrop-filter:var(--material-blur)}
+.day:active{transform:scale(.96)}
+.context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1)}
 @media (prefers-reduced-motion:reduce){
   /* Sin duraciones .15s: la regla universal de styles.css (@layer, animation/transition none con important) ya las anulaba; queda el fade-only de abajo como intención si esa regla cambia. */
   .welcome-logo{animation-name:fade-only}
@@ -556,7 +549,7 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
 .pay-row .amount{grid-column:2;white-space:nowrap}
 .day .meta.word{font-size:max(12px,min(.75rem,3.2vw))}
 
-.pay-row-exit{position:fixed;z-index:40;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
+.pay-row-exit{position:fixed;z-index:65;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.pay-row-exit{display:none}}
 
 /* v165 · Solo el trisquel en la barra (sin fondo/sombra) y título de hoja sin recuadro de foco. */
@@ -581,7 +574,7 @@ details.fold .fold-body{opacity:1;border-radius:0 0 20px 20px}
    de styles.css: se redeclaran aquí, donde mandan. */
 .add-hero .chev{color:inherit}
 @media (prefers-contrast:more){:root{--dim:var(--contrast-dim);--muted:var(--contrast-dim);--chev:var(--contrast-dim);--hairline:var(--contrast-hairline)}}
-@media (prefers-reduced-transparency:reduce){#tabbar{background:rgb(15,15,15);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="light"] #tabbar{background:rgb(248,248,248)}
+@media (prefers-reduced-transparency:reduce){#tabbar{background:rgb(15,15,15);-webkit-backdrop-filter:none;backdrop-filter:none}.context-menu{-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="light"] #tabbar{background:rgb(248,248,248)}
 #tabbar.dragging .pill-bg{background:var(--surface2)}}
 @media (forced-colors:active){.card,#tabbar,.segmented,.sheet{border:1px solid ButtonText}}
 .sheet-foot{background:var(--sheet-bg,var(--surface))}
@@ -1086,7 +1079,7 @@ html[data-theme="light"] #tabbar .tab.add.active .ico,html[data-theme="light"] #
    texto que pasa por detrás no compita con los iconos, sobre todo en
    claro. La cápsula no cambia de forma ni se opaca: sigue translúcida
    como YouTube (v244-245, petición de Adri); un solo material. */
-body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:118px;background:linear-gradient(transparent,var(--bg));opacity:.62;pointer-events:none;z-index:49}
+body::after{contain:strict;content:"";position:fixed;left:0;right:0;bottom:0;height:118px;background:linear-gradient(transparent,var(--bg));opacity:.62;pointer-events:none;z-index:49}
 body.sheet-open::after,body.welcome-open::after{display:none}
 /* v250 P2-13: sin hueco vacío bajo el teclado (margin-top:auto en
    .keypad y columna flex en .sheet-scroll, arriba); guardar sigue en
@@ -1231,7 +1224,6 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .tab.add-pressing .tab-ico{transform:scale(.92)}
 .tab-btn .tab-ico{transition:transform .18s ease}
 .fin-chart-fold>summary::-webkit-details-marker,.fin-cat-fold>summary::-webkit-details-marker{display:none}
-.fin-chart-fold .chev,.fin-cat-fold .chev{transition:transform .25s ease}
 .fin-chart-fold[open ] .chev,.fin-cat-fold[open ] .chev{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){.tab-btn .tab-ico,.fin-chart-fold .chev,.fin-cat-fold .chev{transition:none}}
 .fin-chart-fold,.fin-cat-fold{background:var(--card);border-radius:var(--radius-card,20px);padding:16px;margin:0 20px 14px}
@@ -1296,8 +1288,6 @@ button[data-action="fin-chart-month"]{position:relative}
 button[data-action="fin-chart-month"]::after{content:"";position:absolute;inset:0 -10px}
 button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700}
 .aname-main{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.tab.add-pressing .ico{transform:scale(.92)}
-body.sheet-open #tabbar,body.fold-animating #tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* v272: sin relleno fantasma de 84px (pie fuera del scroll). */
 .sheet.movement-sheet:has(> .sheet-foot) .sheet-scroll{padding-bottom:8px}
 @media (max-height:740px){
@@ -1308,3 +1298,5 @@ body.sheet-open #tabbar,body.fold-animating #tabbar{-webkit-backdrop-filter:none
   .movement-sheet .segmented{padding:2px}
   .movement-sheet .movement-fields .sheet-row>span:first-child{line-height:1.1}
 }
+#tabbar .tab.add-pressing .ico{transform:scale(.92);transition:transform .16s var(--ease-out)}
+.segmented button:active{transform:none}

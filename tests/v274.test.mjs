@@ -68,7 +68,7 @@ test('v274-8 · SUPABASE.md alineado con registro público abierto', () => {
 test('v274-9 · workflows preparados: suelo de tests y tsc al día', () => {
   for (const f of ['docs/pages-workflow.yml', 'docs/ci-workflow.yml']) {
     const w = src(f);
-    assert.match(w, /n>=1121/, f); // suite v274: 1110 + 11
+    assert.match(w, /n>=1136/, f); // suite v274: 1110 + 11
     assert.match(w, /typescript@5\.9\.3/, f);
   }
 });
@@ -80,7 +80,7 @@ test('v274-10 · E2E puede servir dist/ por entorno', () => {
   assert.match(src('README.md'), /AINE_E2E_ROOT=dist/);
 });
 
-test('v274-11 · versión aine-v274', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v274'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v274$/m);
+test('v274-11 · versión aine-v275', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v275'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v275$/m);
 });

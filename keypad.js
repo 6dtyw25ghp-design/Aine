@@ -25,11 +25,11 @@ export function createAmountKeypad({ getState, vibrate }) {
     let quickSource = source;
     const display = $(`#${prefix}-display`, sheet);
     const quickBox = $(`#${prefix}-quick`, sheet);
-    const paint = () => {
+    const paint = (pulse = true) => {
       const [int, dec] = (text || '0').split(',');
       const grouped = (int || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
       const nextText = dec !== undefined ? `${grouped},${dec}` : grouped;
-      if (display.textContent !== nextText && !reducedMotion() && display.animate) {
+      if (pulse && display.textContent !== nextText && !reducedMotion() && display.animate) {
         display.getAnimations?.().forEach(a => a.cancel()); // sin latidos apilados
         // Latido iOS: muelle casi crítico, sin rebote al volver a 1.
         display.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012)', offset: .38 }, { transform: 'scale(1)' }],
@@ -51,9 +51,9 @@ export function createAmountKeypad({ getState, vibrate }) {
       quickBox?.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
         text = centsToText(Number(b.dataset.quick)); paint(); vibrate();
       });
-      paint();
+      paint(false);
     };
-    const pressKey = k => {
+    const pressKey = (k, pulse = true) => {
       if (k === 'del') text = text.slice(0, -1);
       else if (k === ',') { if (!text.includes(',')) text = (text || '0') + ','; }
       else {
@@ -62,7 +62,7 @@ export function createAmountKeypad({ getState, vibrate }) {
         if (text.replace(',', '').length >= 9) return;
         text = text === '0' ? k : text + k;
       }
-      paint();
+      paint(pulse);
     };
     sheet.querySelectorAll(`#${prefix}-keypad [data-key]`).forEach(b => {
       let repeatTimer = null, repeated = false;
@@ -73,7 +73,7 @@ export function createAmountKeypad({ getState, vibrate }) {
         b.addEventListener('pointerdown', () => {
           repeated = false;
           repeatTimer = setTimeout(() => {
-            repeatTimer = setInterval(() => { if (!b.isConnected) { stop(); return; } repeated = true; pressKey('del'); }, 60);
+            repeatTimer = setInterval(() => { if (!b.isConnected) { stop(); return; } repeated = true; pressKey('del', false); }, 60);
           }, 420);
         });
         ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));

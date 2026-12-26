@@ -13,6 +13,7 @@ export function createToast(ctx) {
     // adivina con una regex sobre el texto. Sin kind = ok (guardado).
     const kind = ['ok', 'info', 'error'].includes(opts.kind) ? opts.kind : 'ok';
     const glyph = kind === 'ok' ? '✓' : kind === 'error' ? '!' : 'i';
+    root.classList?.toggle('toast-top', document.body?.classList?.contains('sheet-open'));
     root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span class="toast-msg">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
     const node = root.firstChild;
     if (undo) $('#toast-undo').onclick = () => {
@@ -27,11 +28,11 @@ export function createToast(ctx) {
     const expire = () => {
       if (root.firstChild !== node) return;
       if (undo && !opts.keepUndo) undoStack = [];
-      node.classList.add('leaving');
+      const cs0 = typeof getComputedStyle==='function' ? getComputedStyle(node) : {transform:'none',opacity:'1'}; node.classList.add('leaving');
       // Salida desde la posición visual actual: caducar a mitad de la
       // entrada no salta al reposo para luego irse.
       if (!reducedMotion() && node.animate && typeof getComputedStyle === 'function') {
-        const cs = getComputedStyle(node);
+        const cs = cs0;
         node.style.animation = 'none';
         node.animate(
           [{ transform: cs.transform === 'none' ? 'translate3d(0,0,0) scale(1)' : cs.transform, opacity: cs.opacity },

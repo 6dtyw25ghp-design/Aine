@@ -360,9 +360,9 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
 test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opacity', () => {
   assert.match(css, /--ease-ios:cubic-bezier\(\.32,\.72,0,1\)/);
   assert.match(css, /--spring:cubic-bezier\(\.25,1\.08,\.35,1\)/); assert.match(css, /--spring-soft:cubic-bezier\(\.28,1\.03,\.36,1\)/);
-  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(56px\);opacity:0\}/);
-  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
-  assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--spring-soft\)/); // v224: fusionada en su regla base
+  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(56px\)\}/); // v275: sin opacity, grupo offscreen en WebKit
+  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 220ms var\(--ease-ios\)/); // v275: encaje sin sobrepaso
+  assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--ease-ios\)/); // v275: encaje sin sobrepaso
   assert.doesNotMatch(css, /animation-delay:min\(calc\(var\(--i,0\)\*20ms\),160ms\)/); // v224: sin cascada
   assert.doesNotMatch(css, /transition:(width|height|top|left|margin|padding)/);
   assert.match(app, /Math\.max\(140, Math\.min\(220, 230 - Math\.max\(0, vel\) \* 70/); // cierre por arrastre rápido según velocidad
@@ -627,7 +627,7 @@ test('[texto] pie de hoja en el flujo: no tapa el contenido al abrir', () => {
   // de .sheet>* lo cape y lo desplace a la izquierda.
   assert.match(css, /\.sheet-foot\{[^}]*width:calc\(100% \+ \(2 \* var\(--sheet-pad\)\)\);max-width:none;/);
   assert.match(css, /\.sheet-foot \.btn\{margin-left:auto;margin-right:auto;text-align:center\}/);
-  assert.match(css, /body\.sheet-open #toast-root\{[^}]*top:/);
+  assert.match(css, /#toast-root\.toast-top\{[^}]*top:/);
 });
 
 test('[texto] módulos reales: ningún helper usado sin importar (la concatenación lo enmascaraba)', () => {
@@ -670,9 +670,9 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   }
   assert.match(css, /#tabbar \.pill-bg\{[^}]*transition:transform 250ms var\(--spring\)/); // consolidada antes del bloque smooth, mismo valor efectivo
   assert.match(css, /\.keypad button\{[^}]*transition:transform .16s var\(--spring-soft\)/); // v197: fusionada en su primera regla
-  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 250ms var\(--spring-soft\)/); // v197: idem
+  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 220ms var\(--ease-ios\)/); // v275: encaje sin sobrepaso // v197: idem
   // switch/setup-dots/fold-body: transición consolidada en su regla base, mismo valor efectivo
-  assert.match(css, /\.switch::after\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
+  assert.match(css, /\.switch::after\{[^}]*transition:transform 220ms var\(--ease-ios\)/); // v275
   assert.match(css, /\.setup-dots i\{[^}]*transition:background-color \.22s ease-out/);
   assert.match(css, /details\.fold \.fold-body\{[^}]*animation:/);
   assert.doesNotMatch(smooth, /transition:(width|height|top|left|margin|padding)/);
@@ -687,7 +687,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // segmentados, hojas y toast; gestos 1:1 con goma y velocidad suavizada.
   assert.match(app, /dataset\.built/ /* v231: la barra no se recrea */);
   assert.match(app, /prevSegX/);
-  assert.match(app, /const y = Math\.max\(0, currentTranslate\(sheet\)\.y\)/);
+  assert.match(app, /const y0 = Math\.max\(0, currentTranslate\(sheet\)\.y\)/);
   assert.match(app, /clampPillX\(x \+ grabOffset - g\.pw \/ 2, g\.bw, g\.pw/); // v184: burbuja dentro de la barra, sin goma que la saque
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/);
   assert.match(app, /rubber\(baseX \+ mx, -page, page, 28\)/); // 1:1 hasta el panel vecino
@@ -706,7 +706,7 @@ test('[texto] swipe calendario paginado: panel entero recortado, sin desalineaci
   // Paneles vecinos inertes y sin acciones: ni foco, ni click, ni long-press.
   assert.match(app, /aria-hidden="true" inert/);
   assert.match(app, /replaceAll\('data-action="day"', 'tabindex="-1" aria-hidden="true" data-side-day'\)/);
-  assert.match(css, /\.cal-viewport\{overflow:hidden;touch-action:pan-y\}/);
+  assert.match(css, /\.cal-viewport\{overflow:hidden;touch-action:pan-y;contain:layout paint\}/); // v275: contención
   assert.match(css, /\.cal-card\{[^}]*overflow:hidden/);
   assert.match(css, /\.cal-panel\.side\.prev\{transform:translateX\(calc\(-100% - 16px\)\)\}/);
   assert.match(css, /\.cal-panel\.side\.next\{transform:translateX\(calc\(100% \+ 16px\)\)\}/);

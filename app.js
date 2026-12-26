@@ -394,7 +394,6 @@ function renderInner() {
   scrollAfterPaint({ window, requestAnimationFrame,
     tabChanged: !!tabDir, tabScrollY: ui.tabScroll[ui.tab] || 0,
     subAnim: ui.subAnim, subScroll: ui.subScroll });
-  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
   setUI({ pushFrom: null, popTo: null, subAnim: null });
   if (ui.pushBack && ui.tab === 'finanzas') bindEdgeBack(app, () => { setUI({ popTo: ui.pushBack, pushBack: null, tab: ui.pushBack, subView: ui.pushBackSub, pushBackSub: null }); savePrefs(); render(); });
   if (ui.subView) bindEdgeBack(app, () => { setUI({ subView: null, subAnim: 'pop' }); render(); });
@@ -429,15 +428,16 @@ function renderInner() {
     thumb.style.transition = 'none';
     thumb.style.transform = prevSegX[si] !== null && prevSegX[si] !== undefined
       ? `translate3d(${prevSegX[si]}px,0,0)` : `translateX(${from * 100}%)`;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
       thumb.style.transition = '';
       thumb.style.transform = `translateX(${cur * 100}%)`;
-    }));
+    });
   });
   scrollAfterRestore({ window, document, snapshot,
     sameTab: prevTabForScroll === tabIdx, pendingScroll: ui.pendingScroll,
     reducedMotion });
   if (ui.pendingScroll) setUI({ pendingScroll: null });
+  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
   labelGroups(app);
   // Estado accesible en segmentados y chips
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
@@ -531,10 +531,11 @@ $('#compact-bar')?.addEventListener('click', e => {
 });
 // Al rotar o redimensionar, cápsula y pastillas se recolocan sin re-renderizar
 // (re-renderizar perdería el estado de una hoja abierta).
-addEventListener('resize', () => {
-  repositionPill(); // la pastilla segmentada va en %: se recoloca sola
-});
-const syncScrolled = () => document.body.classList.toggle('scrolled', scrollY > 96);
+let resizeRaf = 0; addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; repositionPill(); }); });
+let compactRaf = 0;
+const syncScrolled = () => { if (!compactRaf) compactRaf = requestAnimationFrame(() => {
+  compactRaf = 0; const on = document.body.classList.contains('scrolled');
+  document.body.classList.toggle('scrolled', scrollY > 96 || (on && !(scrollY < 72))); }); };
 addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
 const framed = /** @type {import('./types.js').AineWindow} */ (window).__aineFramed;

@@ -38,7 +38,7 @@ test('v270-4 · pulsación larga: mover tras disparar no arrastra la barra', () 
 
 test('v270-5 · feedback de presión con selector real y thumb centrado', () => {
   const b = block();
-  assert.match(b, /\.tab\.add-pressing \.ico\{transform:scale\(\.92\)\}/);
+  assert.match(b, /#tabbar \.tab\.add-pressing \.ico\{transform:scale\(\.92\)/); // v275: especificidad que gana al icono fijo
   assert.match(src('styles.css'), /\.seg-thumb\{position:absolute;top:2px;bottom:2px;left:2px;/);
 });
 
@@ -49,7 +49,7 @@ test('v270-6 · gráfico Finanzas: activo visual y aria-controls en filtros', ()
   assert.match(fin, /<section class="card fin-filters" id="fin-filtros"/);
 });
 
-test('v270-7 · versión aine-v274', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v274'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v274$/m);
+test('v270-7 · versión aine-v275', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v275'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v275$/m);
 });

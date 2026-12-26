@@ -59,7 +59,8 @@ export function createSheets(ctx) {
   // ---------- Hojas ----------
   let sheetCleanup = null;
   let nextSheetChained = false; // menú -> formulario: entrada corta, sin espera muerta
-  let chainToken = 0; // cancela encadenados si el usuario sale a mitad
+  let chainToken = 0;
+  let ignoreNextPop = false;
   let sheetHistoryOpen = false; // una sola entrada de historial por cadena de hojas
   const syncPressed = root => root.querySelectorAll(
     '.segmented button,.chip[data-type],.chip[data-method],.quick-amounts button[data-quick],[data-hora-quick]')
@@ -203,7 +204,7 @@ export function createSheets(ctx) {
     {
       let sx = 0, sy = 0, dy = 0, baseDy = 0, draggingSheet = false,
         dragT = 0, dragVel = 0, lastY = 0, dragId = null, captured = false,
-        dragSource = null, dragAbandoned = false;
+        dragSource = null, dragAbandoned = false, sheetRaf = 0;
       const scrimEl = $('.scrim', root);
       // Controles con gesto propio: campos, teclado, segmentados, chips,
       // interruptores, rápidos y botones principales. Las filas de menú
@@ -238,7 +239,7 @@ export function createSheets(ctx) {
           // horizontal: se abandona y manda scroll/otro gesto.
           if (my > 8 && my > Math.abs(mx)) {
             captured = true;
-            sheetEl.style.transition = 'none'; sheetEl.style.animation = 'none';
+            sheetEl.style.transition = 'none'; sheetEl.style.animation = 'none'; const sc0 = $('.scrim', root); if (sc0) sc0.style.animation = 'none';
           } else if (my < -8 || Math.abs(mx) > 12) {
             dragAbandoned = true; return false;
           } else return false;
@@ -248,13 +249,16 @@ export function createSheets(ctx) {
         dragT = now; lastY = y;
         const rawDy = baseDy + my;
         dy = rawDy >= 0 ? rawDy : -18 * (1 - Math.exp(rawDy / 18)); // goma hacia arriba
-        sheetEl.style.transform = `translate3d(0,${dy}px,0)`;
-        sheetEl.style.opacity = String(Math.max(.55, 1 - Math.max(0, dy) / 700));
-        if (scrimEl) scrimEl.style.opacity = String(Math.max(.25, 1 - Math.max(0, dy) / 520));
+        if (!sheetRaf) sheetRaf = requestAnimationFrame(() => { sheetRaf = 0;
+          sheetEl.style.transform = `translate3d(0,${dy}px,0)`;
+          sheetEl.style.opacity = String(Math.max(.55, 1 - Math.max(0, dy) / 700));
+          if (scrimEl) scrimEl.style.opacity = String(Math.max(.25, 1 - Math.max(0, dy) / 520)); });
         return true;
       };
       const endDrag = (type, x, y) => {
         if (!draggingSheet) return;
+        if (sheetRaf) { cancelAnimationFrame(sheetRaf); sheetRaf = 0;
+          sheetEl.style.transform = `translate3d(0,${dy}px,0)`; }
         draggingSheet = false; dragId = null; dragSource = null;
         if (!captured) { // fue un toque (p. ej. ✕ o fila): sin rastro
           sheetEl.style.transform = ''; sheetEl.style.opacity = '';
@@ -349,7 +353,7 @@ export function createSheets(ctx) {
         thumb.style.width = `calc((100% - 4px) / ${btns.length})`;
         if (!animate) thumb.style.transition = 'none';
         thumb.style.transform = `translateX(${cur * 100}%)`;
-        if (!animate) requestAnimationFrame(() => requestAnimationFrame(() => { thumb.style.transition = ''; }));
+        if (!animate) requestAnimationFrame(() => { thumb.style.transition = ''; });
       };
       placeThumb(false);
       btns.forEach(b => b.addEventListener('click', () => {
@@ -382,20 +386,21 @@ export function createSheets(ctx) {
       sheetCleanup?.(); sheetCleanup = null;
     };
     if (fromPop) sheetHistoryOpen = false;
-    else if (!keepHistory && sheetHistoryOpen) { sheetHistoryOpen = false; history.back(); }
+    else if (!keepHistory && sheetHistoryOpen) { sheetHistoryOpen = false; ignoreNextPop = true; history.back(); }
     const sheet = $('.sheet', root), scrim = $('.scrim', root);
     if (immediate || !sheet || reducedMotion()) { finish(); return; }
+    const y0 = Math.max(0, currentTranslate(sheet).y); const o0 = scrim ? getComputedStyle(scrim).opacity : '1'; const cs0 = getComputedStyle(sheet);
     sheet.classList.add('closing'); scrim?.classList.add('closing');
     // Cierre rápido y smooth (Cerrar el día, Bote, Turno, Gasto…): parte de
     // la posición visual actual —interrumpir la entrada o la vuelta del
     // arrastre no salta a cero—, arranca ya sin pendiente muerta y el
     // timer dura exactamente la animación: nada retenido al final.
     const context = sheet.classList.contains('context');
-    const y = Math.max(0, currentTranslate(sheet).y);
+    const y = y0;
     const dur = context ? 160 : (y > 24 ? 200 : 280); // v225: baja entera, sin cola muerta de 350ms
     if (sheet.animate) {
       sheet.style.animation = 'none';
-      const cs = getComputedStyle(sheet);
+      const cs = cs0;
       const scale = (() => { try { return new DOMMatrixReadOnly(cs.transform).a || 1; } catch { return 1; } })();
       sheet.animate(
         [{ transform: `translate3d(0,${y}px,0) scale(${scale})`, opacity: cs.opacity },
@@ -403,7 +408,7 @@ export function createSheets(ctx) {
         { duration: dur, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
       if (scrim?.animate) {
         scrim.style.animation = 'none';
-        scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }],
+        scrim.animate([{ opacity: o0 }, { opacity: 0 }],
           { duration: Math.max(120, dur - 30), easing: 'ease-out', fill: 'forwards' });
       }
     }
@@ -412,6 +417,7 @@ export function createSheets(ctx) {
   // Un solo listener de historial: atrás cierra la hoja; si no hay hoja pero
   // quedaba la entrada (encadenado a mitad), se limpia sin fantasma.
   addEventListener('popstate', () => {
+    if (ignoreNextPop) { ignoreNextPop = false; return; }
     chainToken++;
     if ($('#sheet-root').innerHTML) closeSheet(true);
     else sheetHistoryOpen = false;

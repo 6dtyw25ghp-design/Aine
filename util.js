@@ -131,7 +131,7 @@ export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reduced
 // y durante la animación se apaga el backdrop-filter de las barras
 // (en Safari repintaba el cristal en cada frame: era el tirón).
 // Reduced-motion: nativo instantáneo.
-let foldAnimating = 0;
+let foldAnimating = 0, foldGen = 0;
 export function animateFolds(root, onToggle) {
   if (!root?.querySelectorAll) return;
   root.querySelectorAll('details').forEach(det => {
@@ -180,18 +180,20 @@ export function animateFolds(root, onToggle) {
         return;
       }
       anim?.cancel();
+      const gen = ++foldGen;
       foldAnimating++;
       document.body.classList.add('fold-animating');
       const dist = Math.abs(to - from);
       const dur = Math.round(Math.min(320, Math.max(190, 200 + dist * .28)));
       anim = wrap.animate(
-        [{ height: `${from}px`, opacity: opening ? .35 : 1 },
-         { height: `${to}px`, opacity: opening ? 1 : .35 }],
+        [{ height: `${from}px` }, { height: `${to}px` }],
         { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
       const mine = anim;
       const done = () => {
-        foldAnimating = Math.max(0, foldAnimating - 1);
-        if (!foldAnimating) document.body.classList.remove('fold-animating');
+        if (gen === foldGen) {
+          foldAnimating = Math.max(0, foldAnimating - 1);
+          if (!foldAnimating) document.body.classList.remove('fold-animating');
+        }
         if (anim !== mine) return;
         anim = null;
         det.classList.remove('fold-closing', 'fold-opening', 'fold-animating');

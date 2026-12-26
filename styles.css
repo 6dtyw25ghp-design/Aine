@@ -35,7 +35,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
   padding:calc(env(safe-area-inset-top) + 30px) max(16px,env(safe-area-inset-right)) calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));
   padding-bottom:calc(118px + env(safe-area-inset-bottom));}
-/* Sin opacity: en WebKit el fill-mode residual diluye el contraste AA del texto. */
 @keyframes rise{from{transform:translateY(10px)}to{transform:none}}
 
 /* ---------- Cabecera ---------- */
@@ -53,7 +52,7 @@ header.top h1{font-size:var(--fs-34);font-weight:800;letter-spacing:-.015em;marg
   padding:env(safe-area-inset-top) 16px 0;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   border-bottom:1px solid var(--hairline);
-  transform:translateY(-110%);
+  transform:translate3d(0,-110%,0);
   pointer-events:none;visibility:hidden;
   padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));
   background:var(--bg);
@@ -141,7 +140,7 @@ html[data-theme="light"] .segmented button.active{background:var(--white);box-sh
 .switch::after{content:"";position:absolute;border-radius:50%;
   background:var(--white);box-shadow:0 3px 8px var(--switch-knob-drop),0 0 0 .5px var(--switch-knob-edge);
   left:4px;top:8px;width:28px;height:28px;
-  transition:transform 250ms var(--spring-soft)}
+  transition:transform 220ms var(--ease-ios)}
 
 /* ---------- Hoy ---------- */
 
@@ -276,7 +275,7 @@ details.fold[open] summary{border-radius:var(--radius-24) var(--radius-24) 0 0}
 details.fold[open] summary .chev{transform:rotate(90deg)}
 details.fold .fold-body{background:var(--surface);border:1px solid var(--border);border-top:0;
   border-radius:0 0 var(--radius-24) var(--radius-24);padding:8px;box-shadow:var(--card-shadow);
-  animation:rise .24s var(--ease-out) both;}
+  animation:rise .24s var(--ease-out) backwards;}
 details.fold .fold-empty{color:var(--dim);font-size:var(--fs-body);padding:14px 12px;text-align:center}
 
 /* ---------- Finanzas ---------- */
@@ -310,7 +309,7 @@ details.fold .fold-empty{color:var(--dim);font-size:var(--fs-body);padding:14px 
 .swipe .actions button.del{background:var(--danger-bg);color:var(--danger)}
 .swipe .content{position:relative;background:var(--surface);
   touch-action:pan-y;
-  transition:transform 250ms var(--spring-soft);will-change:auto;}
+  transition:transform 250ms var(--ease-ios);}
 
 /* ---------- Ajustes ---------- */
 .settings-card .desc{color:var(--dim);font-size:var(--fs-body);margin:0 0 14px;line-height:1.5}
@@ -415,18 +414,16 @@ html[data-theme="light"] .scrim{background:var(--scrim-light)}
 header.top h1.hoy-title{font-size:var(--fs-32)}
 .card.compact{padding:12px}
 
-.seg-thumb{position:absolute;top:2px;bottom:2px;left:2px;border-radius:var(--radius-pill);box-shadow:inset 0 1px 0 var(--seg-thumb-edge);pointer-events:none;background:var(--surface3);will-change:auto;transition:transform 250ms var(--spring-soft)}
+.seg-thumb{position:absolute;top:2px;bottom:2px;left:2px;border-radius:var(--radius-pill);box-shadow:inset 0 1px 0 var(--seg-thumb-edge);pointer-events:none;background:var(--surface3);transition:transform 220ms var(--ease-ios)}
 #compact-bar .cb-title{min-width:44px;min-height:44px;font-weight:700;letter-spacing:-.015em;max-width:672px;position:absolute;left:50%;transform:translateX(-50%);font-size:var(--fs-base)}
 
 .day-block.previsto{color:var(--p-prev-t);background:repeating-linear-gradient(45deg,var(--surface2) 0 8px,var(--surface3) 8px 16px);border:1px dashed var(--dim)}
 
-/* Teclado de importe en Movimiento y Cerrar el día + rápidos aprendidos */
 .amount-display.compact{padding:6px 0 10px}
 .amount-display.compact .eur{font-size:var(--fs-3xl)}
 .keypad.compact button{min-height:46px;font-size:var(--fs-21);border-radius:var(--radius-sm)}
 .quick-amounts button.active{background:var(--silver);color:var(--on-accent)}
 
-/* Auditoría interfaz/accesibilidad: contraste, foco, safe-areas, estrecho */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sheet.closing,.scrim.closing{pointer-events:none}
 .swipe .row:focus-visible,.day:focus-visible,.bar-col:focus-visible{outline-offset:-2px}
@@ -436,7 +433,6 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
   .month-nav .today-btn{min-height:44px;padding:0 12px}
 }
 
-/* ---------- Auditoría 3: gestos, foco, contraste, safe-areas ---------- */
 .switch.on::before{background:var(--switch-on)}
 ::placeholder{color:var(--dim);opacity:1}
 
@@ -482,7 +478,6 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
   .sheet-close{color:color-mix(in srgb,var(--text) 70%,transparent)}
 }
 
-/* ---------- Pulido UI/PWA: contraste, texto >=12px donde cabe, filas nuevas ---------- */
 .bar-col .lab,.bar-col .bar-value{font-size:var(--fs-xs)}
 .alert-card{border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
 .alert-card h2{color:var(--amber)}
@@ -499,22 +494,18 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
    continuidad al interrumpir (se parte de la posición visual actual,
    no del destino). Solo transform/opacity: fluidez manda.
    Duraciones ágiles de v50 intactas: hoja 400, cápsula 340. */
-/* Barra: cápsula con muelle y asentamiento; al arrastrar, sin transición */
-/* Hojas: entran deslizando desde abajo, salen acelerando; scrim acompaña */
-@keyframes sheet-in{from{transform:translateY(56px);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes sheet-out{from{transform:translateY(0);opacity:1}to{transform:translateY(48px);opacity:0}}
-@keyframes sheet-in-chained{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes sheet-in{from{transform:translateY(56px)}to{transform:translateY(0)}}
+@keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(48px)}}
+@keyframes sheet-in-chained{from{transform:translateY(24px)}to{transform:translateY(0)}}
 @keyframes context-in{from{transform:translateY(22px) scale(.985);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(16px) scale(.985);opacity:0}}
 .scrim.static{animation:none}
 /* v224: cambiar de día y plegables instantáneos; solo chevron. */
 .sheet.day-swap{animation:none}
-.close-details summary .chev{transition:transform .22s var(--ease-ios)}
-.csv-map summary .chev{transition:transform .22s var(--ease-ios)}
 .csv-map[open] summary .chev{transform:rotate(90deg)}
 /* Segmentados, interruptor, chips: muelle corto */
 /* Filas deslizables y calendario: asentamiento con muelle suave */
-#cal-grid{will-change:auto;transition:none;}
+
 /* Desplegables: chevron con muelle, cuerpo sube suave */
 /* Toast: entra con muelle suave, sale cayendo */
 @keyframes toast-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
@@ -535,7 +526,7 @@ body.sheet-open #app,body.sheet-open #tabbar,body.sheet-open #compact-bar{pointe
 html,body{max-width:100%;overflow-x:clip}
 body.sheet-open{overflow:hidden;overscroll-behavior:none}
 
-.sheet{position:fixed;bottom:0;z-index:var(--z-sheet);background:var(--sheet-bg);border-top:1px solid var(--hairline);border-radius:var(--radius-32) var(--radius-32) 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -6px 24px var(--sheet-shadow);max-height:94vh;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);scroll-padding-bottom:120px;--sheet-pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);will-change:auto;left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:sheet-in 250ms var(--ease-ios) both}
+.sheet{position:fixed;bottom:0;z-index:var(--z-sheet);background:var(--sheet-bg);border-top:1px solid var(--hairline);border-radius:var(--radius-32) var(--radius-32) 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -6px 24px var(--sheet-shadow);max-height:94vh;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);scroll-padding-bottom:120px;--sheet-pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:sheet-in 250ms var(--ease-ios) backwards}
 
 .sheet>*,.context-menu,.context-cancel{max-width:100%;min-width:0}
 .sheet .field,.sheet .grid2,.sheet .segmented,
@@ -682,7 +673,7 @@ html[data-theme="light"] .empty .glyph .glyph-circle{color:var(--text)}
 .day.today{box-shadow:inset 0 0 0 2.5px var(--silver),inset 0 0 0 5px var(--today-shadow)}
 .legend{display:flex;flex-wrap:wrap;margin:10px 2px 14px;color:var(--dim);font-weight:500;font-size:var(--fs-xs);gap:8px 14px}
 #tabbar .tab.active{font-weight:800;color:var(--silver);}
-#tabbar .pill-bg{position:absolute;top:11px;height:32px;left:0;border-radius:var(--radius-pill);pointer-events:none;will-change:auto;background:var(--accent-soft);box-shadow:inset 0 1px 0 var(--tabbar-pill-edge),inset 0 0 0 1px var(--hairline);transition:transform 250ms var(--spring),opacity .2s ease-out}
+#tabbar .pill-bg{position:absolute;top:11px;height:32px;left:0;border-radius:var(--radius-pill);pointer-events:none;background:var(--accent-soft);box-shadow:inset 0 1px 0 var(--tabbar-pill-edge),inset 0 0 0 1px var(--hairline);transition:transform 250ms var(--spring),opacity .2s ease-out}
 html[data-theme="light"] #tabbar{border-color:var(--tabbar-border-light);box-shadow:0 18px 44px var(--tabbar-shadow-light),inset 0 1px 0 var(--white)}
 html[data-theme="light"] #tabbar .pill-bg{background:var(--tabbar-pill-light)}
 .menu-context{color:var(--dim);font-size:var(--fs-xs);font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin:14px 4px 2px}
@@ -739,7 +730,7 @@ input[inputmode="decimal"],input[inputmode="numeric"]{font-variant-numeric:tabul
 .sheet-foot{border-top:1px solid var(--hairline);margin:16px -20px 0;padding:14px 20px 0;position:relative;flex:none;align-self:stretch;box-sizing:border-box;width:calc(100% + (2 * var(--sheet-pad)));max-width:none;margin-top:0;margin-left:calc(-1 * var(--sheet-pad));margin-right:calc(-1 * var(--sheet-pad));background:var(--sheet-bg);padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);padding-top:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
 .sheet-foot .btn{margin-left:auto;margin-right:auto;text-align:center}
 /* Con hoja abierta el toast va arriba: abajo taparía el pie de guardar. */
-body.sheet-open #toast-root{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
+#toast-root.toast-top{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
 
 /* ---------- Sistema smooth iOS (v51): verificación una a una ----------
    Última palabra de la cascada para TODA animación de la app.
@@ -764,11 +755,11 @@ button:active{transform:scale(.965);transition-duration:.09s;transition-timing-f
 #tabbar .tab .ico,#tabbar .tab.add .ico{transition:transform .24s var(--spring-soft)}
 /* Páginas y tarjetas: sin doble transform */
 /* Hojas, menús y scrim: entrada iOS, cierre rápido sin cola muerta */
-.sheet.chained{animation:sheet-in-chained 250ms var(--ease-ios) both}
-.sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;touch-action:none;animation:context-in 250ms var(--ease-ios) both}
+.sheet.chained{animation:sheet-in-chained 250ms var(--ease-ios) backwards}
+.sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;touch-action:none;animation:context-in 250ms var(--ease-ios) backwards}
 .sheet.closing{animation:sheet-out .19s cubic-bezier(.3,.7,.4,1) both}
 .sheet.context.closing{animation:context-out .16s cubic-bezier(.3,.7,.4,1) both}
-.scrim{position:fixed;inset:0;background:var(--scrim-dark);z-index:var(--z-scrim);left:0;right:0;width:auto;max-width:100%;animation:fade 250ms ease-out both}
+.scrim{position:fixed;inset:0;background:var(--scrim-dark);z-index:var(--z-scrim);left:0;right:0;width:auto;max-width:100%;animation:fade 250ms ease-out backwards}
 .scrim.closing{animation:fade-out .16s ease-out both}
 /* Segmentados, interruptor, onboarding */
 
@@ -776,14 +767,13 @@ button:active{transform:scale(.965);transition-duration:.09s;transition-timing-f
 /* Calendario y filas deslizables */
 .swipe.dragging .content{will-change:transform;transition:none}
 /* Desplegables, búsqueda, toast */
-details.fold summary .chev{transition:transform .22s var(--ease-ios)}
-.search-input{-webkit-appearance:none;appearance:none;width:100%;min-height:52px;border:1px solid transparent;background:var(--surface2);color:var(--text);padding:12px 16px;font:inherit;font-size:var(--fs-base);margin-bottom:12px;outline:none;border-radius:var(--radius-pill);padding-inline:20px;animation:rise .24s var(--ease-out) both}
-.toast{background:var(--surface2);color:var(--text);border:1px solid var(--hairline);display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px var(--toast-shadow);font-size:var(--fs-body);font-weight:600;touch-action:manipulation;border-radius:var(--radius-22);padding:12px 16px;line-height:1.4;animation:toast-in 250ms var(--spring-soft) both}
+.search-input{-webkit-appearance:none;appearance:none;width:100%;min-height:52px;border:1px solid transparent;background:var(--surface2);color:var(--text);padding:12px 16px;font:inherit;font-size:var(--fs-base);margin-bottom:12px;outline:none;border-radius:var(--radius-pill);padding-inline:20px;animation:rise .24s var(--ease-out) backwards}
+.toast{background:var(--surface2);color:var(--text);border:1px solid var(--hairline);display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px var(--toast-shadow);font-size:var(--fs-body);font-weight:600;touch-action:manipulation;border-radius:var(--radius-22);padding:12px 16px;line-height:1.4;animation:toast-in 250ms var(--spring-soft) backwards}
 .toast.leaving{animation:toast-out .19s cubic-bezier(.3,.7,.4,1) both}
 /* Gráficas y barras de progreso: crecen por transform, sin layout */
 
 .bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;justify-content:flex-end;transition:transform .16s var(--spring-soft),opacity .18s ease-out}
-.cat-row .cat-bar i{display:block;height:100%;border-radius:var(--radius-pill);background:var(--silver);transform-origin:left center}
+.cat-row .cat-bar i{display:block;height:100%;border-radius:var(--radius-pill);background:var(--silver);transform-origin:left center;transition:transform .25s var(--ease-ios)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
@@ -796,7 +786,7 @@ details.fold summary .chev{transition:transform .22s var(--ease-ios)}
    el vecino ya está pintado al lado y todo vive en un viewport con
    overflow:hidden: seguimiento 1:1 limpio, sin restos fuera. */
 
-.cal-viewport{overflow:hidden;touch-action:pan-y}
+.cal-viewport{overflow:hidden;touch-action:pan-y;contain:layout paint}
 .cal-track,#week-track{position:relative;touch-action:pan-y;
   transition:transform 250ms var(--ease-ios)}
 .cal-panel.side{position:absolute;top:0;left:0;width:100%;
@@ -869,10 +859,9 @@ html[data-theme="dark"] .overdue-label{color:var(--overdue-label-dark)}
 .fin-chip{min-height:44px;padding:0 16px;border-radius:var(--radius-pill);background:var(--surface);
   border:1px solid var(--hairline);font-size:var(--fs-body);font-weight:700;color:var(--text);
   display:inline-flex;align-items:center;gap:6px}
-.fin-chip .chev{transition:transform .22s var(--ease-ios)}
 .fin-chip[aria-expanded="true"] .chev{transform:rotate(90deg)}
 .fin-chip.active{background:var(--silver);color:var(--on-accent);border-color:transparent}
-.fin-filters{padding:16px;animation:rise .24s var(--ease-out) both}
+.fin-filters{padding:16px;animation:rise .24s var(--ease-out) backwards}
 @media (prefers-reduced-motion:reduce){.fin-filters{animation:none}}
 /* Ajustes: festivo local apilado, placeholder sin recorte */
 .holiday-form{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin-top:12px}
@@ -910,11 +899,9 @@ details.date-fold summary{list-style:none;cursor:pointer;min-height:44px;
   display:flex;align-items:center;gap:6px;color:var(--dim);
   font-size:var(--fs-body);font-weight:600;padding:0 2px}
 details.date-fold summary::-webkit-details-marker{display:none}
-details.date-fold summary .chev{transition:transform .22s var(--ease-ios)}
 details.date-fold[open] summary .chev{transform:rotate(90deg)}
 details.date-fold .field{margin:8px 0 0}
 details.date-fold summary:focus-visible{outline:2px solid var(--silver);outline-offset:2px;border-radius:var(--radius-xs)}
-@media (prefers-reduced-motion:reduce){details.date-fold summary .chev{transition:none}}
 /* Sin desborde 320-390: hijos de rejilla encogibles y filas flex
    con mínimo cero; lo largo parte o elipsis dentro de su caja. */
 img,svg{max-width:100%}
@@ -936,10 +923,9 @@ img,svg{max-width:100%}
 /* 6: privacidad plegada */
 .privacy-fold summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--dim);font-size:var(--fs-body);line-height:1.45}
 .privacy-fold summary::-webkit-details-marker{display:none}
-.privacy-fold summary .chev{margin-left:auto;transition:transform .22s var(--ease-ios)}
+.privacy-fold summary .chev{margin-left:auto}
 .privacy-fold[open] summary .chev{transform:rotate(90deg)}
 .privacy-fold summary:focus-visible{outline:2px solid var(--silver);outline-offset:2px;border-radius:var(--radius-xs)}
-@media (prefers-reduced-motion:reduce){.privacy-fold summary .chev{transition:none}}
 /* 7a: celda de día >=44px a 390 (46px: 390-32 app-24 tarjeta-12 huecos) */
 .cal-card{border-radius:var(--radius-30);overflow:hidden;padding:12px}
 /* 7b/c: barras de meses tocables ~≥24px y eje sin recorte.
@@ -1119,7 +1105,8 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .fold-anim{display:contents}
 details.fold-animating{overflow:hidden}
 details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout paint}
-details summary .chev{transition:transform .24s var(--ease-ios)}
+details.fold-animating .fold-body{animation:none}
+details.fold summary .chev,details summary .chev{transition:transform .22s var(--ease-ios)}
 details.fold-closing>summary .chev.chev{transform:rotate(0deg)}
 details.fold-opening>summary .chev.chev{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){details summary .chev{transition:none}}

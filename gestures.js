@@ -295,8 +295,8 @@ export function createGestures(ctx) {
         // hilo principal ya no frena el viaje. renderTabbar hereda
         // el viaje y no lo reinicia (mismo destino).
         paintTabs(TABS.findIndex(t => t.id === target), true);
-        springTo(restingX(TABS.findIndex(t => t.id === target)), vel);
         setTab(target); savePrefs(); render();
+        springTo(restingX(TABS.findIndex(t => t.id === target)), vel);
       };
       bar.onpointerdown = e => {
         if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -358,7 +358,7 @@ export function createGestures(ctx) {
         dragX = e.clientX;
         if (!dragRaf) dragRaf = requestAnimationFrame(paintDrag);
       };
-      const finish = e => {
+      const finish = e => { if (e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); }
         if (!barState.dragging || e.pointerId !== pointerId) return;
         clearTimeout(longTimer); longTimer = null;
         barState.btns.forEach(b => b.classList.remove('add-pressing'));
@@ -455,6 +455,7 @@ export function createGestures(ctx) {
       const content = $('.content', wrap);
       const width = wrap.querySelectorAll('.actions button').length * 76;
       let sx = 0, sy = 0, dx = 0, baseDx = 0, active = false, horizontal = false, pid = null;
+      let swipeRaf = 0;
       const track = tracker();
       content.addEventListener('pointerdown', e => {
         if (gesturesOff() || active || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -475,11 +476,13 @@ export function createGestures(ctx) {
           e.preventDefault();
           track.move(e.clientX, e.clientY);
           dx = rubber(baseDx + mx, -width, 0, 26); // 1:1 y goma pasado el tope
-          content.style.transform = `translate3d(${dx}px,0,0)`;
+          if (!swipeRaf) swipeRaf = requestAnimationFrame(() => { swipeRaf = 0;
+            content.style.transform = `translate3d(${dx}px,0,0)`; });
         }
       });
       const end = e => {
         if (!active || (e.pointerId !== undefined && e.pointerId !== pid)) return;
+        if (swipeRaf) { cancelAnimationFrame(swipeRaf); swipeRaf = 0; }
         active = false; pid = null; wrap.classList.remove('dragging');
         if (e.type === 'pointercancel') dx = baseDx; // gesto cancelado: como estaba
         // Como Mail: un flick corto abre/cierra sin llegar a la mitad; si el
@@ -544,9 +547,9 @@ export function createGestures(ctx) {
     const bindSwipe = (track, onSwipe) => {
       const viewport = track.parentElement;
       let sx = 0, sy = 0, active = false, horizontal = false, touchId = null;
-      let baseX = 0, dx = 0, settleTimer = null;
+      let baseX = 0, dx = 0, settleTimer = null, calRaf = 0, cachedPageW = 0;
       const trackVel = tracker();
-      const pageW = () => (viewport?.clientWidth || track.clientWidth || 0) + GAP;
+      const pageW = () => cachedPageW || ((viewport?.clientWidth || track.clientWidth || 0) + GAP);
       const paint = x => { track.style.transform = `translate3d(${x}px,0,0)`; };
       const clearInline = () => {
         track.style.transform = ''; track.style.transition = ''; track.style.animation = ''; track.style.willChange = '';
@@ -593,6 +596,7 @@ export function createGestures(ctx) {
         // la posición visual y el asentamiento pendiente se cancela.
         clearTimeout(settleTimer); settleTimer = null;
         touchId = t.identifier; sx = t.clientX; sy = t.clientY;
+        cachedPageW = (viewport?.clientWidth || track.clientWidth || 0) + GAP;
         active = true; horizontal = false;
         baseX = currentTranslate(track).x; dx = baseX;
         trackVel.start(t.clientX, t.clientY);
@@ -620,13 +624,14 @@ export function createGestures(ctx) {
           trackVel.move(t.clientX, t.clientY);
           const page = pageW();
           dx = rubber(baseX + mx, -page, page, 28); // 1:1, goma solo pasado el vecino
-          if (!reducedMotion()) paint(dx);
+          if (!reducedMotion() && !calRaf) calRaf = requestAnimationFrame(() => { calRaf = 0; paint(dx); });
         }
       }, { passive: false });
       const end = e => {
         if (!active) return;
         const t = [...e.changedTouches].find(x => x.identifier === touchId);
         if (!t) return;
+        if (calRaf) { cancelAnimationFrame(calRaf); calRaf = 0; paint(dx); }
         active = false; touchId = null;
         if (!horizontal) { clearInline(); return; }
         horizontal = false;
@@ -663,18 +668,20 @@ export function createGestures(ctx) {
       const page = root.firstElementChild;
       if (!page) return;
       const track = tracker(); track.start(e.clientX, e.clientY);
-      let dx = 0, active = false;
+      let dx = 0, active = false, edgeRaf = 0;
       const move = ev => {
         if (ev.pointerId !== e.pointerId) return;
         track.move(ev.clientX, ev.clientY);
         dx = Math.max(0, ev.clientX - e.clientX);
         if (!active && dx > 8 && dx > Math.abs(ev.clientY - e.clientY)) active = true;
-        if (active) { page.style.transition = 'none'; page.style.transform = `translate3d(${dx}px,0,0)`; }
+        if (active && !edgeRaf) edgeRaf = requestAnimationFrame(() => { edgeRaf = 0;
+          page.style.transition = 'none'; page.style.transform = `translate3d(${dx}px,0,0)`; });
       };
       const end = ev => {
         if (ev.pointerId !== e.pointerId) return;
         removeEventListener('pointermove', move); removeEventListener('pointerup', end);
         removeEventListener('pointercancel', end);
+        if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
         if (!active) return;
         suppressClickUntil = Date.now() + 350;
         if (dx > 80 || track.vel() > .45) { page.style.transition = ''; page.style.transform = ''; onBack(); }

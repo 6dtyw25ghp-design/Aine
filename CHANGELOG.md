@@ -1,3 +1,30 @@
+## aine-v275 · Animaciones revisadas todas (Adri: «van un poco mal»)
+
+- **Hecho:** hojas —sin opacidad en la entrada, scrim más oscuro sin
+  atenuar toda la app, cristal de la barra siempre el mismo (sin pop
+  al abrir hoja/plegable), cierre que ya no se reinicia con su propio
+  popstate, posición visual capturada antes de `.closing`, scrim que
+  sigue al dedo, arrastre pintado por frame—; barra —muelle tras el
+  render (primer frame visible), punto de suelta exacto, pulsación
+  larga de Añadir con escala real, will-change solo arrastrando—;
+  gestos —filas, swipe de mes y borde izquierdo por frame con
+  cancelación, mes con ancho cacheado y contención—; plegables sin
+  doble animación ni opacidad, con guarda de interrupción; segmentados,
+  interruptor y swipe sin overshoot al encajar y thumb en un frame;
+  press de teclado/botones/filas/día que por fin anima (cascada CSS);
+  toast con posición fija al crear y salida desde lo visual; push/pop
+  tras todo el render; cabecera compacta por frame con histéresis;
+  búsqueda y resize coalescidos; latido de importe sin montar/repetir;
+  menú contextual con menos blur; entradas sin capas retenidas.
+  Test primero en rojo (`tests/v275.test.mjs`, 15 casos).
+- **Parcial:** veredicto en iPhone pendiente con checklist; medición
+  Chromium 4× antes: pestañas a Calendario/Finanzas 50–117 ms y commit
+  de swipe 50–67 ms por el repintado completo (no representativo del
+  cristal en Safari). Nada «verificado en iPhone».
+- **No hecho:** cifras, sync, Supabase/SQL, formato, ledger,
+  tombstones, scripts, workflows reales, forma YouTube/trisquel/
+  iconos y paleta sin tocar. Sin simplificar ni quitar efectos.
+
 ## aine-v274 · Revisión exhaustiva: UI, accesibilidad y código (Adri)
 
 - **Hecho:** setup —«Atrás» oculto ya no reserva fila en el paso 1, el
@@ -85,8 +112,3 @@
 - Parcial: E2E en repetición tras esta corrección; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
 
-## aine-v267 · Pasada de sistema de diseño (Adri)
-
-- Hecho: «Añade esa pasada de diseño». Tokens compartidos de tarjeta/radio/margen en todas las páginas y hojas, cifras tabulares en importes con decimales un pelo menores solo en la cifra héroe de Hoy (mismo valor mostrado y accesible, € entero), color con significado fijo (verde entra, rojo suave sale/vencido, azul acción/hoy), iconos en contorno con el mismo trazo en tarjetas y hojas, micro-respuesta al tocar tarjetas tocables respetando movimiento reducido y barras de gráfico redondeadas con el mismo trazo. Paleta, trisquel y barra YouTube intactos. Test primero en rojo (`tests/v267.test.mjs`, 4 casos). v259 archivada (≤8 entradas).
-- Parcial: pendiente de cerrar suite/tsc/build/E2E/capturas comparativas de la tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
-- No hecho: cifras y fórmulas, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.

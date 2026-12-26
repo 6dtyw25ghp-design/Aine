@@ -143,7 +143,7 @@ export function createSheetsMisc(ctx) {
           });
         });
       };
-      input.oninput = () => { for (const k in limits) delete limits[k]; paint(); };
+      let paintRaf=0; input.oninput=()=>{for(const k in limits)delete limits[k]; if(typeof requestAnimationFrame!=='function'){paint();return;} if(!paintRaf)paintRaf=requestAnimationFrame(()=>{paintRaf=0;paint();});};
     });
   }
 
