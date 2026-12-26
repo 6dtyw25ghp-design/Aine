@@ -287,7 +287,10 @@ export function createStore(ctx) {
   // para saber si IndexedDB va por delante del espejo (cuota: el espejo
   // quedó viejo y migrate() lo pisaba todo al arrancar).
   const maxStamp = st => {
-    let m = Number(st?.settingsUpdatedAt) || 0;
+    // v271: settingsUpdatedAt es un objeto por clave, no un número.
+    let m = 0;
+    for (const v of Object.values(st?.settingsUpdatedAt || {}))
+      m = Math.max(m, Number(v) || 0);
     for (const k of ['movements','bote','shifts','recurring','scheduled','hora','accounts'])
       for (const r of st?.[k] || []) m = Math.max(m, Number(r?.updatedAt) || 0);
     for (const t of st?.tombstones || []) m = Math.max(m, Number(t?.at) || 0);

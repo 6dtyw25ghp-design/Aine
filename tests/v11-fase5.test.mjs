@@ -40,7 +40,7 @@ test('5.1 dominio en el modelo: isBoteMovement, entra, forecastBote, copyWeek, v
   assert.match(entra.text, /aparte de tu nómina/);
   // Previsión: media 90 días (5860 en 1 día no llega al mínimo de 5:
   // cae a la del mes) + 1 previsto restante.
-  assert.equal(M.forecastBote(st, '2026-12', '2026-12-11'), 5860 + 5860);
+  assert.equal(M.forecastBote(st, '2026-12', '2026-12-11'), 5860 + 4000 + 5860); // v271: + pendiente conocido
   assert.equal(M.forecastBote(st, '2026-11', '2026-12-11'), null);
 
   const st2 = seed();

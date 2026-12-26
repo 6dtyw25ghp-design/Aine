@@ -64,6 +64,7 @@ export function createSyncUI(ctx) {
   });
   const observeLedger = () => { ledgerObservation.observeNow().catch(() => {}); };
   let syncStatus = syncClient.session ? 'idle' : 'local';
+  let lastSyncRetry = true; // v271: el último error, ¿se reintenta solo?
   let syncAlertKind = ''; // cloud-deleted | conflict (aviso crítico de Hoy) // local|idle|syncing|pending|offline|error
   let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
   // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
@@ -583,6 +584,7 @@ export function createSyncUI(ctx) {
         syncStatus = 'pending'; scheduleSync(300); return;
       }
       const info = syncErrorInfo(e);
+      lastSyncRetry = !!info.retry;
       syncStatus = /no abre tus datos|cifrado bloqueado/i.test(e?.message || '') ? 'locked'
         : info.kind === 'offline' ? 'offline' : 'error';
       // Una frase que no abre no es un desbloqueo: olvidarla para que
@@ -940,7 +942,9 @@ export function createSyncUI(ctx) {
     return syncStatus === 'syncing' ? 'Sincronizando…'
       : syncStatus === 'locked' ? `Cifrado bloqueado: pon tu frase en Ajustes para sincronizar.${lastOk}`
       : syncStatus === 'offline' ? `Sin conexión: cambios en cola, subirán solos.${lastOk}`
-      : syncStatus === 'error' ? `No se pudo sincronizar: se reintentará solo.${lastOk}`
+      : syncStatus === 'error' ? (lastSyncRetry
+          ? `No se pudo sincronizar: se reintentará solo.${lastOk}`
+          : `No se pudo sincronizar: revisa tu cuenta en Ajustes.${lastOk}`)
       : m.dirty ? `Cambios pendientes de subir…${lastOk}`
       : when ? `Sincronizado · ${when}` : 'Conectado, aún sin sincronizar.';
   };

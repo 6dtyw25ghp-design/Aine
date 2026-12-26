@@ -1,3 +1,21 @@
+## aine-v271 · 2026-12-26
+
+- **Hecho:** el bote pendiente de hoy ya no se cuenta dos veces en el
+  cierre previsto ni en la previsión de bote de Finanzas: un turno
+  previsto con bote apuntado no suma la media encima de su importe real.
+- **Hecho:** IndexedDB reconoce un cambio solo de ajustes más nuevo que
+  el espejo local (las marcas por clave no se leían) y ya no lo pisa al
+  arrancar.
+- **Hecho:** el estado de sincronización ya no promete «se reintentará
+  solo» en errores permanentes (permiso, cuenta, tamaño).
+- **Hecho:** fuera texto y acciones muertas (modo de vacaciones que ya
+  no existe, dos exportaciones sin uso) y el contador
+  de vacaciones usadas coincide con la bolsa si un día tiene bote.
+- **Parcial:** verificado con tests de comportamiento y suite; el
+  veredicto en iPhone sigue pendiente.
+- **No hecho:** sin tocar formato de datos, Supabase/SQL, cifrado,
+  ledger, tombstones, scripts viejos ni workflows reales.
+
 ## aine-v270 · Revisión exhaustiva: hoja de dinero, búsqueda, Añadir y gestos de barra (Adri)
 
 - Hecho: auditoría completa (448 estados Chromium) destapó que en gasto/ingreso/transferencia la segunda fila de campos (Fecha/Nota) quedaba recortada e inalcanzable a texto grande y que el importe se cortaba con cinco cifras (clamp en rem que nunca acotaba por ancho); hijos de la hoja sin encoger e importe acotado por vw, € entero. Búsqueda con título y detalle en bloque (antes «Nóminajue, 17 dic»), tiles de Añadir visibles en oscuro y «Transferencia» entera a 320, objetivos ≥44 (cabecera Mi dinero, importes rápidos, campos, meses del gráfico), mes del gráfico con activo visual y aria-controls en filtros, nombre de cuenta sin truncar.
@@ -39,11 +57,5 @@
 
 - Hecho: «Rediseña y arregla todo», punto 3. Todas las hojas (gasto, ingreso, transferencia, bote, turno, cerrar día, ajuste de bolsa y hoja de día) comparten radio, aire y filas de al menos 52px; fecha y hora con caja acotada que no desborda con texto grande; el botón de guardar de cada hoja queda pegado abajo y visible sin duplicarse, y el arrastre para cerrar sigue fluido sin romper el scroll interno. Test primero en rojo (`tests/v264.test.mjs`, 3 casos). v256 archivada (≤8 entradas).
 - Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone con teclado y texto grande. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
-
-## aine-v263 · Ajustes: índice iOS agrupado y estado tocable (Adri)
-
-- Hecho: «Rediseña y arregla todo», punto 2. Índice de Ajustes en tres grupos claros —Cuenta (cuenta/sync y datos/copia), Tu dinero y tu trabajo (dinero y turnos/bote/jornada) y La app (apariencia y avanzado sin jerga)— con la tarjeta de estado sync/copia arriba y sus dos filas tocables hacia Cuenta y Datos, y la versión al pie. Mismas subpáginas push, todo ajuste accesible sin duplicar y barra inferior sin tapar el final. Test primero en rojo (`tests/v263.test.mjs`, 3 casos). v255 archivada (≤8 entradas).
-- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
 

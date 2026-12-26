@@ -139,7 +139,7 @@ export function createActions(ctx) {
   'vac-range': el => openSheet(`<h2>Vacaciones por rango</h2>
     ${field('Desde', `<input type="date" id="v-from" value="${today()}">`)}
     ${field('Hasta', `<input type="date" id="v-to" value="${today()}">`)}
-    <p class="muted small">Cuentan como días ${vacMode()} (se cambia en Ajustes). Antes de marcar verás el recuento.</p>
+    <p class="muted small">Cuentan como días naturales. Antes de marcar verás el recuento.</p>
     <button class="btn" id="v-save">Revisar y marcar</button>`, sheet => {
     $('#v-save', sheet).onclick = () => {
       const from = $('#v-from', sheet).value, to = $('#v-to', sheet).value;
@@ -275,8 +275,6 @@ export function createActions(ctx) {
         } }) },
     ]);
   },
-  'vac-mode': el => dispatch({ undo: false, msg: 'Modo de vacaciones guardado.',
-    mutate: () => { getState().settings.vacationCountMode = el.dataset.v; } }),
   'holiday-region': el => dispatch({ undo: false, msg: 'Festivos de referencia guardados.',
     mutate: () => { getState().settings.region =
       el.dataset.v === 'nacionales' ? 'nacionales' : 'comunitat-valenciana'; } }),

@@ -1356,12 +1356,16 @@ export function financialYearSummary(st, year, today = todayStr()) {
 export function forecastBote(st, period, today = todayStr()) {
   if (period !== today.slice(0, 7)) return null;
   const avg = boteAveragePerDay(st, today);
+  // v271: un día con bote (cobrado o pendiente conocido) ya no proyecta
+  // media encima; el pendiente conocido suma su importe real.
+  const boteDates = new Set((st.bote || []).map(b => b.date));
   const previstos = (st.shifts || []).filter(sh => sh.type === 'previsto' &&
-    sh.date >= today && sh.date.startsWith(period) &&
-    !(sh.date === today && (st.bote || []).some(b => b.date === today &&
-      b.status !== 'pendiente' && b.amountCents > 0))).length;
-  if (!(avg > 0) || !previstos) return null;
-  return monthSummary(st, period).bote.totalCents + Math.round(avg * previstos);
+    sh.date >= today && sh.date.startsWith(period) && !boteDates.has(sh.date)).length;
+  const pendiente = (st.bote || []).filter(b => b.date.startsWith(period) &&
+    b.status === 'pendiente' && b.amountCents > 0)
+    .reduce((sum, b) => sum + b.amountCents, 0);
+  if (!(avg > 0) || (!previstos && !pendiente)) return null;
+  return monthSummary(st, period).bote.totalCents + pendiente + Math.round(avg * previstos);
 }
 // Copiar la semana que empieza en `base` a la siguiente (v11 Fase 5.1,
 // antes en app.js): lo trabajado pasa a previsto y un día con bote o
@@ -1507,8 +1511,11 @@ export function forecast(st, today = todayStr(), pendingList = null) {
   // Ritmo de bote (media de 90 días o del mes) y turnos previstos que
   // quedan en el mes: el cierre sigue siendo el de fin de mes.
   const avgPerDay = boteAveragePerDay(st, today);
+  // v271: previsto con bote ya apuntado (también pendiente) no proyecta
+  // media: su importe real ya suma en pendingBoteCents.
+  const boteDates = new Set(st.bote.map(b => b.date));
   const plannedLeft = st.shifts.filter(s => s.type === 'previsto' && s.date >= today && monthKey(s.date) === today.slice(0, 7) &&
-    !(s.date === today && st.bote.some(b => b.date === today && b.status !== 'pendiente' && b.amountCents > 0))).length;
+    !boteDates.has(s.date)).length;
   const projectedBote = st.settings?.boteIncome === false ? 0 : Math.round(avgPerDay * plannedLeft);
   // Bote ya trabajado y pendiente de cobrar: no engorda el «puedes gastar»
   // de hoy, pero sí el cierre previsto (como un ingreso ya apuntado).
@@ -1569,8 +1576,10 @@ export function yearStats(st, year) {
 // los datos por compatibilidad pero ya no manda en ningún contador.
 export function vacUsedCount(st, year) {
   const y = String(year);
+  // v271: como la bolsa, un día con bote es trabajado, no vacaciones.
+  const boteDates = new Set((st.bote || []).map(b => b.date));
   return new Set((st.shifts || [])
-    .filter(sh => sh.type === 'vacaciones' && sh.date?.startsWith(`${y}-`))
+    .filter(sh => sh.type === 'vacaciones' && sh.date?.startsWith(`${y}-`) && !boteDates.has(sh.date))
     .map(sh => sh.date)).size;
 }
 
@@ -2582,11 +2591,9 @@ export function stampStateChanges(prev, next, now = Date.now(), touched = null) 
 export const deleteAccount = atomicMutator(deleteAccountImpl);
 export const setBudget = atomicMutator(setBudgetImpl);
 export const adjustAccount = atomicMutator(adjustAccountImpl);
-export const scrubMovementRefs = atomicMutator(scrubMovementRefsImpl);
 export const upsertBote = atomicMutator(upsertBoteImpl);
 export const deleteBote = atomicMutator(deleteBoteImpl);
 export const moveBote = atomicMutator(moveBoteImpl);
-export const ensureWorkedMark = atomicMutator(ensureWorkedMarkImpl);
 export const setBoteIncome = atomicMutator(setBoteIncomeImpl);
 export const closeDay = atomicMutator(closeDayImpl);
 export const repeatShiftWeeks = atomicMutator(repeatShiftWeeksImpl);

@@ -154,7 +154,7 @@ test('v198 · 4: docs del ledger en docs/, CHANGELOG archivado, README corto', (
 });
 
 test('v198 · versión y caché aine-v198', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v270'/);
-  assert.match(read('sw.js'), /const CACHE = 'aine-v270'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v270$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v271'/);
+  assert.match(read('sw.js'), /const CACHE = 'aine-v271'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v271$/m);
 });
