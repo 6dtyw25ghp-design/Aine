@@ -111,7 +111,7 @@ export function createViewAjustes(ctx) {
         ${link('export-csv-movements', 'download', 'green', 'CSV movimientos', '')}
         ${link('export-csv-bote', 'download', 'green', 'CSV bote', '')}
         ${corrupt.raw ? `${action('export-corrupt', 'Exportar texto original dañado')}${action('corrupt-accept', 'Seguir con lo recuperado')}` : ''}
-}`,
+`,
     foot('La copia completa es el JSON; el CSV es para Excel o Numbers.', '',
       'El CSV lleva fecha, categoría, cuenta e importe. Para importar el CSV de tu banco hacen falta fecha, concepto e importe; lo que ya tienes no se repite.')
       + (backups.warning ? foot(esc(backups.warning)) : '')

@@ -374,22 +374,50 @@ export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = 
 
 // ---------- Duplicados ----------
 const dayNumber = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
-/** Marca cada fila como nueva, «ya la tienes» (misma cuenta, día, tipo e
- * importe) o «parecida» (mismo importe y tipo hasta NEAR_DAYS días de
- * diferencia). Cada movimiento ya apuntado casa como mucho con una fila: dos
- * cafés iguales el mismo día siguen siendo dos si solo tenías uno.
- * @param {{date: string, kind: string, amountCents: number, accountId?: string}[]} items
+const STOP = new Set(['compra', 'compras', 'tarjeta', 'tarj', 'pago', 'pagos', 'con', 'sin', 'por', 'para', 'recibo',
+  'comercio', 'pos', 'tpv', 'cargo', 'abono', 'del', 'los', 'las', 'una', 'uno', 'ref', 'num', 'esp', 'spain',
+  'visa', 'mastercard', 'debito', 'credito', 'mov', 'operacion', 'card', 'payment', 'purchase', 'xxxx']);
+const tokens = text => normalizeText(text).replace(/[^a-z0-9 ]+/g, ' ').split(' ')
+  .filter(t => t.length >= 3 && !/\d/.test(t) && !STOP.has(t));
+// v278: el concepto manda. Misma cuenta/tipo/importe/fecha con otro
+// concepto es otro movimiento (una compra de 327,35 el día del coche no
+// es el coche), y dos cargos del mismo comercio con referencias
+// distintas son dos cargos. Sin concepto en algún lado no se puede
+// distinguir: se conserva el criterio anterior (dup/near) para no
+// duplicar dinero en silencio; la fila queda visible para marcarla.
+const GENERIC = new Set(['otros', 'ingresos', 'transferencia', 'bote', 'gasto', 'dia']);
+const conceptTokens = (note, category) =>
+  new Set(tokens(`${note || ''} ${category || ''}`).filter(t => !GENERIC.has(t)));
+const refsOf = note => new Set(String(note || '').match(/\d{6,}/g) || []);
+/** @param {{note?: string}} it @param {{note?: string, category?: string}} m */
+const sameConcept = (it, m) => {
+  const aRefs = refsOf(it.note), bRefs = refsOf(m.note);
+  if (aRefs.size && bRefs.size)
+    return [...aRefs].some(r => bRefs.has(r));
+  const a = conceptTokens(it.note, '');
+  const b = conceptTokens(m.note, m.category);
+  if (!a.size || !b.size) return true;
+  return [...a].some(t => b.has(t));
+};
+/** Marca cada fila como nueva, «ya la tienes» (misma cuenta, día, tipo,
+ * importe y concepto compatible) o «parecida» (igual, hasta NEAR_DAYS
+ * días de diferencia). Cada movimiento ya apuntado casa como mucho con
+ * una fila: dos cafés iguales el mismo día siguen siendo dos si solo
+ * tenías uno.
+ * @param {{date: string, kind: string, amountCents: number, note?: string, accountId?: string}[]} items
  * @param {import('./types.js').AineState} st @param {string} accountId */
 export function matchExisting(items, st, accountId) {
   const pool = new Map(); // cuenta|tipo|importe -> movimientos
   for (const m of st.movements || []) {
     const key = `${m.accountId}|${m.kind}|${m.amountCents}`;
     if (!pool.has(key)) pool.set(key, []);
-    pool.get(key).push({ id: m.id, date: m.date, day: dayNumber(m.date), used: false });
+    pool.get(key).push({ id: m.id, date: m.date, day: dayNumber(m.date),
+      note: m.note, category: m.category, used: false });
   }
   const result = items.map(() => ({ status: 'new', matchId: null }));
   items.forEach((it, i) => { // 1.º el mismo día
-    const cand = pool.get(`${it.accountId || accountId}|${it.kind}|${it.amountCents}`)?.find(c => !c.used && c.date === it.date);
+    const cand = pool.get(`${it.accountId || accountId}|${it.kind}|${it.amountCents}`)
+      ?.find(c => !c.used && c.date === it.date && sameConcept(it, c));
     if (cand) { cand.used = true; result[i] = { status: 'dup', matchId: cand.id }; }
   });
   items.forEach((it, i) => { // 2.º los parecidos, el más cercano
@@ -398,7 +426,7 @@ export function matchExisting(items, st, accountId) {
     let best = null;
     for (const c of pool.get(`${it.accountId || accountId}|${it.kind}|${it.amountCents}`) || []) {
       const gap = Math.abs(c.day - day);
-      if (!c.used && gap <= NEAR_DAYS && (!best || gap < best.gap)) best = { c, gap };
+      if (!c.used && gap <= NEAR_DAYS && sameConcept(it, c) && (!best || gap < best.gap)) best = { c, gap };
     }
     if (best) { best.c.used = true; result[i] = { status: 'near', matchId: best.c.id }; }
   });
@@ -406,11 +434,6 @@ export function matchExisting(items, st, accountId) {
 }
 
 // ---------- Categorías ----------
-const STOP = new Set(['compra', 'compras', 'tarjeta', 'tarj', 'pago', 'pagos', 'con', 'sin', 'por', 'para', 'recibo',
-  'comercio', 'pos', 'tpv', 'cargo', 'abono', 'del', 'los', 'las', 'una', 'uno', 'ref', 'num', 'esp', 'spain',
-  'visa', 'mastercard', 'debito', 'credito', 'mov', 'operacion', 'card', 'payment', 'purchase', 'xxxx']);
-const tokens = text => normalizeText(text).replace(/[^a-z0-9 ]+/g, ' ').split(' ')
-  .filter(t => t.length >= 3 && !/\d/.test(t) && !STOP.has(t));
 /** Clave de comercio: sus dos primeras palabras significativas. Sirve para
  * aplicar a las filas parecidas la categoría que la persona acaba de elegir.
  * @param {string} note */

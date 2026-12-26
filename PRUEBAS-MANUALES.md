@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v277)
+# Pruebas manuales de Áine (estado aine-v278)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -159,3 +159,8 @@ real y no lo cubren Node/Chromium.
 Estas pruebas complementan `node --test tests/*.test.mjs`, tsc y el
 E2E; no certifican conformidad normativa ni sustituyen probar en
 dispositivos reales.
+- [ ] Datos y copia: bajo «CSV bote» no se ve ningún resto blanco y la
+      tarjeta termina pegada a la última fila.
+- [ ] Importar el CSV del banco: los movimientos nuevos con importe
+      repetido vienen marcados; al reimportar el mismo archivo no entra
+      ninguno dos veces.

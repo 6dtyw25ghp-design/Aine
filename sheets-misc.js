@@ -365,6 +365,7 @@ export function createSheetsMisc(ctx) {
         q('#csv-summary').innerHTML = ui.items.length
           ? `<strong class="text-strong">${sum.chosen}</strong> para importar: entran ${esc(money(sum.income))} y salen ${esc(money(sum.spent))}.`
             + (extra ? `<span class="csv-extra">${esc(extra)}</span>` : '')
+            + (!sum.chosen ? '<span class="csv-extra">Ninguno viene marcado porque todos parecen ya apuntados; marca a mano los que sean nuevos de verdad.</span>' : '')
           : (extra ? esc(extra) : '');
         const keepBox = q('#csv-keep');
         keepBox.hidden = !sum.beforeCutoff;

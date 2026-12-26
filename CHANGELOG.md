@@ -1,3 +1,23 @@
+## aine-v278 · Llave suelta en Datos y CSV bancario por concepto (2026-12-26)
+
+Hecho:
+- Ajustes → Datos y copia: quitada una llave `}` suelta de la plantilla
+  que se pintaba en blanco bajo la fila «CSV bote» y estiraba la tarjeta.
+- Importar CSV del banco: la deduplicación mira el concepto (y las
+  referencias largas). Mismo importe y fecha o fecha cercana con otro
+  concepto ya no se marca «ya lo tienes»/«parecido»: entra como nuevo.
+  Reimportar el mismo extracto sigue sin duplicar nada.
+- Si ningún movimiento viene marcado, el resumen lo explica y dice que
+  se pueden marcar a mano los nuevos de verdad.
+
+Parcial:
+- Sin concepto en el movimiento apuntado o en la fila, se conserva el
+  criterio anterior (mismo importe/fecha = parecido) para no duplicar
+  dinero en silencio; la fila queda visible para marcarla.
+
+No hecho:
+- Verificación en el iPhone de Adri: pendiente de su veredicto.
+
 ## aine-v277 · Segmentado Apariencia sin partir (cierre animaciones)
 
 - **Hecho:** la regla v276 apuntaba a `.seg` y el segmentado real es
@@ -125,9 +145,3 @@
 - **No hecho:** sin tocar formato de datos, Supabase/SQL, cifrado,
   ledger, tombstones, scripts viejos ni workflows reales.
 
-## aine-v270 · Revisión exhaustiva: hoja de dinero, búsqueda, Añadir y gestos de barra (Adri)
-
-- Hecho: auditoría completa (448 estados Chromium) destapó que en gasto/ingreso/transferencia la segunda fila de campos (Fecha/Nota) quedaba recortada e inalcanzable a texto grande y que el importe se cortaba con cinco cifras (clamp en rem que nunca acotaba por ancho); hijos de la hoja sin encoger e importe acotado por vw, € entero. Búsqueda con título y detalle en bloque (antes «Nóminajue, 17 dic»), tiles de Añadir visibles en oscuro y «Transferencia» entera a 320, objetivos ≥44 (cabecera Mi dinero, importes rápidos, campos, meses del gráfico), mes del gráfico con activo visual y aria-controls en filtros, nombre de cuenta sin truncar.
-- Hecho: gestos —mover el dedo tras la pulsación larga ya no arrastra ni corrompe la barra, la larga se cancela también en vertical, feedback de presión con el selector real, sin proyección por velocidad al soltar (manda la posición del dedo, como YouTube; era la causa del E2E intermitente), thumb de segmentados centrado y cristal de la barra apagado con hoja abierta o plegable en movimiento. Test primero en rojo (tests/v270.test.mjs, 7 casos). v262 archivada (≤8 entradas).
-- Parcial: falta el veredicto de Adri en su iPhone con texto grande; WebKit no arranca en esta VM (faltan librerías del sistema). Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
