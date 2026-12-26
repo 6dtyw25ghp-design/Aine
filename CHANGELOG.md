@@ -1,3 +1,31 @@
+## aine-v284 · Fecha de Hoy sin sombra encima + resumen mensual (Adri)
+
+Hecho:
+- Hoy: la fecha ya no nace pegada a la sombra del borde superior
+  (cabecera 22px bajo el área segura en todas las pestañas); la
+  barra compacta oculta sale entera y sin sombra, y al volver
+  arriba se retira a 24px en vez de aguantar tapando fecha y
+  título hasta 72px. Al bajar aparece tras el título (72px).
+- Calendario → Resumen del año: «Resumen mensual» entre la
+  gráfica de meses y «El año en cifras», los 12 meses del año
+  visto con bote cobrado, días con bote, trabajados, media por
+  día con bote y mejor día. Mes en curso parcial nombrado,
+  meses sin datos y futuros honestos; sin nóminas ni pendiente,
+  como el resto del resumen del año.
+- Test en rojo primero (`tests/v284.test.mjs`, 4 casos) y
+  capturas Hoy antes/después + resumen mensual 320/402,
+  raíz 23/28, claro/oscuro. v276 archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente: la sombra del borde solo se ve
+  en su iPhone; en Chromium la fecha nace a 22px y la compacta
+  oculta queda fuera de pantalla.
+
+No hecho:
+- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
+  ledger, tombstones, scripts y workflows reales sin tocar.
+  Sin vibración ni notificaciones (decisión de Adri pendiente).
+
 ## aine-v283 · Revisión finita tras v282 (Adri: «Más cosas a mejorar?»)
 
 Hecho:
@@ -188,26 +216,5 @@ No hecho:
   Test en rojo primero (`tests/v277.test.mjs`).
 - **Parcial:** veredicto en iPhone pendiente. Nada «verificado en iPhone».
 - **No hecho:** cifras, sync, Supabase/SQL, formato, ledger,
-  tombstones, scripts, workflows reales, barra YouTube/trisquel.
-
-## aine-v276 · Ghosting push/pop (vídeo iPhone) + Mi dinero tocable (Adri)
-
-- **Hecho:** causa del vídeo —opacity .6 de página entera, entrante sin
-  fondo/alto completo y clon sin el padding de #app (desplazado 16px,
-  sin scroll)—. Ahora push/pop con vistas opacas a pantalla completa y
-  misma geometría, dim negro separado, sombra de borde, gesto de borde
-  opaco; hojas entran desde abajo del todo (320ms), opacas al arrastrar
-  y al cerrar, encadenadas tras el cierre real; contexto/press sin
-  opacity, plegable sin rise renaciente, toast un solo sistema, filas
-  sin overshoot, segmentado sin partir «Oscuro/Sistema». Test en rojo
-  primero (`tests/v276.test.mjs`, 8 casos). v268 archivada (≤8).
-- **Hecho:** Hoy → Mi dinero: tiles Banco/Efectivo tocables que abren
-  la hoja existente de ajustar al saldo real de esa cuenta (mismo
-  mecanismo, céntimos, deshacer y sync) y Total destacado con cifras
-  tabulares.
-- **Parcial:** veredicto en iPhone pendiente; Chromium CPU 4× con
-  capturas a mitad de push/pop (entrante opacidad 1, fondo sólido).
-  Nada «verificado en iPhone».
-- **No hecho:** cifras/fórmulas, sync, Supabase/SQL, formato, ledger,
   tombstones, scripts, workflows reales, barra YouTube/trisquel.
 

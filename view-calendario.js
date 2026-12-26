@@ -152,6 +152,33 @@ export function createViewCalendario(ctx) {
     // v260: el resumen del año vive plegable al final de la página
     // (antes push). Los mini-stats de trabajados/bote del mes pasan a
     // los tiles «El mes en cifras» de la página principal.
+    // v284 (Adri): resumen mensual entre la gráfica y el resumen
+    // anual. Solo bote cobrado, como el resto del resumen del año
+    // (sin nóminas ni pendiente); trabajados = turnos trabajado
+    // hasta hoy + días con bote, una vez por fecha.
+    const workedByMonth = year.months.map(mo => {
+      const dates = new Set();
+      for (const sh of getState().shifts)
+        if (sh.type === 'trabajado' && sh.date.startsWith(mo.period) && sh.date <= today()) dates.add(sh.date);
+      for (const b of mo.rows) if (b.date <= today()) dates.add(b.date);
+      return dates.size;
+    });
+    const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const monthlyRows = year.months.map((mo, i) => {
+      const future = mo.period > today().slice(0, 7);
+      const current = mo.period === today().slice(0, 7);
+      const best = mo.rows.reduce((a, b) => (!a || b.amountCents > a.amountCents ? b : a), null);
+      const detail = future ? 'Aún no ha llegado'
+        : !mo.days ? 'Sin bote apuntado'
+        : `${dias(mo.days)} con bote · ${workedByMonth[i]} trabajados · media ${M.fmtEUR(Math.round(mo.totalCents / mo.days))} · mejor día ${fmtDate(best.date, { day: 'numeric', month: 'short' }).replace('.', '')} · ${M.fmtEUR(best.amountCents)}${current ? ' · Mes en curso, hasta hoy' : ''}`;
+      return `<div class="year-month-row${current ? ' current' : ''}">
+        <span class="year-month-name">${monthNames[i]}${current ? ' · en curso' : ''}</span>
+        <span class="year-month-amount">${future || !mo.days ? '—' : M.fmtEUR(mo.totalCents)}</span>
+        <span class="year-month-detail">${detail}</span></div>`;
+    }).join('');
+    const monthlySummary = `<section class="card year-months" aria-label="Resumen mensual de ${y}">
+      <div class="chart-head"><h2>Resumen mensual</h2><span class="chart-total">${y} · solo bote cobrado</span></div>
+      ${monthlyRows}</section>`;
     const resumen = `
     <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día con bote` : ''}.</p>
     <section class="card card-bars">
@@ -167,6 +194,7 @@ export function createViewCalendario(ctx) {
         ? `<strong>${capFirst(monthName(selMonth.period))}</strong>: ${selMonth.days ? `${M.fmtEUR(selMonth.totalCents)} en ${dias(selMonth.days)} · media ${M.fmtEUR(Math.round(selMonth.totalCents / selMonth.days))}` : 'sin bote apuntado.'}${selMonth.period === today().slice(0, 7) && cmp.pct !== null ? ` Comparación justa, mismo tramo: ${cmp.pct >= 0 ? '+' : '−'}${Math.abs(cmp.pct)} % frente al mes anterior a día ${cmp.day}.` : ''}`
         : 'Toca un mes para verlo.'}</p>
     </section>
+    ${monthlySummary}
     ${weeks ? `<section class="card">
       <div class="chart-head"><h2>El bote por semanas</h2><span class="chart-total">${capFirst(monthName(today().slice(0, 7)))}</span></div>
       <div class="bars weeks">${weeks.map((w, bi) => {

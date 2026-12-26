@@ -539,7 +539,8 @@ let resizeRaf = 0; addEventListener('resize', () => { if (!resizeRaf) resizeRaf 
 let compactRaf = 0;
 const syncScrolled = () => { if (!compactRaf) compactRaf = requestAnimationFrame(() => {
   compactRaf = 0; const on = document.body.classList.contains('scrolled');
-  document.body.classList.toggle('scrolled', scrollY > 96 || (on && !(scrollY < 72))); }); };
+  // v284: sale pronto al volver arriba, no tapa la fecha
+  document.body.classList.toggle('scrolled', scrollY > 72 || (on && scrollY > 24)); }); };
 addEventListener('scroll', syncScrolled, { passive: true });
 syncScrolled();
 const framed = /** @type {import('./types.js').AineWindow} */ (window).__aineFramed;

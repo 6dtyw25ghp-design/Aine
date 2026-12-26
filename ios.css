@@ -458,7 +458,7 @@ html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
 .sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
 /* v224: sin escalar toda la app tras la hoja (repintado entero). */
-#app{touch-action:pan-y;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#app{touch-action:pan-y;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
@@ -534,12 +534,12 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
    paralaje −30% (clon visual .push-out). Solo transform/opacity. */
 body.nav-animating #app{padding:0}
-.page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));contain:paint;will-change:transform}
+.page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));contain:paint;will-change:transform}
 .page.push-in,.page.edge-drag{z-index:2;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
 .page.pop-in{z-index:1}
 .push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform;contain:paint}
 .push-out.pop-out{z-index:3;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
-.push-out-inner{max-width:672px;margin:0 auto;height:100%;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.push-out-inner{max-width:672px;margin:0 auto;height:100%;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .push-out-inner .page{min-height:100%;background:var(--bg);pointer-events:none}
 .push-dim{position:absolute;inset:0;background:rgb(0,0,0);opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in,.page.edge-drag{box-shadow:none}}
@@ -1321,3 +1321,17 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 .row .grow,.set-row .grow{min-width:0}
 .row .title,.row .detail,.set-title,.set-detail{overflow-wrap:break-word;hyphens:none}
 .bars.weeks .lab{font-size:max(12px,min(var(--fs-xs),3.4vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* v284 · Resumen mensual del año (Adri): filas mes a mes bajo la
+   gráfica; importe acotado por ancho para que el € no se corte a
+   texto grande en 320, detalle que envuelve sin solapar. */
+.year-months{padding-top:16px;padding-bottom:8px}
+.year-month-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;padding:10px 0;border-top:1px solid var(--hairline)}
+.year-month-row:first-of-type{border-top:0}
+.year-month-name{font-weight:600;font-size:max(12px,min(1rem,5vw));min-width:0;overflow-wrap:anywhere}
+.year-month-amount{font-weight:700;font-variant-numeric:tabular-nums;font-size:max(12px,min(1.0625rem,5.2vw));white-space:nowrap;text-align:right}
+.year-month-detail{grid-column:1/-1;color:var(--dim);font-size:max(12px,min(.875rem,4.4vw));line-height:1.35;overflow-wrap:anywhere}
+.year-month-row.current .year-month-name{color:var(--accent)}
+.year-months .chart-head{flex-wrap:wrap;row-gap:2px}
+.year-months .chart-head h2{font-size:max(12px,min(1.25rem,6vw));overflow-wrap:normal;word-break:normal}
+.year-months .chart-total{font-size:max(12px,min(.875rem,4.4vw))}

@@ -72,8 +72,8 @@ test('v275-12 · gestos pintan una vez por frame (rAF) y calendario cachea ancho
 test('v275-13 · barra compacta: scroll con rAF e histéresis', () => {
   const app = src('app.js');
   assert.match(app, /compactRaf/);
-  assert.match(app, /scrollY > 96/);
-  assert.match(app, /scrollY < 72/);
+  assert.match(app, /scrollY > 72/); // v284: entra tras el título
+  assert.match(app, /scrollY > 24/); // v284: sale pronto, no tapa la fecha
 });
 
 test('v275-14 · plegable: altura sin opacity y contador a prueba de interrupción', () => {

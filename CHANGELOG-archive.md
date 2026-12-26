@@ -1,3 +1,24 @@
+## aine-v276 · Ghosting push/pop (vídeo iPhone) + Mi dinero tocable (Adri)
+
+- **Hecho:** causa del vídeo —opacity .6 de página entera, entrante sin
+  fondo/alto completo y clon sin el padding de #app (desplazado 16px,
+  sin scroll)—. Ahora push/pop con vistas opacas a pantalla completa y
+  misma geometría, dim negro separado, sombra de borde, gesto de borde
+  opaco; hojas entran desde abajo del todo (320ms), opacas al arrastrar
+  y al cerrar, encadenadas tras el cierre real; contexto/press sin
+  opacity, plegable sin rise renaciente, toast un solo sistema, filas
+  sin overshoot, segmentado sin partir «Oscuro/Sistema». Test en rojo
+  primero (`tests/v276.test.mjs`, 8 casos). v268 archivada (≤8).
+- **Hecho:** Hoy → Mi dinero: tiles Banco/Efectivo tocables que abren
+  la hoja existente de ajustar al saldo real de esa cuenta (mismo
+  mecanismo, céntimos, deshacer y sync) y Total destacado con cifras
+  tabulares.
+- **Parcial:** veredicto en iPhone pendiente; Chromium CPU 4× con
+  capturas a mitad de push/pop (entrante opacidad 1, fondo sólido).
+  Nada «verificado en iPhone».
+- **No hecho:** cifras/fórmulas, sync, Supabase/SQL, formato, ledger,
+  tombstones, scripts, workflows reales, barra YouTube/trisquel.
+
 ## aine-v275 · Animaciones revisadas todas (Adri: «van un poco mal»)
 
 - **Hecho:** hojas —sin opacidad en la entrada, scrim más oscuro sin
