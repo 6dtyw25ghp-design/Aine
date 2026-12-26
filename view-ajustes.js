@@ -144,10 +144,6 @@ export function createViewAjustes(ctx) {
           ['Compara tus horas de la semana con tu contrato.', 'Vacío = solo jornada diaria.'])}
         ${inputRow('Hora de cambio de día', 'set-day-cutoff', `inputmode="numeric" value="${s.dayCutoffHour || 0}"`, 'h',
           ['Para turnos que acaban de madrugada.', 'Pon por ejemplo 4: antes de esa hora, «Cerrar el día» cierra ayer. 0 = medianoche, como siempre.'])}
-        ${segRow('Cómo cuentan las vacaciones', `
-          <button data-action="vac-mode" data-v="laborables" class="${vacMode() === 'laborables' ? 'active' : ''}" aria-pressed="${vacMode() === 'laborables'}">Laborables</button>
-          <button data-action="vac-mode" data-v="naturales" class="${vacMode() === 'naturales' ? 'active' : ''}" aria-pressed="${vacMode() === 'naturales'}">Naturales</button>`,
-          ['Laborables: finde y festivos no gastan.', 'Se guarda al momento, como el resto de ajustes.'])}
         ${segRow('Festivos de referencia', `
           <button data-action="holiday-region" data-v="comunitat-valenciana" class="${region === 'comunitat-valenciana' ? 'active' : ''}" aria-pressed="${region === 'comunitat-valenciana'}">Comunitat Valenciana</button>
           <button data-action="holiday-region" data-v="nacionales" class="${region === 'nacionales' ? 'active' : ''}" aria-pressed="${region === 'nacionales'}">Solo nacionales</button>`,

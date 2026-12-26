@@ -79,7 +79,7 @@ const holidayName = date => M.holidayName(date, state.settings);
 const holidaysForYear = year =>
   Object.entries(M.holidaysForYear(year, state.settings)).sort((a, b) => a[0].localeCompare(b[0]));
 const holidayYearsLoaded = () => [...M.HOLIDAY_YEARS_LOADED];
-const vacMode = () => state.settings.vacationCountMode === 'laborables' ? 'laborables' : 'naturales';
+const vacMode = () => 'naturales'; // v259: la bolsa es de días naturales
 const vacUsedCount = year => M.vacUsedCount(state, year);
 const categorySummaryRows = (period, kind) =>
   M.categorySummary(state, period, kind).filter(x => x.totalCents > 0);

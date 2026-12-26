@@ -163,7 +163,7 @@ test('5.3/5.4/5.10/5.11 actions a nivel de módulo, ctx mínimo, preload y VERSI
 
 test('5.2 mutaciones de ajustes por dispatch (sin rollback a mano)', () => {
   const app = read('actions.js');
-  for (const action of ['theme', 'vibration', 'vac-mode', 'spend-horizon', 'add-category'])
+  for (const action of ['theme', 'vibration', 'spend-horizon', 'add-category'])
     assert.match(app, new RegExp(`'${action}':|${action}:`), action);
   assert.doesNotMatch(app, /if \(!save\(\)\) state\.settings\.theme = prev/);
   assert.doesNotMatch(app, /Object\.assign\(state\.settings, prevSettings\)/);

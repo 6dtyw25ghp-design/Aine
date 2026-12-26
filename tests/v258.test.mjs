@@ -93,12 +93,12 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
   const css = src('ios.css');
   assert.match(css, /\.fin-hero-amount\{[^}]*vw/);
   assert.match(css, /\.fin-tiles\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.fin-tile-value\{[^}]*vw[^}]*white-space:nowrap/);
+  assert.match(css, /\.fin-tile-value\{[^}]*cqw[^}]*white-space:nowrap/); // v259: cqw, no vw
   assert.match(css, /\.month-grid \.chip\{[^}]*min-width:0/);
 });
 
-test('v258-7 · versión aine-v258', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v258'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v258'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v258$/m);
+test('v258-7 · versión aine-v259', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v259'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v259'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v259$/m);
 });

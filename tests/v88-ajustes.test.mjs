@@ -45,7 +45,7 @@ const ESCENARIOS = {
 // data-action que el binding de actions.js/app.js espera encontrar en Ajustes.
 const ACCIONES_SESION = ['sync-now', 'sync-logout', 'sync-e2e', 'sync-delete-cloud', 'sync-delete-account'];
 const ACCIONES_SIEMPRE = ['export', 'import', 'export-csv-movements', 'export-csv-bote', 'restore-auto', 'restore-auto-prev',
-  'restore-auto-prev2', 'vac-mode', 'holiday-region', 'add-local-holiday', 'del-local-holiday', 'spend-horizon', 'bote-income',
+  'restore-auto-prev2', 'holiday-region', 'add-local-holiday', 'del-local-holiday', 'spend-horizon', 'bote-income',
   'theme', 'vibration', 'gestures-toggle', 'export-error-log', 'clear-error-log', 'history-clear'];
 const IDS = ['set-work', 'set-vac', 'set-weekly-contract', 'set-day-cutoff', 'set-municipality', 'set-salary', 'set-next-pay',
   'lh-date', 'lh-name', 'storage-usage'];

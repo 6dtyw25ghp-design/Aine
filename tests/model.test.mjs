@@ -748,16 +748,16 @@ test('pagos cada N meses: ancla, pendientes, previsión y mes completo', () => {
   assert.deepEqual(assertInvariants(st), []);
 });
 
-test('vacaciones naturales vs laborables y categorías del mes', () => {
+test('vacaciones siempre naturales (v259) y categorías del mes', () => {
   const st = emptyState();
   // 2027-01-01 viernes festivo, 02 sábado, 03 domingo, 04 lunes, 05 martes.
   for (const d of ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'])
     st.shifts.push({ id: d, date: d, type: 'vacaciones', start: null, end: null, note: '' });
   assert.equal(vacUsedCount(st, 2027), 5);
-  st.settings.vacationCountMode = 'laborables';
-  assert.equal(vacUsedCount(st, 2027), 2); // lunes y martes
+  st.settings.vacationCountMode = 'laborables'; // ajuste viejo: ya no manda
+  assert.equal(vacUsedCount(st, 2027), 5);
   st.settings.localHolidays = { '2027-01-04': 'Fiesta local' };
-  assert.equal(vacUsedCount(st, 2027), 1);
+  assert.equal(vacUsedCount(st, 2027), 5); // finde y festivos cuentan
   st.movements.push(
     { id: 'a', date: '2026-12-03', kind: 'gasto', amountCents: 3000, accountId: 'banco', category: 'Comida', link: null },
     { id: 'b', date: '2026-12-04', kind: 'gasto', amountCents: 1000, accountId: 'banco', category: 'Comida', link: null },

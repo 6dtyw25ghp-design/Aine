@@ -1400,7 +1400,7 @@ export function vacationRangePlan(st, from, to, { mode = 'naturales', holidayNam
   for (let i = 0; i < Math.min(span, 366); i++) {
     const d = addDays(from, i);
     const dow = new Date(d + 'T12:00:00').getDay();
-    const isCountable = mode === 'naturales' || (![0, 6].includes(dow) && !isHoliday(d));
+    const isCountable = true; // v259: naturales, finde y festivos gastan
     if ((st.bote || []).some(b => b.date === d)) { skippedBote++; continue; }
     const isAlready = (st.shifts || []).some(x => x.date === d && x.type === 'vacaciones');
     if (isAlready) already++; else marked++;
@@ -1562,23 +1562,16 @@ export function yearStats(st, year) {
   return { totalCents, days: rows.length, avgCents: rows.length ? totalCents / rows.length : 0, best, bestWeekday, months };
 }
 
-// Días de vacaciones usados en un año según settings.vacationCountMode:
-// 'naturales' cuenta todos los días marcados (lo de Adri: 49 naturales);
-// 'laborables' excluye fines de semana y festivos (con locales incluidos).
+// Días de vacaciones usados en un año (v259, Adri): días NATURALES.
+// Cada fecha marcada vacaciones cuenta una vez, incluidos fines de
+// semana y festivos. El ajuste guardado vacationCountMode='laborables'
+// hacía que sus 49 días de 2027 salieran 33/49; el campo se conserva en
+// los datos por compatibilidad pero ya no manda en ningún contador.
 export function vacUsedCount(st, year) {
   const y = String(year);
-  const laborables = st.settings?.vacationCountMode === 'laborables';
-  let n = 0;
-  for (const sh of st.shifts || []) {
-    if (sh.type !== 'vacaciones' || !sh.date?.startsWith(`${y}-`)) continue;
-    if (laborables) {
-      const dow = new Date(sh.date + 'T12:00:00').getDay();
-      if (dow === 0 || dow === 6) continue;
-      if (_holidayName(sh.date, st.settings)) continue;
-    }
-    n++;
-  }
-  return n;
+  return new Set((st.shifts || [])
+    .filter(sh => sh.type === 'vacaciones' && sh.date?.startsWith(`${y}-`))
+    .map(sh => sh.date)).size;
 }
 
 // Trabajo y descanso del año (v257, Adri): bolsa de días libres con
@@ -1602,15 +1595,9 @@ export function workYearSummary(st, year, today = todayStr()) {
   const boteDays = new Set((st.bote || [])
     .filter(b => inYear(b.date) && b.date <= ref && b.status !== 'pendiente' && b.amountCents > 0)
     .map(b => b.date)).size;
-  const laborables = st.settings?.vacationCountMode === 'laborables';
-  const vacationDate = date => {
-    if (!laborables) return true;
-    const dow = new Date(date + 'T12:00:00').getDay();
-    return dow !== 0 && dow !== 6 && !_holidayName(date, st.settings);
-  };
+  // v259: vacaciones y días libres cuentan naturales (ver vacUsedCount).
   const datesOf = type => new Set((st.shifts || [])
-    .filter(sh => sh.type === type && inYear(sh.date) && !boteDates.has(sh.date) &&
-      (type !== 'vacaciones' || vacationDate(sh.date)))
+    .filter(sh => sh.type === type && inYear(sh.date) && !boteDates.has(sh.date))
     .map(sh => sh.date));
   const bag = (dates, target) => {
     const enjoyed = [...dates].filter(date => date <= ref).length;

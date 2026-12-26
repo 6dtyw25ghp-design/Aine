@@ -52,7 +52,7 @@ test('v255-1 · Hoy: «Puedes gastar» destacada sin quitar total ni cuentas', (
   assert.match(css, /\.patrimonio-spendable\{[^}]*background:var\(--ok-bg\)/);
   assert.match(css, /\.patrimonio-spendable\{[^}]*border-radius:14px/);
   assert.match(css, /\.patrimonio-spendable\{[^}]*padding:12px 14px/);
-  assert.match(css, /\.patrimonio-spendable \.patrimonio-account-amount\{[^}]*font-size:max\(var\(--fs-list-amount\),min\(1\.375rem,6vw\)\)[^}]*font-weight:700/);
+  assert.match(css, /\.patrimonio-spendable \.patrimonio-account-amount\{[^}]*font-size:max\(var\(--fs-list-amount\),min\(1\.375rem,5.4vw\)\)[^}]*font-weight:700/);
   assert.match(css, /\.patrimonio-spendable \.patrimonio-account-name\{[^}]*font-weight:700/);
 });
 
@@ -88,7 +88,7 @@ test('v255-4 · workflows preparados: despliegue exige E2E y están al día', ()
   assert.match(pages, /e2e:[\s\S]*?cd tests\/e2e && npm test/);
   assert.match(ci, /e2e:[\s\S]*?browser: \[chromium, webkit\]/);
   // Guardia de suite al día con el tamaño real (v255: >1007).
-  assert.match(pages, /n>=1032/); assert.match(ci, /n>=1032/); // v258 guardia
+  assert.match(pages, /n>=1037/); assert.match(ci, /n>=1037/); // v259 guardia
   assert.match(pages, /typescript@5\.9\.3/); assert.match(ci, /typescript@5\.9\.3/);
 });
 
@@ -99,8 +99,8 @@ test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => 
   assert.match(css, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*-webkit-appearance:none;appearance:none;[^}]*border-radius:14px/);
 });
 
-test('v255 · versión y caché aine-v258', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v258'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v258'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v258$/m);
+test('v255 · versión y caché aine-v259', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v259'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v259'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v259$/m);
 });
