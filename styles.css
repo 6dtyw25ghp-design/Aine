@@ -13,7 +13,7 @@
   --ease-out:cubic-bezier(.22,.9,.3,1);/* --ease-out de Argent */
   --spring:cubic-bezier(.25,1.08,.35,1);/* muelle iOS: asienta con un pelín de vida, sin rebote */
   --spring-soft:cubic-bezier(.28,1.03,.36,1);/* casi crítico: segmentados, swipe, toast, botones */;--radius:28px}
-html[data-theme="light"]{--surface:#ffffff;--surface2:#e9e9ee;--surface3:#d9d9e0;--text:#1c1c1e;--silver:#4c5261;--accent:#4c5261;--accent-soft:rgba(76,82,97,.14);--on-accent:#ffffff;--on-silver:#ffffff;--danger-bg:#f6e7e3;--ok-bg:#e2eee4;--amber-bg:#f7ead0;--chart1:#111318;--chart3:#565f6d;--chart4:#767f8c;--sheet-bg:#ffffff;--p-trab:#efc0b4;--p-trab-t:#4a2019;--p-trab-d:#b06a5c;--p-libre:#b7d8c0;--p-libre-t:#1d3624;--p-libre-d:#5f8a6b;--p-vac:#b4cde6;--p-vac-t:#1f3247;--p-vac-d:#5d7d9c;--p-baja:#cfc0de;--p-baja-t:#31253f;--p-baja-d:#7d6899;--p-fest:#ecd9a4;--p-fest-t:#3d3010;--p-fest-d:#9c843f;--p-prev:#e6e6eb;--p-prev-t:#3a3a3c;--p-prev-d:#8e8e93;--neutral:#e9e9ee;color-scheme:light;--amber:#8a5f0e;--switch-on:#276b3c;--danger:#9c4a3c;--ok:#3d6b49;--bg:#eef0f4;--dim:#55555e;--muted:#55555e;--border:rgba(20,20,30,.09);--hairline:rgba(20,20,30,.09);--card-shadow:0 1px 2px rgba(20,20,40,.05),0 10px 28px rgba(20,20,40,.07)}
+html[data-theme="light"]{--surface:#ffffff;--surface2:#e9e9ee;--surface3:#d9d9e0;--text:#1c1c1e;--silver:#4c5261;--accent:#4c5261;--accent-soft:rgba(76,82,97,.14);--on-accent:#ffffff;--on-silver:#ffffff;--danger-bg:#f6e7e3;--ok-bg:#e2eee4;--amber-bg:#f7ead0;--chart1:#111318;--chart3:#565f6d;--chart4:#767f8c;--sheet-bg:#ffffff;--p-trab:#efc0b4;--p-trab-t:#4a2019;--p-trab-d:#b06a5c;--p-libre:#b7d8c0;--p-libre-t:#1d3624;--p-libre-d:#5f8a6b;--p-vac:#b4cde6;--p-vac-t:#1f3247;--p-vac-d:#5d7d9c;--p-baja:#cfc0de;--p-baja-t:#31253f;--p-baja-d:#7d6899;--p-fest:#ecd9a4;--p-fest-t:#3d3010;--p-fest-d:#9c843f;--p-prev:#e6e6eb;--p-prev-t:#3a3a3c;--p-prev-d:#8e8e93;--neutral:#e9e9ee;color-scheme:light;--amber:#8a5f0e;--bote-ink:#14532d;--switch-on:#276b3c;--danger:#9c4a3c;--ok:#3d6b49;--bg:#eef0f4;--dim:#55555e;--muted:#55555e;--border:rgba(20,20,30,.09);--hairline:rgba(20,20,30,.09);--card-shadow:0 1px 2px rgba(20,20,40,.05),0 10px 28px rgba(20,20,40,.07)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:auto;font-size:16px;scroll-padding-top:calc(env(safe-area-inset-top) + 64px);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-bottom:calc(118px + env(safe-area-inset-bottom));}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
@@ -263,8 +263,7 @@ html[data-theme="light"] .day.today .num{background:var(--ink-on-light);color:va
 
 /* Bolsa y listas plegables */
 .bolsa-card{padding:16px}
-.card.bolsa-card{margin-top:20px}
-.bolsa-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.card.bolsa-card{margin-top:2px}
 
 .bolsa-lines{color:var(--dim);font-size:var(--fs-body);line-height:1.55;margin-top:8px}
 details.fold{margin:0 0 10px}
@@ -587,8 +586,6 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .amount-display.compact .amt{font-size:var(--fs-display)}
 .mini-stats .value{font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;font-size:var(--fs-mini-value);letter-spacing:-.02em;overflow-wrap:anywhere}
 .stat .value.xl{font-weight:800;font-size:var(--fs-stat-xl);overflow-wrap:anywhere}
-.bolsa-head h2{margin:0;min-width:0;overflow-wrap:anywhere}
-.bolsa-saldo{font-size:var(--fs-30);font-weight:800;letter-spacing:-.015em;font-variant-numeric:tabular-nums;text-align:right;line-height:1.1;flex:none}
 
 .account-row .aname{font-size:var(--fs-base);font-weight:600;flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
 .account-row .aname-main{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -993,7 +990,6 @@ img,svg{max-width:100%}
 .dot8-trab{background:var(--p-trab-d)}.dot8-libre{background:var(--p-libre-d)}
 .dot8-vac{background:var(--p-vac-d)}.dot8-baja{background:var(--p-baja-d)}
 .dot8-fest{background:var(--p-fest-d)}.dot8-prev{background:var(--p-prev-d)}
-.bolsa-negative{color:var(--danger)}
 .best-day-btn{padding:0;min-height:44px;text-align:left}
 .close-details{margin:4px 0 14px;border:1px solid var(--hairline);border-radius:var(--radius-18);padding:0 14px}
 .close-details summary{min-height:52px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;list-style:none}

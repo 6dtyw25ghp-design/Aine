@@ -110,18 +110,18 @@ test('v195 · Hoy/Finanzas: pista de presupuesto visible y fila de pago unificad
   assert.match(icon('ellipsis'), /<svg[^>]*>[\s\S]*<path|circle/, 'icono ellipsis real');
 });
 
-test('v195 · Calendario: analítica en push «Resumen del año», bolsa arriba', () => {
+test('v195 · Calendario: analítica en «Resumen del año» (v260: plegable, sin push)', () => {
   const st = seed();
   const main = calHtml(st);
-  assert.match(main, /data-action="push-view" data-v="resumen-ano"/);
+  assert.doesNotMatch(main, /data-action="push-view" data-v="resumen-ano"/);
+  assert.match(main, /<details class="fold cal-year-fold"/);
   assert.match(main, /Resumen del año/);
-  assert.match(main, /Tu bolsa de horas/, 'la bolsa queda en la página principal');
-  assert.doesNotMatch(main, /El bote por meses|El año en cifras/);
-  const push = calHtml(st, 'resumen-ano');
-  assert.match(push, /data-action="pop-view"/);
-  assert.match(push, /El bote por meses/);
-  assert.match(push, /El año en cifras/);
-  assert.doesNotMatch(push, /id="cal-track"/);
+  assert.match(main, /Bolsa de horas/, 'la bolsa queda en la página principal');
+  assert.match(main, /El bote por meses/);
+  assert.match(main, /El año en cifras/);
+  const old = calHtml(st, 'resumen-ano');
+  assert.match(old, /<details class="fold cal-year-fold"[^>]*\bopen\b/, 'ruta vieja abre el plegable');
+  assert.match(old, /id="cal-track"/, 'ya no es pantalla aparte');
 });
 
 test('v195 · «Ir a un mes»: solo año ‹ › y rejilla de 12 meses', () => {
@@ -197,6 +197,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v259'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v259'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
 });

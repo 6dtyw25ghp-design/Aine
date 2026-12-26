@@ -71,9 +71,9 @@ export const scenarios = [
     assert.equal(await page.evaluate(() =>
       document.querySelectorAll('[data-action="calview"],#week-track').length), 0);
     assert.match(await appText(page), /Resumen del año/);
-    await page.locator('[data-action="push-view"][data-v="resumen-ano"]').click(); await page.waitForTimeout(450);
+    await page.locator('.cal-year-fold > summary').click(); await page.waitForTimeout(450); // v260: plegable en la página
     assert.match(await appText(page), /El año en cifras/);
-    await page.locator('[data-action="pop-view"]').click(); await page.waitForTimeout(450);
+    await page.locator('.cal-year-fold > summary').click(); await page.waitForTimeout(450); // v260: se pliega
     assert.doesNotMatch(await appText(page), /\bundefined\b|\bNaN\b/);
     await page.click('#tab-finanzas'); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() =>
@@ -426,18 +426,16 @@ export const scenarios = [
       // Calendario Mes: etiquetas visibles y celda.
       await page.click('#tab-calendario'); await page.waitForTimeout(400);
       const cal = await page.evaluate(() => {
-        const labels = [...document.querySelectorAll('.cal .day:not([data-side-day]) .meta.word')]
-          .map(el => [el.innerText.trim(), parseFloat(getComputedStyle(el).fontSize),
-            el.scrollWidth, el.clientWidth]);
+        // v260: sin etiquetas por celda; marca por forma + leyenda una vez.
+        const marks = [...document.querySelectorAll('.cal .day:not([data-side-day]) .day-mark')]
+          .map(el => el.className);
+        const legend = document.querySelector('.legend')?.innerText || '';
         const cell = document.querySelector('.cal .day:not([data-side-day])');
-        return { labels, cellW: cell?.getBoundingClientRect().width };
+        return { marks, legend, cellW: cell?.getBoundingClientRect().width };
       });
-      for (const lab of ['Libre', 'Vac.', 'Baja']) // v217 V4
-        assert.ok(cal.labels.some(([t]) => t === lab), `${width} falta ${lab}: ${JSON.stringify(cal.labels)}`);
-      for (const [t, fs, sw2, cw] of cal.labels) {
-        assert.ok(fs >= 12, `${width} ${t} ${fs}px`);
-        assert.ok(sw2 <= cw + 1, `${width} ${t} desborda`);
-      }
+      for (const [mark, lab] of [['mark-libre', 'Libre'], ['mark-vacaciones', 'Vacaciones'], ['mark-baja', 'Baja']])
+        assert.ok(cal.marks.some(c => c.includes(mark)) && cal.legend.includes(lab),
+          `${width} falta ${lab}: ${JSON.stringify(cal)}`);
       if (width === 390) assert.ok(cal.cellW >= 44, `celda 390: ${cal.cellW}`);
       if (width === 375) assert.ok(cal.cellW >= 41, `celda 375: ${cal.cellW}`);
       // Editor de turno: 7 chips misma fila.
@@ -582,7 +580,7 @@ export const scenarios = [
     // Sin segmentado Mes/Semana: el resumen vive bajo la rejilla.
     assert.equal(await page.evaluate(() =>
       document.querySelectorAll('[data-action="calview"],#week-track').length), 0);
-    await page.locator('.month-nav button', { hasText: 'Hoy' }).first().click();
+    await page.locator('.cal-top .today-btn').first().click(); // v260: Hoy en la cabecera
     await page.waitForTimeout(600);
     // Pulsación larga en un día: menú contextual; y ese menú también
     // cierra tirando hacia abajo desde su cuerpo.
@@ -1139,7 +1137,7 @@ export const scenarios = [
     for (const width of [375, 390, 430]) {
       const { ctx, page } = await newPage(browser, baseURL, { width });
       await page.evaluate(() => document.querySelector('#tab-calendario')?.click()); await page.waitForTimeout(450);
-      await page.locator('[data-action="push-view"][data-v="resumen-ano"]').click(); await page.waitForTimeout(450);
+      await page.locator('.cal-year-fold > summary').click(); await page.waitForTimeout(450); // v260: plegable en la página
       const o = await page.evaluate(() => { const b = document.querySelector('.bars:not(.weeks)');
         return { sobra: b.scrollWidth - b.clientWidth, cortada: [...b.querySelectorAll('.lab')].some(l => l.scrollWidth > l.clientWidth),
           min: Math.min(...[...b.querySelectorAll('.bar-col')].map(c => c.getBoundingClientRect().width)) }; });
@@ -1676,7 +1674,7 @@ export const scenarios = [
       const day = document.querySelector('.cal .day:not([data-side-day])').getBoundingClientRect();
       return [day.width, day.height];
     });
-    await page.locator('[data-action="push-view"][data-v="resumen-ano"]').click(); await page.waitForTimeout(450);
+    await page.locator('.cal-year-fold > summary').click(); await page.waitForTimeout(450); // v260: plegable en la página
     const cal = await page.evaluate(() => {
       const bar = document.querySelector('.bars:not(.weeks) .bar-col');
       const pseudoW = parseFloat(getComputedStyle(bar, '::after').width);
@@ -1691,14 +1689,14 @@ export const scenarios = [
     assert.ok(cal.labFs >= 12 && cal.labClip <= 1, `etiqueta gráfico: ${JSON.stringify(cal)}`);
     assert.deepEqual(await smallText(), [], 'Calendario: texto <12px');
     const mar = page.locator('.bars:not(.weeks) .bar-col').nth(2);
-    await mar.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    await mar.evaluate(el => el.scrollIntoView({ block: 'center' })); await page.waitForTimeout(400);
     const box = await mar.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() =>
       document.querySelector('.bars:not(.weeks) .bar-col.selected .lab')?.innerText), 'Mar',
       'tocar el centro de Mar selecciona Mar, no la vecina del pseudo');
-    await page.locator('[data-action="pop-view"]').click(); await page.waitForTimeout(450);
+    await page.locator('.cal-year-fold > summary').click(); await page.waitForTimeout(450); // v260: se pliega
     // Texto grande (raíz 23, como Adri): suelo 12 y € sin recortar.
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
     await page.waitForTimeout(200);
@@ -1817,7 +1815,7 @@ export const scenarios = [
       const card = await cs(page, '.cal-card', ['paddingLeft']);
       assert.equal(card.paddingLeft, '4px'); // v201: la tarjeta cede aire lateral (8px 4px)
       const day = await cs(page, '.cal .day', ['paddingLeft', 'paddingRight']);
-      assert.equal(day.paddingLeft, '0px'); assert.equal(day.paddingRight, '0px');
+      assert.equal(day.paddingLeft, '2px'); assert.equal(day.paddingRight, '2px'); // v260 celdas con aire
       await page.click('#tab-ajustes'); await page.waitForTimeout(350);
       await page.locator('[data-action="push-view"][data-v="apariencia"]').click();
       await page.waitForTimeout(450);

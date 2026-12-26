@@ -137,8 +137,8 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.match(html, /Bolsa de horas/);
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
-test('v257-8 · versión aine-v259', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v259'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v259'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v259$/m);
+test('v257-8 · versión aine-v260', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
 });

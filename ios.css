@@ -723,8 +723,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .back-btn{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 8px 0 0;
   background:transparent;color:var(--accent);font-size:1.0625rem;font-weight:600}
 .back-btn .svg-ico{width:20px;height:20px}
-.push-entry{width:100%;text-align:left}
-.push-entry .chev .svg-ico,.set-link .chev .svg-ico{width:18px;height:18px;display:block}
+.set-link .chev .svg-ico{width:18px;height:18px;display:block}
 .set-link .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1;display:grid;place-items:center}
 /* Ayudas de una línea y resto tras ⓘ. */
 .set-hint-row,.set-foot-row{display:flex;align-items:flex-start;gap:4px}
@@ -963,8 +962,8 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 .pay-group-title{margin:14px 16px 6px}
 /* C: cabeceras bajas de Calendario y Ajustes. */
 .cal-index header.top{margin-bottom:8px}
-.cal-index .cal-view-switch{margin-bottom:8px}
-.cal-index .month-nav{margin-bottom:4px}
+.cal-index .cal-view-switch{margin:0 0 12px}
+.cal-index .month-nav{margin:0 0 8px}
 .ajustes-index header.top{margin-bottom:12px}
 @media (max-width:260px){
   .work-main{flex-direction:column;align-items:stretch}
@@ -1170,3 +1169,63 @@ body.sheet-open::after,body.welcome-open::after{display:none}
   .fin-tile-wide .fin-tile-value{font-size:max(12px,min(1.375rem,7.5cqw))}
 }
 
+
+/* v260 (Adri, rediseño Calendario aprobado): cabecera con Hoy y
+   buscador, mes protagonista con celdas altas y un solo dato, tipo
+   marcado por forma además de color, tres bolsas, mes en cifras en
+   tiles (cqw, v259) y resumen del año plegable en la misma página.
+   La tira de semana de Hoy no cambia: todo va acotado a .cal/.cal-index. */
+.cal-top{align-items:center;container-type:inline-size}
+.cal-top h1{font-size:max(12px,min(2.125rem,11.5cqw));min-width:0}
+.cal-top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.cal-top .today-btn{padding:0 min(16px,4cqw);border-radius:var(--radius-pill);background:transparent;color:var(--accent);border:0;font-size:min(1.0625rem,5.5cqw);font-weight:600;flex:none;min-height:44px}
+.cal-top .today-btn.away{background:var(--accent);color:var(--white)}
+.cal-index .month-nav .title{font-size:max(12px,min(1.5rem,6.2vw));font-weight:700;letter-spacing:-.01em}
+.cal-index .week-range{font-size:max(12px,min(1.25rem,5.4vw));font-weight:700}
+.cal .day,.cal .day-blank{height:66px;min-height:66px}
+.cal .day{padding:8px 2px 6px;gap:3px;container-type:inline-size}
+.cal .day .num{width:30px;height:30px;font-size:min(1.0625rem,55cqw);font-weight:700}
+.cal .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%;box-shadow:none}
+.cal .day .meta{font-size:max(12px,min(.8125rem,3.4vw))}
+/* Partido/minutos en dos líneas: acotado por la celda, entero siempre. */
+.cal .day .meta.schedule-2{font-size:min(var(--fs-xs),19cqw);line-height:1.15}
+.cal .day .meta.amt{color:var(--ok);font-weight:800}
+html[data-cal="relleno"] .cal .day .meta.amt{color:var(--bote-ink)}
+.day-mark{display:block;width:11px;height:11px;margin-top:4px;flex:none}
+.mark-libre{background:var(--p-libre-d);border-radius:50%}
+.mark-libre-prev{background:transparent;border:2px dashed var(--p-libre-d);border-radius:50%}
+.mark-vacaciones{background:var(--p-vac-d);transform:rotate(45deg);border-radius:2px}
+.mark-baja{background:var(--p-baja-d);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mark-festivo{background:var(--p-fest-d);clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)}
+.mark-trabajado{background:var(--p-trab-d);border-radius:3px}
+.mark-previsto{background:transparent;border:2px dashed var(--dim);border-radius:3px}
+/* Leyenda con la misma forma que la celda (gana a las barritas v94). */
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-libre,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-vacaciones,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-baja,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-festivo,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;height:11px;border-radius:3px}
+.legend .dot.mark-legend-libre{background:var(--p-libre-d);border-radius:50%}
+.legend .dot.mark-legend-libre-prev{background:transparent;border:2px dashed var(--p-libre-d);border-radius:50%}
+.legend .dot.mark-legend-vacaciones{background:var(--p-vac-d);transform:rotate(45deg);border-radius:2px}
+.legend .dot.mark-legend-baja{background:var(--p-baja-d);clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+.legend .dot.mark-legend-festivo{background:var(--p-fest-d);clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%);border-radius:0}
+.legend .dot.mark-legend-trabajado{background:var(--p-trab-d)}
+.legend .dot.mark-legend-previsto{background:transparent;border:2px dashed var(--dim)}
+.cal-bolsas{padding:16px}
+.cal-bolsas-title{margin:0 0 4px;font-size:1.0625rem;font-weight:700}
+.cal-bolsas .fin-bag{margin-top:14px}
+.cal-bolsas .fin-bag:first-of-type{margin-top:8px}
+.cal-bolsas .fin-progress{height:10px}
+.cal-month-stats{padding:16px}
+.cal-year-fold{margin-top:14px}
+.week-day-row.trabajado{box-shadow:inset 4px 0 0 var(--p-trab-d)}
+.week-day-row.libre{box-shadow:inset 4px 0 0 var(--p-libre-d)}
+.week-day-row.vacaciones{box-shadow:inset 4px 0 0 var(--p-vac-d)}
+.week-day-row.baja{box-shadow:inset 4px 0 0 var(--p-baja-d)}
+.week-day-row.festivo{box-shadow:inset 4px 0 0 var(--p-fest-d)}
+.week-day-row.previsto{box-shadow:inset 4px 0 0 var(--dim)}
+@media (max-width:340px){
+  .cal .day,.cal .day-blank{height:62px;min-height:62px}
+  .cal-top .today-btn{padding:0 10px}
+}

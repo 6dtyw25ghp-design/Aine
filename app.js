@@ -444,10 +444,13 @@ function renderInner() {
   });
   const weekFold = $('#week-details', app);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
+  const yearFold = $('#cal-year-details', app);
+  if (yearFold) yearFold.ontoggle = () => { prefs.calYearOpen = yearFold.open; savePrefs(); };
   // v225: plegables fluidos; la semana guarda su estado al tocar,
   // sin esperar a que acabe la animación de cierre.
   animateFolds(app, (det, opening) => {
     if (det.id === 'week-details') { prefs.weekOpen = opening; savePrefs(); }
+    if (det.id === 'cal-year-details') { prefs.calYearOpen = opening; savePrefs(); }
   });
   const usage = $('#storage-usage', app);
   if (usage) {

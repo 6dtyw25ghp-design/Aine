@@ -90,12 +90,12 @@ test('4.2 Calendario: nace en Mes, resumen bajo la rejilla; Semana pref v217', (
     getHoraShow: () => 8, getChartSel: () => null, setMonthSlide: () => {},
     shiftPeriod: (p, d) => d > 0 ? M.nextPeriod(p) : M.prevPeriod(p),
     dayType: hoy.dayType, dayCell: hoy.dayCell, overdueOn: () => [] };
-  // v195: bolsa en la página, analítica en push «Resumen del año».
+  // v260: bolsas en la página y resumen del año plegable al final.
   const html = createViewCalendario(calCtx).renderCalendario()
     + createViewCalendario({ ...calCtx, getSubView: () => 'resumen-ano' }).renderCalendario();
   assert.match(html, /Vista del calendario/); assert.match(html, /data-v="semana"/); // v217 S4
   assert.doesNotMatch(html, /Copiar semana a la siguiente/);
-  order(html, ['id="cal-track"', 'class="legend legend-', 'Tu bolsa de horas', 'El bote por meses']);
+  order(html, ['id="cal-track"', 'class="legend legend-', 'Bolsa de horas', 'El bote por meses']);
 });
 
 test('4.3 Hoy: Mi dinero principal y Este mes/Tu semana debajo', () => {

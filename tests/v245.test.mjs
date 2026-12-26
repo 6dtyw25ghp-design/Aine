@@ -28,8 +28,8 @@ test('v245 barra YouTube: cápsula baja, pastilla ancha, cristal ligero', () => 
   assert.match(g, /const k = 520, c = 2 \* 0\.9 \* Math\.sqrt\(k\)/);
 });
 
-test('v245 versión aine-v259', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v259'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v259'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v259$/m);
+test('v245 versión aine-v260', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
 });

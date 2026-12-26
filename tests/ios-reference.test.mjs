@@ -27,8 +27,8 @@ test('[texto] referencia iOS: triskel exacto tintable en Añadir', () => {
 });
 
 test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos', () => {
-  // v219 C: Calendario sin línea de mes duplicada (la da monthNav).
-  assert.match(calendario, /header\('Calendario'\)/);
+  // v260: cabecera propia con Hoy y buscador; el mes lo da monthNav.
+  assert.match(calendario, /cal-top[\s\S]*?<h1>Calendario<\/h1>/);
   assert.match(finanzas, /header\('Finanzas'\)/); // v250 P2-17: sin mes duplicado, lo da monthNav
   assert.ok(finanzas.indexOf('${mes}${acciones}${cuentas}${ingresos}${pagos}') >= 0); // v258 hero→acciones→cuentas→resumen→pagos
 });

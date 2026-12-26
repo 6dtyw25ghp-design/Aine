@@ -295,7 +295,7 @@ test('[texto] calendario igual a Argent: navegación fuera, sin días vecinos, c
   assert.match(app, /const monthPanel = \(period, side = ''\)/);
   assert.doesNotMatch(app, /Array\.from\(\{ length: 42 \}/);
   // Navegación fuera de la tarjeta y mes con mayúscula inicial
-  assert.match(app, /viewSwitch\}\$\{monthNav\('', getCalMonth\(\), isCurrent\)\}/); // v217 S4: selector antes del mes
+  assert.match(app, /monthNav\('', getCalMonth\(\)\)\}\$\{viewSwitch\}/); // v260: mes grande y selector pegado debajo
   assert.match(app, /\$\{capFirst\(monthName\(period\)\)\} <span class=\"chev\"/); // «Diciembre de 2026» en Calendario y Finanzas
   assert.doesNotMatch(app, /fin \? capFirst\(monthName\(period\)\) : monthName\(period\)/);
   // Celda de mes: un solo dato (bote si hay, si no horas), formateador único
@@ -330,9 +330,10 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(app, /pw: bw \/ TABS\.length \+ 4/); // v235: indicador 64×32
   assert.match(app, /const restingX = idx => restingPillX\(geom\(\)\.centers/); // v240: indicador centrado en su icono
   assert.doesNotMatch(app, /pill\.style\.transform = `translate3d\(\$\{px\}px,0,0\) scale/); // la lente crece con la propiedad scale en CSS, no en el transform
-  // Finanzas: sin boton Hoy (Calendario lo conserva), titulo capitalizado
+  // Finanzas: sin boton Hoy; en Calendario Hoy vive en la cabecera (v260)
   const nav = app.slice(app.indexOf('function monthNav'), app.indexOf('function renderCalendario'));
-  assert.match(nav, /fin \? '' : `<button class="today-btn/);
+  assert.doesNotMatch(nav, /today-btn/);
+  assert.match(app, /cal-top-actions[\s\S]*?hoyBtn/);
   assert.match(css, /\.month-nav\.standalone \.title\{font-size:var\(--fs-base\);font-weight:600\}/);
   assert.match(css, /\.month-nav \.nav-btn\{width:44px;height:44px/);
   // Tarjeta del mes sin barras Entra/Sale, con detalle y prevision de bote

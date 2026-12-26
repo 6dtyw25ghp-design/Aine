@@ -228,7 +228,7 @@ function calView(st) {
 }
 
 test('2.3 Calendario: siempre mes y resumen bajo la rejilla (Fase 4)', () => {
-  // v195: mes/leyenda/festivos/bolsa en la página y analítica en push.
+  // v260: mes/leyenda/bolsas/cifras en la página y resumen plegable al final.
   const st = seed();
   const mes = calView(st).renderCalendario()
     + createViewCalendario({ ...base(st), getCalMonth: () => '2026-12', setCalMonth: () => {},
@@ -238,8 +238,8 @@ test('2.3 Calendario: siempre mes y resumen bajo la rejilla (Fase 4)', () => {
       getSubView: () => 'resumen-ano' }).renderCalendario();
   noUndefined(mes);
   assert.doesNotMatch(mes, /data-action="calview"|week-track/);
-  order(mes, ['id="cal-track"', 'class="legend legend-', 'Festivos', 'Tu bolsa de horas',
-    'Resumen del año', 'Trabajados', 'El bote por meses', 'El año en cifras',
+  order(mes, ['id="cal-track"', 'class="legend legend-', 'Tus bolsas', 'Bolsa de horas',
+    'El mes en cifras', 'Festivos', 'Resumen del año', 'El bote por meses', 'El año en cifras',
     'Turnos de', 'Bote del mes<span', 'Ajustes de bolsa']);
   assert.match(mes, /<details class="fold[^"]*">[\s\S]*?Festivos[\s\S]*?Navidad/);
   assert.doesNotMatch(mes, /Copiar esta semana a la siguiente/); // v250 P2-23: vive en Semana

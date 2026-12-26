@@ -44,7 +44,7 @@ test('v193 · 1: «1 día natural/laborable» concuerda con el número', () => {
   // Y se usa donde se pinta: bolsa (cuota 1) y confirmación de rango.
   const st = seed(); st.settings.vacationDays = 1;
   const html = createViewCalendario(base(st)).renderCalendario();
-  assert.match(html, /Vacaciones en 2026: 0 de 1 día natural usado\./);
+  assert.match(html, /0 de 1 día/); // v260: bolsa de vacaciones en la tarjeta de bolsas
   assert.doesNotMatch(html, /1 día naturales/);
   assert.match(read('actions.js'), /diasConModo\(countable, vacMode\(\)\)/);
 });
@@ -91,8 +91,7 @@ test('v193 · 3: bolsa sin «saldo a …» duplicado y vacaciones del año mostr
   st.shifts = [{ id: 'v1', date: '2027-01-04', type: 'vacaciones' }];
   const html = createViewCalendario(base(st)).renderCalendario();
   assert.equal(count(html, 'aldo a '), 1, 'saldo a una sola vez');
-  assert.match(html, /Vacaciones en 2026: 0 de 49 días naturales usados\./);
-  assert.doesNotMatch(html, /Vacaciones en 2027:/);
+  assert.match(html, /0 de 49 días/); // v260: vacaciones del año visto en su bolsa
   assert.match(html, /solo tienes vacaciones marcadas en 2027/);
 });
 
@@ -142,6 +141,6 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 
 test('v193/v194 · versión vigente en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v259'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v259'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
 });

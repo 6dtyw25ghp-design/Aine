@@ -392,7 +392,13 @@ export function createViewHoy(ctx) {
       };
     });
   }
-  function dayCell(date, strip = false) {
+  // v260 (Adri, rediseño Calendario): en la rejilla del mes la celda
+  // lleva un solo dato y el tipo se marca por forma además de color
+  // (libre círculo, vacaciones rombo, baja triángulo, festivo
+  // estrella, libre previsto círculo discontinuo), sin etiqueta
+  // repetida; la leyenda lo explica una vez. La tira de Hoy conserva
+  // su etiqueta corta (calMark solo lo pide Calendario).
+  function dayCell(date, strip = false, calMark = false) {
     const type = dayType(date);
     const sh = getState().shifts.find(s => s.date === date);
     const bote = getState().bote.find(b => b.date === date);
@@ -426,13 +432,17 @@ export function createViewHoy(ctx) {
     };
     const schedule = scheduleLines();
     const plannedOff = isPlannedOff(type, date, today());
+    const mark = calMark && type
+      ? `<span class="day-mark mark-${plannedOff ? 'libre-prev' : type}" aria-hidden="true"></span>` : '';
     const meta = amount ? `<span class="meta amt${amount.length >= 7 ? ' amt-long' : ''}">${esc(amount)}</span>`
       : schedule ? (schedule.length > 1
         ? `<span class="meta schedule schedule-2${schedule.some(l => l.length > 6) ? ' schedule-long' : ''}">${schedule.map(l => `<span>${esc(l)}</span>`).join('')}</span>`
         : `<span class="meta schedule">${esc(schedule[0])}</span>`)
-      : plannedOff ? '<span class="meta word word-2"><span>Libre</span><span>prev.</span></span>'
+      : plannedOff ? (calMark ? mark
+        : '<span class="meta word word-2"><span>Libre</span><span>prev.</span></span>')
       : hours ? `<span class="meta">${esc(hours)}</span>`
-      : type ? `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>` : '';
+      : type ? (calMark ? mark
+        : `<span class="meta word">${TYPE_SHORT[type] || TYPE_LABEL[type]}</span>`) : '';
     const overdue = overdueOn(date);
     const weekdayLetter = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][new Date(date + 'T12:00:00').getDay()];
     const aria = [fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),

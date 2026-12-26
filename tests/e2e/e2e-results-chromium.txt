@@ -23,8 +23,14 @@
 ✔ auth: recuperación completa desde solicitud hasta contraseña nueva
 ✔ auth: enlace de recuperación caducado no crea sesión ni abre el formulario
 ✔ v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir
-✔ v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)
-✔ v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica
+✖ v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)
+  AssertionError [ERR_ASSERTION]: filas de pago accionables a 320
+      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1114:14)
+      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
+✖ v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica
+  AssertionError [ERR_ASSERTION]: alto 112
+      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1133:106)
+      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
 ✔ v75 Calendario: gráfico anual de 12 meses sin recorte (375/390/430)
 ✔ v75/v242 barra YouTube: sin nombres, iconos enteros de 320 a 430
 ✔ v75 hoja Añadir y Ajustes: sin descripción en Cerrar el día y ayudas atenuadas
@@ -58,4 +64,4 @@
 ✔ cola ledger: enqueue plano no recicla batch_id de otra operación
 ✔ cola ledger: contadores sin incremento posible no se persisten
 ✔ rollout ledger: persistencia por cuenta, CAS entre pestañas y corrupción
-E2E chromium: 60 en verde, 0 en rojo, 0 saltados de 60.
+E2E chromium: 58 en verde, 2 en rojo, 0 saltados de 60.

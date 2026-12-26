@@ -18,8 +18,8 @@ test('v241 etiqueta acotada, sustituida en v242 por sin nombres', () => {
   assert.match(g, /aria-label="\$\{esc\(t\.label\)\}"/);
 });
 
-test('v241 versión aine-v259', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v259'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v259'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v259$/m);
+test('v241 versión aine-v260', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
 });
