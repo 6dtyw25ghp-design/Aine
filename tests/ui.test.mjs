@@ -341,7 +341,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(fin, /Balance de \$\{monthLabel\}/); // v258 hero
   assert.match(fin, /M\.monthEntraDetail\(getState\(\), getFinMonth\(\)\)\.text/);
   assert.match(fin, /entraDetail/);
-  assert.match(fin, /Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan,/);
+  assert.match(fin, /Previsión: a tu media por día con bote, y si se cumplen los turnos previstos que quedan,/);
   assert.match(css, /\.fin-summary\{border-radius:var\(--radius-[0-9a-f]+\);padding:20px\}/);
   assert.match(css, /\.fin-flow \.flabel\{color:var\(--dim\);font-size:var\(--fs-base\)\}/);
   assert.match(css, /\.fin-flow \.fvalue\{font-size:var\(--fs-2xl\);font-weight:700/);

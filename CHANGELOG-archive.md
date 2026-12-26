@@ -1,3 +1,14 @@
+## aine-v272 · 2026-12-26
+
+- **Hecho:** documentación honesta y al día tras la revisión exhaustiva: PRUEBAS-MANUALES ya describe Hoy con «Puedes gastar» héroe, día con bote pendiente como trabajado, bolsas 95/49 naturales, Resumen del año, índice de Ajustes, modo claro y pulsación larga del «+»; README dice que Pages sirve solo dist/, que el build calcula su propio grafo, que sin cuenta los datos viven en IndexedDB con espejo y que el aviso de copia antigua no salta con sesión de sincronización; fuera el comentario caducado del workflow CI preparado y RESULTADOS marcado como histórico de v237.
+- **Hecho:** los tres E2E que la v270 dejó en rojo, corregidos por
+  causa: importe de la hoja protagonista a 390 sin dejar de acotar por
+  ancho, fuera el relleno fantasma de 84px que empujaba el teclado a
+  375×667 (Fecha/Nota visibles y teclado entero sin scroll) y el E2E
+  de animaciones espera el cristal apagado durante el plegable.
+- **Parcial:** veredicto en iPhone y WebKit siguen pendientes; nada declarado «verificado en iPhone».
+- **No hecho:** sin tocar cifras, formato, sync, Supabase/SQL, cifrado, ledger, tombstones, scripts viejos ni workflows reales (la copia manual de los preparados sigue siendo de Adri).
+
 ## aine-v271 · 2026-12-26
 
 - **Hecho:** el bote pendiente de hoy ya no se cuenta dos veces en el

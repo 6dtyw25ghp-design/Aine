@@ -471,8 +471,7 @@ export function createSyncUI(ctx) {
           const sheetMessage = mergeLimitExceeded
             ? 'La unión de ambos aparatos supera el máximo de 200.000 registros en una colección. No se combinarán automáticamente. Elige qué copia conservar.'
             : 'Este aparato y tu cuenta tienen datos distintos y todavía no hay una base común para saber cuál es la versión más reciente.';
-          openSheet(`<div class="sync-choice" aria-labelledby="sync-choice-title">
-            <h2 id="sync-choice-title">${sheetTitle}</h2>
+          openSheet(`<h2>${sheetTitle}</h2><div class="sync-choice">
             <p class="muted sync-choice-message">${sheetMessage}</p>
             <div class="sync-choice-options" role="group" aria-label="Elige qué copia conservar">
               <button class="sync-choice-option is-primary" id="sync-choose-cloud" aria-describedby="sync-cloud-detail">
@@ -555,6 +554,10 @@ export function createSyncUI(ctx) {
           ? 'Cifrado de extremo a extremo activado: lo de la nube ya va cifrado.'
           : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
         if (!e2eEnabled()) clearE2EMemory();
+      } else if (cloud?.data && !sameAsCloud) {
+        // v280: hash ≠ nube: no marcar ok (A1 aparte).
+        syncAlertKind = 'conflict';
+        syncStatus = 'pending';
       } else {
         // La nube ya está en el formato deseado: intención cumplida.
         // El sobre de recuperación se conserva hasta la primera
@@ -565,9 +568,14 @@ export function createSyncUI(ctx) {
           lastSyncOkAt: Date.now(),
           lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });
       }
-      syncStatus = syncMeta().dirty ? 'pending' : 'idle'; if (syncStatus==='idle') syncAlertKind='';
+      if (syncStatus !== 'pending' || decision !== 'none' || sameAsCloud) {
+        syncStatus = syncMeta().dirty ? 'pending' : 'idle';
+        if (syncStatus==='idle') syncAlertKind='';
+      }
       syncRetryAttempt = 0;
-      if (reason === 'manual' && decision === 'none') toast('Ya estaba todo sincronizado.', null, { kind: 'ok' });
+      if (reason === 'manual' && decision === 'none' && sameAsCloud) toast('Ya estaba todo sincronizado.', null, { kind: 'ok' });
+      if (reason === 'manual' && decision === 'none' && !sameAsCloud && cloud?.data)
+        toast('Hay diferencias entre este aparato y tu cuenta sin resolver: no se ha dado por sincronizado.', null, { kind: 'error', duration: 7000 });
       if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.', null, { kind: 'ok' });
     } catch (e) {
       if (e?.code === 'AINE_SYNC_CANCELLED') return;
@@ -938,6 +946,10 @@ export function createSyncUI(ctx) {
       : syncStatus === 'error' ? (lastSyncRetry
           ? `No se pudo sincronizar: se reintentará solo.${lastOk}`
           : `No se pudo sincronizar: revisa tu cuenta en Ajustes.${lastOk}`)
+      // v280: pending nunca se lee «Sincronizado».
+      : syncStatus === 'pending' ? (syncAlertKind
+          ? `Decisión pendiente de sincronización.${lastOk}`
+          : `Cambios pendientes de sincronizar…${lastOk}`)
       : m.dirty ? `Cambios pendientes de subir…${lastOk}`
       : when ? `Sincronizado · ${when}` : 'Conectado, aún sin sincronizar.';
   };

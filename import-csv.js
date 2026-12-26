@@ -409,6 +409,7 @@ const sameConcept = (it, m) => {
 export function matchExisting(items, st, accountId) {
   const pool = new Map(); // cuenta|tipo|importe -> movimientos
   for (const m of st.movements || []) {
+    if (!m) continue;
     const key = `${m.accountId}|${m.kind}|${m.amountCents}`;
     if (!pool.has(key)) pool.set(key, []);
     pool.get(key).push({ id: m.id, date: m.date, day: dayNumber(m.date),
@@ -582,23 +583,44 @@ export function prepareImport(rows, mapping, st, accountId, opts = {}) {
 }
 
 /** Resumen de lo elegido para el pie de la hoja.
- * @param {CsvItem[]} items @param {import('./types.js').AineState['accounts'][number]|undefined} account */
-export function summarize(items, account, today) {
+ * v280: byAccount, previsión por cuenta afectada.
+ * @param {CsvItem[]} items @param {any} account @param {string} [today]
+ * @param {any[]} [accounts] */
+export function summarize(items, account, today, accounts = []) {
   const chosen = items.filter(i => i.include);
+  const signed = i => i.kind === 'ingreso' ? i.amountCents : -i.amountCents;
   const income = chosen.filter(i => i.kind === 'ingreso').reduce((s, i) => s + i.amountCents, 0);
   const spent = chosen.filter(i => i.kind === 'gasto').reduce((s, i) => s + i.amountCents, 0);
+  const byId = new Map((accounts || []).map(a => [a.id, a]));
+  if (account && !byId.has(account.id)) byId.set(account.id, account);
+  const cutoffOf = id => { const a = byId.get(id);
+    return a && isDateStr(a.openingDate) ? a.openingDate : null; };
   const cutoff = account && isDateStr(account.openingDate) ? account.openingDate : null;
-  const beforeCutoff = cutoff ? chosen.filter(i => i.date <= cutoff) : [];
+  const beforeCutoff = chosen.filter(i => { const c = cutoffOf(i.accountId || account?.id);
+    return c && i.date <= c; });
   // v252: lo futuro entra como Programado y no mueve el saldo de hoy.
   const future = isDateStr(today) ? chosen.filter(i => i.date > today) : [];
+  const byAccountMap = new Map();
+  for (const i of chosen) {
+    const id = i.accountId || account?.id;
+    if (!id) continue;
+    if (!byAccountMap.has(id)) byAccountMap.set(id, { accountId: id, chosen: 0,
+      net: 0, futureNet: 0, beforeCutoff: 0, beforeCutoffNet: 0,
+      cutoff: cutoffOf(id) });
+    const row = byAccountMap.get(id);
+    row.chosen++; row.net += signed(i);
+    if (isDateStr(today) && i.date > today) row.futureNet += signed(i);
+    if (row.cutoff && i.date <= row.cutoff) { row.beforeCutoff++; row.beforeCutoffNet += signed(i); }
+  }
   return {
     chosen: chosen.length, income, spent, net: income - spent,
     dup: items.filter(i => i.status === 'dup').length,
     near: items.filter(i => i.status === 'near').length,
     cutoff, beforeCutoff: beforeCutoff.length,
-    beforeCutoffNet: beforeCutoff.reduce((s, i) => s + (i.kind === 'ingreso' ? i.amountCents : -i.amountCents), 0),
+    beforeCutoffNet: beforeCutoff.reduce((s, i) => s + signed(i), 0),
     future: future.length,
-    futureNet: future.reduce((s, i) => s + (i.kind === 'ingreso' ? i.amountCents : -i.amountCents), 0),
+    futureNet: future.reduce((s, i) => s + signed(i), 0),
+    byAccount: [...byAccountMap.values()],
   };
 }
 
@@ -611,8 +633,25 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
   const account = st.accounts.find(a => a.id === accountId);
   if (!account) throw new Error('Cuenta no encontrada.');
   const chosen = items.filter(i => i.include);
+  // v280: validar todo antes de mutar, sin huérfanos.
+  const accountIds = new Set((st.accounts || []).map(a => a.id));
+  for (const i of chosen) {
+    if (!accountIds.has(i.accountId || accountId))
+      throw new Error('Una fila va a una cuenta que ya no existe: revisa la importación.');
+    if (!isDateStr(i.date))
+      throw new Error('Una fila tiene una fecha no válida: revisa la importación.');
+    if (!['ingreso', 'gasto'].includes(i.kind))
+      throw new Error('Una fila tiene un tipo no válido: revisa la importación.');
+    if (!Number.isInteger(i.amountCents) || i.amountCents <= 0 ||
+        i.amountCents > LIMITS.MAX_CENTS)
+      throw new Error('Una fila tiene un importe no válido: revisa la importación.');
+  }
   if (st.movements.length + chosen.length > LIMITS.MAX_ROWS_PER_COLLECTION)
     throw new Error('Con esto superarías el máximo de movimientos que Áine guarda.');
+  // v280: dup aparecido tras revisar («new») no entra; dup/near a mano, sí.
+  const fresh = matchExisting(chosen, st, accountId);
+  if (chosen.some((i, idx) => i.status === 'new' && fresh[idx].status === 'dup'))
+    throw new Error('Un movimiento ya está apuntado desde que revisaste el archivo: vuelve a revisarlo para no duplicarlo.');
   // v249: enlaces validados enteros antes de tocar nada; si algo no
   // casa, no entra nada en vez de importar suelto en silencio.
   const linkKeys = new Set();

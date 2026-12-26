@@ -162,7 +162,7 @@ const {
 // deslizables y swipe de calendario; de sheets solo usa el escudo y
 // bumpChainToken, inyectados. La pestaña se lee/escribe sin capturarla.
 const {
-  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush,
+  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush, clearPushGhost,
   repositionPill, resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
 } = createGestures({
   getTab: () => ui.tab,
@@ -439,6 +439,7 @@ function renderInner() {
     reducedMotion });
   if (ui.pendingScroll) setUI({ pendingScroll: null });
   if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
+  else clearPushGhost();
   labelGroups(app);
   // Estado accesible en segmentados y chips
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
@@ -490,7 +491,8 @@ const { actions, handleChange } = createActions(pickCtx((
   'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff deleteLegacyCopy').split(' ')));
 document.addEventListener('click', e => {
   const target = /** @type {Element} */ (e.target);
-  if (isClickSuppressed() && target.closest('#cal-track,#week-track')) return;
+  // v280: click fantasma tras swipe/borde no dispara acciones.
+  if (isClickSuppressed() && target.closest('[data-action]')) return;
   closeOpenSwipeOutside(target);
   const el = /** @type {HTMLElement|null} */ (target.closest('[data-action]'));
   if (!el) return;

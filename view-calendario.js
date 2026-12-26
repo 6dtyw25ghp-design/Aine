@@ -153,7 +153,7 @@ export function createViewCalendario(ctx) {
     // (antes push). Los mini-stats de trabajados/bote del mes pasan a
     // los tiles «El mes en cifras» de la página principal.
     const resumen = `
-    <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día trabajado` : ''}.</p>
+    <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día con bote` : ''}.</p>
     <section class="card card-bars">
       <div class="chart-head"><h2>El bote por meses</h2><span class="chart-total">${y} · ${M.fmtEUR(year.totalCents)}</span></div>
       <div class="bars">${year.months.map((mo, bi) => {
@@ -178,7 +178,7 @@ export function createViewCalendario(ctx) {
     <section class="card"><h2>El año en cifras</h2>
       ${year.days ? `<div class="grid2">
         <div class="stat"><div class="label">Total de ${y}</div><div class="value xl">${M.fmtEUR(year.totalCents)}</div></div>
-        <div class="stat"><div class="label">Media por día trabajado</div><div class="value xl">${M.fmtEUR(Math.round(year.avgCents))}</div>
+        <div class="stat"><div class="label">Media por día con bote</div><div class="value xl">${M.fmtEUR(Math.round(year.avgCents))}</div>
           <div class="muted small">${dias(year.days)} con bote</div></div>
         <div class="stat"><div class="label">Mejor día</div><div class="value xl">${M.fmtEUR(year.best.amountCents)}</div>
           <button class="muted small best-day-btn" data-action="day" data-date="${esc(year.best.date)}">${capFirst(fmtDate(year.best.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ver el día</button></div>
@@ -245,7 +245,7 @@ export function createViewCalendario(ctx) {
         <div class="fin-tile"><span class="fin-tile-label">Trabajados</span><span class="fin-tile-value">${workedDays}</span><span class="fin-tile-detail">${dayWord(workedDays)} en el mes</span></div>
         <div class="fin-tile"><span class="fin-tile-label">Libres</span><span class="fin-tile-value">${monthLibres}</span><span class="fin-tile-detail">${dayWord(monthLibres)} en el mes</span></div>
         <div class="fin-tile"><span class="fin-tile-label">Bote del mes</span><span class="fin-tile-value pos">${M.fmtEUR(monthBote.totalCents)}</span><span class="fin-tile-detail">${monthBote.days ? `en ${dias(monthBote.days)}` : 'sin bote apuntado'}</span></div>
-        <div class="fin-tile"><span class="fin-tile-label">Media por día trabajado</span><span class="fin-tile-value">${monthAvg === null ? '—' : M.fmtEUR(monthAvg)}</span><span class="fin-tile-detail">${monthAvg === null ? 'sin días con bote' : 'por día con bote'}</span></div>
+        <div class="fin-tile"><span class="fin-tile-label">Media por día con bote</span><span class="fin-tile-value">${monthAvg === null ? '—' : M.fmtEUR(monthAvg)}</span><span class="fin-tile-detail">${monthAvg === null ? 'sin días con bote' : `${dias(monthBote.days)} con bote`}</span></div>
       </div>
     </section>`;
     const mondayOf = d => M.addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));

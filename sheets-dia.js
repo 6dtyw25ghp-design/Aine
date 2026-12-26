@@ -263,7 +263,9 @@ export function createSheetsDia(ctx) {
     let shiftMode = (sh?.start ? sh.shiftMode : tpl?.shiftMode) || 'seguido';
     const tplBreak = sh?.start ? (sh.breakMinutes || 0) : (tpl?.breakMinutes || 0);
     let method = getState().bote.find(b => b.date === date)?.method || 'efectivo';
+    const pendientePrevio = getState().bote.find(b => b.date === date)?.status === 'pendiente';
     openSheet(`<h2>Cerrar el día</h2>
+      ${pendientePrevio ? '<p class="muted">Este bote está pendiente de cobrar: seguirá pendiente al cerrar el día. Cuando lo cobres, márcalo «Ya cobrado» desde Bote.</p>' : ''}
       ${madrugada ? '<p class="muted">Es de madrugada: cerramos ayer, que es cuando acabó tu turno. Si no, cambia la fecha en «Más detalles».</p>' : ''}
       ${amountKeypadHTML('c', { label: 'Bote', compact: true })}
       <div class="field"><label>Método del bote</label><div class="segmented seg-3" id="c-method">

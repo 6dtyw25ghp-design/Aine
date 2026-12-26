@@ -694,7 +694,9 @@ function closeDayImpl(st, { date, worked = true, start = null, end = null,
   let bote = null;
   if (boteCents !== null && boteCents !== undefined && boteCents >= 0 && (worked || boteCents > 0)) { // v206: no trabajado + bote 0 no crea bote ni pisa vacaciones/libre
     const prev = st.bote.find(b => b.date === date);
-    bote = upsertBoteImpl(st, { date, amountCents: boteCents, status: 'cobrado', method,
+    // v280: pendiente no se cobra al cerrar; exige «Ya cobrado» en Bote.
+    bote = upsertBoteImpl(st, { date, amountCents: boteCents,
+      status: prev?.status === 'pendiente' ? 'pendiente' : 'cobrado', method,
       cashCents, cardCents, note: prev?.note || '' }, { historical: !!prev?.historical });
   }
   let expenseMovement = dayExpenseMovement(st, date);
@@ -770,13 +772,13 @@ function confirmShiftImpl(st, date) {
 // Contrato semanal (v12 Fase 2): minutos trabajados en la semana
 // (lunes a domingo) frente al contrato, si está puesto. La bolsa
 // total sigue siendo la de siempre; esto es la foto de la semana.
-export function weeklyContractSummary(st, anyDate = todayStr()) {
+export function weeklyContractSummary(st, anyDate = todayStr(), today = todayStr()) {
   const dow = (new Date(anyDate + 'T12:00:00').getDay() + 6) % 7;
   const weekStart = addDays(anyDate, -dow);
   const weekEnd = addDays(weekStart, 6);
   let workedMinutes = 0;
   for (const sh of st.shifts || [])
-    if (sh.type === 'trabajado' && sh.date >= weekStart && sh.date <= weekEnd)
+    if (sh.type === 'trabajado' && sh.date >= weekStart && sh.date <= weekEnd && sh.date <= today)
       workedMinutes += shiftMinutes(sh);
   const raw = Number(st.settings?.weeklyContractMinutes);
   const contractMinutes = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null;
@@ -805,7 +807,7 @@ export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
       minutes: shift ? shiftMinutes(shift) : 0,
       payments, overdue: payments.some(x => x.status === 'vencido') };
   });
-  const contract = weeklyContractSummary(st, weekStart);
+  const contract = weeklyContractSummary(st, weekStart, today);
   const bote = boteInRange(st, weekStart, weekEnd);
   return { weekStart, weekEnd, days,
     workedMinutes: contract.workedMinutes,
@@ -819,7 +821,8 @@ export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
 // Bolsa (v273): «trabajado» futuro no mueve la bolsa hasta su fecha.
 export function hoursBankMinutes(st, today = todayStr()) {
   const ref = isDateStr(today) ? today : todayStr();
-  let total = st.hora.reduce((s, h) => s + (Number.isFinite(h.minutes) ? h.minutes : 0), 0);
+  let total = st.hora.reduce((s, h) => s +
+    ((!isDateStr(h.date) || h.date <= ref) && Number.isFinite(h.minutes) ? h.minutes : 0), 0);
   for (const sh of st.shifts) if (!isDateStr(sh.date) || sh.date <= ref) total += shiftImpact(st, sh);
   return total;
 }

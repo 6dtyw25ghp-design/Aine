@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v279)
+# Pruebas manuales de Áine (estado aine-v280)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -95,6 +95,11 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
       perfil de prueba y rechazar un JSON inválido sin tocar lo
       local. En Ajustes, «Última copia exportada» solo cuenta
       exportaciones: la copia automática no la actualiza.
+- [ ] Datos y copia: bajo «CSV bote» no se ve ningún resto blanco y la
+      tarjeta termina pegada a la última fila.
+- [ ] Importar el CSV del banco: los movimientos nuevos con importe
+      repetido vienen marcados; al reimportar el mismo archivo no entra
+      ninguno dos veces.
 - [ ] Dos pestañas abiertas: al guardar en una, la otra **adopta la
       última guardada** sin recargar (manda la última; el deshacer
       de la pestaña que adopta se limpia). No hay hoja de «elige
@@ -159,8 +164,3 @@ real y no lo cubren Node/Chromium.
 Estas pruebas complementan `node --test tests/*.test.mjs`, tsc y el
 E2E; no certifican conformidad normativa ni sustituyen probar en
 dispositivos reales.
-- [ ] Datos y copia: bajo «CSV bote» no se ve ningún resto blanco y la
-      tarjeta termina pegada a la última fila.
-- [ ] Importar el CSV del banco: los movimientos nuevos con importe
-      repetido vienen marcados; al reimportar el mismo archivo no entra
-      ninguno dos veces.

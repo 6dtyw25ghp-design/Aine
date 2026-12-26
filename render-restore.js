@@ -103,6 +103,9 @@ export function scrollAfterRestore({ window: win, document: doc, snapshot,
   sameTab, pendingScroll, reducedMotion: isReduced }) {
   if (pendingScroll) {
     const target = doc.getElementById(pendingScroll);
+    // v280: aterrizar en un plegable lo abre (y ancestros).
+    for (let el = target; el; el = el.parentElement)
+      if (el.tagName === 'DETAILS') el.open = true;
     target?.scrollIntoView({
       behavior: isReduced() ? 'instant' : 'smooth', block: 'start' });
     return 'pending';

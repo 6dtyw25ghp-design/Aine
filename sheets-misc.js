@@ -45,9 +45,9 @@ export function createSheetsMisc(ctx) {
     openSheet(`<h2>¿Qué apuntas?</h2>
       ${hero}
       <p class="menu-context">Dinero</p>
-      <div class="add-grid">${tile('gasto', 'arrowUpRight', 'Gasto')}${tile('ingreso', 'arrowDownLeft', 'Ingreso')}${tile('transfer', 'arrowLeftRight', 'Transferencia')}${tile('shift', 'calendarClock', 'Turno')}</div>
+      <div class="add-grid">${tile('gasto', 'arrowUpRight', 'Gasto')}${tile('ingreso', 'arrowDownLeft', 'Ingreso')}${tile('transfer', 'arrowLeftRight', 'Transferencia')}</div>
       <p class="menu-context secondary">Trabajo</p>
-      <div class="sheet-group">${closeDue ? small('bote', 'coins', 'Bote de hoy') : small('close-day', 'bolt', 'Cerrar el día')}${small('hora', 'clock', 'Ajuste de bolsa')}</div>`, sheet => {
+      <div class="sheet-group">${small('shift', 'calendarClock', 'Turno')}${closeDue ? small('bote', 'coins', 'Bote de hoy') : small('close-day', 'bolt', 'Cerrar el día')}${small('hora', 'clock', 'Ajuste de bolsa')}</div>`, sheet => {
       sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
         chainSheet(() => ({
           'close-day': () => openCloseDay(today()),
@@ -131,10 +131,15 @@ export function createSheetsMisc(ctx) {
         });
         results.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
           chainSheet(() => {
-            if (b.dataset.go === 'movement') openMovementSheet(getState().movements.find(m => m.id === b.dataset.id));
+            if (b.dataset.go === 'movement') { const m = getState().movements.find(x => x.id === b.dataset.id);
+              if (m) openMovementSheet(m); else toast('Eso ya no está.', null, { kind: 'error' }); }
             else if (b.dataset.go === 'payment') {
-              if (b.dataset.type === 'recurring') openRecurringSheet(getState().recurring.find(r => r.id === b.dataset.id));
-              else openScheduledSheet(getState().scheduled.find(x => x.id === b.dataset.id));
+              const pay = b.dataset.type === 'recurring'
+                ? getState().recurring.find(r => r.id === b.dataset.id)
+                : getState().scheduled.find(x => x.id === b.dataset.id);
+              if (!pay) toast('Eso ya no está.', null, { kind: 'error' });
+              else if (b.dataset.type === 'recurring') openRecurringSheet(pay);
+              else openScheduledSheet(pay);
             }
             else if (b.dataset.go === 'day') { setCalMonth(b.dataset.date.slice(0, 7)); setTab('calendario'); render(); openDaySheet(b.dataset.date); }
             // v249 (P1-6): las categorías viven en Finanzas (#fin-categorias),
@@ -354,7 +359,7 @@ export function createSheetsMisc(ctx) {
       const paintFoot = () => {
         const st = getState();
         const account = st.accounts.find(a => a.id === ui.accountId);
-        const sum = I.summarize(ui.items, account, today());
+        const sum = I.summarize(ui.items, account, today(), st.accounts);
         const sk = ui.prepared?.skipped || { fecha: 0, importe: 0, cero: 0, divisa: 0, doble: 0 };
         const invalid = sk.fecha + sk.importe + sk.cero + sk.doble;
         const linked = ui.items.filter(i => i.include && i.payLink).length;
@@ -370,12 +375,22 @@ export function createSheetsMisc(ctx) {
         const keepBox = q('#csv-keep');
         keepBox.hidden = !sum.beforeCutoff;
         if (sum.beforeCutoff) {
-          q('#csv-keep-help').textContent = `${sum.beforeCutoff} ${sum.beforeCutoff === 1 ? 'movimiento es' : 'movimientos son'} del ${fmtDate(sum.cutoff, { day: 'numeric', month: 'short', year: 'numeric' })} o anteriores: el saldo que fijaste ya los incluía, así que no se suman otra vez.`;
+          q('#csv-keep-help').textContent = sum.cutoff && (sum.byAccount || []).every(r => !r.beforeCutoff || r.cutoff === sum.cutoff)
+            ? `${sum.beforeCutoff} ${sum.beforeCutoff === 1 ? 'movimiento es' : 'movimientos son'} del ${fmtDate(sum.cutoff, { day: 'numeric', month: 'short', year: 'numeric' })} o anteriores: el saldo que fijaste ya los incluía, así que no se suman otra vez.`
+            : `${sum.beforeCutoff} ${sum.beforeCutoff === 1 ? 'movimiento es' : 'movimientos son'} anteriores al saldo fijado de su cuenta: esos saldos ya los incluían, así que no se suman otra vez.`;
         }
-        const applyKeep = sum.beforeCutoff > 0 && ui.keepBalance;
-        const now = account ? M.accountBalance(st, account) : 0;
-        const after = now + sum.net - sum.futureNet - (applyKeep ? sum.beforeCutoffNet : 0);
-        q('#csv-balance').textContent = account && sum.chosen ? `Saldo de ${account.name}: ${money(now)} → ${money(after)}. Compáralo con el de tu banco.` : '';
+        // v280: previsión por cuenta afectada.
+        const lines = (sum.byAccount || []).map(row => {
+          const acc = st.accounts.find(a => a.id === row.accountId);
+          if (!acc) return '';
+          const now = M.accountBalance(st, acc);
+          const after = now + row.net - row.futureNet
+            - (ui.keepBalance ? row.beforeCutoffNet : 0);
+          const accName = acc.name;
+          return `Saldo de ${accName}: ${money(now)} → ${money(after)}`;
+        }).filter(Boolean);
+        q('#csv-balance').textContent = lines.length
+          ? `${lines.join(' · ')}. Compáralo con el de tu banco.` : '';
         const go = /** @type {HTMLButtonElement} */ (q('#csv-go'));
         go.disabled = !sum.chosen;
         go.textContent = sum.chosen ? `Importar ${sum.chosen} ${sum.chosen === 1 ? 'movimiento' : 'movimientos'}` : 'Nada que importar';

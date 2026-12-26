@@ -79,7 +79,7 @@ test('v275-13 · barra compacta: scroll con rAF e histéresis', () => {
 test('v275-14 · plegable: altura sin opacity y contador a prueba de interrupción', () => {
   const u = src('util.js');
   assert.doesNotMatch(u, /\{ height: `\$\{from\}px`, opacity:/);
-  assert.match(u, /foldGen/);
+  assert.match(u, /foldAnimating = Math.max\(0, foldAnimating - 1\)/); // v280: cuenta por animación
 });
 
 test('v275-15 · encaje sin sobrepaso: segmentado, interruptor y swipe con ease-ios', () => {

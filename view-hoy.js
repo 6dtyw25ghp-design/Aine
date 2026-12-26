@@ -130,7 +130,7 @@ export function createViewHoy(ctx) {
     }).join('')}</div>` : '';
     return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
-      <p class="home-spend-label">Puedes gastar</p>
+      <p class="home-spend-label">Puedes gastar <span class="home-spend-horizon">hasta el ${horizonLabel}</span></p>
       <p class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-label="${esc(aria)}">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</p>
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${tiles}
@@ -212,7 +212,7 @@ export function createViewHoy(ctx) {
         ${tile('<i class="flow-dot in"></i>Entra', fmtSignedEUR(ms.entra, '+'), 'pos')}
         ${tile('<i class="flow-dot out"></i>Sale', fmtSignedEUR(ms.sale, '−'), 'neg')}
         ${tile('Bote', M.fmtEUR(ms.bote.totalCents), '', ms.bote.days ? `${ms.bote.days} ${ms.bote.days === 1 ? 'día' : 'días'}` : '')}
-        ${tile('Media por día trabajado', media === null ? '—' : M.fmtEUR(media))}
+        ${tile('Media por día con bote', media === null ? '—' : M.fmtEUR(media))}
       </div>
       ${!ms.entra && !ms.sale && !ms.bote.totalCents ? '<p class="muted small home-month-empty">Este mes aún está en blanco: cuando apuntes algo con el botón central, aquí verás cómo va.</p>' : ''}
       <p class="home-month-progress-label" aria-hidden="true">Día ${day} de ${daysInMonth}</p>

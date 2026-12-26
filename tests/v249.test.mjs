@@ -108,7 +108,7 @@ test('v249 P1-7 · privacidad: borrar la cuenta se hace en la app, no pidiendo a
 test('v249 P1-8 · un solo nombre: «Puedes gastar» en Hoy y en Finanzas', () => {
   const st = seed();
   const hoy = hoyHtml(st);
-  assert.match(hoy, /home-spend-label">Puedes gastar</); // v261 héroe
+  assert.match(hoy, /home-spend-label">Puedes gastar /); // v261 héroe
   assert.doesNotMatch(hoy, /Puedo gastar/);
   const fin = finanzasHtml(st, '2026-12');
   assert.match(fin, /spend-kicker">Puedes gastar</);
@@ -286,8 +286,8 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
     'el saldo se fija a fecha efectiva');
 });
 
-test('v249 · versión y caché aine-v279', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v279'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v279'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v279$/m);
+test('v249 · versión y caché aine-v280', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v280'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v280'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v280$/m);
 });

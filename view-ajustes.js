@@ -50,7 +50,7 @@ const segInlineRow = (label, buttons, cls = '') =>
   `<div class="set-row set-seg-inline"><span class="set-label">${esc(label)}</span>` +
   `<div class="segmented m-0${cls ? ' ' + cls : ''}" role="group" aria-label="${esc(label)}">${buttons}</div></div>`;
 const valueLink = (act, ico, color, title, value, scroll = '') =>
-  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}${chev}</button>`;
+  `<button class="set-row set-link" data-action="${act}"${scroll ? ` data-tab="finanzas" data-scroll="${scroll}" data-push="1" data-fin-current="1"` : ''}>${tile(ico, color)}${lines(title, '')}${value ? `<span class="set-value">${value}</span>` : ''}${chev}</button>`;
 const empty = text => `<p class="set-row set-empty">${text}</p>`;
 const hours = min => (min / 60).toString().replace('.', ',');
 
@@ -159,7 +159,7 @@ export function createViewAjustes(ctx) {
     const dinero = group('Dinero', `
         ${valueLink('goto', 'euro', 'green', 'Cuentas', getState().accounts.length, 'fin-cuentas')}
         ${valueLink('goto', 'chart', 'orange', 'Presupuestos', Object.keys(s.budgets?.gasto || {}).length + Object.keys(s.budgets?.ingreso || {}).length, 'fin-categorias')}
-        ${valueLink('goto', 'tag', 'purple', 'Categorías', '', 'fin-categorias')}
+        ${valueLink('goto', 'tag', 'purple', 'Categorías', '', 'fin-gestionar-categorias')}
         ${inputRow('Salario (opcional)', 'set-salary',
           `inputmode="decimal" placeholder="Sin fijar" value="${s.salaryCents ? (s.salaryCents / 100).toFixed(2).replace('.', ',') : ''}"`, '€/mes',
           ['Solo referencia: no entra en la previsión.', 'Cada mes cobras una cantidad distinta, así que Áine nunca cuenta una nómina media.'])}

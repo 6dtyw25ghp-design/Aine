@@ -144,7 +144,7 @@ export function createViewFinanzas(ctx) {
         <div class="fin-tile fin-tile-wide"><span class="fin-tile-label">Bote cobrado</span><span class="fin-tile-value">${M.fmtEUR(ms.bote.totalCents)}${ms.bote.days ? ` <span class="fin-tile-detail">· ${dias(ms.bote.days)}</span>` : ''}</span></div>
       </div>
       <p class="muted small mt-8">${esc(entraDetail)}</p>
-      ${forecastBote !== null ? `<p class="muted small mt-8">Previsión: a tu media por día trabajado, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos <strong class="forecast-amount">${M.fmtEUR(forecastBote)}</strong> de bote.</p>` : ''}
+      ${forecastBote !== null ? `<p class="muted small mt-8">Previsión: a tu media por día con bote, y si se cumplen los turnos previstos que quedan, ${monthLabel} cerraría con unos <strong class="forecast-amount">${M.fmtEUR(forecastBote)}</strong> de bote.</p>` : ''}
     </section>
 `;
 
@@ -246,7 +246,7 @@ export function createViewFinanzas(ctx) {
       <button data-action="transfer">${icon('arrowLeftRight')}Transferencia</button>
     </div>
 `;
-    const gestionarCategorias = `<details class="fold cat-manage">
+    const gestionarCategorias = `<details class="fold cat-manage" id="fin-gestionar-categorias">
       <summary>Gestionar categorías<span class="chev" aria-hidden="true">›</span></summary>
       <div class="fold-body">
       <div class="chips">${M.normalizeCategories(getState().categories)[getFinCatKind()].map(c =>

@@ -22,6 +22,8 @@ export function createActions(ctx) {
     exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup, openAuthSheet,
     openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync, syncClient,
     setSyncStatus, bumpSyncGeneration, field, clearHistory, exportErrorLog, clearErrorLog, gesturesOff, setGesturesOff, deleteLegacyCopy } = ctx;
+  // v280: id obsoleto avisa, no abre «nuevo».
+  const stale = () => toast('Eso ya no está.', null, { kind: 'error' });
   const actions = {
   search: openSearch,
   setup: openSetup,
@@ -64,7 +66,8 @@ export function createActions(ctx) {
   'restore-auto': el => restoreAutoBackup(),
   'restore-auto-prev': el => restoreAutoBackup('prev'),
   'restore-auto-prev2': el => restoreAutoBackup('prev2'),
-  adjust: el => openAdjustSheet(el.dataset.id),
+  adjust: el => getState().accounts.some(a => a.id === el.dataset.id)
+    ? openAdjustSheet(el.dataset.id) : stale(),
   'bote-hoy': el => openBoteSheet(el.dataset.date || today()),
   'week-bote': el => openBoteSheet(el.dataset.date),
   'close-day': el => openCloseDay(el.dataset.date || today()),
@@ -82,7 +85,14 @@ export function createActions(ctx) {
       getState().shifts.some(x => x.date === M.addDays(base, i)) &&
       !getState().shifts.some(x => x.date === M.addDays(base, i + 7)) &&
       !getState().bote.some(b => b.date === M.addDays(base, i + 7)));
-    if (!copyable) { toast('Nada que copiar: la semana siguiente ya está marcada.', null, { kind: 'error' }); return; }
+    if (!copyable) {
+      const hasSource = Array.from({ length: 7 }, (_, i) => i)
+        .some(i => getState().shifts.some(x => x.date === M.addDays(base, i)));
+      toast(hasSource
+        ? 'Nada que copiar: la semana siguiente ya está marcada.'
+        : 'Nada que copiar: esta semana no tiene turnos marcados.',
+        null, { kind: 'error' }); return;
+    }
     dispatch({ msg: 'Semana copiada a la siguiente.',
       mutate: () => M.copyWeek(getState(), base) });
   },
@@ -94,6 +104,8 @@ export function createActions(ctx) {
         nav.pushFrom = nav.tab; nav.pushBack = nav.tab; nav.pushBackSub = nav.subView;
       }
       nav.tab = el.dataset.tab; nav.subView = null;
+      // v280: Ajustes→Finanzas aterriza en el mes en curso.
+      if (el.dataset.finCurrent) { nav.finMonth = today().slice(0, 7); nav.finShow = 120; }
       nav.pendingScroll = el.dataset.scroll || null; savePrefs(); },
     after: () => {} }),
   // v195: subpantalla push dentro de la pestaña (índice de Ajustes,
@@ -104,7 +116,8 @@ export function createActions(ctx) {
       nav.subView = null; nav.subAnim = 'pop'; } }),
   day: el => openDaySheet(el.dataset.date),
   'hora-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.horaShow += 12; } }),
-  'hora-edit': el => openHoraAdjust(getState().hora.find(h => h.id === el.dataset.id)),
+  'hora-edit': el => { const h = getState().hora.find(x => x.id === el.dataset.id);
+    return h ? openHoraAdjust(h) : stale(); },
   month: el => dispatch({ undo: false, persist: false, mutate: () => { nav.monthSlide = Number(el.dataset.d) > 0 ? 1 : -1; nav.calMonth = shiftPeriod(nav.calMonth, Number(el.dataset.d)); },
     after: () => announce(capFirst(monthName(nav.calMonth))) }),
   // v217 (S4): Mes|Semana (pref local) y navegación semanal. El mes
@@ -161,6 +174,7 @@ export function createActions(ctx) {
       const { marked, skippedBote, already, countable, weekendHoliday, countableByYear } =
         M.vacationRangePlan(getState(), from, to,
           { mode: vacMode(), holidayName });
+      if (!marked && already) { toast('Esos días ya son vacaciones: nada nuevo que marcar.', null, { kind: 'info' }); return; }
       if (!marked && !already) { toast('Nada que marcar: esos días tienen bote y quedan como trabajados.', null, { kind: 'error' }); return; }
       const yearLines = Object.entries(countableByYear).sort()
         .map(([y, n]) => `En ${y} pasarías a ${vacUsedCount(Number(y)) + n} de ${dias(getState().settings.vacationDays)} ${getState().settings.vacationDays === 1 ? 'usado' : 'usados'}.`)
@@ -222,7 +236,8 @@ export function createActions(ctx) {
       paint();
     });
   },
-  movement: el => openMovementSheet(getState().movements.find(m => m.id === el.dataset.id)),
+  movement: el => { const m = getState().movements.find(x => x.id === el.dataset.id);
+    return m ? openMovementSheet(m) : stale(); },
   'delete-movement': el => deleteMovement(el.dataset.id),
   'add-movement': el => openMovementSheet(),
   'add-recurring': el => openRecurringSheet(),
@@ -258,9 +273,11 @@ export function createActions(ctx) {
           !M.isDateStr(getState().settings.nextPayDate))
         getState().settings.nextPayDate = M.addDays(today(), 30);
     } }),
-  'edit-payment': el => el.dataset.type === 'recurring'
-    ? openRecurringSheet(getState().recurring.find(r => r.id === el.dataset.id))
-    : openScheduledSheet(getState().scheduled.find(p => p.id === el.dataset.id)),
+  'edit-payment': el => { const pay = el.dataset.type === 'recurring'
+      ? getState().recurring.find(r => r.id === el.dataset.id)
+      : getState().scheduled.find(p => p.id === el.dataset.id);
+    if (!pay) return stale();
+    return el.dataset.type === 'recurring' ? openRecurringSheet(pay) : openScheduledSheet(pay); },
   'delete-payment': el => {
     const pay = el.dataset.type === 'recurring'
       ? getState().recurring.find(r => r.id === el.dataset.id)
@@ -354,7 +371,7 @@ export function createActions(ctx) {
     const v = $('#new-category').value.trim().slice(0, 80); // v206: recortar antes de duplicados
     const kind = el.dataset.kind || nav.finCatKind;
     const cats = M.normalizeCategories(getState().categories);
-    if (!v) return;
+    if (!v) { toast('Pon un nombre a la categoría.', null, { kind: 'error' }); return; }
     if (v === '__proto__') {
       toast('Ese nombre de categoría no se puede usar.', null, { kind: 'error' }); return;
     }

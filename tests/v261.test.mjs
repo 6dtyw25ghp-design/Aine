@@ -70,7 +70,7 @@ test('v261-1 · Hoy: orden Mi dinero → día → Este mes → Tu semana → Lo 
   assert.match(html, /<h1>Hoy<\/h1>/);
   assert.match(html, /data-action="search"/);
   assert.doesNotMatch(html, /Horas y vacaciones|Cómo se calcula/);
-  assert.equal((html.match(/>Puedes gastar</g) || []).length, 1, 'visible una sola vez (aria lo nombra)');
+  assert.equal((html.match(/>Puedes gastar /g) || []).length, 1, 'visible una sola vez (aria lo nombra)'); // v280: + «hasta el X»
 });
 
 test('v261-2 · Mi dinero: Puedes gastar héroe, tiles de cuentas y total secundario', () => {
@@ -80,7 +80,7 @@ test('v261-2 · Mi dinero: Puedes gastar héroe, tiles de cuentas y total secund
     html.indexOf('data-home-section="workday"'));
   const f = M.forecast(st, TODAY);
   assert.match(hero, /Mi dinero/);
-  assert.match(hero, /home-spend-label[^>]*>Puedes gastar</);
+  assert.match(hero, /home-spend-label[^>]*>Puedes gastar /);
   // v267: decimales héroe en span menor; mismo valor del forecast.
   const heroText = hero.replace(/<span class="hero-cents">/g, '').replace(/<\/span>/g, '');
   assert.ok(heroText.includes(`home-spend-amount selectable${f.puedesGastar < 0 ? ' neg' : ''}" aria-label=`),
@@ -97,7 +97,7 @@ test('v261-3 · Este mes en tiles + barra de mes; Tu semana abierta', () => {
   const html = hoyHtml(seed());
   const month = html.slice(html.indexOf('data-home-section="month"'),
     html.indexOf('data-home-section="week"'));
-  for (const label of ['Entra', 'Sale', 'Bote', 'Media por día trabajado'])
+  for (const label of ['Entra', 'Sale', 'Bote', 'Media por día con bote'])
     assert.ok(month.includes(label), label);
   assert.match(month, /home-month-progress[^>]*role="progressbar"/);
   assert.ok(month.includes(M.fmtEUR(5000)), 'media bote 100 € / 2 días');
@@ -169,8 +169,8 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
   assert.match(block, /\.home-month-progress/);
 });
 
-test('v261-10 · versión aine-v279', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v279'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v279'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v279$/m);
+test('v261-10 · versión aine-v280', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v280'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v280'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v280$/m);
 });

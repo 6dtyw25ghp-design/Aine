@@ -299,6 +299,7 @@ export function createGestures(ctx) {
         springTo(restingX(TABS.findIndex(t => t.id === target)), vel);
       };
       bar.onpointerdown = e => {
+        if (barState.dragging) return;
         if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
         const btn = e.target.closest?.('[data-tab]');
         const g = measure(); // una sola lectura de layout, al agarrar
@@ -358,8 +359,9 @@ export function createGestures(ctx) {
         dragX = e.clientX;
         if (!dragRaf) dragRaf = requestAnimationFrame(paintDrag);
       };
-      const finish = e => { if (e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); }
+      const finish = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
+        if (e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); }
         clearTimeout(longTimer); longTimer = null;
         barState.btns.forEach(b => b.classList.remove('add-pressing'));
         if (longFired) { // la pulsación larga ya abrió Bote: sin menú ni ghost
@@ -463,6 +465,8 @@ export function createGestures(ctx) {
         // fila (pago/movimiento) dejaría de responder al toque simple.
         sx = e.clientX; sy = e.clientY; baseDx = currentTranslate(content).x; dx = baseDx;
         active = true; horizontal = false; pid = e.pointerId;
+        // v280: pintar lo visual antes de quitar la transición.
+        content.style.transform = `translate3d(${baseDx}px,0,0)`;
         track.start(e.clientX, e.clientY); content.style.transition = 'none';
       });
       content.addEventListener('pointermove', e => {
@@ -600,6 +604,7 @@ export function createGestures(ctx) {
         active = true; horizontal = false;
         baseX = currentTranslate(track).x; dx = baseX;
         trackVel.start(t.clientX, t.clientY);
+        paint(baseX);
         track.style.transition = 'none'; track.style.willChange = 'transform';
       }, { passive: true });
       track.addEventListener('touchmove', e => {
@@ -656,6 +661,7 @@ export function createGestures(ctx) {
   // se acumulaban listeners y el segundo onBack leía pushBack ya null
   // (pestaña null). Un solo listener, handler mutable actualizado.
   let edgeBackHandler = null;
+  let edgePointerId = null; // v280: un solo puntero manda en el borde
   const edgeBackBound = new WeakSet();
   function bindEdgeBack(root, onBack) {
     edgeBackHandler = onBack;
@@ -665,8 +671,10 @@ export function createGestures(ctx) {
       const onBack = edgeBackHandler;
       if (!onBack || gesturesOff() || reducedMotion()) return;
       if (e.pointerType === 'mouse' || e.clientX > 24 || $('.sheet')) return;
+      if (edgePointerId !== null || e.isPrimary === false) return;
+      edgePointerId = e.pointerId;
       const page = root.firstElementChild;
-      if (!page) return;
+      if (!page) { edgePointerId = null; return; }
       const track = tracker(); track.start(e.clientX, e.clientY);
       let dx = 0, active = false, edgeRaf = 0;
       const move = ev => {
@@ -680,6 +688,7 @@ export function createGestures(ctx) {
       };
       const end = ev => {
         if (ev.pointerId !== e.pointerId) return;
+        edgePointerId = null;
         removeEventListener('pointermove', move); removeEventListener('pointerup', end);
         removeEventListener('pointercancel', end);
         if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
@@ -702,6 +711,11 @@ export function createGestures(ctx) {
   }
   // Push/pop iOS (v276): vistas opacas a pantalla completa, misma
   // geometría, dim separado; sin opacity de página (ghosting v275).
+  // v280: sin push, fuera clon fantasma.
+  function clearPushGhost() {
+    document.querySelectorAll('.push-out').forEach(el => el.remove());
+    document.body.classList.remove('nav-animating');
+  }
   function animatePush(page, outgoing, kind) {
     document.querySelectorAll('.push-out').forEach(el => el.remove());
     page.getAnimations?.().forEach(a => a.cancel());
@@ -761,7 +775,7 @@ export function createGestures(ctx) {
     }
   };
   return {
-    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush,
+    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush, clearPushGhost,
     repositionPill: () => repositionPill?.(),
     resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
   };

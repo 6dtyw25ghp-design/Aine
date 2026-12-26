@@ -119,7 +119,7 @@ test('v260-4 · mes en cifras en tiles con importe acotado por tile (cqw)', () =
   assert.match(html, /fin-tile[^>]*>[\s\S]*?Trabajados/);
   assert.match(html, /Libres/);
   assert.ok(html.includes(M.fmtEUR(1234567 + 5000)), 'bote del mes entero');
-  assert.match(html, /Media por día trabajado/);
+  assert.match(html, /Media por día con bote/);
   assert.ok(html.indexOf('cal-bolsas') < html.indexOf('El mes en cifras'));
   const css = src('ios.css');
   assert.match(css, /\.fin-tile\{[^}]*container-type:inline-size/, 'tiles con container (v259)');
@@ -165,8 +165,8 @@ test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con form
   assert.match(block, /\.cal \.day \.meta\.amt\{[^}]*color:/, 'bote en verde');
 });
 
-test('v260-8 · versión aine-v279', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v279'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v279'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v279$/m);
+test('v260-8 · versión aine-v280', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v280'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v280'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v280$/m);
 });
