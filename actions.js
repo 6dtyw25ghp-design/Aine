@@ -403,7 +403,7 @@ export function createActions(ctx) {
     // Guardar. Validar primero; mutar solo dentro de dispatch (5.2),
     // que restaura el estado si guardar falla.
     const id = e.target.id;
-    if (!['set-work', 'set-vac', 'set-salary', 'set-municipality', 'set-next-pay', 'set-weekly-contract', 'set-day-cutoff'].includes(id)) return;
+    if (!['set-work', 'set-vac', 'set-salary', 'set-next-pay', 'set-weekly-contract', 'set-day-cutoff'].includes(id)) return;
     const v = e.target.value;
     const invalid = msg => { toast(msg, null, { kind: 'error' }); render(); };
     let apply = null;
@@ -436,9 +436,7 @@ export function createActions(ctx) {
       if (n === null || n > 12) { invalid('Hora de cambio de día no válida (0-12): no se ha guardado.'); return; }
       apply = () => { if (n > 0) getState().settings.dayCutoffHour = n;
         else delete getState().settings.dayCutoffHour; };
-    } else {
-      apply = () => { getState().settings.municipality = v.trim().slice(0, 60); };
-    }
+    } else return;
     dispatch({ undo: false, msg: 'Ajuste guardado.', mutate: apply });
   }
   return { actions, handleChange };

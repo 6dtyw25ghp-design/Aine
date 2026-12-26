@@ -185,8 +185,7 @@ export function createViewHoy(ctx) {
     const c = hm.coming;
     return `<section class="card home-coming" aria-label="Lo que viene">
       <div class="pending-head"><h2>Lo que viene</h2>
-      ${c.overdueCount?`<span class="overdue-summary">${c.overdueCount} ${c.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(c.overdueCents)}</span>`
-        : `<span class="count">${c.total}</span>`}</div>
+      <span class="count">${c.total}</span></div>
       ${c.empty ? `<p class="muted">Nada pendiente.${c.nextPayment?` Siguiente pago: ${esc(c.nextPayment.name)}, ${relDate(c.nextPayment.date,hm.today)}.`:' '}</p>`
         : c.visible.map(x=>comingRow(x,hm)).join('')}
       ${c.total>hm.coming.visible.length?`<button class="btn secondary home-more" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos">Ver todo (${c.total})</button>`:''}

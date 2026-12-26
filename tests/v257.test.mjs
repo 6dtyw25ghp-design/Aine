@@ -125,13 +125,13 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.match(html, /Gastos registrados/);
   assert.match(html, /Neto registrado/);
   assert.match(html, /Media mensual/);
-  assert.match(html, /ahorrado/);
+  assert.match(html, /% neto registrado/);
   // v261: las bolsas ya no duplican en Finanzas; viven en Calendario.
   assert.doesNotMatch(html, /Trabajo y descanso|Bolsa de días libres|Bolsa de horas/);
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
-test('v257-8 · versión aine-v281', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v281'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v281'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v281$/m);
+test('v257-8 · versión aine-v282', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v282'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v282'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v282$/m);
 });

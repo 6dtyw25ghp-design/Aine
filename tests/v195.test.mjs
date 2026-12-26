@@ -174,7 +174,7 @@ test('v195 · Ajustes: índice iOS con subpantallas push y Avanzado oculto', () 
     assert.ok(dinero.includes(t), `Dinero: ${t}`);
   const turnos = ajustesHtml(st, 'turnos');
   for (const t of ['Jornada de referencia', 'Contrato semanal', 'Hora de cambio de día',
-    'Vacaciones', 'Festivos de referencia', 'Municipio', 'Festivos locales'])
+    'Vacaciones', 'Festivos de referencia', 'Festivos locales'])
     assert.ok(turnos.includes(t), `Turnos: ${t}`);
   assert.match(ajustesHtml(st, 'apariencia'), /Tema/);
   assert.match(ajustesHtml(st, 'datos'), /Exportar copia/);
@@ -198,6 +198,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v281'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v281'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v282'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v282'/);
 });

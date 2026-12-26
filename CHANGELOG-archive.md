@@ -1,3 +1,22 @@
+## aine-v274 · Revisión exhaustiva: UI, accesibilidad y código (Adri)
+
+- **Hecho:** setup —«Atrás» oculto ya no reserva fila en el paso 1, el
+  cambio de paso se anuncia (aria-live) y el foco va al título del paso—;
+  bienvenida compacta a texto grande para que «Fijar mi dinero» se vea
+  sin scroll a 320; chips «Repetir esta semana» de al menos 44px;
+  título de la barra compacta 44×44; meses del gráfico de Finanzas con
+  zona ampliada y selección por centro más cercano.
+- **Hecho:** `package.json` raíz honesto (ya no duplica el del E2E);
+  SUPABASE.md alineado con el registro público abierto; workflows
+  preparados con suelo de tests (1121) y tsc 5.9.3 al día, sin tocar
+  los reales; E2E puede servir `dist/` con `AINE_E2E_ROOT=dist`.
+  Test primero en rojo (`tests/v274.test.mjs`, 11 casos). v266 archivada (≤8 entradas).
+- **Parcial:** veredicto en iPhone y WebKit pendientes; nada declarado
+  «verificado en iPhone».
+- **No hecho:** cifras, formato, Supabase/SQL y su configuración,
+  cifrado, ledger, tombstones, scripts viejos, workflows reales,
+  registro público, barra YouTube/trisquel y paleta sin tocar.
+
 ## aine-v273 · Revisión exhaustiva: datos (Adri)
 
 - **Hecho:** borrar un pago suelta el enlace de los movimientos que

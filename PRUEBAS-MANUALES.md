@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v281)
+# Pruebas manuales de Áine (estado aine-v282)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -18,6 +18,13 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
       como de producción. Nunca usar la cuenta ni los datos reales.
 - [ ] Sin cuenta, los datos viven solo en el aparato
       (`aine-data-v1`, espejo localStorage + IndexedDB).
+- [ ] v282: vencidos una vez en Hoy (píldora), pagos fijos sin
+      repetir en Finanzas, resumen sin totales repetidos y «% neto
+      registrado», barra de categorías con % y leyenda, vacío de
+      Movimientos correcto por filtro, sin campo Municipio, hoja de
+      cuenta con un solo «Guardar cuenta», cambiar
+      Gasto/Ingreso/Transferencia conserva lo tecleado y búsqueda sin
+      bote triplicado.
 - [ ] v281: con cuenta de prueba, sincronizar y cerrar la app justo
       al terminar; al reabrir no debe decir «Sincronizado» si el
       guardado local no se confirmó (queda pendiente/error con

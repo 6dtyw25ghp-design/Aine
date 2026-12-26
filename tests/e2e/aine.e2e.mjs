@@ -383,7 +383,7 @@ export const scenarios = [
     await page.locator('.account-row[data-id="ahorro"]').click();
     await page.waitForSelector('#a-exclude');
     await page.click('#a-exclude');
-    await page.click('#a-rename');
+    await page.click('#a-save');
     await page.waitForTimeout(600);
     const st = await storedState(page);
     assert.equal(st.accounts.find(a => a.id === 'ahorro').excludeFromSpendable, true);

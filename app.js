@@ -511,7 +511,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && target.id === 'new-category') {
     e.preventDefault(); $('[data-action="add-category"]')?.click(); return;
   }
-  if (e.key === 'Enter' && ['set-work', 'set-vac', 'set-salary', 'set-municipality'].includes(target.id)) {
+  if (e.key === 'Enter' && ['set-work', 'set-vac', 'set-salary'].includes(target.id)) {
     e.preventDefault(); target.blur(); return; // blur dispara el guardado inmediato
   }
   if (e.key === 'Tab') {
@@ -640,8 +640,8 @@ try {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (esIOS && !instalada && state.onboarded &&
       !localStorage.getItem('aine-aviso-instalar-v1')) {
-    localStorage.setItem('aine-aviso-instalar-v1', '1');
-    setTimeout(() => toast('Para que el iPhone no borre tus datos: Compartir → «Añadir a pantalla de inicio». Y exporta una copia en Ajustes.', null, { duration: 9000 }), 2500);
+    setTimeout(() => { localStorage.setItem('aine-aviso-instalar-v1', '1');
+      toast('Para que el iPhone no borre tus datos: Compartir → «Añadir a pantalla de inicio». Y exporta una copia en Ajustes.', null, { kind: 'info', duration: 9000 }); }, 2500);
   }
 } catch { /* aviso opcional */ }
 // Enlace de recuperación del correo: #access_token=…&type=recovery.

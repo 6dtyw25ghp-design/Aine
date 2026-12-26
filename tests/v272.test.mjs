@@ -7,7 +7,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v272-1 · PRUEBAS-MANUALES al día: versión, Hoy, bote pendiente trabajado', () => {
   const p = src('PRUEBAS-MANUALES.md');
-  assert.match(p, /estado aine-v281/);
+  assert.match(p, /estado aine-v282/);
   assert.doesNotMatch(p, /bajo Banco, «Puedes gastar»/);
   assert.match(p, /«Puedes gastar»\s+como cifra héroe/);
   assert.doesNotMatch(p, /ni el día como trabajado hasta apuntar el cobrado/);
@@ -40,9 +40,9 @@ test('v272-4 · RESULTADOS marcado histórico, no estado actual', () => {
   assert.match(r, /No es el estado actual/);
 });
 
-test('v272-5 · versión aine-v281', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v281'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v281$/m);
+test('v272-5 · versión aine-v282', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v282'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v282$/m);
 });
 
 test('v272-6 · E2E rojos de v270 corregidos por causa', () => {

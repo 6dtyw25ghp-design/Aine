@@ -57,14 +57,13 @@ test('v209: «Calendario» en la barra a 320 (v211: sin nombre visible)', () => 
 test('v209: cabecera «Lo que viene» en una línea con texto grande', () => {
   assert.match(ios,
     /\.pending-head h2\{white-space:nowrap;font-size:max\(12px,min\(1\.25rem,5\.2vw\)\)\}/);
-  assert.match(ios,
-    /\.pending-head \.overdue-summary\{margin:0;white-space:nowrap;font-size:max\(12px,min\(\.9375rem,3\.9vw\)\)\}/);
+  assert.doesNotMatch(ios, /overdue-summary/); // v282: resumen una sola vez (píldora)
 });
 
 test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(15,15,15,\.48\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.20\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v281'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v281'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v282'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v282'/);
 });

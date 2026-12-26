@@ -207,7 +207,8 @@ test('2.2 Movimientos: filtros plegados tras Filtrar y chip de pendientes', () =
 test('2.2 Pagos: vencidos y pendientes primero, apuntados y fecha fija después', () => {
   const html = finView(seed()).renderFinanzas();
   noUndefined(html);
-  order(html, ['>Vencidos<', '>Pendientes<', '>Ya apuntados<', '>Con fecha fija<']);
+  order(html, ['>Vencidos<', '>Pendientes<', '>Ya apuntados<']);
+  assert.doesNotMatch(html, /Con fecha fija|Otros pagos fijos/); // v282: representados no se repiten
   const vencidos = html.slice(html.indexOf('>Vencidos<'), html.indexOf('>Pendientes<'));
   assert.match(vencidos, /Coche/);
   const pendientes = html.slice(html.indexOf('>Pendientes<'), html.indexOf('>Ya apuntados<'));

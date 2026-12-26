@@ -8,7 +8,7 @@ export function createSheetsDinero(ctx) {
     bindAmountKeypad, field, signField, accountOptions, categoryOptions, renameCategoryEverywhere,
     deleteCategoryReassignEverywhere, recurringStart, today, getFinMonth, openBoteSheet,
     openContextMenu, prefs = {}, savePrefs = () => {} } = ctx;
-  function openTransferSheet() {
+  function openTransferSheet(draft = null) {
     const [first, second] = getState().accounts;
     // v219 A1: misma hoja que Gasto/Ingreso (segmentado, importe
     // grande y teclado propio), no un formulario con input decimal:
@@ -20,16 +20,19 @@ export function createSheetsDinero(ctx) {
         <button type="button" data-kind="mover" class="active">Transferencia</button></div>
       ${amountKeypadHTML('t', { compact: true, part: 'display' })}
       <div class="sheet-group movement-fields">
-        <label class="sheet-row"><span>Desde</span><select id="t-from" aria-label="Desde">${accountOptions(first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Desde</span><select id="t-from" aria-label="Desde">${accountOptions(draft?.accountId || first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
         <label class="sheet-row"><span>Hasta</span><select id="t-to" aria-label="Hasta">${accountOptions(second?.id || first?.id)}</select><span class="chev" aria-hidden="true">›</span></label>
-        <label class="sheet-row"><span>Fecha</span><input type="date" id="t-date" value="${today()}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
+        <label class="sheet-row"><span>Fecha</span><input type="date" id="t-date" value="${esc(draft?.date || today())}" aria-label="Fecha"><span class="chev" aria-hidden="true">›</span></label>
       </div>
       ${amountKeypadHTML('t', { compact: true, part: 'keys' })}
       <button class="btn" id="t-save">Hacer transferencia</button>`, sheet => {
-      const amount = bindAmountKeypad(sheet, 't', { initialCents: 0, source: 'gasto' });
+      const amount = bindAmountKeypad(sheet, 't', { initialCents: draft?.cents || 0, source: 'gasto' });
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
-        if (b.dataset.kind !== 'mover')
-          openSheetAfterClose(() => openMovementSheet(null, b.dataset.kind));
+        if (b.dataset.kind !== 'mover') {
+          const draft2 = { cents: amount.cents(), date: $('#t-date', sheet).value,
+            accountId: $('#t-from', sheet).value, note: draft?.note || '', category: draft?.category || '' };
+          openSheetAfterClose(() => openMovementSheet(null, b.dataset.kind, draft2));
+        }
       });
       $('#t-save', sheet).onclick = () => {
         const from = $('#t-from', sheet).value, to = $('#t-to', sheet).value;
@@ -118,7 +121,7 @@ export function createSheetsDinero(ctx) {
       for (const p of getState().scheduled) if (p.paidMovementId === id) p.paidMovementId = null;
     } });
   }
-  function openMovementSheet(existing = null, presetKind = 'gasto') {
+  function openMovementSheet(existing = null, presetKind = 'gasto', draft = null) {
     // El movimiento del bote se edita desde su hoja, para que nunca se desincronicen.
     if (existing?.link?.type === 'bote') { openBoteSheet(existing.date); return; }
     // v250 P2-15: última categoría/cuenta de ese tipo, pref local del
@@ -128,7 +131,10 @@ export function createSheetsDinero(ctx) {
       ? last.category : 'Otros';
     const lastAcc = last && getState().accounts.some(a => String(a.id) === String(last.accountId))
       ? last.accountId : M.bankAccount(getState()).id;
-    const m = existing || { date: today(), kind: presetKind, amountCents: 0, accountId: lastAcc, category: lastCat, note: '' };
+    const m = existing || { date: draft?.date || today(), kind: presetKind, amountCents: draft?.cents || 0,
+      accountId: draft?.accountId && getState().accounts.some(a => String(a.id) === String(draft.accountId)) ? draft.accountId : lastAcc,
+      category: draft?.category && M.categoriesFor(getState(), presetKind).includes(draft.category) ? draft.category : lastCat,
+      note: draft?.note || '' };
     let kind = m.kind;
     const title = existing ? 'Editar movimiento' : kind === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
     openSheet(`<h2>${title}</h2>
@@ -163,13 +169,20 @@ export function createSheetsDinero(ctx) {
         if (warn && !yaEstaba)
           box.textContent = `Ojo: el saldo fijado de ${warn.accountName} (${fmtDate(warn.openingDate)}) ${warn.text}.`;
       };
-      amount = bindAmountKeypad(sheet, 'm', { initialCents: existing ? m.amountCents : 0,
+      amount = bindAmountKeypad(sheet, 'm', { initialCents: existing ? m.amountCents : draft?.cents || 0,
         source: kind, onChange: paintOpeningWarn });
       paintOpeningWarn();
+      let catTouched = !!draft?.category;
+      $('#m-category', sheet).addEventListener('change', () => { catTouched = true; });
       $('#m-date', sheet).addEventListener('change', () => paintOpeningWarn());
       $('#m-account', sheet).addEventListener('change', () => paintOpeningWarn());
       sheet.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
-        if (b.dataset.kind === 'mover') { openSheetAfterClose(() => openTransferSheet()); return; }
+        if (b.dataset.kind === 'mover') {
+          const draft2 = { cents: amount.cents(), date: $('#m-date', sheet).value,
+            accountId: $('#m-account', sheet).value, note: $('#m-note', sheet).value,
+            category: $('#m-category', sheet).value };
+          openSheetAfterClose(() => openTransferSheet(draft2)); return;
+        }
         kind = b.dataset.kind;
         if (!existing) {
           sheet.querySelector('.sheet-head h2').textContent = kind === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
@@ -180,7 +193,7 @@ export function createSheetsDinero(ctx) {
         const catSel = $('#m-category', sheet);
         const remembered = prefs.lastMovement?.[kind]?.category;
         if (catSel) catSel.innerHTML = categoryOptions(
-          remembered && M.categoriesFor(getState(), kind).includes(remembered)
+          !catTouched && remembered && M.categoriesFor(getState(), kind).includes(remembered)
             ? remembered : catSel.value, kind);
         paintOpeningWarn();
       });
@@ -467,8 +480,7 @@ export function createSheetsDinero(ctx) {
     openSheet(`<h2>${esc(a.name)}</h2>
       <p class="muted">Saldo actual en Áine: <strong class="text-strong">${M.fmtEUR(M.accountBalance(getState(), a))}</strong>.
       ${a.openingDate ? `Saldo de partida desde el ${fmtDate(a.openingDate)}.` : 'Todavía sin fijar.'}${M.accountProgrammedCents(getState(), a) ? ` Programado: ${M.fmtEUR(M.accountProgrammedCents(getState(), a))} (aún no cuenta).` : ''}</p>
-      ${signField('Tu saldo real hoy (€)', 'a-amount', 'placeholder="0,00"')}
-      <button class="btn" id="a-save">Ajustar al saldo real</button>
+      ${signField('Tu saldo real hoy (€)', 'a-amount', 'placeholder="Déjalo vacío si no lo ajustas"')}
       ${field('Nombre', `<input id="a-name" value="${esc(a.name)}">`)}
       <div class="field"><label>Tipo</label><div class="segmented seg-${typeOptions.length}" id="a-type">
         ${typeOptions.map(([v, l]) =>
@@ -477,7 +489,7 @@ export function createSheetsDinero(ctx) {
       <div class="row plain"><span class="grow"><span class="title lg">No contar en «puedes gastar»</span>
         <span class="detail lg">Útil para ahorro o dinero que no quieres tocar</span></span>
         <button type="button" class="switch ${exclude ? 'on' : ''}" id="a-exclude" role="switch" aria-label="No contar en «puedes gastar»" aria-checked="${exclude}"></button></div>
-      <button class="btn secondary mb-10" id="a-rename">Guardar nombre y tipo</button>
+      <button class="btn mb-10" id="a-save">Guardar cuenta</button>
       ${blocker
         ? `<p class="muted small">${esc(blocker)}</p>`
         : '<button class="btn danger" id="a-delete">Borrar cuenta</button>'}`, sheet => {
@@ -488,24 +500,26 @@ export function createSheetsDinero(ctx) {
       $('#a-exclude', sheet).onclick = e => { exclude = !exclude;
         e.currentTarget.classList.toggle('on', exclude);
         e.currentTarget.setAttribute('aria-checked', String(exclude)); };
+      // v282: un solo guardar — saldo tecleado, nombre, tipo y «no
+      // contar» se aplican juntos; vacío = no ajustar el saldo.
       $('#a-save', sheet).onclick = () => {
-        const cents = M.parseEUR($('#a-amount', sheet).value);
-        if (cents === null) { toast('Importe no válido.', null, { kind: 'error' }); return; }
-        if (dispatch({ msg: `${a.name} ajustado.`, mutate: () => M.adjustAccount(getState(), a.id, cents, today()) }) === false) return;
-        announce(`Saldo de ${a.name} ajustado a ${M.fmtEUR(cents)}.`); closeSheet();
-      };
-      $('#a-rename', sheet).onclick = () => {
         const name = $('#a-name', sheet).value.trim();
         if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); return; }
         if (getState().accounts.some(x => x.id !== a.id && M.normalizeText(x.name) === M.normalizeText(name))) {
           toast('Ya tienes otra cuenta con ese nombre.', null, { kind: 'error' }); return;
         }
-        dispatch({ msg: 'Cuenta actualizada.', mutate: () => {
+        const raw = $('#a-amount', sheet).value.trim();
+        const cents = raw ? M.parseEUR(raw) : null;
+        if (raw && cents === null) { toast('Importe no válido.', null, { kind: 'error' }); return; }
+        const saved = dispatch({ msg: cents === null ? 'Cuenta actualizada.' : `${name} ajustado.`, mutate: () => {
           const row = getState().accounts.find(x => x.id === a.id);
           if (!row) return;
           row.name = name; row.type = type;
           if (exclude) row.excludeFromSpendable = true; else delete row.excludeFromSpendable;
-        } }) !== false && closeSheet();
+          if (cents !== null) M.adjustAccount(getState(), a.id, cents, today());
+        } }) !== false;
+        if (saved && cents !== null) announce(`Saldo de ${name} ajustado a ${M.fmtEUR(cents)}.`);
+        saved && closeSheet();
       };
       const del = $('#a-delete', sheet);
       if (del) del.onclick = () => {

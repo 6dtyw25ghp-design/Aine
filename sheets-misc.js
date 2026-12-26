@@ -86,7 +86,7 @@ export function createSheetsMisc(ctx) {
         };
         const byDateDesc = (a, b) => b.date.localeCompare(a.date);
         /** @type {Array<[string, string[]]>} */ const groups = [];
-        const movs = getState().movements.filter(m => match(`${m.note} ${m.category} ${dateText(m.date)}`, m.amountCents)).sort(byDateDesc);
+        const movs = getState().movements.filter(m => !M.isBoteMovement(m) && match(`${m.note} ${m.category} ${dateText(m.date)}`, m.amountCents)).sort(byDateDesc);
         if (movs.length) groups.push(['Movimientos', movs.map(m =>
           `<button class="row" data-go="movement" data-id="${esc(m.id)}"><span class="grow"><span class="title">${esc(m.note || m.category)}</span><span class="detail">${fmtDate(m.date)}${m.date > today() ? ' · Programado' : ''}</span></span><span class="amount">${m.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(m.amountCents)}</span></button>`)]);
         const botes = getState().bote.filter(b => match(`bote ${dateText(b.date)} ${b.note || ''} ${b.method || ''}`, b.amountCents)).sort(byDateDesc);
@@ -100,9 +100,10 @@ export function createSheetsMisc(ctx) {
         ].sort(byDateDesc);
         if (pays.length) groups.push(['Pagos', pays.map(x =>
           `<button class="row" data-go="payment" data-type="${esc(x.type)}" data-id="${esc(x.id)}"><span class="grow"><span class="title">${esc(x.name)}</span><span class="detail">${esc(x.detail)} · tocar para editar</span></span><span class="amount">${x.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(x.amountCents)}</span></button>`)]);
+        const boteDates = new Set(botes.map(b => b.date));
         const dayMap = new Map();
-        for (const sh of getState().shifts) dayMap.set(sh.date, sh.type);
-        for (const b of getState().bote) if (!dayMap.has(b.date)) dayMap.set(b.date, 'trabajado');
+        for (const sh of getState().shifts) if (!boteDates.has(sh.date)) dayMap.set(sh.date, sh.type);
+        for (const b of getState().bote) if (!boteDates.has(b.date) && !dayMap.has(b.date)) dayMap.set(b.date, 'trabajado');
         const days = [...dayMap.entries()]
           .filter(([d, type]) => match(`${typeLabelFor(type, d, today())} ${TYPE_LABEL[type] || ''} ${dateText(d)} ${holidayName(d) || ''}`, 0))
           .sort((a, b) => b[0].localeCompare(a[0]));

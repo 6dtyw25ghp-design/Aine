@@ -47,7 +47,7 @@ const ACCIONES_SESION = ['sync-now', 'sync-logout', 'sync-e2e', 'sync-delete-clo
 const ACCIONES_SIEMPRE = ['export', 'import', 'export-csv-movements', 'export-csv-bote', 'restore-auto', 'restore-auto-prev',
   'restore-auto-prev2', 'holiday-region', 'add-local-holiday', 'del-local-holiday', 'spend-horizon', 'bote-income',
   'theme', 'vibration', 'gestures-toggle', 'export-error-log', 'clear-error-log', 'history-clear'];
-const IDS = ['set-work', 'set-vac', 'set-weekly-contract', 'set-day-cutoff', 'set-municipality', 'set-salary', 'set-next-pay',
+const IDS = ['set-work', 'set-vac', 'set-weekly-contract', 'set-day-cutoff', 'set-salary', 'set-next-pay',
   'lh-date', 'lh-name', 'storage-usage'];
 
 test('v88 · Ajustes conserva todos los data-action e ids que espera el binding', () => {

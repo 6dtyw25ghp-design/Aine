@@ -126,7 +126,7 @@ test('v249 P1-9 · Finanzas en un mes pasado no enseña cifras de hoy', () => {
   // Fuera lo de hoy: banner, cuentas con saldo actual, vencidos de
   // cualquier mes y cuotas pendientes actuales.
   assert.doesNotMatch(past, /spend-banner|Puedes gastar|account-row/);
-  assert.doesNotMatch(past, /overdue-fold|Cuotas con fecha exacta pendientes/);
+  assert.doesNotMatch(past, /overdue-fold|Todas las cuotas pendientes/);
   // Dentro lo del mes visto: resumen, su pago pendiente y movimientos.
   assert.match(past, /Balance de noviembre/); // v258 hero
   assert.match(past, /Alquiler/);
@@ -137,7 +137,7 @@ test('v249 P1-9 · Finanzas en un mes pasado no enseña cifras de hoy', () => {
   assert.match(cur, /spend-banner/);
   assert.match(cur, /Puedes gastar/);
   assert.match(cur, /overdue-fold/);
-  assert.match(cur, /Cuotas con fecha exacta pendientes \(1\)/);
+  assert.match(cur, /Todas las cuotas pendientes, incl\. vencidas y este mes \(1\)/);
 });
 
 test('v249 P1-10 · vencidos: el recuento cuenta lo mismo que la suma (gastos)', () => {
@@ -287,7 +287,7 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
 });
 
 test('v249 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v281'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v281'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v281$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v282'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v282'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v282$/m);
 });

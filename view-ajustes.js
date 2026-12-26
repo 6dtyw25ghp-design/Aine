@@ -125,7 +125,6 @@ export function createViewAjustes(ctx) {
     const region = M.holidayRegion(s);
     const calendario = group('Turnos y bote', `
         ${inputRow('Jornada de referencia', 'set-work', `inputmode="decimal" value="${hours(s.workdayMinutes)}"`, 'h', '', false, '', 'clock', 'blue')}
-        ${inputRow('Municipio', 'set-municipality', `value="${esc(s.municipality || '')}" placeholder="Tu municipio"`, '', '', true, '', 'pin', 'red')}
         ${inputRow('Vacaciones', 'set-vac', `inputmode="numeric" value="${s.vacationDays}"`, 'días', '', false, '', 'plane', 'cyan')}
         ${inputRow('Contrato semanal', 'set-weekly-contract',
           `inputmode="decimal" value="${s.weeklyContractMinutes ? hours(s.weeklyContractMinutes) : ''}" placeholder="Ninguno"`, 'h/semana',

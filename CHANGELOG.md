@@ -1,3 +1,37 @@
+## aine-v282 · Duplicados anotados fuera (Adri: «Quita los duplicados anotados»)
+
+Hecho:
+- Hoy: vencidos una sola vez como resumen (píldora accionable en Mi
+  dinero); la cabecera de «Lo que viene» ya no repite recuento/total.
+  Las filas accionables se quedan.
+- Finanzas: «Con fecha fija» pasa a «Otros pagos fijos» solo con los
+  no representados este mes; cuotas con alcance dicho («incl.
+  vencidas y este mes»). Resumen sin totales repetidos (fuera «Total
+  ingresos», gastos/neto del detalle mensual y neto repetido en Mes a
+  mes) y «% neto registrado» con su fórmula, no «ahorrado».
+- Categorías: barra con escala etiquetada (% del gasto/ingreso del
+  mes y leyenda; con sobre, contra su techo) y decorativa para lector.
+- Movimientos: vacío correcto por filtro (solo pendientes, filtros,
+  Todo, mes pasado) con acción de salida.
+- Ajustes: campo Municipio fuera (no hacía nada visible; el dato
+  guardado se conserva). Hoja de cuenta con un solo «Guardar cuenta»
+  (saldo vacío = no ajustar). Cambiar Gasto/Ingreso/Transferencia
+  conserva importe/fecha/cuenta/nota/categoría tecleados. Búsqueda:
+  el mismo bote sale una vez. Toast de instalar como info, no check
+  de guardado, y el aviso no se quema sin verse.
+- Test en rojo primero (`tests/v282.test.mjs`, 10 casos). v274
+  archivada (≤8 entradas).
+
+Parcial:
+- Splash en tema claro: el manifest lleva un solo color y el splash
+  es previo a cualquier JS; se deja negro, coherente con el tema por
+  defecto oscuro. Veredicto en iPhone pendiente.
+
+No hecho:
+- Cifras, fórmulas, formato, sync, Supabase/SQL, cifrado, ledger,
+  tombstones, scripts y workflows reales sin tocar. Sin vibración ni
+  notificaciones (decisión de Adri pendiente).
+
 ## aine-v281 · Guardado durable de sync (2026-12-26)
 
 Hecho:
@@ -165,23 +199,3 @@ No hecho:
 - **No hecho:** cifras, sync, Supabase/SQL, formato, ledger,
   tombstones, scripts, workflows reales, forma YouTube/trisquel/
   iconos y paleta sin tocar. Sin simplificar ni quitar efectos.
-
-## aine-v274 · Revisión exhaustiva: UI, accesibilidad y código (Adri)
-
-- **Hecho:** setup —«Atrás» oculto ya no reserva fila en el paso 1, el
-  cambio de paso se anuncia (aria-live) y el foco va al título del paso—;
-  bienvenida compacta a texto grande para que «Fijar mi dinero» se vea
-  sin scroll a 320; chips «Repetir esta semana» de al menos 44px;
-  título de la barra compacta 44×44; meses del gráfico de Finanzas con
-  zona ampliada y selección por centro más cercano.
-- **Hecho:** `package.json` raíz honesto (ya no duplica el del E2E);
-  SUPABASE.md alineado con el registro público abierto; workflows
-  preparados con suelo de tests (1121) y tsc 5.9.3 al día, sin tocar
-  los reales; E2E puede servir `dist/` con `AINE_E2E_ROOT=dist`.
-  Test primero en rojo (`tests/v274.test.mjs`, 11 casos). v266 archivada (≤8 entradas).
-- **Parcial:** veredicto en iPhone y WebKit pendientes; nada declarado
-  «verificado en iPhone».
-- **No hecho:** cifras, formato, Supabase/SQL y su configuración,
-  cifrado, ledger, tombstones, scripts viejos, workflows reales,
-  registro público, barra YouTube/trisquel y paleta sin tocar.
-

@@ -10,12 +10,6 @@ export function createViewFinanzas(ctx) {
   // ---------- Finanzas ----------
   function paymentRow(p) {
     const programmed = p.status === 'pagado' && p.date > today();
-    const statusPill = programmed ? '<span class="pill">Programado</span>'
-      : p.status === 'pagado' ? '<span class="pill ok">Apuntado ✓</span>'
-      : p.status === 'omitido' ? '<span class="pill">Omitido</span>'
-      : p.status === 'vencido' ? '<span class="pill bad">Vencido</span>'
-      : p.status === 'hoy' ? '<span class="pill warn">Vence hoy</span>' : '<span class="pill">Pendiente</span>';
-    const freq = p.type === 'recurring' ? freqLabel(getState().recurring.find(r => r.id === p.id) || p) : 'Fecha exacta';
     // v98: lo que aún no toca (ni vencido, ni de hoy, ni ya apuntado u omitido) es una fila
     // tranquila: estado, importe y «›», que abre el menú del pago (apuntar, omitir, editar). El
     // «Apuntar» y el «otro importe» quedan donde ya toca, igual que en «Lo que viene» de Hoy.
@@ -121,6 +115,9 @@ export function createViewFinanzas(ctx) {
     const filtersOpen = getFinFiltersOpen ? getFinFiltersOpen() : false;
     const activeFilters = [filter.accountId, filter.category,
       filter.range !== 'mes' ? filter.range : ''].filter(Boolean).length;
+    // «Todo» ensancha, no filtra: su vacío no es «con esos filtros».
+    const narrowFilters = [filter.accountId, filter.category,
+      ['30d', '3m'].includes(filter.range) ? filter.range : ''].filter(Boolean).length;
     // Una sola lista por categoría con el sobre integrado en la fila:
     // también las categorías con sobre y sin gasto este mes.
     const catRows = (() => {
@@ -131,7 +128,8 @@ export function createViewFinanzas(ctx) {
           rows.push({ category: b.category, totalCents: 0, count: 0 });
       return rows;
     })();
-    const catMax = Math.max(1, ...catRows.map(r => r.totalCents));
+    const catMax = Math.max(1, ...catRows.filter(r => !budgetByCat.has(`${getFinCatKind()}:${M.normalizeText(r.category)}`)).map(r => r.totalCents));
+    const catTotal = catRows.reduce((sum, r) => sum + r.totalCents, 0);
     // v258 (Adri): hero del mes. Balance manda; Entra/Sale/Bote en
     // tiles de 2 columnas con importes acotados por ancho (CSS).
     const mes = `
@@ -158,11 +156,11 @@ export function createViewFinanzas(ctx) {
     // bolsas viven en Calendario desde v260—; Finanzas queda dinero.
     const incRow = (label, cents, detail) => `<div class="fin-flow entra"><span class="flabel">${label}${detail ? ` <span class="muted small">· ${esc(detail)}</span>` : ''}</span><span class="fvalue pos">${fmtSignedEUR(cents, '+')}</span></div>`;
     const moneyRow = (label, cents, cls = '') => `<div class="fin-flow ${cls}"><span class="flabel">${label}</span><span class="fvalue ${cls === 'sale' ? 'neg' : cents < 0 ? 'neg' : cents > 0 ? 'pos' : ''}">${cls === 'sale' ? fmtSignedEUR(cents, '−') : M.fmtEUR(cents)}</span></div>`;
-    const incBlock = (d, totalLabel) => `
+    const incBlock = (d, totalLabel = '') => `
       ${incRow('Nóminas', d.nominaCents, d.nominaCount ? `${d.nominaCount} ${d.nominaCount === 1 ? 'nómina' : 'nóminas'}` : '')}
       ${incRow('Bote cobrado', d.boteCents, d.boteDays ? dias(d.boteDays) : '')}
       ${incRow('Otros ingresos', d.otrosCents, d.otrosCount ? `${d.otrosCount} ${d.otrosCount === 1 ? 'movimiento' : 'movimientos'}` : '')}
-      <div class="queda-row"><span class="flabel">${totalLabel}</span><span class="fvalue">${M.fmtEUR(d.totalCents)}</span></div>
+      ${totalLabel ? `<div class="queda-row"><span class="flabel">${totalLabel}</span><span class="fvalue">${M.fmtEUR(d.totalCents)}</span></div>` : ''}
       ${d.botePendienteCents ? `<p class="muted small mt-8">Bote pendiente de cobrar: ${M.fmtEUR(d.botePendienteCents)} (no suma hasta cobrarlo).</p>` : ''}`;
     const pctText = finYear.savedPct === null ? null
       : `${String(finYear.savedPct).replace('.', ',')} %`;
@@ -173,20 +171,18 @@ export function createViewFinanzas(ctx) {
         <div class="fin-tile"><span class="fin-tile-label"><i class="flow-dot in"></i>Ingresos</span><span class="fin-tile-value pos">${fmtSignedEUR(finYear.incomeCents, '+')}</span></div>
         <div class="fin-tile"><span class="fin-tile-label"><i class="flow-dot out"></i>Gastos registrados</span><span class="fin-tile-value neg">${fmtSignedEUR(finYear.expenseCents, '−')}</span></div>
         <div class="fin-tile"><span class="fin-tile-label">Neto registrado</span><span class="fin-tile-value ${finYear.netCents < 0 ? 'neg' : finYear.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(finYear.netCents)}</span></div>
-        <div class="fin-tile"><span class="fin-tile-label">Porcentaje ahorrado</span><span class="fin-tile-value ${finYear.savedPct !== null && finYear.savedPct < 0 ? 'neg' : 'pos'}">${pctText === null ? '—' : pctText}</span></div>
+        <div class="fin-tile"><span class="fin-tile-label">% neto registrado</span><span class="fin-tile-value ${finYear.savedPct !== null && finYear.savedPct < 0 ? 'neg' : 'pos'}">${pctText === null ? '—' : pctText}</span></div>
       </div>
-      ${pctText === null ? '<p class="muted small mt-8">Porcentaje ahorrado registrado: aún no calculable sin ingresos y gastos registrados.</p>' : ''}
-      ${incBlock(incYear, `Total ingresos ${finYear.year}`)}
+      ${pctText === null ? '<p class="muted small mt-8">% neto registrado: aún no calculable sin ingresos y gastos registrados (neto ÷ ingresos registrados).</p>' : '<p class="muted small mt-8">% neto registrado = neto ÷ ingresos registrados; no es el ahorro en cuentas.</p>'}
+      ${incBlock(incYear)}
       ${finYear.elapsedMonths ? `
       <p class="muted small mt-8">Media mensual (${finYear.elapsedMonths} ${finYear.elapsedMonths === 1 ? 'mes transcurrido' : 'meses transcurridos'}): ingresos ${M.fmtEUR(finYear.avgIncomeCents)} · gastos ${M.fmtEUR(finYear.avgExpenseCents)} · neto ${M.fmtEUR(finYear.avgNetCents)}.</p>` : '<p class="muted small mt-8">Media mensual: el año aún no ha empezado.</p>'}
-      <details class="fold"><summary>Ingresos de ${monthLabel} en detalle<span class="chev" aria-hidden="true">›</span></summary>
+      <details class="fold"><summary>De dónde entra en ${monthLabel}<span class="chev" aria-hidden="true">›</span></summary>
       <div class="fold-body">
-      ${incBlock(incMes, `Total ${monthLabel}`)}
-      ${moneyRow('Gastos registrados', ms.sale, 'sale')}
-      ${moneyRow('Neto registrado del mes', ms.queda)}
+      ${incBlock(incMes)}
       </div></details>
       <details class="fold"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body">${finYear.months.map(m => `<div class="fin-month-row"><div class="fin-flow"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue ${m.netCents < 0 ? 'neg' : m.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(m.netCents)}</span></div><p class="muted small">Ingresos ${fmtSignedEUR(m.incomeCents, '+')} · Gastos ${fmtSignedEUR(m.expenseCents, '−')} · Neto ${M.fmtEUR(m.netCents)}</p></div>`).join('')}</div></details>
+      <div class="fold-body">${finYear.months.map(m => `<div class="fin-month-row"><div class="fin-flow"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue ${m.netCents < 0 ? 'neg' : m.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(m.netCents)}</span></div><p class="muted small">Ingresos ${fmtSignedEUR(m.incomeCents, '+')} · Gastos ${fmtSignedEUR(m.expenseCents, '−')}</p></div>`).join('')}</div></details>
     </section>
 `;
     const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);
@@ -263,13 +259,14 @@ export function createViewFinanzas(ctx) {
       <button data-action="fin-cat-kind" data-v="gasto" class="${getFinCatKind() === 'gasto' ? 'active' : ''}" aria-pressed="${getFinCatKind() === 'gasto'}">Gasto</button>
       <button data-action="fin-cat-kind" data-v="ingreso" class="${getFinCatKind() === 'ingreso' ? 'active' : ''}" aria-pressed="${getFinCatKind() === 'ingreso'}">Ingreso</button>
     </div>
+    ${catRows.length ? `<p class="muted small mb-8">Barra sin sobre: comparada con la categoría mayor; el % es su parte del ${getFinCatKind() === 'gasto' ? 'gasto' : 'ingreso'} del mes. Con sobre: comparada con su techo.</p>` : ''}
     <section class="card list-card">${catRows.length ? catRows.map(r => {
       const b = budgetByCat.get(`${getFinCatKind()}:${M.normalizeText(r.category)}`);
       const scale = b ? Math.max(1, b.limitCents, b.spentCents) : 1;
       return `<button class="row cat-row" data-action="category-menu" data-c="${esc(r.category)}" data-kind="${getFinCatKind()}"
         ${b ? `aria-label="Sobre de ${esc(r.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.pct} % del techo. Toca para editarlo"` : ''}>
-        <span class="grow"><span class="title lg">${esc(r.category)}</span>${r.count ? `<br><span class="detail lg">${r.count} ${r.count === 1 ? 'movimiento' : 'movimientos'}</span>` : ''}
-        ${b ? '' : `<span class="cat-bar"><i data-w="${Math.round(r.totalCents / catMax * 100)}"></i></span>`}${b ? `<span class="envelope-track ${esc(b.level)}" aria-hidden="true"><i data-w="${Math.round(b.spentCents / scale * 1000) / 10}"></i><b class="envelope-limit" data-left="${Math.round(b.limitCents / scale * 1000) / 10}"></b></span><span class="budget-line ${esc(b.level)}">${b.level === 'over' ? `Te has pasado del sobre: ${M.fmtEUR(-b.remainingCents)} de más` : b.level === 'near' ? `Cerca del techo: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}` : `Sobre: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}`} (${b.pct} %)</span>` : ''}</span>
+        <span class="grow"><span class="title lg">${esc(r.category)}</span>${r.count ? `<br><span class="detail lg">${r.count} ${r.count === 1 ? 'movimiento' : 'movimientos'}${catTotal ? ` · ${Math.round(r.totalCents / catTotal * 100)} % del ${getFinCatKind() === 'gasto' ? 'gasto' : 'ingreso'}` : ''}</span>` : ''}
+        ${b ? '' : `<span class="cat-bar" aria-hidden="true"><i data-w="${Math.round(r.totalCents / catMax * 100)}"></i></span>`}${b ? `<span class="envelope-track ${esc(b.level)}" aria-hidden="true"><i data-w="${Math.round(b.spentCents / scale * 1000) / 10}"></i><b class="envelope-limit" data-left="${Math.round(b.limitCents / scale * 1000) / 10}"></b></span><span class="budget-line ${esc(b.level)}">${b.level === 'over' ? `Te has pasado del sobre: ${M.fmtEUR(-b.remainingCents)} de más` : b.level === 'near' ? `Cerca del techo: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}` : `Sobre: te quedan ${M.fmtEUR(b.remainingCents)} de ${M.fmtEUR(b.limitCents)}`} (${b.pct} %)</span>` : ''}</span>
         <span class="amount">${fmtSignedEUR(r.totalCents, getFinCatKind() === 'ingreso' ? '+' : '−')}</span></button>`; }).join('')
       : `<div class="fold-empty fold-empty center">Nada por aquí todavía: cuando apuntes ${getFinCatKind() === 'gasto' ? 'un gasto' : 'un ingreso'}, verás en qué se va. Pon un techo mensual a una categoría desde su menú y su sobre vivirá en esta misma lista.</div>`}
     </section>
@@ -299,13 +296,15 @@ export function createViewFinanzas(ctx) {
       ${filter.pendingOnly ? (filtered.pending.length ? visiblePending.map(p => p.type === 'bote'
         ? `<button class="row" data-action="day" data-date="${esc(p.date)}"><span class="grow"><span class="title lg">${esc(p.name)}</span><span class="detail lg">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span></span><span class="pill warn">Pendiente</span><span class="amount">+${M.fmtEUR(p.amountCents)}</span></button>`
         : paymentRow(p)).join('')
-        : '<div class="empty"><p class="empty-title">Nada pendiente con esos filtros</p><p>Todo apuntado o cobrado. Prueba a quitar algún filtro.</p></div>')
+        : `<div class="empty"><p class="empty-title">${narrowFilters ? 'Nada pendiente con esos filtros' : `Nada pendiente en ${monthLabel}`}</p><p>Todo apuntado o cobrado${narrowFilters ? ' con esos filtros' : ''}.</p>${narrowFilters
+          ? '<button class="btn" data-action="fin-clear-filters">Quitar filtros</button>'
+          : '<button class="btn" data-action="fin-pending">Ver movimientos</button>'}</div>`)
       : movements.length ? movementGroups.map(g =>
         `<div class="day-group-title">${capFirst(fmtDate(g.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>${g.rows.map(movementRow).join('')}`).join('')
       : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('wallet')}</span></div>
-         <p class="empty-title">${filter.accountId || filter.category ? 'Sin movimientos con esos filtros' : filter.range === '30d' ? 'Sin movimientos en 30 días' : filter.range === '3m' ? 'Sin movimientos en 3 meses' : filter.range === 'todo' ? 'Sin movimientos todavía' : 'Sin movimientos este mes'}</p>
-         <p>${ms.bote.days ? `Aunque sí hay bote: ${M.fmtEUR(ms.bote.totalCents)} en ${dias(ms.bote.days)}. Apunta un gasto o ingreso y aparecerá aquí.` : 'Este mes está en blanco. Apunta el primer gasto o ingreso y Áine empieza a contar.'}</p>
-         <button class="btn" data-action="add-movement">Apuntar movimiento</button></div>`}
+         <p class="empty-title">${narrowFilters ? 'Sin movimientos con esos filtros' : filter.range === 'todo' ? 'Sin movimientos todavía' : isCurrent ? 'Sin movimientos este mes' : `Sin movimientos en ${monthLabel}`}</p>
+         <p>${narrowFilters ? 'Ningún movimiento pasa esos filtros.' : filter.range === 'todo' ? 'Apunta el primer gasto o ingreso y Áine empieza a contar.' : ms.bote.days ? `Aunque sí hay bote: ${M.fmtEUR(ms.bote.totalCents)} en ${dias(ms.bote.days)}. Apunta un gasto o ingreso y aparecerá aquí.` : `${capFirst(monthLabel)} está en blanco. Apunta el primer gasto o ingreso y Áine empieza a contar.`}</p>
+         ${narrowFilters ? '<button class="btn" data-action="fin-clear-filters">Quitar filtros</button>' : '<button class="btn" data-action="add-movement">Apuntar movimiento</button>'}</div>`}
       ${(filter.pendingOnly ? filtered.pending.length : movements.length) > finShow
         ? `<button class="btn secondary mx-card" data-action="fin-more">Mostrar más · quedan ${(filter.pendingOnly ? filtered.pending.length : movements.length) - finShow}</button>` : ''}
     </section>`;
@@ -324,6 +323,8 @@ export function createViewFinanzas(ctx) {
     const vencidosLabel = vencidosGasto.length
       ? `${vencidosGasto.length} ${vencidosGasto.length === 1 ? 'vencido' : 'vencidos'} · ${M.fmtEUR(vencidosTotal)}`
       : `${vencidos.length} por cobrar`;
+    const represented = new Set(payments.filter(p => p.type === 'recurring').map(p => p.id));
+    const otrosFijos = getState().recurring.filter(r => !represented.has(r.id));
     const pagos = `
     <span class="section-anchor" id="fin-pagos"></span>
     <section class="card list-card">
@@ -335,14 +336,14 @@ export function createViewFinanzas(ctx) {
         : `<div class="fold-empty fold-empty center">${isCurrent ? 'Todo apuntado este mes.' : 'Todo apuntado en ' + monthLabel + '.'} Nada pendiente, buena señal.</div>`}
       ${done.length ? `<div class="pay-group-title">Ya apuntados</div>${done.map(paymentRow).join('')}` : ''}
       ${skipped.length ? `<div class="pay-group-title">Omitidos este mes</div>${skipped.map(paymentRow).join('')}` : ''}
-      ${isCurrent && getState().recurring.length ? `<div class="pay-group-title">Con fecha fija</div>
-        ${[...getState().recurring].sort((a, b) => a.day - b.day).map(r =>
+      ${isCurrent && otrosFijos.length ? `<div class="pay-group-title">Otros pagos fijos</div>
+        ${[...otrosFijos].sort((a, b) => a.day - b.day).map(r =>
         `<button class="row" data-action="edit-payment" data-type="recurring" data-id="${esc(r.id)}">
           <span class="grow"><span class="title lg">${esc(r.name)}</span>
           <span class="detail lg">${esc(freqLabel(r))}${r.kind === 'ingreso' ? ' · ingreso' : ''}${r.endDate ? ` · hasta el ${fmtDate(r.endDate)}` : ''}</span></span>
           <span class="amount">${r.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(r.amountCents)}</span>
           <span class="chev" aria-hidden="true">›</span></button>`).join('')}` : ''}
-      ${isCurrent && cuotas.length ? `<div class="totals-line"><span>Cuotas con fecha exacta pendientes (${cuotas.length})</span>
+      ${isCurrent && cuotas.length ? `<div class="totals-line"><span>Todas las cuotas pendientes, incl. vencidas y este mes (${cuotas.length})</span>
         <strong>${M.fmtEUR(cuotasTotal)}</strong></div>` : ''}`
       : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('clock')}</span></div>
          <p class="empty-title">Sin pagos ${isCurrent ? 'este mes' : 'en ' + monthLabel}</p><p>Añade tu coche, tu préstamo o lo que sea fijo y Áine te lo recordará aquí antes de que venza.</p>
