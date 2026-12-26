@@ -1,7 +1,7 @@
 /* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
    Acento systemBlue; el relleno lleva texto blanco (--ios-fill, v194: #0066d6 en oscuro
    para ≥4,5:1 con blanco; el azul de sistema se quedaba en 3,65:1), el texto/icono usa --accent. */
-:root{--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
+:root{--fs-movement-amount:max(12px,min(56px,13.5vw));--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
   --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgb(28,28,30);--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
@@ -795,7 +795,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
    los importes acotados por ancho de pantalla (vw), no solo en rem,
    para que con el texto grande de Adri no se corte ningún €. */
 .patrimonio-hero{padding:10px 16px 2px}
-.patrimonio-head{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;text-align:left}
+.patrimonio-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;text-align:left}
 .patrimonio-head:active{opacity:.55;transform:none}
 .patrimonio-head-static{min-height:36px;margin:0 0 6px}
 .patrimonio-ico{width:30px;height:30px;border-radius:8px}
@@ -822,7 +822,6 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .movement-sheet .amount-display{font-size:max(12px,min(2.5rem,12vw));line-height:1.05;margin:0 0 8px;padding:4px 0}
 .movement-sheet .sheet-row{min-height:44px;padding-block:0;font-size:max(12px,min(1.0625rem,4.6vw))}
 .movement-sheet .quick-amounts{margin-top:8px}
-.movement-sheet .quick-amounts button{min-height:40px}
 .movement-sheet .keypad{gap:8px;margin-bottom:0;margin-top:auto}
 .movement-sheet .keypad button{min-height:44px;height:44px;font-size:1.375rem}
 .movement-sheet .sheet-foot{padding-top:10px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
@@ -924,7 +923,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 }
 /* A1: hoja de dinero — bloques y teclas separados ≥8px. */
 .movement-sheet .segmented{margin-bottom:8px}
-.movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(var(--fs-hero-amount),clamp(2.5rem,15vw,3.5rem));line-height:1.05}
+.movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount);line-height:1.05}
 .movement-sheet .movement-fields{margin-bottom:8px}
 .movement-sheet .sheet-nav-btn{font-size:max(12px,min(1.0625rem,4.6vw))}
 .movement-sheet .sheet-nav h2{font-size:max(12px,min(1.0625rem,4.6vw));white-space:nowrap}
@@ -938,7 +937,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .movement-sheet .grab{margin:6px auto 2px}
   .movement-sheet .sheet-nav{min-height:48px}
   .movement-sheet .amount-display{padding:2px 0;margin-bottom:8px}
-  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(var(--fs-hero-amount),clamp(2.5rem,15vw,3.5rem))}
+  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount)}
   .movement-sheet .sheet-foot{padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 }
 /* B: Hoy — franja compacta en una línea y Patrimonio compacto. */
@@ -979,7 +978,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
  #tabbar .tab{min-width:44px;padding-inline:0}
 }
 @media (min-height:741px){
- .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(var(--fs-hero-amount),clamp(3.5rem,15vw,3.5rem))}
+ .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount)}
 }
 @media (min-width:300px){
  .movement-sheet .movement-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
@@ -1224,9 +1223,9 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .home-month-progress{height:4px;border-radius:999px;background:var(--track,rgba(127,127,127,.25));overflow:hidden;margin:14px 0 4px}
 .home-month-progress i{display:block;height:100%;border-radius:999px;background:var(--accent)}
 .add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 14px}
-.add-tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;min-height:92px;border-radius:16px;background:var(--card);text-align:left}
+.add-tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;min-height:92px;border-radius:16px;background:var(--surface2);box-shadow:inset 0 0 0 1px var(--hairline);text-align:left}
 .add-tile .ico{color:var(--accent)}
-.add-tile-label{font-weight:650;font-size:1.02rem}
+.add-tile-label{font-weight:650;font-size:max(12px,min(1.02rem,4.2vw));white-space:nowrap}
 .add-small-row{min-height:52px}
 .tab.add-pressing .tab-ico{transform:scale(.92)}
 .tab-btn .tab-ico{transition:transform .18s ease}
@@ -1285,3 +1284,17 @@ button.card,.set-link{transition:transform .15s ease}
 
 /* ===== v268: tira semanal ≥44 a 320 ===== */
 @media (max-width:360px){#app .home-week{margin-inline:-6px;padding-inline:0}#app .home-week .week-strip{gap:1px}}
+
+/* ===== v270: revisión exhaustiva UI+gestos ===== */
+/* Hoja de dinero: los hijos no encogen (Fecha/Nota inalcanzables) y el
+   importe se acota por ancho, no por rem (12.345,67 € entero). */
+.movement-sheet .sheet-scroll>*{flex:none}
+.movement-sheet .movement-fields .sheet-row select,.movement-sheet .movement-fields .sheet-row input{min-height:44px}
+#q-results .title,#q-results .detail{display:block}
+.sheet-head h2{font-size:max(12px,min(1.25rem,5.2vw));overflow-wrap:normal}
+button[data-action="fin-chart-month"]{position:relative}
+button[data-action="fin-chart-month"]::after{content:"";position:absolute;inset:0 -10px}
+button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700}
+.aname-main{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.tab.add-pressing .ico{transform:scale(.92)}
+body.sheet-open #tabbar,body.fold-animating #tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}

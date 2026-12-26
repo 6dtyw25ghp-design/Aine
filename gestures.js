@@ -270,7 +270,7 @@ export function createGestures(ctx) {
       measure();
       barState.x = restingX(activeIdx); paint();
 
-      let moved = false, startX = 0, curIdx = activeIdx, grabOffset = 0;
+      let moved = false, startX = 0, startY = 0, curIdx = activeIdx, grabOffset = 0;
       let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
       let longTimer = null, longFired = false; // v261: pulsación larga en Añadir = Bote de hoy
       const track = tracker();
@@ -305,7 +305,7 @@ export function createGestures(ctx) {
         downIdx = btn ? Number(btn.dataset.index) : indexAt(e.clientX);
         downTab = TABS[downIdx]?.id || null;
         curIdx = downIdx;
-        barState.dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
+        barState.dragging = true; moved = false; startX = e.clientX; startY = e.clientY; pointerId = e.pointerId;
         longFired = false; clearTimeout(longTimer);
         if (downTab === 'anadir' && openBoteToday) {
           const btnEl = barState.btns[downIdx];
@@ -346,8 +346,9 @@ export function createGestures(ctx) {
       };
       bar.onpointermove = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
-        if (Math.abs(e.clientX - startX) > 6) {
-          moved = true;
+        if (longFired) return; // v270: el bote ya abrió; mover no arrastra la barra
+        if (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6) {
+          if (Math.abs(e.clientX - startX) > 6) moved = true;
           if (longTimer) { clearTimeout(longTimer); longTimer = null;
             barState.btns.forEach(b => b.classList.remove('add-pressing')); }
         }
@@ -370,8 +371,9 @@ export function createGestures(ctx) {
         }
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragX = e.clientX; paintDrag(); }
         const vel = moved ? track.vel() * 1000 : 0; // px/ms -> px/s
-        const projected = moved && Math.abs(track.vel()) > .25
-          ? indexAt(e.clientX + track.vel() * 110) : curIdx;
+        // v270: sin proyección por velocidad (como YouTube): manda la
+        // posición del dedo al soltar; proyectar pasaba de pestaña.
+        const projected = curIdx;
         const target = moved ? TABS[projected]?.id : (downTab || TABS[indexAt(e.clientX)]?.id);
         barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
         barSuppressUntil = Date.now() + 450;

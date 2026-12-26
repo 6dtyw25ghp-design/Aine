@@ -226,7 +226,7 @@ test('[texto] auditoría interfaz 3: foco y valores sobreviven al repintado', ()
   assert.match(app, /const typed = \{\};/);
   assert.match(app, /input\[id\]:not\(\[type="file"\]\)/);
   assert.match(app, /document\.title = `\$\{TAB_TITLES\[ui\.tab\]\} · Áine`;/);
-  assert.match(app, /thumb\.style\.width = `calc\(\(100% - 8px\) \/ \$\{btns\.length\}\)`/);
+  assert.match(app, /thumb\.style\.width = `calc\(\(100% - 4px\) \/ \$\{btns\.length\}\)`/);
   assert.doesNotMatch(app, /seg\.clientWidth - 8/);
 });
 
@@ -691,7 +691,7 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   assert.match(app, /clampPillX\(x \+ grabOffset - g\.pw \/ 2, g\.bw, g\.pw/); // v184: burbuja dentro de la barra, sin goma que la saque
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/);
   assert.match(app, /rubber\(baseX \+ mx, -page, page, 28\)/); // 1:1 hasta el panel vecino
-  assert.match(app, /track\.vel\(\) \* 110/); // momento de la cápsula al soltar
+  assert.doesNotMatch(app, /track\.vel\(\) \* 110/); // v270: sin proyección por velocidad, manda el dedo
   assert.match(app, /cubic-bezier\(\.28,1\.03,\.36,1\)/); // latido del importe
 });
 

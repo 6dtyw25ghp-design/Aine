@@ -424,7 +424,7 @@ function renderInner() {
     const thumb = document.createElement('span');
     thumb.className = 'seg-thumb'; thumb.setAttribute('aria-hidden', 'true');
     seg.prepend(thumb);
-    thumb.style.width = `calc((100% - 8px) / ${btns.length})`;
+    thumb.style.width = `calc((100% - 4px) / ${btns.length})`;
     const from = prevSeg[si] >= 0 && prevSeg[si] < btns.length && prevSeg[si] !== cur ? prevSeg[si] : cur;
     thumb.style.transition = 'none';
     thumb.style.transform = prevSegX[si] !== null && prevSegX[si] !== undefined

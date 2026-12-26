@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v270
+
+## Revisión exhaustiva: hoja de dinero, búsqueda, Añadir y gestos de barra (Adri)
+
+- Hecho: auditoría completa (448 estados Chromium) destapó que en gasto/ingreso/transferencia la segunda fila de campos (Fecha/Nota) quedaba recortada e inalcanzable a texto grande y que el importe se cortaba con cinco cifras (clamp en rem que nunca acotaba por ancho); hijos de la hoja sin encoger e importe acotado por vw, € entero. Búsqueda con título y detalle en bloque (antes «Nóminajue, 17 dic»), tiles de Añadir visibles en oscuro y «Transferencia» entera a 320, objetivos ≥44 (cabecera Mi dinero, importes rápidos, campos, meses del gráfico), mes del gráfico con activo visual y aria-controls en filtros, nombre de cuenta sin truncar.
+- Hecho: gestos —mover el dedo tras la pulsación larga ya no arrastra ni corrompe la barra, la larga se cancela también en vertical, feedback de presión con el selector real, sin proyección por velocidad al soltar (manda la posición del dedo, como YouTube; era la causa del E2E intermitente), thumb de segmentados centrado y cristal de la barra apagado con hoja abierta o plegable en movimiento. Test primero en rojo (tests/v270.test.mjs, 7 casos). v262 archivada (≤8 entradas).
+- Parcial: falta el veredicto de Adri en su iPhone con texto grande; WebKit no arranca en esta VM (faltan librerías del sistema). Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 # Cambios · aine-v269
 
 ## Despliegue Pages: suben los módulos que faltaban en main (Adri)
@@ -55,11 +64,3 @@
 - Hecho: «Rediseña y arregla todo», punto 2. Índice de Ajustes en tres grupos claros —Cuenta (cuenta/sync y datos/copia), Tu dinero y tu trabajo (dinero y turnos/bote/jornada) y La app (apariencia y avanzado sin jerga)— con la tarjeta de estado sync/copia arriba y sus dos filas tocables hacia Cuenta y Datos, y la versión al pie. Mismas subpáginas push, todo ajuste accesible sin duplicar y barra inferior sin tapar el final. Test primero en rojo (`tests/v263.test.mjs`, 3 casos). v255 archivada (≤8 entradas).
 - Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
-
-# Cambios · aine-v262
-
-## Los 2 E2E v75 en rojo, arreglados por la causa (Adri)
-
-- Hecho: «Rediseña y arregla todo», punto 1. Finanzas filas accionables a 320: el escenario dependía de la fecha —el coche del día 5 creado hace 20 días no siempre está vencido— y a veces solo había una fila accionable; ahora siembra su segundo vencido y sigue exigiendo ≥2 filas alineadas sin recorte. Hoy «Lo que viene» alto 112: fila compacta con menos aire vertical y detalle en una línea, manteniendo «Apuntar» con objetivo ≥44 y la jerarquía título/detalle. Test primero en rojo (`tests/v262.test.mjs`, 3 casos); expectativas de versión actualizadas. v254 archivada (≤8 entradas).
-- Parcial: pendiente de cerrar E2E de esta tanda encadenada; falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar. Con E2E en verde, la copia manual de workflows sigue siendo de Adri.

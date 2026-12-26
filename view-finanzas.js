@@ -218,7 +218,7 @@ export function createViewFinanzas(ctx) {
         <div class="fin-chart-pair" aria-hidden="true">
           ${bar(r.entra,'in')}
           ${bar(r.sale,'out')}</div>
-        <button data-action="fin-chart-month" data-period="${esc(r.period)}" aria-pressed="${r.period===chartSel.period}"
+        <button data-action="fin-chart-month" data-period="${esc(r.period)}" class="${r.period===chartSel.period ? 'active' : ''}" aria-pressed="${r.period===chartSel.period}"
           aria-label="${chartLabel(r)}: ingresos ${M.fmtEUR(r.entra)}, gastos ${M.fmtEUR(r.sale)}">${chartLabel(r)}</button></div>`).join('')}</div></div>
       <div class="fin-chart-legend"><span>Ingresos</span><span>Gastos</span></div>
       ${chartCap<chartMax ? '<p class="muted small mt-8">Escala recortada: el mes más alto lleva su importe encima de la barra para que el resto se siga leyendo.</p>' : ''}
@@ -283,10 +283,10 @@ export function createViewFinanzas(ctx) {
     const movimientos = `
     <h2 class="section-title section-anchor" id="fin-movimientos">Movimientos</h2>
     <div class="fin-toolbar">
-      <button class="fin-chip" data-action="fin-filters" aria-expanded="${filtersOpen}">Filtrar${activeFilters ? ` · ${activeFilters}` : ''} <span class="chev" aria-hidden="true">›</span></button>
+      <button class="fin-chip" data-action="fin-filters" aria-expanded="${filtersOpen}" aria-controls="fin-filtros">Filtrar${activeFilters ? ` · ${activeFilters}` : ''} <span class="chev" aria-hidden="true">›</span></button>
       <button class="fin-chip ${filter.pendingOnly ? 'active' : ''}" data-action="fin-pending" aria-pressed="${!!filter.pendingOnly}">Solo pendientes${filter.pendingOnly ? ' ✓' : ''}</button>
     </div>
-    ${filtersOpen ? `<section class="card fin-filters" aria-label="Filtros de movimientos">
+    ${filtersOpen ? `<section class="card fin-filters" id="fin-filtros" aria-label="Filtros de movimientos">
       <div class="grid2">
         <div class="field"><label for="fin-f-account">Cuenta</label>
           <select id="fin-f-account"><option value="">Todas</option>${getState().accounts.map(a =>

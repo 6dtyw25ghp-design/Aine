@@ -346,7 +346,7 @@ export function createSheets(ctx) {
       const placeThumb = animate => {
         const cur = btns.findIndex(b => b.classList.contains('active'));
         if (cur < 0) return;
-        thumb.style.width = `calc((100% - 8px) / ${btns.length})`;
+        thumb.style.width = `calc((100% - 4px) / ${btns.length})`;
         if (!animate) thumb.style.transition = 'none';
         thumb.style.transform = `translateX(${cur * 100}%)`;
         if (!animate) requestAnimationFrame(() => requestAnimationFrame(() => { thumb.style.transition = ''; }));
