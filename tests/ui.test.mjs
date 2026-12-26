@@ -61,7 +61,6 @@ test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Arge
   assert.match(css, /\.sheet\.closing\{animation:sheet-out/);
   assert.match(css, /\.sheet\.context\{[^}]*animation:context-in 250ms/);
   assert.match(app, /Math\.abs\(dx\) > 72/); // umbral de paginación iOS
-  assert.match(css, /\.toast\.leaving\{animation:toast-out/);
   assert.doesNotMatch(css, /transition:height/);
 });
 
@@ -360,7 +359,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
 test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opacity', () => {
   assert.match(css, /--ease-ios:cubic-bezier\(\.32,\.72,0,1\)/);
   assert.match(css, /--spring:cubic-bezier\(\.25,1\.08,\.35,1\)/); assert.match(css, /--spring-soft:cubic-bezier\(\.28,1\.03,\.36,1\)/);
-  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(56px\)\}/); // v275: sin opacity, grupo offscreen en WebKit
+  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(100%\)\}/); // v276 desde abajo, sin opacity
   assert.match(css, /\.seg-thumb\{[^}]*transition:transform 220ms var\(--ease-ios\)/); // v275: encaje sin sobrepaso
   assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--ease-ios\)/); // v275: encaje sin sobrepaso
   assert.doesNotMatch(css, /animation-delay:min\(calc\(var\(--i,0\)\*20ms\),160ms\)/); // v224: sin cascada
@@ -369,12 +368,12 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/); // filas 1:1 con goma iOS, sin tope seco
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s+\*,\*::before,\*::after\{animation:none!important;transition:none!important\}/);
   // Duraciones ágiles (v50): sin cola de asentamiento que el dedo espere.
-  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 250ms var\(--ease-ios\)/);
+  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 320ms var\(--ease-ios\)/); // v276
   assert.match(css, /\.toast\{[^}]*animation:toast-in 250ms/);
   assert.doesNotMatch(css, /\.bar\{animation:bar-grow/); // v224: barras instantáneas
   assert.doesNotMatch(css, /animation:(sheet-in \.55|bar-grow \.85)s|transition:transform \.(45|56)s/);
   assert.match(app, /performance\.now\(\) \+ 400/); // escudo ghost sin comerse toques legítimos
-  assert.match(app, /reducedMotion\(\) \? 0 : 80/); // encadenado menú→formulario sin espera muerta
+  assert.match(app, /reducedMotion\(\) \? 0 : 195/); // v276 encadenado tras cierre real
 });
 
 test('[texto] hojas fijas: anclaje sin desplazamiento horizontal', () => {
@@ -664,7 +663,6 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
     '.sheet.context{', '.sheet.closing{', '.sheet.context.closing{', '.scrim{', '.scrim.closing{',
     '.segmented button{',
     '.cal-track,#week-track{', 'details.fold summary .chev', // v224: .swipe .content fusionada en su base
-    '.search-input{', '.toast{', '.toast.leaving{',
     '.bar-col{']) { // v224: barras/sobres instantáneos, fuera del inventario
     assert.ok(smooth.includes(sel), `falta ${sel} en el sistema smooth`);
   }
@@ -674,15 +672,15 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // switch/setup-dots/fold-body: transición consolidada en su regla base, mismo valor efectivo
   assert.match(css, /\.switch::after\{[^}]*transition:transform 220ms var\(--ease-ios\)/); // v275
   assert.match(css, /\.setup-dots i\{[^}]*transition:background-color \.22s ease-out/);
-  assert.match(css, /details\.fold \.fold-body\{[^}]*animation:/);
+  assert.doesNotMatch(css, /details\.fold \.fold-body\{[^}]*animation:rise/); // v276 sin rise renaciente
   assert.doesNotMatch(smooth, /transition:(width|height|top|left|margin|padding)/);
   assert.match(smooth, /@media \(prefers-reduced-motion:reduce\)/);
   // Cierre de hojas rápido: 190/160 ms, timer exacto, encadenado a 80 ms.
   assert.match(css, /\.sheet\.closing\{animation:sheet-out \.19s/);
   assert.match(css, /\.sheet\.context\.closing\{animation:context-out \.16s/);
-  assert.match(app, /const dur = context \? 160 : \(y > 24 \? 200 : 280\)/); // v225: cierre sin cola de 350ms
+  assert.match(app, /const dur = context \? 160 : fast \? 190 : \(y > 24 \? 200 : 280\)/); // v276
   assert.match(app, /sheetClosing = setTimeout\(finish, dur\)/);
-  assert.match(app, /reducedMotion\(\) \? 0 : 80/);
+  assert.match(app, /reducedMotion\(\) \? 0 : 195/);
   // Continuidad al interrumpir: posición visual actual en cápsula,
   // segmentados, hojas y toast; gestos 1:1 con goma y velocidad suavizada.
   assert.match(app, /dataset\.built/ /* v231: la barra no se recrea */);

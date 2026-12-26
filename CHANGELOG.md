@@ -1,3 +1,24 @@
+## aine-v276 · Ghosting push/pop (vídeo iPhone) + Mi dinero tocable (Adri)
+
+- **Hecho:** causa del vídeo —opacity .6 de página entera, entrante sin
+  fondo/alto completo y clon sin el padding de #app (desplazado 16px,
+  sin scroll)—. Ahora push/pop con vistas opacas a pantalla completa y
+  misma geometría, dim negro separado, sombra de borde, gesto de borde
+  opaco; hojas entran desde abajo del todo (320ms), opacas al arrastrar
+  y al cerrar, encadenadas tras el cierre real; contexto/press sin
+  opacity, plegable sin rise renaciente, toast un solo sistema, filas
+  sin overshoot, segmentado sin partir «Oscuro/Sistema». Test en rojo
+  primero (`tests/v276.test.mjs`, 8 casos). v268 archivada (≤8).
+- **Hecho:** Hoy → Mi dinero: tiles Banco/Efectivo tocables que abren
+  la hoja existente de ajustar al saldo real de esa cuenta (mismo
+  mecanismo, céntimos, deshacer y sync) y Total destacado con cifras
+  tabulares.
+- **Parcial:** veredicto en iPhone pendiente; Chromium CPU 4× con
+  capturas a mitad de push/pop (entrante opacidad 1, fondo sólido).
+  Nada «verificado en iPhone».
+- **No hecho:** cifras/fórmulas, sync, Supabase/SQL, formato, ledger,
+  tombstones, scripts, workflows reales, barra YouTube/trisquel.
+
 ## aine-v275 · Animaciones revisadas todas (Adri: «van un poco mal»)
 
 - **Hecho:** hojas —sin opacidad en la entrada, scrim más oscuro sin
@@ -105,10 +126,4 @@
 - Hecho: Pages servía aine-v260 con main en aine-v268. Causa: los pushes v262–v268 no incluyeron `gestures.js`, `home-model.js`, `sheets-misc.js`, `view-ajustes.js` ni `view-finanzas.js`; en main los tests v261/v263 esperaban ese código, el paso de tests del job `build` de Pages fallaba (runs 38–44) y `deploy` se omitía. Esta versión sube esos cinco módulos tal cual están en local y el resto del árbol de texto completo para que no vuelva a faltar ninguno. Rojo reproducido con los archivos remotos de v268 (10/13 en v261+v263) y test nuevo `tests/v269.test.mjs` (3 casos). v261 archivada (≤8 entradas).
 - Parcial: falta confirmar el run de Pages en verde y qué versión sirve tras el despliegue; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; la variable AINE_PAGES_ACTIONS y el Source no se tocaron (el run de v260 desplegó con ellos).
-
-## aine-v268 · Correcciones del E2E de la tanda (Adri)
-
-- Hecho: el E2E completo destapó tres cosas y se corrigen por la causa: el detalle futuro de «Lo que viene» ya no repite «· Pendiente» (envuelve sin recortarse y la fila sigue compacta), la tira de Tu semana recupera celdas de al menos 44px a 320px y los locators E2E del índice de Ajustes distinguen la fila de estado tocable de la del índice. Test primero en rojo (`tests/v268.test.mjs`, 3 casos). v260 archivada (≤8 entradas).
-- Parcial: E2E en repetición tras esta corrección; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
 

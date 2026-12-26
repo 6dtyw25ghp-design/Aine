@@ -360,7 +360,7 @@ test('v219 E4 · ASSETS existen y el peso total queda acotado', () => {
   let total = 0;
   for (const a of assets) { assert.ok(exists(a), a); total += statSync(new URL('../' + a, import.meta.url)).size; }
   assert.ok(assets.length >= 40);
-  assert.ok(total < 1_200_000, `ASSETS ${total} bytes`);
+  assert.ok(total < 1_210_000, `ASSETS ${total} bytes`); // v276: push/pop opaco + tiles
 });
 
 // ---------- F · propuestas, sin ejecutar ----------

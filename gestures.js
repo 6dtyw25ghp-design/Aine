@@ -494,12 +494,12 @@ export function createGestures(ctx) {
             : false;
         if (open && openSwipeWrap && openSwipeWrap !== wrap) {
           const prev = $('.content', openSwipeWrap);
-          if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.28,1.03,.36,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+          if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
         }
         openSwipeWrap = open ? wrap : (openSwipeWrap === wrap ? null : openSwipeWrap);
         const targetX = open ? -width : 0;
         content.style.transition = reducedMotion() ? 'none'
-          : `transform ${settleMs(targetX - dx, flick)}ms cubic-bezier(.28,1.03,.36,1)`;
+          : `transform ${settleMs(targetX - dx, flick)}ms cubic-bezier(.32,.72,0,1)`;
         content.style.transform = `translate3d(${targetX}px,0,0)`;
         wrap.querySelector('.actions')?.setAttribute('aria-hidden', String(!open));
         wrap.querySelectorAll('.actions button').forEach(b => {
@@ -675,6 +675,7 @@ export function createGestures(ctx) {
         dx = Math.max(0, ev.clientX - e.clientX);
         if (!active && dx > 8 && dx > Math.abs(ev.clientY - e.clientY)) active = true;
         if (active && !edgeRaf) edgeRaf = requestAnimationFrame(() => { edgeRaf = 0;
+          page.classList.add('edge-drag'); document.body.classList.add('nav-animating');
           page.style.transition = 'none'; page.style.transform = `translate3d(${dx}px,0,0)`; });
       };
       const end = ev => {
@@ -688,7 +689,10 @@ export function createGestures(ctx) {
         else {
           page.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
           page.style.transform = 'translate3d(0,0,0)';
-          setTimeout(() => { page.style.transition = ''; page.style.transform = ''; }, 320);
+          setTimeout(() => { page.style.transition = ''; page.style.transform = '';
+            page.classList.remove('edge-drag');
+            if (!document.querySelector('.push-out'))
+              document.body.classList.remove('nav-animating'); }, 320);
         }
       };
       addEventListener('pointermove', move, { passive: true });
@@ -696,28 +700,51 @@ export function createGestures(ctx) {
       addEventListener('pointercancel', end, { passive: true });
     }, { passive: true });
   }
-  // Push/pop iOS: entrante desde la derecha con sombra de borde y
-  // saliente (clon visual) en paralaje −30%; pop lo invierte.
+  // Push/pop iOS (v276): vistas opacas a pantalla completa, misma
+  // geometría, dim separado; sin opacity de página (ghosting v275).
   function animatePush(page, outgoing, kind) {
+    document.querySelectorAll('.push-out').forEach(el => el.remove());
+    page.getAnimations?.().forEach(a => a.cancel());
     const wrap = document.createElement('div');
     wrap.className = 'push-out'; wrap.setAttribute('aria-hidden', 'true');
-    // v206: clon inerte y sin ids duplicados (focables en aria-hidden).
     wrap.inert = true; wrap.style.pointerEvents = 'none';
     outgoing.removeAttribute('id');
     outgoing.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-    wrap.append(outgoing); document.body.append(wrap);
+    const scrollY = Number(outgoing.dataset.scrollY || 0);
+    if (scrollY) outgoing.style.transform = `translate3d(0,${-scrollY}px,0)`;
+    const inner = document.createElement('div');
+    inner.className = 'push-out-inner';
+    inner.append(outgoing);
+    const dim = document.createElement('div');
+    dim.className = 'push-dim'; dim.setAttribute('aria-hidden', 'true');
+    wrap.append(inner, dim);
+    document.body.classList.add('nav-animating');
+    document.body.append(wrap);
     page.classList.add(kind === 'push' ? 'push-in' : 'pop-in');
+    if (kind === 'pop') wrap.classList.add('pop-out');
     const ease = 'cubic-bezier(.32,.72,0,1)';
+    const dur = 340;
     page.animate(kind === 'push'
-      ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }]
-      : [{ transform: 'translateX(-30%)', opacity: .6 }, { transform: 'translateX(0)', opacity: 1 }],
-      { duration: 320, easing: ease });
+      ? [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }]
+      : [{ transform: 'translate3d(-30%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
+      { duration: dur, easing: ease, fill: 'backwards' });
     const out = wrap.animate(kind === 'push'
-      ? [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-30%)', opacity: .6 }]
-      : [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }],
-      { duration: 320, easing: ease });
-    const done = () => { wrap.remove(); page.classList.remove('push-in', 'pop-in'); };
-    out.finished.then(done, done); setTimeout(done, 380);
+      ? [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-30%,0,0)' }]
+      : [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(100%,0,0)' }],
+      { duration: dur, easing: ease, fill: 'backwards' });
+    dim.animate(kind === 'push'
+      ? [{ opacity: 0 }, { opacity: .28 }]
+      : [{ opacity: .28 }, { opacity: 0 }],
+      { duration: dur, easing: ease, fill: 'forwards' });
+    let doneFlag = false;
+    const done = () => {
+      if (doneFlag) return; doneFlag = true;
+      wrap.remove();
+      page.classList.remove('push-in', 'pop-in');
+      if (!document.querySelector('.push-out'))
+        document.body.classList.remove('nav-animating');
+    };
+    out.finished.then(done, done); setTimeout(done, dur + 60);
   }
   const resetOpenSwipe = () => { openSwipeWrap = null; };
   const isClickSuppressed = () => Date.now() < suppressClickUntil;
@@ -725,7 +752,7 @@ export function createGestures(ctx) {
   const closeOpenSwipeOutside = target => {
     if (openSwipeWrap && !openSwipeWrap.contains(target)) {
       const prev = $('.content', openSwipeWrap);
-      if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.28,1.03,.36,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+      if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
       openSwipeWrap.querySelector('.actions')?.setAttribute('aria-hidden', 'true');
       openSwipeWrap.querySelectorAll('.actions button').forEach(b => {
         b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');

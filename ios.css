@@ -347,7 +347,7 @@ html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
 html[data-theme="light"] .pay-btn{color:var(--accent)}
 .btn{box-shadow:none;min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
 .btn:active{transition-duration:.09s;transition-timing-function:var(--ease-out)}
-.btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97);opacity:.85}
+.btn:active,.pay-btn:active,.add-hero:active{transform:scale(.97)}
 .btn.secondary.tonal{background:rgba(10,132,255,.18);color:var(--accent)}
 /* Hoy */
 
@@ -463,7 +463,8 @@ html[data-theme="light"] .sheet{background:var(--bg)}
 .sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
 .sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
 .menu-item{min-height:60px;padding:8px 16px;gap:12px;font-size:1.0625rem;background:var(--surface2);border-radius:0}
-.menu-item:active,.set-row:active,.row:active{background:var(--surface2);transition:transform .18s var(--ease-out),opacity .18s ease-out,background-color .16s ease-out}
+.menu-item,.set-row,.row{transition:transform .18s var(--ease-out),background-color .16s ease-out}
+.menu-item:active,.set-row:active,.row:active{background:var(--surface2)}
 html[data-theme="light"] .menu-item:active{background:var(--surface2)}
 .add-hero{color:rgb(255,255,255);min-height:50px;border-radius:14px;background:var(--ios-fill);color:var(--white);font-size:1.0625rem;font-weight:600;padding:0 16px}
 .add-hero .ico{color:rgb(255,255,255);background:transparent;width:auto;height:auto}
@@ -532,11 +533,16 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
 .home-coming-row .title{line-height:max(20px,1.18em)}.home-coming-row .detail{line-height:max(18px,1.2em)}
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
    paralaje −30% (clon visual .push-out). Solo transform/opacity. */
-.page.push-in{position:relative;z-index:2;background:var(--bg);box-shadow:-12px 0 32px rgba(0,0,0,.45);will-change:transform}
-.page.pop-in{position:relative;z-index:1;background:var(--bg);will-change:transform}
-.push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform}
-.push-out .page{pointer-events:none}
-@media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in{box-shadow:none}}
+body.nav-animating #app{padding:0}
+.page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));contain:paint;will-change:transform}
+.page.push-in,.page.edge-drag{z-index:2;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
+.page.pop-in{z-index:1}
+.push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform;contain:paint}
+.push-out.pop-out{z-index:3;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
+.push-out-inner{max-width:672px;margin:0 auto;height:100%;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.push-out-inner .page{min-height:100%;background:var(--bg);pointer-events:none}
+.push-dim{position:absolute;inset:0;background:rgb(0,0,0);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in,.page.edge-drag{box-shadow:none}}
 /* Auditoría externa v162: título del día completo (envuelve, no se corta),
    filas de Hoy en rejilla (importe y Apuntar nunca saltan de línea). */
 
@@ -790,7 +796,7 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
    para que con el texto grande de Adri no se corte ningún €. */
 .patrimonio-hero{padding:10px 16px 2px}
 .patrimonio-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;text-align:left}
-.patrimonio-head:active{opacity:.55;transform:none}
+.patrimonio-head:active{transform:none}
 .patrimonio-head-static{min-height:36px;margin:0 0 6px}
 .patrimonio-ico{width:30px;height:30px;border-radius:8px}
 .patrimonio-ico .svg-ico{width:17px;height:17px;stroke-width:2.1}
@@ -1212,7 +1218,6 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .home-spend-label{margin:10px 0 0;color:var(--muted);font-size:.9rem;font-weight:600}
 .home-spend-amount{white-space:nowrap;font-size:max(2rem,min(13.5vw,3.4rem));line-height:1.08;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
 .home-account-tiles{margin-top:4px}
-.home-total-line{margin:12px 0 0;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .home-month-tiles{grid-template-columns:1fr 1fr}
 .home-month-progress{height:4px;border-radius:999px;background:var(--track,rgba(127,127,127,.25));overflow:hidden;margin:14px 0 4px}
 .home-month-progress i{display:block;height:100%;border-radius:999px;background:var(--accent)}
@@ -1300,3 +1305,12 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 }
 #tabbar .tab.add-pressing .ico{transform:scale(.92);transition:transform .16s var(--ease-out)}
 .segmented button:active{transform:none}
+
+.home-account-tile{appearance:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:64px;width:100%}
+.home-account-tile .fin-tile-label .svg-ico{width:14px;height:14px;margin-left:auto;color:var(--dim)}
+.home-account-tile:active{transform:scale(.98)}
+.home-total-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline)}
+.home-total-label{font-size:max(12px,min(.9375rem,4.4vw));font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.home-total-value{font-size:max(12px,min(1.625rem,8.5vw));font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.home-total-value.neg{color:var(--danger)}
+.seg button{white-space:nowrap;min-width:0;padding-left:6px;padding-right:6px}

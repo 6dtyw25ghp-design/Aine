@@ -13,7 +13,7 @@ test('v275-2 · .btn se hunde en 90ms, no en 200', () => {
 });
 
 test('v275-3 · filas: misma lista de transición al pulsar y al soltar', () => {
-  assert.match(src('ios.css'), /\.menu-item:active,\.set-row:active,\.row:active\{[^}]*transition:transform \.18s var\(--ease-out\),opacity \.18s ease-out,background-color \.16s ease-out/);
+  assert.match(src('ios.css'), /\.menu-item,\.set-row,\.row\{transition:transform \.18s var\(--ease-out\),background-color \.16s ease-out\}/); // v276 en base
 });
 
 test('v275-4 · día del calendario: feedback .96, no .9 borroso', () => {
@@ -27,9 +27,9 @@ test('v275-5 · pulsación larga Añadir: la escala gana a la regla del icono', 
 
 test('v275-6 · hoja sin opacity (solo translate) y entradas sin fill retenido', () => {
   const css = src('styles.css');
-  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(56px\)\}to\{transform:translateY\(0\)\}\}/);
+  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(100%\)\}to\{transform:translateY\(0\)\}\}/); // v276: entra desde abajo del todo, sin aparecer a 56px
   assert.doesNotMatch(css, /@keyframes sheet-(in|out|in-chained)\{[^}]*opacity/);
-  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 250ms var\(--ease-ios\) backwards/);
+  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 320ms var\(--ease-ios\) backwards/);
   assert.match(css, /\.toast\{[^}]*animation:toast-in 250ms var\(--spring-soft\) backwards/);
 });
 

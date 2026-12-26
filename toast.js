@@ -28,7 +28,7 @@ export function createToast(ctx) {
     const expire = () => {
       if (root.firstChild !== node) return;
       if (undo && !opts.keepUndo) undoStack = [];
-      const cs0 = typeof getComputedStyle==='function' ? getComputedStyle(node) : {transform:'none',opacity:'1'}; node.classList.add('leaving');
+      const cs0 = typeof getComputedStyle==='function' ? getComputedStyle(node) : {transform:'none',opacity:'1'};
       // Salida desde la posición visual actual: caducar a mitad de la
       // entrada no salta al reposo para luego irse.
       if (!reducedMotion() && node.animate && typeof getComputedStyle === 'function') {

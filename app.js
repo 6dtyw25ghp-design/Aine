@@ -382,6 +382,7 @@ function renderInner() {
   // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
   const pushAnim = !reducedMotion() && ((ui.pushFrom || ui.popTo) && tabDir ? (ui.popTo ? 'pop' : 'push') : ui.subAnim);
   const outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
+  if (outgoing) outgoing.dataset.scrollY = String(Math.round(window.scrollY));
   if (ui.tab !== 'finanzas') setUI({ pushBack: null });
   const cb = $('#compact-bar');
   if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${

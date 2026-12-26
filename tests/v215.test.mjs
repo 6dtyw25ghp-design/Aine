@@ -61,8 +61,8 @@ test('v215 · desglose por cuentas que suma el total, excluida marcada', () => {
   }
   assert.equal(sum, M.forecast(st, TODAY).total);
   assert.match(hero, /Ahorro[\s\S]*?fuera del margen/);
-  // Sin acciones duplicadas: el desglose informa, no ajusta cuentas.
-  assert.doesNotMatch(hero, /data-action="adjust"/);
+  // v276 (Adri): cada tile abre ajustar saldo real de su cuenta.
+  assert.equal((hero.match(/data-action="adjust"/g) || []).length, st.accounts.length);
 });
 
 test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
@@ -78,7 +78,7 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v275'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v275'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v275$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v276'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v276'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v276$/m);
 });

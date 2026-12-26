@@ -22,8 +22,8 @@ test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
   assert.doesNotMatch(ios, /rgb\(179,38,30\)|rgb\(147,0,10\)|rgb\(255,218,214\)|rgb\(65,0,2\)/);
 });
 
-test('v239 versión aine-v275', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v275'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v275'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v275$/m);
+test('v239 versión aine-v276', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v276'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v276'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v276$/m);
 });

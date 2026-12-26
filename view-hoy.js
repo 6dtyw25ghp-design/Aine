@@ -124,9 +124,9 @@ export function createViewHoy(ctx) {
       const note = [a.excludeFromSpendable ? 'fuera del margen' : a.confirmed ? '' : 'sin fijar',
         prog ? `Programado ${prog > 0 ? '+' : '−'}${M.fmtEUR(Math.abs(prog))}` : '']
         .filter(Boolean).join(' · ');
-      return `<div class="fin-tile"><span class="fin-tile-label">${esc(a.name)}</span>
-        <span class="fin-tile-value selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span>
-        ${note?`<span class="fin-tile-detail">${esc(note)}</span>`:''}</div>`;
+      return `<button type="button" class="fin-tile home-account-tile" data-action="adjust" data-id="${esc(a.id)}" aria-label="Ajustar saldo de ${esc(a.name)}: ${M.fmtEUR(bal).replace('€','euros')}${note?`. ${esc(note)}`:''}"><span class="fin-tile-label">${esc(a.name)}${icon('chevR')}</span>
+        <span class="fin-tile-value${bal<0?' neg':''}">${M.fmtEUR(bal)}</span>
+        ${note?`<span class="fin-tile-detail">${esc(note)}</span>`:''}</button>`;
     }).join('')}</div>` : '';
     return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
@@ -134,7 +134,7 @@ export function createViewHoy(ctx) {
       <p class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-label="${esc(aria)}">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</p>
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${tiles}
-      <p class="home-total-line selectable">Total ${M.fmtEUR(total)}</p>
+      <p class="home-total-line"><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>
       ${stateLine}</section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y

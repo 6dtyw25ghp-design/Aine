@@ -251,7 +251,6 @@ export function createSheets(ctx) {
         dy = rawDy >= 0 ? rawDy : -18 * (1 - Math.exp(rawDy / 18)); // goma hacia arriba
         if (!sheetRaf) sheetRaf = requestAnimationFrame(() => { sheetRaf = 0;
           sheetEl.style.transform = `translate3d(0,${dy}px,0)`;
-          sheetEl.style.opacity = String(Math.max(.55, 1 - Math.max(0, dy) / 700));
           if (scrimEl) scrimEl.style.opacity = String(Math.max(.25, 1 - Math.max(0, dy) / 520)); });
         return true;
       };
@@ -275,8 +274,8 @@ export function createSheets(ctx) {
           // sin cola muerta (140–220 ms según inercia y recorrido).
           const dur = reducedMotion() ? 0 : Math.max(140, Math.min(220, 230 - Math.max(0, vel) * 70 - Math.max(0, dy - 110) * .25));
           const anim = sheetEl.animate(
-            [{ transform: `translate3d(0,${dy}px,0)`, opacity: Math.max(.55, 1 - dy / 700) },
-             { transform: 'translate3d(0,105%,0)', opacity: .9 }],
+            [{ transform: `translate3d(0,${dy}px,0)` },
+             { transform: 'translate3d(0,105%,0)' }],
             { duration: dur, easing: 'cubic-bezier(.22,.9,.3,1)', fill: 'forwards' });
           if (sheetClosing) clearTimeout(sheetClosing);
           sheetClosing = setTimeout(() => closeSheet(false, true), dur + 30); // si onfinish no llega, no queda retenida
@@ -286,7 +285,7 @@ export function createSheets(ctx) {
         }
         // Cancelar el arrastre: vuelve sin rebote, duración según recorrido.
         const backMs = reducedMotion() ? 0 : Math.round(Math.min(280, Math.max(180, 190 + Math.abs(dy) * .45)));
-        sheetEl.style.transition = `transform ${backMs}ms cubic-bezier(.32,.72,0,1),opacity ${Math.min(backMs, 200)}ms ease-out`;
+        sheetEl.style.transition = `transform ${backMs}ms cubic-bezier(.32,.72,0,1)`;
         sheetEl.style.opacity = '';
         if (scrimEl) { scrimEl.style.transition = `opacity ${Math.min(backMs, 200)}ms ease-out`; scrimEl.style.opacity = ''; }
         sheetEl.style.transform = 'translate3d(0,0,0)';
@@ -369,7 +368,7 @@ export function createSheets(ctx) {
     sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
   }
   let sheetClosing = null;
-  function closeSheet(fromPop = false, immediate = false, keepHistory = false) {
+  function closeSheet(fromPop = false, immediate = false, keepHistory = false, fast = false) {
     if (fromPop) chainToken++; // atrás durante un encadenado: no reabrir
     const root = $('#sheet-root');
     if (!root.innerHTML) return;
@@ -397,7 +396,7 @@ export function createSheets(ctx) {
     // timer dura exactamente la animación: nada retenido al final.
     const context = sheet.classList.contains('context');
     const y = y0;
-    const dur = context ? 160 : (y > 24 ? 200 : 280); // v225: baja entera, sin cola muerta de 350ms
+    const dur = context ? 160 : fast ? 190 : (y > 24 ? 200 : 280); // v225/v276: encadenada sale en 190 y la siguiente entra al irse, sin solape
     if (sheet.animate) {
       sheet.style.animation = 'none';
       const cs = cs0;
@@ -428,7 +427,7 @@ export function createSheets(ctx) {
   // Encadenar hojas (menú -> formulario) reutilizando la entrada de historial.
   function chainSheet(fn) {
     if (!$('#sheet-root').innerHTML) { fn(); return; }
-    closeSheet(false, false, true);
+    closeSheet(false, false, true, true);
     const my = ++chainToken;
     setTimeout(() => {
       if (my !== chainToken) return; // el usuario salió (atrás/Escape) a mitad
@@ -441,7 +440,7 @@ export function createSheets(ctx) {
       if (!$('#sheet-root').innerHTML && sheetHistoryOpen) {
         sheetHistoryOpen = false; history.back();
       }
-    }, reducedMotion() ? 0 : 80);
+    }, reducedMotion() ? 0 : 195);
   }
   // Segmentados/chips: grupo con nombre para VoiceOver (la etiqueta visible
   // del campo no se asocia sola a un div de botones).

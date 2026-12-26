@@ -7,7 +7,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v272-1 · PRUEBAS-MANUALES al día: versión, Hoy, bote pendiente trabajado', () => {
   const p = src('PRUEBAS-MANUALES.md');
-  assert.match(p, /estado aine-v275/);
+  assert.match(p, /estado aine-v276/);
   assert.doesNotMatch(p, /bajo Banco, «Puedes gastar»/);
   assert.match(p, /«Puedes gastar»\s+como cifra héroe/);
   assert.doesNotMatch(p, /ni el día como trabajado hasta apuntar el cobrado/);
@@ -40,9 +40,9 @@ test('v272-4 · RESULTADOS marcado histórico, no estado actual', () => {
   assert.match(r, /No es el estado actual/);
 });
 
-test('v272-5 · versión aine-v275', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v275'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v275$/m);
+test('v272-5 · versión aine-v276', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v276'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v276$/m);
 });
 
 test('v272-6 · E2E rojos de v270 corregidos por causa', () => {
@@ -54,6 +54,6 @@ test('v272-6 · E2E rojos de v270 corregidos por causa', () => {
   assert.match(css, /\.sheet\.movement-sheet:has\(> \.sheet-foot\) \.sheet-scroll\{padding-bottom:8px\}/);
   // Cristal apagado durante el plegable (v270): el E2E lo espera así.
   const e2e = src('tests/e2e/aine.e2e.mjs');
-  assert.match(e2e, /heights\.mid\.blur, \/blur\(18px\)\//);
+  assert.match(e2e, /blur\\\(18px\\\)/); // v276 regex escapada
   assert.match(css, /@media \(max-height:740px\)\{[\s\S]*\.movement-sheet \.quick-amounts\{grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });

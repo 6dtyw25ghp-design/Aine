@@ -88,7 +88,8 @@ test('v261-2 · Mi dinero: Puedes gastar héroe, tiles de cuentas y total secund
   assert.ok(heroText.includes(`>${M.fmtEUR(f.puedesGastar)}<`), 'valor héroe intacto');
   assert.match(hero, /fin-tiles home-account-tiles/);
   for (const a of st.accounts) assert.ok(hero.includes(a.name), a.name);
-  assert.ok(hero.includes(`Total ${M.fmtEUR(f.total)}`), 'total en línea secundaria');
+  assert.match(hero, /home-total-label">Total</); // v276 destacado
+  assert.ok(hero.includes(`home-total-value selectable${f.total < 0 ? ' neg' : ''}">${M.fmtEUR(f.total)}<`), 'total destacado');
   assert.doesNotMatch(hero, /patrimonio-spendable/, 'fuera la fila vieja bajo Banco');
 });
 
@@ -168,8 +169,8 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
   assert.match(block, /\.home-month-progress/);
 });
 
-test('v261-10 · versión aine-v275', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v275'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v275'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v275$/m);
+test('v261-10 · versión aine-v276', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v276'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v276'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v276$/m);
 });

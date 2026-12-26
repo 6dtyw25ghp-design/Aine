@@ -274,8 +274,7 @@ details.fold summary .fold-count{color:var(--dim);font-size:var(--fs-xs);font-we
 details.fold[open] summary{border-radius:var(--radius-24) var(--radius-24) 0 0}
 details.fold[open] summary .chev{transform:rotate(90deg)}
 details.fold .fold-body{background:var(--surface);border:1px solid var(--border);border-top:0;
-  border-radius:0 0 var(--radius-24) var(--radius-24);padding:8px;box-shadow:var(--card-shadow);
-  animation:rise .24s var(--ease-out) backwards;}
+  border-radius:0 0 var(--radius-24) var(--radius-24);padding:8px;box-shadow:var(--card-shadow)}
 details.fold .fold-empty{color:var(--dim);font-size:var(--fs-body);padding:14px 12px;text-align:center}
 
 /* ---------- Finanzas ---------- */
@@ -494,11 +493,11 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
    continuidad al interrumpir (se parte de la posición visual actual,
    no del destino). Solo transform/opacity: fluidez manda.
    Duraciones ágiles de v50 intactas: hoja 400, cápsula 340. */
-@keyframes sheet-in{from{transform:translateY(56px)}to{transform:translateY(0)}}
+@keyframes sheet-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(48px)}}
 @keyframes sheet-in-chained{from{transform:translateY(24px)}to{transform:translateY(0)}}
-@keyframes context-in{from{transform:translateY(22px) scale(.985);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
-@keyframes context-out{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(16px) scale(.985);opacity:0}}
+@keyframes context-in{from{transform:translateY(22px) scale(.985)}to{transform:translateY(0) scale(1)}}
+@keyframes context-out{from{transform:translateY(0) scale(1)}to{transform:translateY(16px) scale(.985)}}
 .scrim.static{animation:none}
 /* v224: cambiar de día y plegables instantáneos; solo chevron. */
 .sheet.day-swap{animation:none}
@@ -526,7 +525,7 @@ body.sheet-open #app,body.sheet-open #tabbar,body.sheet-open #compact-bar{pointe
 html,body{max-width:100%;overflow-x:clip}
 body.sheet-open{overflow:hidden;overscroll-behavior:none}
 
-.sheet{position:fixed;bottom:0;z-index:var(--z-sheet);background:var(--sheet-bg);border-top:1px solid var(--hairline);border-radius:var(--radius-32) var(--radius-32) 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -6px 24px var(--sheet-shadow);max-height:94vh;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);scroll-padding-bottom:120px;--sheet-pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:sheet-in 250ms var(--ease-ios) backwards}
+.sheet{position:fixed;bottom:0;z-index:var(--z-sheet);background:var(--sheet-bg);border-top:1px solid var(--hairline);border-radius:var(--radius-32) var(--radius-32) 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -6px 24px var(--sheet-shadow);max-height:94vh;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);scroll-padding-bottom:120px;--sheet-pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:sheet-in 320ms var(--ease-ios) backwards}
 
 .sheet>*,.context-menu,.context-cancel{max-width:100%;min-width:0}
 .sheet .field,.sheet .grid2,.sheet .segmented,
@@ -769,7 +768,6 @@ button:active{transform:scale(.965);transition-duration:.09s;transition-timing-f
 /* Desplegables, búsqueda, toast */
 .search-input{-webkit-appearance:none;appearance:none;width:100%;min-height:52px;border:1px solid transparent;background:var(--surface2);color:var(--text);padding:12px 16px;font:inherit;font-size:var(--fs-base);margin-bottom:12px;outline:none;border-radius:var(--radius-pill);padding-inline:20px;animation:rise .24s var(--ease-out) backwards}
 .toast{background:var(--surface2);color:var(--text);border:1px solid var(--hairline);display:flex;gap:12px;align-items:center;box-shadow:0 8px 22px var(--toast-shadow);font-size:var(--fs-body);font-weight:600;touch-action:manipulation;border-radius:var(--radius-22);padding:12px 16px;line-height:1.4;animation:toast-in 250ms var(--spring-soft) backwards}
-.toast.leaving{animation:toast-out .19s cubic-bezier(.3,.7,.4,1) both}
 /* Gráficas y barras de progreso: crecen por transform, sin layout */
 
 .bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;justify-content:flex-end;transition:transform .16s var(--spring-soft),opacity .18s ease-out}

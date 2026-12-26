@@ -2353,7 +2353,7 @@ export const scenarios = [
     });
     assert.ok(heights.mid.h < heights.openH - 5 && heights.mid.h > 46,
       `cierre con altura intermedia, no salto: ${JSON.stringify(heights)}`);
-    assert.match(heights.mid.blur, /blur(18px)/); // v275: cristal siempre el mismo, sin pop
+    assert.match(heights.mid.blur, /blur\(18px\)/); // v275: cristal siempre el mismo, sin pop
     assert.equal(heights.mid.expanded, 'false');
     assert.ok(heights.mid2 > heights.mid.h, `reapertura interrumpida sube: ${JSON.stringify(heights)}`);
     assert.equal(heights.open, true);

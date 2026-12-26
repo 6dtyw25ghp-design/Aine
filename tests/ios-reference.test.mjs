@@ -67,9 +67,9 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
   assert.match(ajustes, /data-push="1"/);
   assert.match(actions, /pushFrom/);
   assert.match(gestures, /push-out/);
-  assert.match(gestures, /translateX\(-30%\)/);
+  assert.match(gestures, /translate3d\(-30%,0,0\)/); // v276
   assert.match(gestures, /bindEdgeBack/);
-  assert.match(ios, /\.page\.push-in\{[^}]*box-shadow:-12px 0 32px/);
+  assert.match(ios, /\.page\.push-in,\.page\.edge-drag\{[^}]*box-shadow:-16px 0 40px/); // v276 opaca
 });
 
 test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {
