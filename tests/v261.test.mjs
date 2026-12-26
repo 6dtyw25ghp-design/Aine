@@ -165,8 +165,8 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
   assert.match(block, /\.home-month-progress/);
 });
 
-test('v261-10 · versión aine-v264', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v264'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v264'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v264$/m);
+test('v261-10 · versión aine-v265', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v265'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v265'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v265$/m);
 });

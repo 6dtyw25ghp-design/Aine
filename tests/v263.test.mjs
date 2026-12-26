@@ -25,7 +25,7 @@ test('v263-1 · índice agrupado con estado arriba y versión al pie', () => {
   const at = marks.map(m => h.indexOf(m));
   assert.ok(at.every(i => i >= 0), `faltan: ${marks.filter((_, i) => at[i] < 0)}`);
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
-  assert.match(h, /ajustes-version[^>]*>Áine aine-v264</);
+  assert.match(h, /ajustes-version[^>]*>Áine aine-v265</);
 });
 
 test('v263-2 · estado tocable y las seis subpáginas una sola vez', () => {
@@ -37,7 +37,7 @@ test('v263-2 · estado tocable y las seis subpáginas una sola vez', () => {
   assert.match(h, /settings-status-row[^>]*data-action="push-view" data-v="datos"/);
 });
 
-test('v263-3 · versión aine-v264', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v264'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v264$/m);
+test('v263-3 · versión aine-v265', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v265'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v265$/m);
 });

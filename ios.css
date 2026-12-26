@@ -1255,3 +1255,10 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .sheet input[type="date"],.sheet input[type="time"]{box-sizing:border-box;min-width:0;max-width:100%}
 .sheet .btn[id$="-save"]{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .sheet h2{letter-spacing:-.01em}
+
+/* ===== v265: vacíos y búsqueda ===== */
+.empty{text-align:center;padding:20px 16px}
+.empty .empty-title{font-weight:700}
+.search-suggests{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.search-suggest{min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--accent);font-weight:650;border:0}
+.home-month-empty{margin:10px 0 0}

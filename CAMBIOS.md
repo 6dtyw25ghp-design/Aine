@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v265
+
+## Estados vacíos y búsqueda cuidados (Adri)
+
+- Hecho: «Rediseña y arregla todo», punto 4. Búsqueda sin resultados con sugerencias tocables (Bote, Vacaciones, Días libres) además del consejo de importe/categoría/fecha; Hoy dice «Este mes aún está en blanco» cuando no hay nada apuntado, sin botones que dupliquen el +; vacíos de Finanzas, Calendario y Ajustes con el mismo lenguaje visual centrado. Test primero en rojo (`tests/v265.test.mjs`, 4 casos). v257 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 # Cambios · aine-v264
 
 ## Hojas de apuntar con lenguaje común (Adri)
@@ -63,12 +71,3 @@
 - Hecho: página Finanzas rehecha en orden iOS —hero del mes (balance grande, tiles Entra/Sale/Bote cobrado), acciones Gasto/Ingreso/Transferencia, Puedes gastar y cuentas solo en el mes actual, Resumen financiero del año en tiles (ingresos/gastos/neto/ahorrado) con detalle de ingresos, medias, detalle del mes y Mes a mes plegables, Trabajo y descanso con bolsa de días libres X/95 destacada y vacaciones aparte, Pagos, gráfico 6 meses, Por categoría con sobres y Movimientos con filtros—. Inventario anterior conservado sin duplicar; cifras y fórmulas intactas. Test primero en rojo (`tests/v258.test.mjs`, 7 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v250 archivada (≤8 entradas).
 - Parcial: suite Node 1032/1032, tsc 5.9.3 limpio, build `dist/` aine-v258 (46 archivos) y 48 capturas de toda Finanzas por tramos + hoja «Ir a un mes» a 320/390/430 claro+oscuro raíz 23px sin desborde ni euros cortados. E2E Chromium 58/60: los 2 rojos preexistentes (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112); WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
 - No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts, workflows reales y barra inferior sin tocar; dinero en céntimos enteros.
-
-# Cambios · aine-v257
-
-## Finanzas: resumen financiero completo y bolsa de días libres (Adri)
-
-- Hecho: «Ingresos en detalle» pasa a «Resumen financiero» en Finanzas, tras el resumen del mes. Mantiene nóminas/bote/otros y totales de mes y año, y añade gastos registrados y neto del mes y del año, media mensual con meses transcurridos (12 en año cerrado), porcentaje ahorrado registrado solo si hay ingresos y gastos apuntados, y «Mes a mes» con ingresos, gastos y neto. Transferencias fuera; Entra/Sale/Puedes gastar/saldos sin cambiar.
-- Hecho: bloque «Trabajo y descanso» del año visto con días trabajados confirmados, días con bote, bolsa de días libres X/95 (disfrutados, previstos, quedan o exceso y barra accesible), vacaciones aparte con el cupo de Ajustes (no suman a los 95) y saldo actual de bolsa de horas. Solo cuentan días marcados, una vez por fecha; día con bote = trabajado. Tests primero en rojo (`tests/v257.test.mjs`, 8 casos); expectativas históricas de versión y nombre de tarjeta actualizadas explicándolo, sin borrar cobertura. v249 archivada (≤8 entradas).
-- Parcial: suite Node 1025/1025, tsc 5.9.3 limpio, build `dist/` aine-v257 (46 archivos) y capturas Finanzas 320/390/430 claro+oscuro raíz 23px sin desborde. E2E Chromium 58/60: los 2 rojos preexistentes de v254/v255 (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112); WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande y confirmar que los 95 son días «libre» sin contar vacaciones. Nada declarado «verificado en iPhone».
-- No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; dinero en céntimos enteros.

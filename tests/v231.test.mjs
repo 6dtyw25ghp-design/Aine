@@ -23,8 +23,8 @@ test('v231 barra: DOM persistente y muelle con velocidad, solo transform', () =>
   assert.ok(Math.abs(s.x - 200) < 0.5 && Math.abs(s.v) < 5, JSON.stringify(s));
 });
 
-test('v231 versión aine-v264', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v264'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v264'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v264$/m);
+test('v231 versión aine-v265', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v265'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v265'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v265$/m);
 });
