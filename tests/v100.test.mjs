@@ -59,11 +59,12 @@ function arranque({ data = null, prefs = null, oscuro = true, localStorageRoto =
     document: { documentElement: html, querySelector: sel => sel.includes('status-bar') ? statusMeta : meta },
   };
   vm.runInNewContext(boot, ctx);
-  return { ...html.dataset, themeColor: meta.content, statusBar: statusMeta.content };
+  const { standalone, ...dataset } = html.dataset; // v285: marca standalone, fuera de este contrato
+  return { ...dataset, themeColor: meta.content, statusBar: statusMeta.content };
 }
 
 test('v100 · theme-boot: sin datos ni preferencias arranca en oscuro con el calendario en «Puntos»', () => {
-  assert.deepEqual(arranque(), { theme: 'dark', cal: 'puntos', themeColor: '#000000', statusBar: 'black-translucent' });
+  assert.deepEqual(arranque(), { theme: 'dark', cal: 'puntos', themeColor: '#000000', statusBar: 'default' });
 });
 
 test('v100 · theme-boot: la preferencia «Relleno» y el tema claro se aplican a la vez, cada uno por su lado', () => {
@@ -75,7 +76,7 @@ test('v100 · theme-boot: la preferencia «Relleno» y el tema claro se aplican 
 
 test('v100 · theme-boot: datos o preferencias dañados no impiden aplicar lo demás', () => {
   assert.deepEqual(arranque({ data: '{roto', prefs: JSON.stringify({ calStyle: 'relleno' }) }),
-    { theme: 'dark', cal: 'relleno', themeColor: '#000000', statusBar: 'black-translucent' });
+    { theme: 'dark', cal: 'relleno', themeColor: '#000000', statusBar: 'default' });
   assert.equal(arranque({ prefs: '{roto' }).cal, 'puntos');
   assert.equal(arranque({ prefs: JSON.stringify({ calStyle: 'otra-cosa' }) }).cal, 'puntos');
   // Sin acceso al almacén también se escribe el valor por defecto, no se deja el atributo sin fijar.

@@ -122,12 +122,12 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
   assert.equal(manifest.screenshots, undefined);
   // Meta de arranque iOS coincidiendo con el fondo oscuro.
   assert.match(html, /<meta name="theme-color" content="#000000">/);
-  assert.match(html, /apple-mobile-web-app-status-bar-style" content="black-translucent"/);
+  assert.match(html, /apple-mobile-web-app-status-bar-style" content="default"/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
   assert.match(html, /<html lang="es" data-theme="dark">/);
 });
 
 test('v197 · versión aine-v197 en constants y caché del SW', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v284'/);
-  assert.match(sw, /const CACHE = 'aine-v284'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v285'/);
+  assert.match(sw, /const CACHE = 'aine-v285'/);
 });

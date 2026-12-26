@@ -16,10 +16,10 @@ function runBoot(store,systemDark){
   vm.createContext(sandbox); vm.runInContext(boot,sandbox);
   return {documentElement,metas,store};
 }
-test('v177: oscuro -> black-translucent y theme-color negro',()=>{
+test('v177: oscuro -> default (v285, sin degradado de borde iOS) y theme-color negro',()=>{
   const {documentElement,metas}=runBoot({'aine-theme':'dark'},false);
   assert.equal(documentElement.dataset.theme,'dark');
-  assert.equal(metas['meta[name="apple-mobile-web-app-status-bar-style"]'].content,'black-translucent');
+  assert.equal(metas['meta[name="apple-mobile-web-app-status-bar-style"]'].content,'default');
   assert.equal(metas['meta[name="theme-color"]'].content,'#000000');
 });
 test('v177: claro -> default y theme-color claro',()=>{

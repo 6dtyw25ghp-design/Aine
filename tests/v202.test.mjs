@@ -21,7 +21,7 @@ const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 function runThemeBoot(theme) {
   const metas = {
     'meta[name="theme-color"]': { content: '' },
-    'meta[name="apple-mobile-web-app-status-bar-style"]': { content: 'black-translucent' },
+    'meta[name="apple-mobile-web-app-status-bar-style"]': { content: 'default' },
   };
   const documentElement = { dataset: {} };
   let statusText = '';
@@ -53,12 +53,12 @@ test('v202 A1: theme-boot en claro pone default y no crea globales ni pisa windo
   assert.equal(r.statusText(), '');
   assert.deepEqual(Object.keys(r.sandbox).sort(), r.before);
 });
-test('v202 A1: theme-boot en oscuro pone black-translucent sin globales', () => {
+test('v202 A1: theme-boot en oscuro pone default sin globales', () => {
   const r = runThemeBoot('dark');
   assert.equal(r.documentElement.dataset.theme, 'dark');
   assert.equal(
     r.metas['meta[name="apple-mobile-web-app-status-bar-style"]'].content,
-    'black-translucent');
+    'default');
   assert.equal(r.statusText(), '');
   assert.deepEqual(Object.keys(r.sandbox).sort(), r.before);
 });

@@ -1,3 +1,14 @@
+## aine-v277 · Segmentado Apariencia sin partir (cierre animaciones)
+
+- **Hecho:** la regla v276 apuntaba a `.seg` y el segmentado real es
+  `.segmented`, así que «Oscuro/Sistema» aún se partía a texto grande
+  en la captura a mitad de push. Ahora nowrap en `.segmented`, ancho
+  `min(248px,68vw)` en filas de Ajustes y fuente acotada por ancho.
+  Test en rojo primero (`tests/v277.test.mjs`).
+- **Parcial:** veredicto en iPhone pendiente. Nada «verificado en iPhone».
+- **No hecho:** cifras, sync, Supabase/SQL, formato, ledger,
+  tombstones, scripts, workflows reales, barra YouTube/trisquel.
+
 ## aine-v276 · Ghosting push/pop (vídeo iPhone) + Mi dinero tocable (Adri)
 
 - **Hecho:** causa del vídeo —opacity .6 de página entera, entrante sin

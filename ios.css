@@ -332,7 +332,7 @@ body{font-size:1.0625rem;line-height:1.25;-webkit-font-smoothing:antialiased;
 button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
 input,select,textarea{font-size:max(16px,1rem)}
 header.top{margin:0 0 16px;align-items:flex-start}
-header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:0 0 2px}
+header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--contrast-dim);margin:0 0 2px}
 header.top h1,header.top h1.hoy-title{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
 header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
 html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
@@ -1335,3 +1335,22 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 .year-months .chart-head{flex-wrap:wrap;row-gap:2px}
 .year-months .chart-head h2{font-size:max(12px,min(1.25rem,6vw));overflow-wrap:normal;word-break:normal}
 .year-months .chart-total{font-size:max(12px,min(.875rem,4.4vw))}
+
+/* v285 · degradado superior (Adri, captura v284: «Se sigue viendo
+   degradado»). No era una capa de la app: fondo uniforme y sin
+   degradado superior en el CSS. Es el «scroll edge effect» de
+   iOS 26/27 en la PWA instalada: pinta blur/degradado sobre la
+   franja alta (la fecha salía difuminada y «Hoy», más abajo,
+   nítido) cuando la barra de estado es black-translucent y
+   ningún elemento fijo opaco a todo ancho califica en el borde
+   superior — la barra compacta oculta no califica (visibility
+   hidden, fuera de pantalla). La banda #top-edge es ese elemento:
+   fija, opaca, del color exacto de la página y solo sobre el
+   área segura, así WebKit sustituye el blur por color plano y
+   el fondo queda uniforme en reposo en las cuatro pestañas.
+   Al hacer scroll manda la barra compacta (z 48 > 47), con su
+   material y su animación intactos. Fuera de standalone no hay
+   efecto del sistema y la banda no existe. La fecha deja el
+   gris atenuado por contraste pleno. */
+#top-edge{height:0;overflow:hidden}
+html[data-standalone="1"] #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),12px);background:var(--bg);z-index:47}

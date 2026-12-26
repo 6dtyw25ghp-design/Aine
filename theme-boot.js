@@ -19,10 +19,19 @@
     const dark = t === 'dark' || (t !== 'light' && t !== 'system') ||
       (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    // v285: marca de app instalada para la banda #top-edge, por si
+    // Safari no responde a (display-mode: standalone).
+    if ((typeof navigator !== 'undefined' &&
+        /** @type {any} */ (navigator).standalone) ||
+        matchMedia('(display-mode: standalone)').matches)
+      document.documentElement.dataset.standalone = '1';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) /** @type {HTMLMetaElement} */ (meta).content = dark ? '#000000' : '#f2f2f7';
     const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-    if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = dark ? 'black-translucent' : 'default';
+    // v285: «default» en los dos temas. Con black-translucent, iOS
+    // 26/27 pinta su degradado/blur de borde superior sobre la
+    // fecha en la PWA instalada y nunca lo oculta.
+    if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default';
   } catch (e) {}
 })();
 (function () {

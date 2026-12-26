@@ -61,6 +61,6 @@ test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v284'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v284'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v285'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v285'/);
 });
