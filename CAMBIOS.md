@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v256
+
+## Finanzas: ingresos en detalle, mes y año (Adri)
+
+- Hecho: nuevo apartado «Ingresos en detalle» en Finanzas, tras el resumen del mes: mes visto y año completo con desglose Nóminas / Bote cobrado / Otros ingresos y total, más «Mes a mes» plegable con el total de cada mes del año. El total es el mismo «Entra» de siempre (misma fórmula, solo se clasifica: nómina por categoría/nota, bote enlazado o histórico que ya sumaba, resto otros; transferencias fuera y bote pendiente aparte sin sumar). Test primero en rojo (`tests/v256.test.mjs`, 4 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v248 archivada (≤8 entradas).
+- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande. Nada declarado «verificado en iPhone».
+- No hecho: Supabase, SQL, formato de datos, sync, cifrado y barra inferior sin tocar; cifras y fórmulas existentes intactas; dinero en céntimos enteros.
+
 # Cambios · aine-v255
 
 ## Hoy «Puedes gastar» destacada y Semana ordenada (Adri)
@@ -85,14 +93,3 @@
 - Hecho: tests primero en rojo (`tests/v249.test.mjs`, 11 casos, 10 en rojo antes; el guard «sin casar» ya pasaba). Expectativas históricas actualizadas explicándolo: nombre «Puedes gastar» (v10/v176/v183/v214/v215/v220/fase4/ui), privacidad (fase1), banner solo en mes en curso (v11-fase2) y de versión, sin borrar cobertura. v241 archivada (≤8 entradas).
 - Parcial: verificación suite Node 970/970, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v249 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone (buscar categoría, Finanzas en mes pasado, revisión CSV con enlace). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar (el enlace CSV usa el `link` de siempre); barra YouTube sin nombres y trisquel intactos. Dinero en céntimos enteros.
-
-# Cambios · aine-v248
-
-## Tanda P0 auditoría externa: fusión sin borrar pagos, código E2E y mensaje honesto
-
-- Hecho (P0-1): la fusión entre aparatos ya no borra pagos. `paidPeriods`/`skippedPeriods` se fusionan periodo a periodo, `paidMovementId` de scheduled como entrada única y las patas de bote como conjunto de la fila ganadora; una entrada solo desaparece si su movimiento tiene tombstone (desapuntado de verdad). Meses distintos en cada aparato se unen (saldo −400 € en el caso reproducido, antes −200 €), mismo mes en ambos deja un solo movimiento (importes distintos = conflicto), apuntar manda sobre omitir y pagar en un aparato sobrevive a editar el nombre en el otro.
-- Hecho (P0-3): el código de recuperación E2E ya no se puede perder por cerrar la hoja. Nada se activa hasta confirmar que se ha guardado tecleando el primer grupo del código; cerrar (X/gesto) o «Cancelar la activación» cancela sin tocar la nube. «Exportar el código» usa el mismo camino que las copias (`shareOrDownload`, `navigator.share` con archivo en iPhone). El sobre de recuperación persiste en metadatos locales hasta la primera subida cifrada: recargar antes de subir ya no lo pierde ni sale «Tu nube ha dejado de estar cifrada».
-- Hecho (P0-4): desactivar el cifrado ya no se revierte solo. La intención (`pendingEncryptUpload`) persiste en los metadatos locales de sync hasta confirmar la subida en el nuevo formato; ver la nube aún cifrada no reactiva `e2e:true` y la intención no se limpia antes de que la subida confirme.
-- Hecho (P0-5): `localHolidays`, `budgets` y `categories` se fusionan por entrada (añadir en cada aparato une ambos; misma entrada con valores distintos manda la marca y se cuenta). La fusión cuenta ediciones coincidentes (`discarded`, ambas marcas tras la última sync común) y el aviso ya no dice «sin perder nada» cuando mandó la edición más reciente. Tests primero en rojo (`tests/v248.test.mjs`, 11 casos, 10 en rojo antes; desapuntar con tombstone ya pasaba); expectativas históricas actualizadas explicándolo: v168 (desapuntar sin tombstone ya no borra la entrada ajena), v172 (categorías por entrada), presupuesto de líneas de model.js (2200 → 2500: la fusión por entrada vive junto a mergeStates) y de versión, sin borrar cobertura. v240 archivada (≤8 entradas).
-- Parcial: quitar una omisión, borrar/renombrar un festivo, presupuesto o categoría no deja rastro en el formato actual, así que ese borrado puede resucitar desde el otro aparato; arreglarlo exige tombstones por entrada (campo nuevo en datos): propuesta para Adri, no activada. P0-2 (movimientos futuros cuentan hoy) sin tocar: pendiente de la decisión de Adri. Verificación: suite Node 959/959 (0 fail/cancelled/skipped), tsc 5.9.3 limpio, E2E Chromium 60/60 y build dist/ aine-v248; falta el veredicto de Adri en su iPhone (activar/desactivar cifrado con el código y aviso de fusión). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar (la intención E2E vive en metadatos locales, no en el formato sincronizado); barra y trisquel intactos. Dinero en céntimos enteros.

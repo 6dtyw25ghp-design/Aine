@@ -149,6 +149,28 @@ export function createViewFinanzas(ctx) {
     </section>
 `;
 
+    // v256 (Adri): ingresos en detalle, mes visto y año completo.
+    // Total = «Entra» de siempre, clasificado nóminas/bote/otros.
+    const incMes = M.incomeBreakdown(getState(), getFinMonth());
+    const incYear = M.incomeYearBreakdown(getState(), Number(getFinMonth().slice(0, 4)));
+    const incRow = (label, cents, detail) => `<div class="fin-flow entra"><span class="flabel">${label}${detail ? ` <span class="muted small">· ${esc(detail)}</span>` : ''}</span><span class="fvalue pos">${fmtSignedEUR(cents, '+')}</span></div>`;
+    const incBlock = (d, totalLabel) => `
+      ${incRow('Nóminas', d.nominaCents, d.nominaCount ? `${d.nominaCount} ${d.nominaCount === 1 ? 'nómina' : 'nóminas'}` : '')}
+      ${incRow('Bote cobrado', d.boteCents, d.boteDays ? dias(d.boteDays) : '')}
+      ${incRow('Otros ingresos', d.otrosCents, d.otrosCount ? `${d.otrosCount} ${d.otrosCount === 1 ? 'movimiento' : 'movimientos'}` : '')}
+      <div class="queda-row"><span class="flabel">${totalLabel}</span><span class="fvalue">${M.fmtEUR(d.totalCents)}</span></div>
+      ${d.botePendienteCents ? `<p class="muted small mt-8">Bote pendiente de cobrar: ${M.fmtEUR(d.botePendienteCents)} (no suma hasta cobrarlo).</p>` : ''}`;
+    const ingresos = `
+    <section class="card fin-summary" aria-label="Ingresos en detalle">
+      <h2 class="fin-card-title">Ingresos en detalle</h2>
+      <h3 class="pay-group-title">${capFirst(monthLabel)}</h3>
+      ${incBlock(incMes, `Total ${monthLabel}`)}
+      <h3 class="pay-group-title">Año ${incYear.year}</h3>
+      ${incBlock(incYear, `Total ${incYear.year}`)}
+      <details class="fold"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
+      <div class="fold-body">${incYear.months.map(m => `<div class="fin-flow entra"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue pos">${fmtSignedEUR(m.totalCents, '+')}</span></div>`).join('')}</div></details>
+    </section>
+`;
     const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);
     const chartMax = Math.max(1, ...chartRows.flatMap(r=>[r.entra,r.sale]));
     // v195 (fase 3): un mes atípico aplastaba el resto. Si el máximo
@@ -314,7 +336,7 @@ export function createViewFinanzas(ctx) {
     return `
     ${header('Finanzas')}
     ${monthNav('fin-', getFinMonth(), isCurrent)}
-    ${acciones}${cuentas}${mes}${pagos}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
+    ${acciones}${cuentas}${mes}${ingresos}${pagos}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
   }
   return { paymentRow, allPaymentsForMonth, renderFinanzas };
 }

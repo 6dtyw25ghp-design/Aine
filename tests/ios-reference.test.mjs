@@ -30,7 +30,7 @@ test('[texto] referencia iOS: captions de Calendario y Finanzas y orden de pagos
   // v219 C: Calendario sin línea de mes duplicada (la da monthNav).
   assert.match(calendario, /header\('Calendario'\)/);
   assert.match(finanzas, /header\('Finanzas'\)/); // v250 P2-17: sin mes duplicado, lo da monthNav
-  assert.ok(finanzas.indexOf('${acciones}${cuentas}${mes}${pagos}') >= 0); // v219: Puedes gastar arriba
+  assert.ok(finanzas.indexOf('${acciones}${cuentas}${mes}${ingresos}${pagos}') >= 0); // v219 arriba; v256 ingresos tras el mes
 });
 
 test('[texto] referencia iOS: Ajustes empieza Cuenta, Datos, Dinero, Turnos, Apariencia', () => {

@@ -1281,6 +1281,46 @@ export function monthEntraDetail(st, period) {
         : `Ingresos apuntados ${fmtEUR(ingresosApuntados)} · bote cobrado ${fmtEUR(boteCobrado)} (aparte de tu nómina)`;
   return { ingresosApuntados, boteCobrado, boteEnEntra, botePendiente, text };
 }
+// Desglose de ingresos del mes (v256, Adri): nóminas + bote + otros,
+// con el total idéntico al «Entra» de monthSummary (misma fórmula, solo
+// clasifica). Nómina = ingreso cuya categoría o nota dice «nómina»;
+// bote = movimiento enlazado a bote y bote histórico sin patas que suma
+// en Entra; el resto, otros. Transferencias fuera; bote pendiente
+// aparte, no suma. Céntimos enteros.
+export function incomeBreakdown(st, period) {
+  const out = { nominaCents: 0, boteCents: 0, otrosCents: 0, totalCents: 0,
+    nominaCount: 0, boteDays: 0, otrosCount: 0, botePendienteCents: 0 };
+  if (!isPeriodStr(period) || period.startsWith('0000')) return out;
+  for (const mv of st.movements || []) {
+    if (!mv.date?.startsWith(period) || mv.kind !== 'ingreso' || mv.link?.type === 'transfer') continue;
+    if (isBoteMovement(mv)) { out.boteCents += mv.amountCents; }
+    else if (normalizeText(mv.category || '').includes('nomina') ||
+      normalizeText(mv.note || '').includes('nomina')) {
+      out.nominaCents += mv.amountCents; out.nominaCount++;
+    } else { out.otrosCents += mv.amountCents; out.otrosCount++; }
+  }
+  for (const b of st.bote || []) {
+    if (!b.date?.startsWith(period) || !(b.amountCents > 0)) continue;
+    if (b.status === 'pendiente') { out.botePendienteCents += b.amountCents; continue; }
+    out.boteDays++;
+    if (st.settings?.boteIncome && !b.incomeOff && !b.movementId && !b.movementIds?.length)
+      out.boteCents += b.amountCents;
+  }
+  out.totalCents = out.nominaCents + out.boteCents + out.otrosCents;
+  return out;
+}
+// Año completo (v256): suma de los 12 meses con su detalle por mes.
+export function incomeYearBreakdown(st, year) {
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const period = `${year}-${String(i + 1).padStart(2, '0')}`;
+    return { period, ...incomeBreakdown(st, period) };
+  });
+  const sum = k => months.reduce((s, m) => s + m[k], 0);
+  return { year, months, nominaCents: sum('nominaCents'), boteCents: sum('boteCents'),
+    otrosCents: sum('otrosCents'), totalCents: sum('totalCents'),
+    nominaCount: sum('nominaCount'), boteDays: sum('boteDays'),
+    otrosCount: sum('otrosCount'), botePendienteCents: sum('botePendienteCents') };
+}
 // Previsión de bote al cierre del mes en curso (v11 Fase 5.1): bote ya
 // cobrado + media por día trabajado × turnos previstos que quedan.
 // Fuera del mes en curso, sin media o sin previstos: null, no se pinta.
