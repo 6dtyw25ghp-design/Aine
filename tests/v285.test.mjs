@@ -34,7 +34,7 @@ test('v285 borde superior · banda fija opaca del color de la página en standal
     'sin degradado, sin blur y sin translucidez propios');
   assert.match(band[1], /z-index:47/,
     'bajo la barra compacta (48) y sobre la página: al hacer scroll manda la compacta');
-  assert.match(src('theme-boot.js'), /navigator\.standalone/,
+  assert.match(src('theme-boot.js'), /\(navigator\)\.standalone/,
     'theme-boot detecta la app instalada antes del pintado');
 });
 
