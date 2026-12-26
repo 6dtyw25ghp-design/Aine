@@ -1,12 +1,5 @@
-// Cuenta y sincronización en la interfaz (Fase 1, Paso 7): pegamento
-// entre sync.js (cliente Supabase, intacto) y la app —runSync con sus
-// conflictos y copia automática previa, hojas de entrar/crear cuenta,
-// recuperación de contraseña, borrado de la nube y píldora de estado—,
-// extraído de app.js sin cambio de comportamiento. Factory con contexto
-// inyectado: el estado se pide fresco con getState() y se sustituye con
-// setState() (la descarga lo reasigna entero); render/toast/field y las
-// hojas se enlazan tarde porque aún no existen cuando esto se crea, en
-// el mismo punto del arranque que antes. sync.js no se toca.
+// Cuenta y sync en la interfaz: pegamento entre sync.js y la app.
+// Estado fresco con getState(), nunca capturado; sync.js no se toca.
 import * as M from './model.js';
 import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eCloudProblem,
   syncRetryDelay, syncErrorInfo } from './sync.js';

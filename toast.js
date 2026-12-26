@@ -1,10 +1,4 @@
-// Toasts tipados + deshacer en cadena, extraídos de app.js
-// (Fase 1, Paso 3) sin cambio de comportamiento. Factory con contexto
-// inyectado: el estado se pide siempre fresco con getState() y se
-// sustituye con setState(), nunca se captura el objeto (deshacer,
-// importar y la descarga de sync reasignan el estado entero en app.js).
-// bumpChain invalida encadenados de hojas y valores tecleados al
-// deshacer; vibrate confirma el guardado como hacía app.js.
+// Toasts tipados + deshacer en cadena. Estado fresco, nunca capturado.
 import { $, esc, reducedMotion } from './util.js';
 
 export function createToast(ctx) {

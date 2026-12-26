@@ -1,16 +1,4 @@
-// Vista Ajustes, extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
-// contexto inyectado: el estado se pide siempre fresco con
-// getState() y la navegación con getters/setters, nunca se captura
-// el objeto (deshacer, importar y la descarga de sync reasignan el
-// estado entero en app.js). Las mutaciones con deshacer pasan por
-// dispatch({ msg, mutate }) (Paso 10).
-//
-// v88: diseño de listas agrupadas como Ajustes de iOS. Una sola página con
-// scroll (sin subpantallas): título de sección fuera de la tarjeta, filas con
-// icono en cuadrado de color, campos con la etiqueta a la izquierda y el valor
-// a la derecha, y el texto explicativo como pie de la sección. Los `id` de los
-// campos y los `data-action` son los de siempre: el binding está en actions.js.
+// Vista Ajustes (listas agrupadas iOS, una página). Estado fresco, nunca capturado.
 import * as M from './model.js';
 import { VERSION } from './constants.js';
 import { esc, fmtDate, capFirst, icon, sepCorto } from './util.js';

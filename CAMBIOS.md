@@ -1,5 +1,27 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v273
+
+## Revisión exhaustiva: datos (Adri)
+
+- **Hecho:** borrar un pago suelta el enlace de los movimientos que
+  quedan (ya no cambia «Puedes gastar» al recargar); la bolsa de horas
+  no suma turnos «trabajado» futuros y un día futuro nace «previsto»
+  también al repetir la semana; la media anual divide lo transcurrido
+  hasta hoy sin tocar totales; «Lo que viene» muestra el gasto
+  programado que ya resta de «Puedes gastar», en orden de fecha;
+  `freeDaysTarget` sobrevive a importar/normalizar (defecto 95 intacto).
+- **Hecho:** CSV — «1,234»/«0,005» se rechazan como decimal es-ES (el
+  punto de miles sigue válido) y el reimport del CSV propio conserva
+  cuenta y categoría y reconstruye la transferencia sin inflar
+  Entra/Sale; nómina se clasifica por palabra, no por subcadena.
+  Test primero en rojo (`tests/v273.test.mjs`, 9 casos). v265 archivada (≤8 entradas).
+- **Parcial:** veredicto en iPhone y WebKit pendientes; nada declarado
+  «verificado en iPhone».
+- **No hecho:** cifras/fórmulas correctas, formato (salvo conservar
+  `freeDaysTarget`), Supabase/SQL, cifrado, ledger, tombstones, scripts
+  viejos, workflows reales y registro público sin tocar.
+
 # Cambios · aine-v272
 
 ## 2026-12-26
@@ -72,12 +94,4 @@
 
 - Hecho: «Rediseña y arregla todo», punto 5. Foco visible con el azul de acción en claro y oscuro, cabeceras de plegables con objetivo de al menos 44px, tiles y sugerencias con fondo propio en modo claro y movimiento reducido respetado; nombres accesibles, aria-pressed en segmentados y estado de plegables nativo conservados. Test primero en rojo (`tests/v266.test.mjs`, 3 casos). v258 archivada (≤8 entradas).
 - Parcial: pendiente de cerrar suite/E2E/capturas claro/oscuro de esta tanda; VoiceOver real solo se confirma en su iPhone. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
-
-# Cambios · aine-v265
-
-## Estados vacíos y búsqueda cuidados (Adri)
-
-- Hecho: «Rediseña y arregla todo», punto 4. Búsqueda sin resultados con sugerencias tocables (Bote, Vacaciones, Días libres) además del consejo de importe/categoría/fecha; Hoy dice «Este mes aún está en blanco» cuando no hay nada apuntado, sin botones que dupliquen el +; vacíos de Finanzas, Calendario y Ajustes con el mismo lenguaje visual centrado. Test primero en rojo (`tests/v265.test.mjs`, 4 casos). v257 archivada (≤8 entradas).
-- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.

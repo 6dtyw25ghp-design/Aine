@@ -1,11 +1,5 @@
-// Importador de CSV de movimientos (v91). Sin DOM ni estado propio: lee el
-// texto, adivina las columnas, convierte importes y fechas sin pasar por
-// float, marca lo que ya está apuntado y propone categoría. La hoja que lo
-// usa vive en sheets-misc.js; aquí solo hay funciones puras y testeables.
-//
-// Qué NO hace, a propósito: no toca nada hasta que la persona revisa y
-// confirma, no inventa movimientos que no estén en el archivo y no cambia el
-// esquema (las filas entran como movimientos normales, origin 'manual').
+// Importador CSV (v91): funciones puras; la hoja vive en sheets-misc.js.
+// No toca nada hasta revisar y confirmar; filas como movimientos normales.
 import { LIMITS, isDateStr, daysInMonth, normalizeText, categoriesFor, signedCents, uid,
   addPeriods, recurringDueDate, isRecurringPeriod, isSkippedPeriod,
   normalizeEveryMonths, anchorPeriodOf, isPeriodStr } from './model.js';
@@ -140,9 +134,9 @@ export function parseAmountCents(raw) {
     const after = t.slice(sepAt + 1);
     const both = lastDot !== -1 && lastComma !== -1;
     const sameCount = t.split(ch).length - 1;
-    // Decimal: hay los dos separadores (manda el último) o uno solo, una vez,
-    // y no son exactamente tres dígitos detrás («1.234» son mil doscientos).
-    const decimal = both || (sameCount === 1 && after.length !== 3);
+    // Decimal: dos separadores (manda el último) o uno solo, una vez.
+    // «1.234» es miles; «1,234»/«0,005» decimal es-ES: se rechaza (v273).
+    const decimal = both || (sameCount === 1 && (after.length !== 3 || ch === ','));
     if (decimal) {
       if (after.length < 1 || after.length > 2) return null;
       whole = t.slice(0, sepAt); frac = after;
@@ -211,6 +205,7 @@ export function detectDateOrder(values) {
 // ---------- Columnas ----------
 /** @typedef {{headerRow: number, date: number, concept: number, amount: number,
  *   debit: number, credit: number, currency: number,
+ *   type: number, category: number, account: number,
  *   mode: 'signed'|'split'}} CsvMapping */
 const heading = h => normalizeText(h).replace(/[^a-z0-9]+/g, ' ').trim();
 /** @type {[string, RegExp, (h: string) => number][]} */
@@ -237,7 +232,7 @@ const fraction = (rows, col, test) => {
 export function guessMapping(rows) {
   const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
   /** @type {CsvMapping} */
-  const mapping = { headerRow: -1, date: -1, concept: -1, amount: -1, debit: -1, credit: -1, currency: -1, mode: 'signed' };
+  const mapping = { headerRow: -1, date: -1, concept: -1, amount: -1, debit: -1, credit: -1, currency: -1, type: -1, category: -1, account: -1, mode: 'signed' };
   let headers = [];
   for (let i = 0; i < Math.min(rows.length, 40); i++) {
     const best = {};
@@ -255,6 +250,12 @@ export function guessMapping(rows) {
       mapping.headerRow = i; headers = rows[i];
       for (const role of ['date', 'concept', 'amount', 'debit', 'credit', 'currency'])
         if (best[role]) mapping[role] = best[role].col;
+      // v273: solo el CSV propio (cabeceras exactas) trae tipo/categoría/cuenta.
+      const heads = rows[i].map(heading);
+      if (heads[0] === 'fecha' && heads[1] === 'tipo' && heads[2] === 'categoria'
+          && heads[3] === 'cuenta' && heads[4] === 'nota' && /^importe/.test(heads[5] || '')) {
+        mapping.type = 1; mapping.category = 2; mapping.account = 3;
+      }
       break;
     }
   }
@@ -323,6 +324,7 @@ const cleanNote = s => String(s ?? '').replace(/^'(?=[=+@\t\r-])/, '').replace(/
 /** @typedef {{line: number, date: string, kind: 'gasto'|'ingreso', amountCents: number,
  *   note: string, category: string, status: 'new'|'dup'|'near', matchId: string|null,
  *   include: boolean, edited: boolean, payCandidates: PayCandidate[],
+ *   csvType?: string, categoryName?: string, accountName?: string, accountId?: string,
  *   payLink: {type: 'recurring'|'scheduled', id: string, period?: string}|null}} CsvItem */
 /** Convierte las filas de datos según la correspondencia. `positive` dice qué
  * son los importes positivos cuando hay una sola columna con signo: lo
@@ -361,7 +363,10 @@ export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = 
       kind = (isPositive === (positive === 'ingreso')) ? 'ingreso' : 'gasto';
       cents = Math.abs(v);
     }
-    items.push({ line, date, kind, amountCents: cents, note: cleanNote(r[mapping.concept]) });
+    items.push({ line, date, kind, amountCents: cents, note: cleanNote(r[mapping.concept]),
+      ...(mapping.type >= 0 ? { csvType: normalizeText(r[mapping.type] ?? '').trim() } : {}),
+      ...(mapping.category >= 0 ? { categoryName: cleanNote(r[mapping.category]) } : {}),
+      ...(mapping.account >= 0 ? { accountName: cleanNote(r[mapping.account]) } : {}) });
   });
   const skippedTotal = Object.values(skipped).reduce((a, b) => a + b, 0);
   return { items, skipped, skippedTotal, dateOrder: order };
@@ -373,26 +378,25 @@ const dayNumber = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 
  * importe) o «parecida» (mismo importe y tipo hasta NEAR_DAYS días de
  * diferencia). Cada movimiento ya apuntado casa como mucho con una fila: dos
  * cafés iguales el mismo día siguen siendo dos si solo tenías uno.
- * @param {{date: string, kind: string, amountCents: number}[]} items
+ * @param {{date: string, kind: string, amountCents: number, accountId?: string}[]} items
  * @param {import('./types.js').AineState} st @param {string} accountId */
 export function matchExisting(items, st, accountId) {
-  const pool = new Map(); // tipo|importe -> movimientos de esa cuenta
+  const pool = new Map(); // cuenta|tipo|importe -> movimientos
   for (const m of st.movements || []) {
-    if (m.accountId !== accountId) continue;
-    const key = `${m.kind}|${m.amountCents}`;
+    const key = `${m.accountId}|${m.kind}|${m.amountCents}`;
     if (!pool.has(key)) pool.set(key, []);
     pool.get(key).push({ id: m.id, date: m.date, day: dayNumber(m.date), used: false });
   }
   const result = items.map(() => ({ status: 'new', matchId: null }));
   items.forEach((it, i) => { // 1.º el mismo día
-    const cand = pool.get(`${it.kind}|${it.amountCents}`)?.find(c => !c.used && c.date === it.date);
+    const cand = pool.get(`${it.accountId || accountId}|${it.kind}|${it.amountCents}`)?.find(c => !c.used && c.date === it.date);
     if (cand) { cand.used = true; result[i] = { status: 'dup', matchId: cand.id }; }
   });
   items.forEach((it, i) => { // 2.º los parecidos, el más cercano
     if (result[i].status !== 'new') return;
     const day = dayNumber(it.date);
     let best = null;
-    for (const c of pool.get(`${it.kind}|${it.amountCents}`) || []) {
+    for (const c of pool.get(`${it.accountId || accountId}|${it.kind}|${it.amountCents}`) || []) {
       const gap = Math.abs(c.day - day);
       if (!c.used && gap <= NEAR_DAYS && (!best || gap < best.gap)) best = { c, gap };
     }
@@ -447,38 +451,25 @@ export function categorizer(st) {
 }
 
 // ---------- Enlace con pagos pendientes (v249, P1-11) ----------
-// El alquiler que entra por CSV seguía vencido y la previsión lo
-// descontaba otra vez: la fila entraba con link:null. Ahora la revisión
-// sugiere «Este es tu pago X» y, si la persona lo deja marcado (o lo
-// elige), el movimiento importado enlaza con ese pago y el periodo
-// queda apuntado, sin duplicar movimiento. Casa por importe exacto en
-// céntimos, misma cuenta y tipo, y vencimiento cercano (≤10 días: el
-// banco a veces carga el recibo días después); el concepto parecido
-// ordena y, junto a la cercanía, decide si se sugiere ya marcado.
-// Ambiguo (varios candidatos, o el mismo pago casa con varias filas):
-// nada marcado, elige la persona en revisión.
+// Sugiere «Este es tu pago X»: importe exacto, misma cuenta/tipo y
+// vencimiento ≤10 días. Ambiguo: nada marcado, elige la persona.
 export const PAY_LINK_DAYS = 10;
 /** @param {{type: string, id: string, period?: string|null}} c */
 export const payCandidateKey = c => `${c.type}:${c.id}:${c.period || ''}`;
 /** @param {CsvItem[]} items @param {import('./types.js').AineState} st
  *  @param {string} accountId */
 export function suggestPaymentLinks(items, st, accountId) {
-  const pending = [];
-  for (const rec of st.recurring || []) {
-    if (rec.accountId !== accountId) continue;
-    // Periodos alrededor de cada fila se miran por fila (abajo); aquí
-    // solo se guarda la definición.
-    pending.push({ rec });
-  }
-  const scheduled = (st.scheduled || []).filter(p =>
-    p.accountId === accountId && !p.paidMovementId && isDateStr(p.date));
+  const pending = (st.recurring || []).map(rec => ({ rec }));
+  const scheduled = (st.scheduled || []).filter(p => !p.paidMovementId && isDateStr(p.date));
   const perItem = items.map(it => {
-    if (it.status !== 'new') return [];
+    if (it.status !== 'new' || it.csvType === 'transferencia' || it.csvType === 'bote') return [];
+    const itemAccount = it.accountId || accountId;
     const noteTokens = new Set(tokens(it.note));
     const conceptMatch = (name, category) =>
       tokens(`${name || ''} ${category || ''}`).some(t => noteTokens.has(t));
     /** @type {PayCandidate[]} */ const out = [];
     for (const { rec } of pending) {
+      if (rec.accountId !== itemAccount) continue;
       if ((rec.kind || 'gasto') !== it.kind || rec.amountCents !== it.amountCents) continue;
       for (const off of [-1, 0, 1]) {
         const period = addPeriods(it.date.slice(0, 7), off);
@@ -497,6 +488,7 @@ export function suggestPaymentLinks(items, st, accountId) {
       }
     }
     for (const p of scheduled) {
+      if (p.accountId !== itemAccount) continue;
       if ((p.kind || 'gasto') !== it.kind || p.amountCents !== it.amountCents) continue;
       const gapDays = Math.abs(dayNumber(p.date) - dayNumber(it.date));
       if (gapDays > PAY_LINK_DAYS) continue;
@@ -531,11 +523,24 @@ export function suggestPaymentLinks(items, st, accountId) {
  * @param {{positive?: 'ingreso'|'gasto', dateOrder?: 'dmy'|'mdy'}} [opts] */
 export function prepareImport(rows, mapping, st, accountId, opts = {}) {
   const built = buildItems(rows, mapping, opts);
+  // v273: cuenta por nombre único; categoría de la lista si casa.
+  for (const it of built.items) {
+    if (it.accountName) {
+      const hits = (st.accounts || []).filter(a =>
+        normalizeText(a.name) === normalizeText(it.accountName));
+      if (hits.length === 1) it.accountId = hits[0].id;
+    }
+  }
   const matches = matchExisting(built.items, st, accountId);
   const suggest = categorizer(st);
   /** @type {CsvItem[]} */
   const items = built.items.map((it, i) => ({
-    ...it, category: suggest(it.kind, it.note),
+    ...it, category: (() => {
+      if (it.csvType === 'transferencia') return 'Transferencia';
+      const canon = it.categoryName && categoriesFor(st, it.kind)
+        .find(c => normalizeText(c) === normalizeText(it.categoryName));
+      return canon || suggest(it.kind, it.note);
+    })(),
     status: /** @type {'new'|'dup'|'near'} */ (matches[i].status), matchId: matches[i].matchId,
     include: matches[i].status === 'new', edited: false,
     payCandidates: [], payLink: null,
@@ -585,10 +590,8 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
   const chosen = items.filter(i => i.include);
   if (st.movements.length + chosen.length > LIMITS.MAX_ROWS_PER_COLLECTION)
     throw new Error('Con esto superarías el máximo de movimientos que Áine guarda.');
-  // v249 (P1-11): enlaces elegidos en revisión, validados enteros antes
-  // de tocar nada: el pago sigue pendiente, casa en importe/tipo/cuenta
-  // y ningún pago se enlaza dos veces. Si algo ya no casa, no entra nada
-  // y la persona lo ve, en vez de importar suelto en silencio.
+  // v249: enlaces validados enteros antes de tocar nada; si algo no
+  // casa, no entra nada en vez de importar suelto en silencio.
   const linkKeys = new Set();
   const targets = chosen.map(i => {
     if (!i.payLink) return null;
@@ -600,27 +603,41 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     if (i.payLink.type === 'recurring') {
       const rec = (st.recurring || []).find(r => r.id === i.payLink.id);
       const period = i.payLink.period || '';
-      if (!rec || rec.accountId !== accountId || (rec.kind || 'gasto') !== i.kind
+      if (!rec || rec.accountId !== (i.accountId || accountId) || (rec.kind || 'gasto') !== i.kind
         || rec.amountCents !== i.amountCents || !isPeriodStr(period)
         || rec.paidPeriods?.[period] || isSkippedPeriod(rec, period)
         || !isRecurringPeriod(rec, period)) throw bad();
       return { rec, period };
     }
     const pay = (st.scheduled || []).find(x => x.id === i.payLink.id);
-    if (!pay || pay.paidMovementId || pay.accountId !== accountId
+    if (!pay || pay.paidMovementId || pay.accountId !== (i.accountId || accountId)
       || (pay.kind || 'gasto') !== i.kind || pay.amountCents !== i.amountCents) throw bad();
     return { pay };
   });
+  // v273: transferencia propia reconstruida por patas opuestas.
+  const transferLink = new Map();
+  const legs = chosen.map((i, idx) => ({ i, idx }))
+    .filter(({ i }) => i.csvType === 'transferencia' && !i.payLink);
+  const usedLeg = new Set();
+  for (const a of legs) {
+    if (usedLeg.has(a.idx) || a.i.kind !== 'gasto') continue;
+    const b = legs.find(x => !usedLeg.has(x.idx) && x.i.kind === 'ingreso'
+      && x.i.date === a.i.date && x.i.amountCents === a.i.amountCents
+      && (x.i.accountId || accountId) !== (a.i.accountId || accountId));
+    if (!b) continue;
+    const linkId = uid();
+    transferLink.set(a.idx, linkId); transferLink.set(b.idx, linkId);
+    usedLeg.add(a.idx); usedLeg.add(b.idx);
+  }
   const added = chosen.map((i, idx) => ({ id: uid(), date: i.date, kind: i.kind, amountCents: i.amountCents,
-    accountId, category: i.category, note: i.note, origin: 'manual',
-    link: !targets[idx] ? null
+    accountId: i.accountId || accountId, category: i.category, note: i.note, origin: 'manual',
+    link: transferLink.has(idx) ? { type: 'transfer', id: transferLink.get(idx) }
+      : !targets[idx] ? null
       : i.payLink.type === 'recurring'
         ? { type: 'recurring', id: i.payLink.id, period: i.payLink.period }
         : { type: 'scheduled', id: i.payLink.id } }));
   for (const m of added) st.movements.push(/** @type {any} */ (m));
-  // Marcar el periodo como apuntado, igual que apuntar el pago a mano
-  // (payRecurring/payScheduled), pero sobre el movimiento importado:
-  // ni un movimiento más ni el vencido descontando otra vez.
+  // Periodo apuntado sobre el movimiento importado, sin duplicar.
   let linked = 0;
   targets.forEach((t, idx) => {
     if (!t) return;
@@ -636,10 +653,16 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     } else if (t.pay) t.pay.paidMovementId = added[idx].id;
   });
   let keptCents = 0;
-  if (keepBalance && isDateStr(account.openingDate)) {
-    keptCents = added.filter(m => m.date <= account.openingDate)
-      .reduce((s, m) => s + signedCents(m), 0);
-    account.openingBaselineCents = (account.openingBaselineCents || 0) + keptCents;
+  if (keepBalance) {
+    // Por cuenta (v273): cada saldo fijado descuenta solo lo suyo.
+    for (const acc of st.accounts || []) {
+      if (!isDateStr(acc.openingDate)) continue;
+      const kept = added.filter(m => m.accountId === acc.id && m.date <= acc.openingDate)
+        .reduce((s, m) => s + signedCents(m), 0);
+      if (!kept) continue;
+      acc.openingBaselineCents = (acc.openingBaselineCents || 0) + kept;
+      if (acc.id === accountId) keptCents = kept;
+    }
   }
   return { added: added.length, keptCents, linked };
 }

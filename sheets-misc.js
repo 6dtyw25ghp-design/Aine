@@ -1,10 +1,4 @@
-// Hojas misceláneas (menú Añadir, búsqueda y copia de seguridad), extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
-// contexto inyectado: el estado se pide siempre fresco con
-// getState() y la navegación con getters/setters, nunca se captura
-// el objeto (deshacer, importar y la descarga de sync reasignan el
-// estado entero en app.js). Las mutaciones con deshacer pasan por
-// dispatch({ msg, mutate }) (Paso 10).
+// Hojas misceláneas. Factory: estado fresco con getState(), nunca capturado.
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
 import { TYPE_LABEL, typeLabelFor } from './constants.js';

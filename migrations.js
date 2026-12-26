@@ -626,6 +626,9 @@ export function buildState(src) {
       ? { dayCutoffHour: Math.min(12, Math.round(Number(s.dayCutoffHour))) } : {}),
     ...(Number.isFinite(Number(s.weeklyContractMinutes)) && Number(s.weeklyContractMinutes) > 0
       ? { weeklyContractMinutes: Math.min(7 * 24 * 60, Math.round(Number(s.weeklyContractMinutes))) } : {}),
+    // v273: objetivo de días libres configurable; sin él manda el 95.
+    ...(Number.isFinite(Number(s.freeDaysTarget)) && Number(s.freeDaysTarget) > 0
+      ? { freeDaysTarget: Math.min(366, Math.round(Number(s.freeDaysTarget))) } : {}),
   };
   // Reconciliación: duplicados por enlace fuera, pendiente sin patas, referencias colgantes limpias.
   const seenLink = new Set();

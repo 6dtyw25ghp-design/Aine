@@ -1,3 +1,9 @@
+## aine-v265 · Estados vacíos y búsqueda cuidados (Adri)
+
+- Hecho: «Rediseña y arregla todo», punto 4. Búsqueda sin resultados con sugerencias tocables (Bote, Vacaciones, Días libres) además del consejo de importe/categoría/fecha; Hoy dice «Este mes aún está en blanco» cuando no hay nada apuntado, sin botones que dupliquen el +; vacíos de Finanzas, Calendario y Ajustes con el mismo lenguaje visual centrado. Test primero en rojo (`tests/v265.test.mjs`, 4 casos). v257 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 ## aine-v264 · Hojas de apuntar con lenguaje común (Adri)
 
 - Hecho: «Rediseña y arregla todo», punto 3. Todas las hojas (gasto, ingreso, transferencia, bote, turno, cerrar día, ajuste de bolsa y hoja de día) comparten radio, aire y filas de al menos 52px; fecha y hora con caja acotada que no desborda con texto grande; el botón de guardar de cada hoja queda pegado abajo y visible sin duplicarse, y el arrastre para cerrar sigue fluido sin romper el scroll interno. Test primero en rojo (`tests/v264.test.mjs`, 3 casos). v256 archivada (≤8 entradas).

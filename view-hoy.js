@@ -1,10 +1,4 @@
-// Vista Hoy (dashboard, onboarding y celda de día), extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
-// contexto inyectado: el estado se pide siempre fresco con
-// getState() y la navegación con getters/setters, nunca se captura
-// el objeto (deshacer, importar y la descarga de sync reasignan el
-// estado entero en app.js). Las mutaciones con deshacer pasan por
-// dispatch({ msg, mutate }) (Paso 10).
+// Vista Hoy. Factory: estado fresco con getState(), nunca capturado.
 import * as M from './model.js';
 import { $, esc, fmtDate, monthName, capFirst, icon, parseHoursText, parseIntStrict } from './util.js';
 import { TYPE_LABEL, TYPE_SHORT, isPlannedOff, typeLabelFor } from './constants.js';
@@ -153,18 +147,22 @@ export function createViewHoy(ctx) {
     return `${rel} · ${state}`;
   }
   function comingRow(x, hm) {
-    const state = x.group==='vencido' ? 'Vencido' : x.group==='bote-pendiente' ? 'Por cobrar'
+    const state = x.group==='vencido' ? 'Vencido' : x.group==='programado' ? 'Programado'
+      : x.group==='bote-pendiente' ? 'Por cobrar'
       : x.group==='bote-falta' ? 'Sin bote' : x.group==='previsto' ? 'Sin confirmar'
       : x.date===hm.today ? 'Vence hoy' : 'Pendiente';
     // v94: «Apuntar» solo donde ya toca (vencido o de hoy). Lo que aún no vence es una fila
     // tranquila: importe y «›», que abre el menú del pago (apuntar, omitir, editar).
-    const calm = x.action==='pay' && x.group!=='vencido' && x.date>hm.today;
+    const calm = (x.action==='pay' && x.group!=='vencido' && x.date>hm.today)
+      || x.group==='programado'; // v273: ya apuntado, fila tranquila
     const primary = calm ? ''
       : x.action==='pay'
       ? `<button class="pay-btn" data-action="pay" data-type="${esc(x.type)}" data-id="${esc(x.id)}" data-period="${esc(x.period||'')}" aria-label="Apuntar ${esc(x.name)}">Apuntar</button>`
       : `<button class="pay-btn" data-action="week-bote" data-date="${esc(x.date)}" aria-label="Apuntar bote del ${fmtDate(x.date)}">Apuntar bote</button>`;
     const more = x.action==='pay'
       ? `<button class="more-btn" data-action="payment-menu" data-type="${esc(x.type)}" data-id="${esc(x.id)}" data-period="${esc(x.period||'')}" aria-label="Más acciones de ${esc(x.name)}">${icon(calm?'chevR':'ellipsis')}</button>`
+      : x.group==='programado'
+      ? `<button class="more-btn" data-action="movement" data-id="${esc(x.id)}" aria-label="Editar ${esc(x.name)}">${icon('chevR')}</button>`
       : `<button class="more-btn" data-action="day" data-date="${esc(x.date)}" aria-label="Ver el día ${fmtDate(x.date)}">${icon('ellipsis')}</button>`;
     const [tone, ic] = x.group==='vencido' ? ['red','clock']
       : x.group==='bote-pendiente'||x.group==='bote-falta' ? ['orange','coins']
@@ -178,6 +176,8 @@ export function createViewHoy(ctx) {
       ${primary}${more}</div>`;
     const swipeActions = x.action==='pay'
       ? `<button data-action="edit-payment" data-type="${esc(x.type)}" data-id="${esc(x.id)}">Editar</button><button class="del" data-action="delete-payment" data-type="${esc(x.type)}" data-id="${esc(x.id)}">Borrar</button>`
+      : x.group==='programado'
+      ? `<button data-action="movement" data-id="${esc(x.id)}">Editar</button>`
       : `<button data-action="day" data-date="${esc(x.date)}">Ver día</button>`;
     return swipeRow ? swipeRow(inner, swipeActions) : inner;
   }

@@ -1,11 +1,5 @@
-// Restauración tras el repintado por innerHTML (v196, fase 4):
-// foco, scroll y valores tecleados sin guardar, encapsulados fuera
-// de renderInner() y con tests de comportamiento. El orden y los
-// tiempos son los de siempre: scroll de pestaña/subpantalla al
-// pintar (con rAF en la subpantalla, que gana al repintado), valores
-// tecleados, foco y por último scroll de misma página o destino.
-// Todo entra inyectado (document/window/app): ningún módulo captura
-// el estado global ni el DOM al importarse.
+// Restauración tras repintado innerHTML (v196): foco, scroll y tecleados.
+// Todo inyectado; ningún módulo captura estado global ni DOM al importar.
 export const FOCUS_DATASET_KEYS = Object.freeze([
   'action', 'id', 'v', 'date', 'period', 'd', 'c', 'i', 'tab', 'type',
   'scroll', 'kind',

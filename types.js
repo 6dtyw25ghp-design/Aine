@@ -21,6 +21,7 @@
  * @property {string} [spendHorizon] horizonte de «puedes gastar»
  * @property {string|null} [nextPayDate]
  * @property {number} [weeklyContractMinutes]
+ * @property {number} [freeDaysTarget] objetivo días libres (defecto 95)
  */
 
 /**

@@ -1,12 +1,5 @@
-// Estado de interfaz agrupado (v196, fase 4 auditoría v192).
-// Antes cada pieza vivía en un `let` suelto de app.js y el repintado
-// por innerHTML obligaba a perseguirlas una a una. Ahora hay un solo
-// objeto `ui` con identidad estable y un único punto de escritura,
-// setUI(): parche u función sobre el estado fresco. setUI no repinta:
-// quien cambia la UI sigue llamando a render() como hasta ahora, y
-// las claves desconocidas fallan en voz alta en vez de crear un campo
-// fantasma que nadie lee. Esto es estado de pantalla, nunca datos:
-// no se guarda ni se sincroniza (las prefs siguen en store.js).
+// Estado de interfaz agrupado (v196): un objeto `ui`, escritura con setUI().
+// Estado de pantalla: no se guarda ni se sincroniza.
 export const UI_KEYS = Object.freeze([
   'tab', 'pendingScroll', 'calMonth', 'calWeek', 'horaShow', 'finCatKind',
   'finFiltersOpen', 'finFilter', 'finShow', 'finMonth', 'chartSel',

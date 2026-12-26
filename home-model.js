@@ -87,7 +87,13 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const seen = new Set();
   const push = item => { if (!seen.has(item.key)) { seen.add(item.key); comingAll.push(item); } };
   for (const p of overdue) push({ ...p, key:keyPay(p), group:'vencido', action:'pay' });
-  for (const p of upcoming) push({ ...p, key:keyPay(p), group:'pago', action:'pay' });
+  // v273: programado que resta de «Puedes gastar», en orden de fecha.
+  const comingFuture = [
+    ...upcoming.map(p => ({ ...p, key:keyPay(p), group:'pago', action:'pay' })),
+    ...(f.programmedPending || []).map(p => ({ ...p, key:`programado:${p.id}`,
+      group:'programado', action:'movement' })),
+  ].sort((a,b)=>a.date.localeCompare(b.date));
+  for (const p of comingFuture) push(p);
   for (const b of [...(st.bote||[])].filter(b=>b.status==='pendiente').sort((a,b)=>a.date.localeCompare(b.date)))
     push({ key:`bote-pendiente:${b.date}:${b.id||b.date}`, group:'bote-pendiente', date:b.date,
       name:'Bote por cobrar', amountCents:b.amountCents||0, kind:'ingreso', action:'bote', bote:b });
@@ -101,7 +107,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
       push({ key:`previsto:${sh.date}:${sh.id||sh.date}`, group:'previsto', date:sh.date,
         name:'Turno previsto sin confirmar', amountCents:0, kind:'ingreso', action:'day', shift:sh });
   }
-  const nextPayment = comingAll.find(x=>x.group==='pago') ||
+  const nextPayment = comingAll.find(x=>x.group==='pago' || x.group==='programado') ||
     M.paymentCalendar(st, today, M.addDays(today,366), today)
       .find(p=>p.status!=='pagado' && p.status!=='omitido') || null;
 

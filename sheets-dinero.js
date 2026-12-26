@@ -1,10 +1,4 @@
-// Hojas de dinero (movimientos, pagos, cuentas y categorías), extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
-// contexto inyectado: el estado se pide siempre fresco con
-// getState() y la navegación con getters/setters, nunca se captura
-// el objeto (deshacer, importar y la descarga de sync reasignan el
-// estado entero en app.js). Las mutaciones con deshacer pasan por
-// dispatch({ msg, mutate }) (Paso 10).
+// Hojas de dinero. Factory: estado fresco con getState(), nunca capturado.
 import * as M from './model.js';
 import { $, esc, fmtDate, announce, parseIntStrict } from './util.js';
 
@@ -309,10 +303,7 @@ export function createSheetsDinero(ctx) {
       <button class="btn secondary mt-10" id="dp-no">Cancelar</button>`, sheet => {
       $('#dp-no', sheet).onclick = () => closeSheet();
       $('#dp-yes', sheet).onclick = () => {
-        dispatch({ msg: 'Pago borrado.', mutate: () => {
-          if (type === 'recurring') getState().recurring = getState().recurring.filter(r => r.id !== id);
-          else getState().scheduled = getState().scheduled.filter(p => p.id !== id);
-        } }) !== false && closeSheet();
+        dispatch({ msg: 'Pago borrado.', mutate: () => M.deletePayment(getState(), type, id) }) !== false && closeSheet();
       };
     }));
   }

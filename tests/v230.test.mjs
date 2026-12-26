@@ -71,8 +71,8 @@ test('v230 superficies: semana, hoja del día y editor nombran el libre previsto
   assert.match(css, /\.day \.meta\.schedule/);
 });
 
-test('v230 versión aine-v272', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v272'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v272'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v272$/m);
+test('v230 versión aine-v273', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v273'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v273'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v273$/m);
 });

@@ -816,9 +816,11 @@ export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
     boteCents: bote.totalCents, boteDays: bote.days,
     botePending: days.filter(d => d.bote?.status === 'pendiente').length };
 }
-export function hoursBankMinutes(st) {
+// Bolsa (v273): «trabajado» futuro no mueve la bolsa hasta su fecha.
+export function hoursBankMinutes(st, today = todayStr()) {
+  const ref = isDateStr(today) ? today : todayStr();
   let total = st.hora.reduce((s, h) => s + (Number.isFinite(h.minutes) ? h.minutes : 0), 0);
-  for (const sh of st.shifts) total += shiftImpact(st, sh);
+  for (const sh of st.shifts) if (!isDateStr(sh.date) || sh.date <= ref) total += shiftImpact(st, sh);
   return total;
 }
 export const fmtHours = mins => {
@@ -1011,6 +1013,15 @@ function payScheduledImpl(st, id) {
   st.movements.push(m);
   p.paidMovementId = m.id;
   return m;
+}
+// Borrar un pago (v273): los movimientos quedan sueltos, sin enlace
+// colgando que al recargar cambiara «Puedes gastar» solo.
+function deletePaymentImpl(st, type, id) {
+  if (type === 'recurring') st.recurring = st.recurring.filter(r => r.id !== id);
+  else if (type === 'scheduled') st.scheduled = st.scheduled.filter(p => p.id !== id);
+  else return;
+  for (const m of st.movements)
+    if (m.link?.type === type && String(m.link.id) === String(id)) m.link = null;
 }
 function unpayScheduledImpl(st, id) {
   const p = st.scheduled.find(x => x.id === id);
@@ -1294,8 +1305,8 @@ export function incomeBreakdown(st, period) {
   for (const mv of st.movements || []) {
     if (!mv.date?.startsWith(period) || mv.kind !== 'ingreso' || mv.link?.type === 'transfer') continue;
     if (isBoteMovement(mv)) { out.boteCents += mv.amountCents; }
-    else if (normalizeText(mv.category || '').includes('nomina') ||
-      normalizeText(mv.note || '').includes('nomina')) {
+    else if (/(^|[^a-z])nominas?([^a-z]|$)/.test(normalizeText(mv.category || '')) ||
+      /(^|[^a-z])nominas?([^a-z]|$)/.test(normalizeText(mv.note || ''))) { // v273: palabra, no subcadena («Nominación» no)
       out.nominaCents += mv.amountCents; out.nominaCount++;
     } else { out.otrosCents += mv.amountCents; out.otrosCount++; }
   }
@@ -1343,10 +1354,13 @@ export function financialYearSummary(st, year, today = todayStr()) {
   const refYear = Number(ref.slice(0, 4));
   const elapsedMonths = !Number.isFinite(y) || y > refYear ? 0
     : y < refYear ? 12 : Number(ref.slice(5, 7));
-  const avg = cents => elapsedMonths ? Math.round(cents / elapsedMonths) : null;
+  // v273: media sobre lo transcurrido; totales anuales intactos.
+  const elapsed = months.slice(0, elapsedMonths);
+  const avg = key => elapsedMonths
+    ? Math.round(elapsed.reduce((s, m) => s + m[key], 0) / elapsedMonths) : null;
   return { year: y, months, income, incomeCents, expenseCents, netCents,
-    elapsedMonths, avgIncomeCents: avg(incomeCents),
-    avgExpenseCents: avg(expenseCents), avgNetCents: avg(netCents),
+    elapsedMonths, avgIncomeCents: avg('incomeCents'),
+    avgExpenseCents: avg('expenseCents'), avgNetCents: avg('netCents'),
     savedPct: incomeCents > 0 && expenseCents > 0
       ? Math.round(netCents / incomeCents * 1000) / 10 : null };
 }
@@ -1625,7 +1639,7 @@ export function workYearSummary(st, year, today = todayStr()) {
   return { year: y, workedDays: workedDates.size, boteDays,
     free: bag(datesOf('libre'), freeTarget),
     vacation: bag(datesOf('vacaciones'), vacTarget),
-    hoursBankMinutes: hoursBankMinutes(st) };
+    hoursBankMinutes: hoursBankMinutes(st, ref) };
 }
 
 // --- Categorías: resumen del mes y renombrar/borrar sin perder filas ---
@@ -2604,6 +2618,7 @@ export const unskipRecurring = atomicMutator(unskipRecurringImpl);
 export const unpayRecurring = atomicMutator(unpayRecurringImpl);
 export const payScheduled = atomicMutator(payScheduledImpl);
 export const unpayScheduled = atomicMutator(unpayScheduledImpl);
+export const deletePayment = atomicMutator(deletePaymentImpl);
 export const copyWeek = atomicMutator(copyWeekImpl);
 export const markVacationRange = atomicMutator(markVacationRangeImpl);
 export const renameCategory = atomicMutator(renameCategoryImpl);

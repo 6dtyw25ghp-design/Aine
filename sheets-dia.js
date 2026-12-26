@@ -1,10 +1,4 @@
-// Hojas del día (bolsa, bote, turno, cerrar día, día y menús), extraída de app.js
-// (Fase 1, Pasos 8 y 9) sin cambio de comportamiento. Factory con
-// contexto inyectado: el estado se pide siempre fresco con
-// getState() y la navegación con getters/setters, nunca se captura
-// el objeto (deshacer, importar y la descarga de sync reasignan el
-// estado entero en app.js). Las mutaciones con deshacer pasan por
-// dispatch({ msg, mutate }) (Paso 10).
+// Hojas del día. Factory: estado fresco con getState(), nunca capturado.
 import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, icon } from './util.js';
 import { TYPE_LABEL, isPlannedOff, typeLabelFor } from './constants.js';
@@ -151,7 +145,7 @@ export function createSheetsDia(ctx) {
   function openShiftSheet(date) {
     const sh = getState().shifts.find(s => s.date === date);
     const tpl = shiftTemplate(date);
-    let type = sh?.type || 'trabajado';
+    let type = sh?.type || (date > today() ? 'previsto' : 'trabajado'); // v273: futuro nace previsto
     let shiftMode = (sh?.start ? sh.shiftMode : tpl?.shiftMode) || 'seguido';
     const tplBreak = sh?.start ? (sh.breakMinutes || 0) : (tpl?.breakMinutes || 0);
     openSheet(`<h2>Turno o día</h2>
@@ -242,6 +236,7 @@ export function createSheetsDia(ctx) {
               if (rd === d || getState().shifts.some(x => x.date === rd)) continue;
               if (getState().bote.some(b => b.date === rd) && type !== 'trabajado') continue;
               getState().shifts.push({ ...shift, id: M.uid(), date: rd, auto: false,
+                type: rd > today() && type === 'trabajado' ? 'previsto' : type, // v273: como copyWeek
                 previousType: null, convertedFromPrevisto: false, confirmedFromPrevisto: false });
             }
           }
