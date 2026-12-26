@@ -11,7 +11,7 @@ const block = () => { const css = src('ios.css'); return css.slice(css.indexOf('
 test('v270-1 · hoja de dinero: campos no encogen e importe acotado por ancho', () => {
   const b = block();
   assert.match(b, /\.movement-sheet \.sheet-scroll>\*\{flex:none\}/);
-  assert.match(src('ios.css'), /--fs-movement-amount:max\(12px,min\(56px,13\.5vw\)\)/);
+  assert.match(src('ios.css'), /--fs-movement-amount:max\(12px,min\(56px,14\.4vw\)\)/);
   assert.match(b, /\.movement-fields \.sheet-row select[^{]*\{min-height:44px\}/);
 });
 
@@ -49,7 +49,7 @@ test('v270-6 · gráfico Finanzas: activo visual y aria-controls en filtros', ()
   assert.match(fin, /<section class="card fin-filters" id="fin-filtros"/);
 });
 
-test('v270-7 · versión aine-v271', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v271'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v271$/m);
+test('v270-7 · versión aine-v272', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v272'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v272$/m);
 });

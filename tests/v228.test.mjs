@@ -27,8 +27,8 @@ test('v228 CI preparada en docs y guardia viva en Pages', () => {
   assert.match(read('.github/workflows/ci.yml'), /node --test/);
 });
 
-test('v228 versión aine-v271', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v271'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v271'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v271$/m);
+test('v228 versión aine-v272', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v272'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v272'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v272$/m);
 });

@@ -1,7 +1,7 @@
 /* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
    Acento systemBlue; el relleno lleva texto blanco (--ios-fill, v194: #0066d6 en oscuro
    para ≥4,5:1 con blanco; el azul de sistema se quedaba en 3,65:1), el texto/icono usa --accent. */
-:root{--fs-movement-amount:max(12px,min(56px,13.5vw));--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
+:root{--fs-movement-amount:max(12px,min(56px,14.4vw));--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
   --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgb(28,28,30);--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
@@ -937,7 +937,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
   .movement-sheet .grab{margin:6px auto 2px}
   .movement-sheet .sheet-nav{min-height:48px}
   .movement-sheet .amount-display{padding:2px 0;margin-bottom:8px}
-  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount)}
+  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(12px,min(44px,12vw))}
   .movement-sheet .sheet-foot{padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 }
 /* B: Hoy — franja compacta en una línea y Patrimonio compacto. */
@@ -1213,7 +1213,7 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
   .cal-top .today-btn{padding:0 10px}
 }
 
-/* ===== v261: Hoy héroe, Añadir rejilla, Finanzas sin duplicado ===== */
+/* v261 */
 .sync-pill{display:inline-flex;align-items:center;gap:6px;margin:2px 20px 10px;padding:5px 12px;border-radius:999px;background:var(--card);color:var(--muted);font-size:.82rem;font-weight:600}
 .home-spend-label{margin:10px 0 0;color:var(--muted);font-size:.9rem;font-weight:600}
 .home-spend-amount{white-space:nowrap;font-size:max(2rem,min(13.5vw,3.4rem));line-height:1.08;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
@@ -1238,38 +1238,38 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 #fin-categorias{scroll-margin-top:12px}
 @media (max-width:360px){.home-week{margin-inline:2px;padding-inline:0}.home-week .week-fold summary{padding-inline:14px}}
 
-/* ===== v262: fila «Lo que viene» compacta (alto ≤100 a raíz grande) ===== */
+/* v262 */
 #app .home-coming-row{padding-block:6px;row-gap:0}
 #app .home-coming-row .title{line-height:1.15}
 #app .home-coming-row .detail{line-height:1.18}
 #app .home-coming-row .amount{line-height:1.15}
 
-/* ===== v263: Ajustes índice agrupado ===== */
+/* v263 */
 button.settings-status-row{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
 .ajustes-version{text-align:center;color:var(--muted);font-size:.85rem;margin:18px 0 8px}
 
-/* ===== v264: hojas de apuntar, lenguaje común ===== */
+/* v264 */
 body .sheet{--sheet-radius:28px;--sheet-pad:20px;border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
 .sheet .sheet-row,.sheet .menu-item{min-height:52px}
 body .sheet input[type="date"],body .sheet input[type="time"]{box-sizing:border-box;min-width:0;max-width:100%}
 .sheet .btn[id$="-save"]{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .sheet h2{letter-spacing:-.01em}
 
-/* ===== v265: vacíos y búsqueda ===== */
+/* v265 */
 .empty{text-align:center;padding:20px 16px}
 .empty .empty-title{font-weight:700}
 .search-suggests{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .search-suggest{min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--accent);font-weight:650;border:0}
 .home-month-empty{margin:10px 0 0}
 
-/* ===== v266: claro completo y accesibilidad ===== */
+/* v266 */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 details>summary{min-height:44px}
 html[data-theme="light"] .fin-tile{background:var(--surface2)}
 html[data-theme="light"] .add-tile,html[data-theme="light"] .search-suggest{background:var(--surface);box-shadow:inset 0 0 0 1px var(--hairline)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 
-/* ===== v267: pasada de sistema de diseño ===== */
+/* v267 */
 html{--card:var(--surface);--radius-card:20px;--page-pad:20px;--section-gap:14px}
 #app .card{border-radius:var(--radius-card)}
 .amount,.fin-tile-value,.fvalue{font-variant-numeric:tabular-nums}
@@ -1282,12 +1282,11 @@ button.card,.set-link{transition:transform .15s ease}
 #app .fin-chart-bar{border-radius:6px 6px 0 0}
 @media (prefers-reduced-motion:reduce){button.card:active,.set-link:active{transform:none}}
 
-/* ===== v268: tira semanal ≥44 a 320 ===== */
+/* v268 */
 @media (max-width:360px){#app .home-week{margin-inline:-6px;padding-inline:0}#app .home-week .week-strip{gap:1px}}
 
-/* ===== v270: revisión exhaustiva UI+gestos ===== */
-/* Hoja de dinero: los hijos no encogen (Fecha/Nota inalcanzables) y el
-   importe se acota por ancho, no por rem (12.345,67 € entero). */
+/* v270 */
+/* Hoja de dinero: hijos sin encoger; importe acotado por ancho. */
 .movement-sheet .sheet-scroll>*{flex:none}
 .movement-sheet .movement-fields .sheet-row select,.movement-sheet .movement-fields .sheet-row input{min-height:44px}
 #q-results .title,#q-results .detail{display:block}
@@ -1298,3 +1297,13 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 .aname-main{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .tab.add-pressing .ico{transform:scale(.92)}
 body.sheet-open #tabbar,body.fold-animating #tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* v272: sin relleno fantasma de 84px (pie fuera del scroll). */
+.sheet.movement-sheet:has(> .sheet-foot) .sheet-scroll{padding-bottom:8px}
+@media (max-height:740px){
+  .movement-sheet .movement-fields .sheet-row{padding-block:2px}
+  .movement-sheet .quick-amounts{grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 8px}
+  .movement-sheet .quick-amounts button{padding-inline:2px;font-size:max(12px,min(.95rem,3.8vw))}
+  .movement-sheet #m-opening-warn{margin-block:0}
+  .movement-sheet .segmented{padding:2px}
+  .movement-sheet .movement-fields .sheet-row>span:first-child{line-height:1.1}
+}

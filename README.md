@@ -16,8 +16,10 @@ pide fresco con `getState()`).
 
 ## Qué hay en el repo
 
-- Raíz: la app servida tal cual (`index.html`, `styles.css`, `ios.css`,
-  módulos de runtime, `sw.js`, manifiesto e iconos) más `schema.sql` y
+- Raíz: el código fuente de la app (`index.html`, `styles.css`,
+  `ios.css`, módulos de runtime, `sw.js`, manifiesto e iconos); en
+  producción Pages sirve solo `dist/` (ver «Publicar»), y la raíz
+  queda como rollback. Más `schema.sql` y
   [`SUPABASE.md`](SUPABASE.md) (contrato de la tabla `aine_data`, RLS,
   claves y endurecimiento; el SQL se pega en el SQL Editor de Supabase).
 - `tests/` — suite Node sin dependencias y herramientas (`seed.mjs`,
@@ -33,8 +35,8 @@ pide fresco con `getState()`).
 - `scripts/package-audit.mjs` — zip de auditoría sin dependencias,
   sin `node_modules`, `dist/` ni PNG de capturas (solo iconos).
 - `scripts/build.mjs` — build sin dependencias: calcula el runtime
-  desde el grafo de imports (`scripts/reachability.mjs`), copia solo
-  eso a `dist/` e inyecta VERSION/ASSETS/huella. Sin bundler ni
+  desde el grafo de imports con su propio recorrido, copia solo eso
+  a `dist/` e inyecta VERSION/ASSETS/huella. Sin bundler ni
   minificación. `tests/reachability.test.mjs` fija que ningún módulo
   muerto entra en ASSETS, `modulepreload` ni `dist/`.
 - `CHANGELOG.md` — cambios recientes (Hecho/Parcial/No hecho); el
@@ -109,9 +111,9 @@ puede tapar la barra inferior.
 
 ## Privacidad y copia de seguridad
 
-- **Sin cuenta**, tus datos no salen de este aparato: viven en su
-  `localStorage` (clave `aine-data-v1`). No hay publicidad ni
-  rastreadores.
+- **Sin cuenta**, tus datos no salen de este aparato: viven en
+  IndexedDB con espejo en `localStorage` (clave `aine-data-v1`), sin
+  publicidad ni rastreadores.
 - **Con cuenta** (opcional), se guardan también en Supabase para
   sincronizar entre aparatos, por defecto sin cifrado de extremo a extremo: quien administra el proyecto puede leerlos desde su panel.
   Las demás cuentas no pueden ver los tuyos (RLS: cada sesión solo
@@ -124,7 +126,8 @@ puede tapar la barra inferior.
   usa «Borrar mi cuenta» en Ajustes → Cuenta y sincronización.
 - Exporta una copia JSON cuando quieras (Ajustes → Copia de
   seguridad); Áine avisa en Hoy si nunca has exportado o si la última
-  tiene más de 30 días. Una copia contiene tus cifras en claro:
+  tiene más de 30 días; con sesión de sincronización activa no avisa
+  (la nube ya guarda una copia). Una copia contiene tus cifras en claro:
   guárdala donde guardarías un extracto del banco. Antes de importar
   se guarda una copia automática de lo que había, restaurable desde
   Ajustes, y una copia irreconocible se rechaza sin tocar tus datos.
@@ -144,5 +147,4 @@ puede tapar la barra inferior.
 - La previsión no cuenta un salario medio: cada mes cobras una
   cantidad diferente. El cierre previsto de Hoy es una estimación y la
   app lo dice donde lo muestra.
-- QA en dispositivo: checklist en `PRUEBAS-MANUALES.md`, sin marcar
-  hasta probarla en el iPhone; los tests no reproducen gestos iOS.
+- QA en dispositivo: `PRUEBAS-MANUALES.md`, sin marcar hasta probarla en el iPhone; los tests no reproducen gestos iOS.

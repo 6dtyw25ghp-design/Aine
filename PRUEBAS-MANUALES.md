@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v253)
+# Pruebas manuales de Áine (estado aine-v272)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
@@ -35,16 +35,20 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
 
 ## Hoy, barra y navegación
 
-- [ ] Hoy gira en torno al dinero: «Mi dinero» → «Este mes» →
-      «Tu semana» → «Lo que viene»; bajo Banco, «Puedes gastar».
+- [ ] Hoy gira en torno al dinero: «Mi dinero» con «Puedes gastar»
+      como cifra héroe → «Este mes» → «Tu semana» → «Lo que viene».
 - [ ] Barra inferior flotante tipo YouTube, solo iconos iOS sin
       nombres, pastilla centrada en el icono activo y «+» con el
       trisquel: deslizar el dedo entre pestañas, tocar una pestaña,
       volver a tocar la activa sube al principio y cada pestaña
       nueva empieza arriba.
 - [ ] El «+» es el único sitio para apuntar gasto, ingreso, bote o
-      turno; las hojas se abren/cierran con gesto, X y Escape sin
-      descartar cambios en silencio.
+      turno; la pulsación larga del «+» abre el bote directamente y
+      mover el dedo tras abrir no arrastra la barra. Las hojas se
+      abren/cierran con gesto, X y Escape sin descartar cambios en
+      silencio; en gasto/ingreso/transferencia, Fecha y Nota se
+      alcanzan con texto grande y un importe de cinco cifras se ve
+      entero con su €.
 - [ ] Tema oscuro/claro/sistema y recarga; «Reducir transparencia»
       del sistema deja barra y hojas legibles.
 
@@ -57,7 +61,8 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
       se ve como «Programado»; un gasto futuro dentro del horizonte
       resta en «Puedes gastar» sin bajar hoy el saldo, y apuntar por
       adelantado un pago fijo no infla la cifra. Bote pendiente no se
-      marca cobrado ni el día como trabajado hasta apuntar el cobrado.
+      marca cobrado, pero todo día con bote (también pendiente o a 0)
+      queda marcado como trabajado; un turno previsto sin bote no.
 - [ ] Turno partido y nocturno (cierre de madrugada con hora de
       cambio de día): cambiar fecha/horas sin perder bote ni notas;
       bolsa de horas y vacaciones se ven en Calendario.
@@ -75,6 +80,14 @@ marca ninguna casilla de iPhone, VoiceOver ni WebKit.
       números de fin de semana sin atenuar.
 - [ ] Leyenda solo con lo presente en el mes; cada día se distingue
       por forma además de color (punto/palabra), no solo por color.
+- [ ] Tarjeta de bolsas: días libres X/95, vacaciones X/49 días
+      naturales y bolsa de horas; «Resumen del año» plegable en la
+      misma página suma solo el bote cobrado, sin nóminas. Finanzas
+      → «Resumen financiero» sí detalla ingresos (nóminas, bote y
+      otros) y gastos del mes y del año.
+- [ ] Ajustes con índice agrupado (Cuenta / Tu dinero y tu trabajo /
+      La app) y tarjeta de estado de sincronización/copia arriba;
+      modo claro completo legible en todas las páginas y hojas.
 
 ## Copias, dos pestañas y sin conexión
 
@@ -127,8 +140,8 @@ ejecutar el SQL de `schema.sql` en ese proyecto y comprobar que
 
 ## Pendientes reales: iPhone, VoiceOver y WebKit
 
-Sin declarar hechos: a aine-v253 esto sigue pendiente de probar en
-aparato real y no lo cubren Node/Chromium.
+Sin declarar hechos: esto sigue pendiente de probar en aparato
+real y no lo cubren Node/Chromium.
 
 - [ ] iPhone (Safari/PWA instalada) con texto grande (Dynamic
       Type): importes enteros sin corte de euros, barra fluida al

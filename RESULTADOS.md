@@ -1,4 +1,7 @@
-# RESULTADOS · aine-v237
+# RESULTADOS · aine-v237 (histórico)
+
+> Informe de aquella tanda. No es el estado actual de la app; para
+> eso, `CHANGELOG.md` y la versión en Ajustes.
 
 - Checkout confirmado en aine-v236 pese al aviso de ejecución; suite base 925/925 antes de editar y remoto `main` en `5efa90a`.
 - Adri pidió: «Que los iconos de la barra no cambien cuando estén seleccionados». Test primero en rojo: `tests/v237.test.mjs`, 2 casos.

@@ -36,8 +36,8 @@ jobs:
           awk '/tests [0-9]+/{n=$NF} END{exit !(n>=1037)}' /tmp/aine-tests.txt
       - run: node tests/check-cache-version.mjs
       - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
-      # Build de despliegue verificado en CI (sin publicar: Pages
-      # sigue desde main hasta que Adri active Actions).
+      # Build de despliegue verificado en CI (sin publicar: Pages ya
+      # despliega `dist/` desde Actions con su propio workflow).
       - run: node scripts/build.mjs dist
   postgres-harness:
     runs-on: ubuntu-latest

@@ -9,6 +9,6 @@ test('v222 timers inyectables sin unref en producción',async()=>{
 });
 test('v222 pastilla vencidos en Mi dinero',()=>{const s=read('view-hoy.js'); assert.match(s,/overdue-pill/); assert.match(s,/hm\.coming\.overdueCount/); assert.match(s,/aria-label=.*vencidos/);});
 test('v222 roles tipográficos y presupuesto/barra estrechos',()=>{const s=read('ios.css'); for(const x of ['--fs-note:12px','--fs-row:15px','--fs-list-amount:16px','--fs-hero-amount:20px','.home-budget{flex-direction:column','#tabbar{left:8px;right:8px']) assert.ok(s.includes(x),x);});
-test('v222 importe hoja protagonista',()=>{const s=read('ios.css'); assert.match(s,/movement-sheet \.amount-display\.compact \.amt[^{]*\{font-size:var\(--fs-movement-amount\)/); assert.match(s,/--fs-movement-amount:max\(12px,min\(56px,13\.5vw\)\)/);}); // v270: acotado por ancho, no rem
+test('v222 importe hoja protagonista',()=>{const s=read('ios.css'); assert.match(s,/movement-sheet \.amount-display\.compact \.amt[^{]*\{font-size:var\(--fs-movement-amount\)/); assert.match(s,/--fs-movement-amount:max\(12px,min\(56px,14\.4vw\)\)/);}); // v270: acotado por ancho, no rem
 test('v222 baseline incremental y parse perezoso',async()=>{const M=await import('../model.js'); assert.equal(typeof M.updateStampBaseline,'function'); assert.doesNotMatch(read('store.js'),/lastSavedState = JSON\.parse\(serialized\)/);});
 test('v222/v228 CI preparada y Pages fallan con cancelados',()=>{assert.match(read('docs/ci-workflow.yml'),/cancelled/); assert.match(read('.github/workflows/pages.yml'),/cancelled/);});

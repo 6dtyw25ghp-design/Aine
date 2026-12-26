@@ -2348,7 +2348,7 @@ export const scenarios = [
     });
     assert.ok(heights.mid.h < heights.openH - 5 && heights.mid.h > 46,
       `cierre con altura intermedia, no salto: ${JSON.stringify(heights)}`);
-    assert.match(heights.mid.blur, /blur\(18px\)/); // v244 cristal único
+    assert.match(heights.mid.blur, /none/); // v270: cristal apagado mientras el plegable se mueve
     assert.equal(heights.mid.expanded, 'false');
     assert.ok(heights.mid2 > heights.mid.h, `reapertura interrumpida sube: ${JSON.stringify(heights)}`);
     assert.equal(heights.open, true);

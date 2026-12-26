@@ -1,3 +1,14 @@
+## aine-v272 · 2026-12-26
+
+- **Hecho:** documentación honesta y al día tras la revisión exhaustiva: PRUEBAS-MANUALES ya describe Hoy con «Puedes gastar» héroe, día con bote pendiente como trabajado, bolsas 95/49 naturales, Resumen del año, índice de Ajustes, modo claro y pulsación larga del «+»; README dice que Pages sirve solo dist/, que el build calcula su propio grafo, que sin cuenta los datos viven en IndexedDB con espejo y que el aviso de copia antigua no salta con sesión de sincronización; fuera el comentario caducado del workflow CI preparado y RESULTADOS marcado como histórico de v237.
+- **Hecho:** los tres E2E que la v270 dejó en rojo, corregidos por
+  causa: importe de la hoja protagonista a 390 sin dejar de acotar por
+  ancho, fuera el relleno fantasma de 84px que empujaba el teclado a
+  375×667 (Fecha/Nota visibles y teclado entero sin scroll) y el E2E
+  de animaciones espera el cristal apagado durante el plegable.
+- **Parcial:** veredicto en iPhone y WebKit siguen pendientes; nada declarado «verificado en iPhone».
+- **No hecho:** sin tocar cifras, formato, sync, Supabase/SQL, cifrado, ledger, tombstones, scripts viejos ni workflows reales (la copia manual de los preparados sigue siendo de Adri).
+
 ## aine-v271 · 2026-12-26
 
 - **Hecho:** el bote pendiente de hoy ya no se cuenta dos veces en el
@@ -51,11 +62,5 @@
 
 - Hecho: «Rediseña y arregla todo», punto 4. Búsqueda sin resultados con sugerencias tocables (Bote, Vacaciones, Días libres) además del consejo de importe/categoría/fecha; Hoy dice «Este mes aún está en blanco» cuando no hay nada apuntado, sin botones que dupliquen el +; vacíos de Finanzas, Calendario y Ajustes con el mismo lenguaje visual centrado. Test primero en rojo (`tests/v265.test.mjs`, 4 casos). v257 archivada (≤8 entradas).
 - Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
-
-## aine-v264 · Hojas de apuntar con lenguaje común (Adri)
-
-- Hecho: «Rediseña y arregla todo», punto 3. Todas las hojas (gasto, ingreso, transferencia, bote, turno, cerrar día, ajuste de bolsa y hoja de día) comparten radio, aire y filas de al menos 52px; fecha y hora con caja acotada que no desborda con texto grande; el botón de guardar de cada hoja queda pegado abajo y visible sin duplicarse, y el arrastre para cerrar sigue fluido sin romper el scroll interno. Test primero en rojo (`tests/v264.test.mjs`, 3 casos). v256 archivada (≤8 entradas).
-- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone con teclado y texto grande. Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
 
