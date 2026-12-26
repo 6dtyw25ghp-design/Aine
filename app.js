@@ -35,7 +35,7 @@ let state = store.getState();
 const setState = next => { state = store.setState(next); };
 const corrupt = store.corrupt;
 let storagePersisted = null; // resultado de navigator.storage.persist()
-const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, savePrefs, saveAutoBackup, hasLegacyCopy, deleteLegacyCopy,
+const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, saveDurable, awaitDurableState, savePrefs, saveAutoBackup, hasLegacyCopy, deleteLegacyCopy,
   getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
 
 const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
@@ -47,7 +47,7 @@ const gesturesOff = () => !gesturesEnabled(localStorage);
 // arranque que antes; lo que aún no existe (toast, field, hojas) se
 // enlaza tarde por inyección, sin capturar estado.
 const syncUI = createSyncUI({
-  getState: store.getState, setState, save, ensureStateShape, saveAutoBackup,
+  getState: store.getState, setState, save, saveDurable, awaitDurableState, ensureStateShape, saveAutoBackup,
   isCorruptDecisionPending: () => corrupt.decisionPending,
   getTab: () => ui.tab, render,
   toast: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
@@ -244,7 +244,7 @@ const late = name => (...args) => {
 // defineProperties: fromEntries guardaría los descriptores como
 // valores y la navegación push/pop dejaría de funcionar (v196).
 const appCtx = {
-  getState: store.getState, setState, save, savePrefs, render, toast,
+  getState: store.getState, setState, save, saveDurable, awaitDurableState, savePrefs, render, toast,
   dispatch, withUndo, clearUndo, snapshot, pushUndo,
   openSheet, closeSheet, openSheetAfterClose, chainSheet, labelGroups,
   armGhostClickShield, bumpChainToken,
@@ -313,7 +313,7 @@ Object.assign(extracted,
   createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu prefs savePrefs'.split(' '))),
-  createSheetsMisc(pickCtx('getState setState save render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
+  createSheetsMisc(pickCtx('getState setState save saveDurable render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
 // Al arrancar, no al primer toque: cada entrada late() debe resolver a
 // una función de verdad; si un módulo deja de exportarla, error claro.
 for (const name of LATE_NAMES)

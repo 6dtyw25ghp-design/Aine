@@ -36,6 +36,24 @@ export function createSyncUI(ctx) {
     getTab, render, toast, field, openSheet, closeSheet, clearUndo,
     setSkipTypedOnce, shareOrDownload,
   } = ctx;
+  // v281: confirmación durable local inyectada desde store.js. Sin ella
+  // (tests viejos) se cae a save() síncrono, nunca a dar por durable.
+  const saveDurable = ctx.saveDurable || (async options => save(options));
+  const awaitDurableState = ctx.awaitDurableState || (async () => save({ stamp: false }));
+  const localSavePendingError = () => {
+    const e = /** @type {Error & {code?: string}} */ (new Error(
+      'Tus datos están en la nube, pero este aparato aún no ha confirmado el guardado local. No se da por sincronizado.'));
+    e.code = 'AINE_LOCAL_SAVE_PENDING';
+    return e;
+  };
+  // Sellar ok exige que la meta persista: si no cabe, dirty en memoria
+  // y error reintentable, jamás «Sincronizado» de boquilla.
+  const sealMeta = patch => {
+    if (syncClient.setMeta(patch) === false) {
+      syncClient.setMeta({ dirty: true });
+      throw localSavePendingError();
+    }
+  };
   // ---------- Cuenta y sincronización (Supabase, opcional) ----------
   // Sin cuenta, Áine sigue siendo local como siempre. Con cuenta, cada
   // guardado sube con debounce; sin conexión queda en cola y reintenta.
@@ -89,6 +107,13 @@ export function createSyncUI(ctx) {
   const e2eEnabled = () => !!syncMeta().e2e;
   let suppressSyncMark = false;
   let syncChoiceOpen = false; // hoja de decisión sin base común en pantalla
+  let choiceBusy = false; // v281: una elección sync en curso, no dos
+  const guardChoice = fn => async (...args) => {
+    if (choiceBusy) return;
+    choiceBusy = true;
+    try { return await fn(...args); }
+    finally { choiceBusy = false; }
+  };
   let syncChoiceDismissedFor = ''; // cancelada: no reabrir sola en auto
   let e2eProblemDismissedFor = '';
   let e2eProblemAcceptedFor = '';
@@ -214,8 +239,13 @@ export function createSyncUI(ctx) {
           catch { throw new Error('No se pudo guardar la copia automática previa: no se ha sobrescrito nada.'); }
         }
         assertCurrentSync();
-        const pushedHash = stateHash(getState());
-        let payload = getState();
+        // v281: foto inmutable de lo que sube y su confirmación durable
+        // en paralelo; el sello ok espera a ambas (nube + local).
+        const pushedState = JSON.parse(JSON.stringify(getState()));
+        const pushedHash = stateHash(pushedState);
+        const durablePromise = Promise.resolve()
+          .then(() => awaitDurableState(pushedState)).catch(() => false);
+        let payload = pushedState;
         let e2eSeq = 0;
         if (e2eEnabled()) {
           if (e2eOwnerId && e2eOwnerId !== userId) {
@@ -229,7 +259,7 @@ export function createSyncUI(ctx) {
           // pierde pero la subida llegó, la nube trae seq mayor que el
           // máximo local y se adopta al leerla (abajo).
           e2eSeq = (Number.isSafeInteger(syncMeta().e2eSyncSeqMax) ? syncMeta().e2eSyncSeqMax : 0) + 1;
-          payload = { ...getState(), syncSeq: e2eSeq };
+          payload = { ...pushedState, syncSeq: e2eSeq };
           if (!e2ePassphrase) throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
           if (!e2eSession || e2eSession.passphrase !== e2ePassphrase)
             e2eSession = await createE2ESession(e2ePassphrase,
@@ -243,12 +273,23 @@ export function createSyncUI(ctx) {
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
         assertCurrentSync();
+        const at = pushed.updatedAt;
+        const localDurable = await durablePromise;
+        assertCurrentSync();
+        if (!localDurable) {
+          // La nube ya tiene la foto (respaldo), pero este aparato no
+          // confirmó su guardado: base actualizada, dirty y sin ok.
+          // Al reintentar, el hash casará y se sellará tras durable.
+          syncClient.setMeta({ userId, localUpdatedAt: Date.now(),
+            lastSyncedAt: at, dirty: true, lastSyncedHash: pushedHash,
+            ...(e2eSeq ? { e2eSyncSeqMax: Math.max(e2eSeq, Number(syncMeta().e2eSyncSeqMax) || 0) } : {}) });
+          throw localSavePendingError();
+        }
         setPendingEncryptUpload(false);
         syncClient.setMeta({ pendingE2ERecovery: null });
-        const at = pushed.updatedAt;
         const stillDirty = stateHash(getState()) !== pushedHash;
         assertCurrentSync();
-        syncClient.setMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
+        sealMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
           lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash,
           pendingImportDecision: false,
           ...(e2eSeq ? { e2eSyncSeqMax: Math.max(e2eSeq, Number(syncMeta().e2eSyncSeqMax) || 0) } : {}) });
@@ -277,16 +318,28 @@ export function createSyncUI(ctx) {
         }
         const before = JSON.stringify(getState());
         setState(ensureStateShape(next));
+        const downloadedHash = stateHash(getState());
         suppressSyncMark = true;
-        const ok = save({ stamp: false });
+        let ok = false;
+        try { ok = await saveDurable({ stamp: false }); }
+        catch { ok = false; }
         suppressSyncMark = false;
-        if (!ok) { setState(ensureStateShape(M.normalizeState(JSON.parse(before)))); throw new Error('No se pudo guardar lo descargado.'); }
+        if (!ok) {
+          // Sin durable no se aplica: vuelve lo anterior en memoria y
+          // la descarga se reintenta; la nube sigue intacta.
+          setState(ensureStateShape(M.normalizeState(JSON.parse(before))));
+          syncClient.setMeta({ dirty: true });
+          throw localSavePendingError();
+        }
+        assertCurrentSync();
+        const stillDirty = stateHash(getState()) !== downloadedHash;
         clearUndo();
         if ($('.sheet')) closeSheet(); // la hoja editaba el estado anterior
-        syncClient.setMeta({ userId, localUpdatedAt: cloud.updatedAt,
+        sealMeta({ userId, localUpdatedAt: stillDirty ? Date.now() : cloud.updatedAt,
           lastSyncedAt: cloud.updatedAt, lastSyncOkAt: Date.now(),
-          dirty: false, lastSyncedHash: stateHash(getState()),
+          dirty: stillDirty, lastSyncedHash: downloadedHash,
           pendingImportDecision: false });
+        if (stillDirty) scheduleSync(800);
         setSkipTypedOnce(true);
         const droppedCloud = M.droppedTotal(next.normalizeReport);
         toast(droppedCloud > 0
@@ -320,11 +373,11 @@ export function createSyncUI(ctx) {
               await saveAutoBackup(M.exportBackup(getState()));
               if (cloud?.data) await saveAutoBackup(M.exportBackup(M.normalizeState(cloud.data)));
             };
-            $('#e2e-problem-cancel', sheet).onclick = () => {
+            $('#e2e-problem-cancel', sheet).onclick = guardChoice(() => {
               syncChoiceOpen = false; e2eProblemDismissedFor = e2eProblemKey; closeSheet();
               toast('Sin cambios: no se ha aplicado la nube. «Sincronizar ahora» vuelve a preguntar.', null, { kind: 'info', duration: 7000 });
-            };
-            $('#e2e-problem-accept', sheet).onclick = async () => {
+            });
+            $('#e2e-problem-accept', sheet).onclick = guardChoice(async () => {
               try {
                 await backupBoth(); assertCurrentSync();
                 if (plain) {
@@ -336,8 +389,8 @@ export function createSyncUI(ctx) {
                 }
                 syncChoiceOpen = false; closeSheet(); render(); scheduleSync(300);
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
-            };
-            $('#e2e-problem-reencrypt', sheet).onclick = async () => {
+            });
+            $('#e2e-problem-reencrypt', sheet).onclick = guardChoice(async () => {
               const doUpload = async () => {
                 await backupBoth(); assertCurrentSync();
                 await applyUpload(false, 'Lo de este aparato se ha vuelto a cifrar y subir. Lo anterior quedó en la copia automática previa.', true);
@@ -358,7 +411,7 @@ export function createSyncUI(ctx) {
                   };
                 });
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
-            };
+            });
           });
         }
         return;
@@ -399,9 +452,14 @@ export function createSyncUI(ctx) {
           }
           setState(ensureStateShape(merged.state));
           suppressSyncMark = true;
-          const okMerge = save({ stamp: false });
+          let okMerge = false;
+          try { okMerge = await saveDurable({ stamp: false }); }
+          catch { okMerge = false; }
           suppressSyncMark = false;
-          if (!okMerge) throw new Error('No se pudo guardar la fusión. No se ha subido nada.');
+          if (!okMerge) {
+            syncClient.setMeta({ dirty: true });
+            throw localSavePendingError();
+          }
           clearUndo();
           // v248 (P0-5): «sin perder nada» solo si ninguna edición
           // coincidente quedó por detrás de la más reciente.
@@ -434,25 +492,25 @@ export function createSyncUI(ctx) {
             <button class="btn" id="sync-reupload">Subirlos de nuevo</button>
             <button class="btn secondary mt-10" id="sync-signout-keep">Cerrar sesión y no tocar nada</button>
             <button class="btn secondary mt-10" id="sync-cloud-cancel">Cancelar</button>`, sheet => {
-            $('#sync-reupload', sheet).onclick = async () => {
+            $('#sync-reupload', sheet).onclick = guardChoice(async () => {
               try {
                 await applyUpload(false, 'Datos subidos de nuevo a tu cuenta.', true);
                 syncChoiceOpen = false; syncStatus = 'idle';
                 closeSheet(); render();
               } catch (e) { toast(syncErrorText(e), null, { kind: 'error', duration: 7000 }); }
-            };
-            $('#sync-signout-keep', sheet).onclick = async () => {
+            });
+            $('#sync-signout-keep', sheet).onclick = guardChoice(async () => {
               bumpSyncGeneration();
               await syncClient.signOut();
               syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
               syncStatus = 'local'; syncChoiceOpen = false;
               closeSheet(); render();
               toast('Sesión cerrada. Tus datos de este aparato no se han tocado.', null, { kind: 'ok', duration: 7000 });
-            };
-            $('#sync-cloud-cancel', sheet).onclick = () => {
+            });
+            $('#sync-cloud-cancel', sheet).onclick = guardChoice(() => {
               syncChoiceOpen = false; closeSheet();
               toast('Sin cambios: no se ha subido nada. «Sincronizar ahora» en Ajustes vuelve a preguntar.', null, { kind: 'info', duration: 7000 });
-            };
+            });
           });
         }
         return;
@@ -488,7 +546,7 @@ export function createSyncUI(ctx) {
             <p class="sync-choice-safety">${icon('shield-check')} <span>Antes de sustituir datos, Áine guarda una copia automática de lo que se reemplace. Podrás restaurarla desde Ajustes.</span></p>
             <button class="btn secondary mt-10" id="sync-choose-cancel">Cancelar</button>
           </div>`, sheet => {
-            const choose = async apply => {
+            const choose = guardChoice(async apply => {
               if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return;
               // v208: si se editó con la hoja abierta, la elección se
               // hizo sobre otros datos: cerrar y volver a preguntar.
@@ -513,17 +571,17 @@ export function createSyncUI(ctx) {
                 }
                 toast(syncErrorText(e), null, { kind: 'error', duration: 7000 });
               }
-            };
+            });
             $('#sync-choose-cloud', sheet).onclick = () => choose(() =>
               applyDownload('Datos de tu cuenta en este aparato. Lo que había aquí quedó en la copia automática previa (Ajustes).'));
             $('#sync-choose-device', sheet).onclick = () => choose(() =>
               applyUpload(true, 'Datos de este aparato en tu cuenta. Lo que había en la nube quedó en la copia automática previa (Ajustes).', true));
-            $('#sync-choose-cancel', sheet).onclick = () => {
+            $('#sync-choose-cancel', sheet).onclick = guardChoice(() => {
               syncChoiceOpen = false;
               syncChoiceDismissedFor = choiceKey;
               closeSheet();
               toast('Sin cambios: ni la nube ni este aparato se han tocado. Cuando quieras, «Sincronizar ahora» en Ajustes vuelve a preguntar.', null, { kind: 'info', duration: 7000 });
-            };
+            });
           });
         }
         return;
@@ -562,8 +620,15 @@ export function createSyncUI(ctx) {
         // La nube ya está en el formato deseado: intención cumplida.
         // El sobre de recuperación se conserva hasta la primera
         // subida cifrada que lo lleve a la nube.
+        // v281: mismo hash no basta; lo local debe estar durable.
+        if (!(await Promise.resolve()
+            .then(() => awaitDurableState(getState())).catch(() => false))) {
+          syncClient.setMeta({ dirty: true });
+          throw localSavePendingError();
+        }
+        assertCurrentSync();
         setPendingEncryptUpload(false);
-        syncClient.setMeta({ userId, dirty: false, lastSyncedHash: localHash,
+        sealMeta({ userId, dirty: false, lastSyncedHash: localHash,
           pendingImportDecision: false,
           lastSyncOkAt: Date.now(),
           lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });

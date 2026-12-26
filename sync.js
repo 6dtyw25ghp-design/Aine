@@ -218,7 +218,13 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
     session = s;
     if (s) store.set(SESSION_KEY, JSON.stringify(s)); else store.del(SESSION_KEY);
   };
-  const saveMeta = () => store.set(SYNC_META_KEY, JSON.stringify(meta));
+  const saveMeta = () => {
+    store.set(SYNC_META_KEY, JSON.stringify(meta));
+    // v281: la marca solo cuenta si persistió; con cuota, setItem
+    // falla en silencio y al recargar el sello no estaría.
+    try { return store.get(SYNC_META_KEY) === JSON.stringify(meta); }
+    catch { return false; }
+  };
 
   /** @param {string} path
    * @param {{method?: string, body?: object, token?: string,
@@ -343,7 +349,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
   return {
     get session() { return session; },
     get meta() { return meta; },
-    setMeta(patch) { meta = { ...meta, ...patch }; saveMeta(); },
+    setMeta(patch) { meta = { ...meta, ...patch }; return saveMeta(); },
     async signUp(email, password, redirectTo) {
       const problem = passwordProblem(password);
       if (problem) throw new Error(problem);

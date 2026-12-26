@@ -107,6 +107,49 @@ export function createStore(ctx) {
   let mirrorWarning = '';
   const MIRROR_WARNING = 'El espejo local no cabe en este aparato: tus datos se guardan en IndexedDB. Exporta una copia de vez en cuando por seguridad.';
   let pendingPrevSaved = null, pendingPrevSavedState = null;
+  // v281: confirmación durable local. save() sigue síncrono para la UI,
+  // pero cada texto tiene una promesa que solo resuelve true cuando el
+  // espejo localStorage lo confirmó en el acto o IndexedDB confirmó la
+  // transacción y la relectura. Sync espera esta promesa antes de
+  // sellar «Sincronizado»: antes, con el espejo lleno por cuota, el
+  // sello llegaba mientras IndexedDB aún decidía (o ya había fallado).
+  let durableSeq = 0, durableText = safeGet(STORE_KEY) === lastSaved ? lastSaved : null;
+  let lastDurableAttempt = null;
+  const durableAttempts = new Map();
+  const createDurableAttempt = text => {
+    for (const a of durableAttempts.values())
+      if (a.text === text && !a.settled) return a;
+    const attempt = { seq: ++durableSeq, text, settled: false, resolve: null, promise: null };
+    attempt.promise = new Promise(resolve => { attempt.resolve = resolve; });
+    durableAttempts.set(attempt.seq, attempt);
+    lastDurableAttempt = attempt;
+    if (durableText === text || safeGet(STORE_KEY) === text)
+      resolveDurableAttempt(attempt, true);
+    return attempt;
+  };
+  const resolveDurableAttempt = (attempt, ok) => {
+    if (!attempt || attempt.settled) return;
+    if (ok) {
+      durableText = attempt.text;
+      // Un texto posterior durable cubre los snapshots anteriores: lo
+      // local ya no puede volver atrás de ese punto.
+      for (const a of [...durableAttempts.values()])
+        if (a.seq <= attempt.seq && !a.settled) {
+          a.settled = true; durableAttempts.delete(a.seq); a.resolve(true);
+        }
+      return;
+    }
+    const newer = [...durableAttempts.values()]
+      .filter(a => a.seq > attempt.seq && !a.settled)
+      .sort((a, b) => a.seq - b.seq)[0];
+    if (newer) { // manda el intento posterior que lo sustituye
+      void newer.promise.then(v => resolveDurableAttempt(attempt, v));
+      return;
+    }
+    attempt.settled = true;
+    durableAttempts.delete(attempt.seq);
+    attempt.resolve(false);
+  };
   let prefs = {};
   const loadPrefs = () => {
     prefs = loadJSON([PREF_KEY, LEGACY_PREF_KEY], { warnCorrupt: false }) || {};
@@ -162,6 +205,8 @@ export function createStore(ctx) {
     let localOk = true;
     try { localStorage.setItem(STORE_KEY, serialized); } catch { localOk = false; }
     mirrorWarning = localOk ? '' : MIRROR_WARNING;
+    const durableAttempt = createDurableAttempt(serialized);
+    if (localOk) resolveDurableAttempt(durableAttempt, true);
     // Baseline para el próximo sellado por tocadas (solo si este
     // guardado se acepta: bloqueado+cuota revierte y no debe contar).
     if (!primaryBlocked || localOk) {
@@ -179,21 +224,24 @@ export function createStore(ctx) {
     }
     if (primaryReady && !primaryBlocked) {
       const attempt = primaryStorage.write(serialized);
-      if (!localOk) {
-        // save() es síncrono y quien llama revierte si devuelve false:
-        // devolver true mientras IndexedDB decide evita revertir en
-        // memoria un dato que sí puede quedar guardado. Si IndexedDB
-        // también falla, se avisa y la base vuelve a la anterior para
-        // que el siguiente save() reintente y vuelva a marcar el cambio.
-        void attempt.then(backend => {
-          if (backend === 'indexedDB' || safeGet(STORE_KEY) === serialized) return;
-          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedStateValue; }
-          notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
-        }).catch(() => {
-          if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedStateValue; }
-          notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
-        });
-      }
+      void attempt.then(backend => {
+        if (backend === 'indexedDB' || safeGet(STORE_KEY) === serialized) {
+          resolveDurableAttempt(durableAttempt, true);
+          return;
+        }
+        if (localOk) return; // el espejo ya confirmó
+        resolveDurableAttempt(durableAttempt, false);
+        if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedStateValue; }
+        notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+      }).catch(() => {
+        if (localOk || safeGet(STORE_KEY) === serialized) {
+          resolveDurableAttempt(durableAttempt, true);
+          return;
+        }
+        resolveDurableAttempt(durableAttempt, false);
+        if (lastSaved === serialized) { lastSaved = prevSaved; lastSavedState = prevSavedStateValue; }
+        notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+      });
       return true;
     }
     if (!primaryReady) {
@@ -207,10 +255,31 @@ export function createStore(ctx) {
     // Principal bloqueado (texto de IndexedDB no válido, no se pisa) y
     // espejo sin sitio: no hay vía de guardado, quien llama revierte.
     if (!localOk) {
+      resolveDurableAttempt(durableAttempt, false);
       setTimeout(() => notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' }), 0);
       return false;
     }
     return true;
+  };
+  // Guardar y esperar confirmación durable local (v281). false = ni el
+  // espejo ni IndexedDB lo tienen: el estado sigue en memoria y el
+  // siguiente save() reintenta, pero nada debe darse por guardado.
+  const saveDurable = async (options = {}) => {
+    if (!save(options)) return false;
+    return lastDurableAttempt ? lastDurableAttempt.promise
+      : safeGet(STORE_KEY) === lastSaved;
+  };
+  // Confirmación de un snapshot ya guardado (sync sube una foto): si su
+  // intento sigue en vuelo se espera; si es el estado actual sin intento
+  // se guarda sin sellar; un snapshot viejo sin intento no se inventa.
+  const awaitDurableState = async snapshot => {
+    let text;
+    try { text = JSON.stringify(snapshot); } catch { return false; }
+    if (durableText === text || safeGet(STORE_KEY) === text) return true;
+    for (const a of durableAttempts.values())
+      if (a.text === text && !a.settled) return a.promise;
+    if (text === JSON.stringify(state)) return saveDurable({ stamp: false });
+    return false;
   };
   // Copia automática con rotación de tres huecos (v11 Fase 1): vive en
   // IndexedDB para no competir con aine-data-v1 por el tope de
@@ -328,6 +397,8 @@ export function createStore(ctx) {
               stampBaseline = null; stampBaselineText = null;
               primaryRecovered = true;
               recovered = true;
+              // Lo recuperado ya era durable en IndexedDB.
+              resolveDurableAttempt(createDurableAttempt(lastSaved), true);
             } catch (e) {
               // «espejo al día» no bloquea: migrate() sigue como antes.
               // Texto IDB inválido o edición previa sí: no se pisa.
@@ -346,10 +417,15 @@ export function createStore(ctx) {
           if (!primaryBlocked && pending !== safeGet(STORE_KEY))
             backend = await primaryStorage.write(pending);
           if (localFailed && backend !== 'indexedDB' && safeGet(STORE_KEY) !== pending) {
+            for (const a of [...durableAttempts.values()])
+              if (a.text === pending) resolveDurableAttempt(a, false);
             if (lastSaved === pending && pendingPrevSaved !== null) {
               lastSaved = pendingPrevSaved; lastSavedState = pendingPrevSavedState;
             }
             notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
+          } else {
+            for (const a of [...durableAttempts.values()])
+              if (a.text === pending) resolveDurableAttempt(a, true);
           }
         }
         pendingPrimary = null; pendingLocalFailed = false;
@@ -379,6 +455,12 @@ export function createStore(ctx) {
         autoWarning = '';
       } catch {
         primaryReady = true;
+        if (pendingPrimary) {
+          const pendingOk = safeGet(STORE_KEY) === pendingPrimary ||
+            primaryStorage.backend() === 'indexedDB';
+          for (const a of [...durableAttempts.values()])
+            if (a.text === pendingPrimary) resolveDurableAttempt(a, pendingOk);
+        }
         if (pendingPrimary && pendingLocalFailed && safeGet(STORE_KEY) !== pendingPrimary
             && primaryStorage.backend() !== 'indexedDB')
           notify('No se ha podido guardar: almacenamiento lleno o no disponible.', null, { kind: 'error' });
@@ -496,7 +578,7 @@ export function createStore(ctx) {
   return {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
-    corrupt, loadPrefs, save, savePrefs,
+    corrupt, loadPrefs, save, saveDurable, awaitDurableState, savePrefs,
     consumePrimaryRecovery: () => { const r = primaryRecovered; primaryRecovered = false; return r; },
     hasLegacyCopy: () => !!safeGet(LEGACY_STORE_KEY),
     deleteLegacyCopy: () => { try { localStorage.removeItem(LEGACY_STORE_KEY); return !safeGet(LEGACY_STORE_KEY); } catch { return false; } },
@@ -505,6 +587,8 @@ export function createStore(ctx) {
     // Otra pestaña guardó y este estado ya es lo guardado: la base de
     // comparación se pone al día para no re-sellar sus filas como nuevas.
     adoptBaseline: () => { lastSaved = JSON.stringify(state); lastSavedState = JSON.parse(lastSaved);
+      if (safeGet(STORE_KEY) === lastSaved)
+        resolveDurableAttempt(createDurableAttempt(lastSaved), true);
       try { stampBaseline = M.createStampBaseline(state); stampBaselineText = lastSaved; }
       catch { stampBaseline = null; stampBaselineText = null; } },
   };

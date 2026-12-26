@@ -59,6 +59,8 @@
  * @property {() => AineState} getState estado siempre fresco, nunca capturado
  * @property {(next: AineState) => void} setState
  * @property {(opts?: {stamp?: boolean}) => boolean} save
+ * @property {(opts?: {stamp?: boolean}) => Promise<boolean>} [saveDurable] guardar y esperar confirmación local durable
+ * @property {(snapshot: AineState) => Promise<boolean>} [awaitDurableState] confirmación durable de un snapshot
  * @property {() => void} savePrefs
  * @property {() => void} render
  * @property {(msg: string, undo?: Function|null, opts?: object) => void} toast

@@ -168,7 +168,7 @@ test('v208 · importar una copia vieja no gana a la nube sin decidir', async () 
     'la decisión consume la marca de importado');
   // La hoja de importar no sella la copia como edición nueva y avisa
   // a sync para que pregunte en vez de ganar en silencio.
-  assert.match(src('sheets-misc.js'), /save\(\{ stamp: false \}\)/);
+  assert.match(src('sheets-misc.js'), /saveDurable\(\{ stamp: false \}\)/, 'v281: importar espera durable sin sellar');
   assert.match(src('sheets-misc.js'), /markImportedState\?\.\(\)/);
   assert.match(src('app.js'), /markImportedState/);
 });

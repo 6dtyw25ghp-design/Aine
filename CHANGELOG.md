@@ -1,3 +1,33 @@
+## aine-v281 · Guardado durable de sync (2026-12-26)
+
+Hecho:
+- Cada guardado tiene confirmación durable local (`saveDurable` /
+  `awaitDurableState`): espejo localStorage síncrono o IndexedDB con
+  transacción completa y relectura. Con el espejo lleno por cuota ya
+  no se sella «Sincronizado» mientras IndexedDB decide o tras fallar.
+- Subida con foto inmutable: el sello ok espera nube + durable local +
+  hash; si lo local falla queda dirty/pendiente con reintento y la
+  nube como respaldo, sin duplicar. Descarga y fusión esperan durable
+  antes de aplicarse/sellarse (descarga revierte si no queda guardada);
+  mismo hash sin durable no sella; edición durante la subida queda
+  dirty. La marca ok solo cuenta si la meta de sync persistió.
+- Doble toque: importar/restaurar, CSV y elecciones de sync con
+  guarda de acción en curso; importar solo se da por hecho tras
+  durable y revierte si no.
+- Test en rojo primero (`tests/v281.test.mjs`, 9 casos: IndexedDB
+  diferido, cuota, fallo y reintento, antes de init, snapshot
+  cubierto por edición posterior, subida/descarga/mismo-hash sin
+  durable, edición en vuelo, meta sin persistir, doble toque).
+  v273 archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente; nada declarado «verificado en iPhone».
+
+No hecho:
+- Cifras, formato, Supabase/SQL producción, cifrado, ledger,
+  tombstones, scripts y workflows reales sin tocar. Sin vibración ni
+  notificaciones (decisión de Adri pendiente).
+
 ## aine-v280 · Tanda finita de auditoría fresca: datos, gestos e interfaz (2026-12-26)
 
 Hecho:
@@ -154,24 +184,4 @@ No hecho:
 - **No hecho:** cifras, formato, Supabase/SQL y su configuración,
   cifrado, ledger, tombstones, scripts viejos, workflows reales,
   registro público, barra YouTube/trisquel y paleta sin tocar.
-
-## aine-v273 · Revisión exhaustiva: datos (Adri)
-
-- **Hecho:** borrar un pago suelta el enlace de los movimientos que
-  quedan (ya no cambia «Puedes gastar» al recargar); la bolsa de horas
-  no suma turnos «trabajado» futuros y un día futuro nace «previsto»
-  también al repetir la semana; la media anual divide lo transcurrido
-  hasta hoy sin tocar totales; «Lo que viene» muestra el gasto
-  programado que ya resta de «Puedes gastar», en orden de fecha;
-  `freeDaysTarget` sobrevive a importar/normalizar (defecto 95 intacto).
-- **Hecho:** CSV — «1,234»/«0,005» se rechazan como decimal es-ES (el
-  punto de miles sigue válido) y el reimport del CSV propio conserva
-  cuenta y categoría y reconstruye la transferencia sin inflar
-  Entra/Sale; nómina se clasifica por palabra, no por subcadena.
-  Test primero en rojo (`tests/v273.test.mjs`, 9 casos). v265 archivada (≤8 entradas).
-- **Parcial:** veredicto en iPhone y WebKit pendientes; nada declarado
-  «verificado en iPhone».
-- **No hecho:** cifras/fórmulas correctas, formato (salvo conservar
-  `freeDaysTarget`), Supabase/SQL, cifrado, ledger, tombstones, scripts
-  viejos, workflows reales y registro público sin tocar.
 

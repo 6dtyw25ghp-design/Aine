@@ -22,6 +22,9 @@ export function createSheetsMisc(ctx) {
     setCatKind, setSkipTypedOnce, openHoraAdjust, openBoteSheet,
     openShiftSheet, openCloseDay, openDaySheet, openTransferSheet, openMovementSheet,
     openRecurringSheet, openScheduledSheet } = ctx;
+  const saveDurable = ctx.saveDurable || (async options => save(options));
+  let replaceBusy = false; // v281: importar/restaurar en curso, no dos
+  let importBusy = false;
   // ---------- Hojas de acción ----------
   function openAddMenu() {
     // v261 (Adri): héroe según el momento —«Cerrar el día» solo si
@@ -211,34 +214,51 @@ export function createSheetsMisc(ctx) {
       ${M.droppedTotal(next.normalizeReport)} filas de esta copia no se han podido leer y no entrarán.</p>` : ''}
       <button class="btn" id="imp-yes">Sí, sustituir mis datos</button>
       <button class="btn secondary mt-10" id="imp-no">Cancelar</button>`, sheet => {
-      $('#imp-no', sheet).onclick = () => closeSheet();
+      $('#imp-no', sheet).onclick = () => { if (!replaceBusy) closeSheet(); };
       $('#imp-yes', sheet).onclick = async () => {
-        try { await saveAutoBackup(M.exportBackup(getState())); }
-        catch { toast('No se pudo guardar la copia automática previa: no se ha sustituido nada.', null, { kind: 'error' }); return; }
-        const before = snapshot();
-        const wasCorruptPending = corrupt.decisionPending;
-        setState(next);
-        corrupt.decisionPending = false; // una copia válida es la decisión
-        // v208: sin sellar. Guardar con sello marcaba cada fila de la
-        // copia como editada ahora (y tombstones para lo que la copia
-        // no trae), así que una copia vieja ganaba a la nube en la
-        // siguiente sync, también en la fusión por registro. Las
-        // filas conservan sus marcas de la copia y sync pregunta
-        // qué copia manda antes de subir/bajar nada.
-        if (!save({ stamp: false })) {
-          setState(JSON.parse(before));
-          corrupt.decisionPending = wasCorruptPending;
-          render(); return;
+        if (replaceBusy) return;
+        replaceBusy = true;
+        const yes = $('#imp-yes', sheet), no = $('#imp-no', sheet);
+        if (yes) { yes.disabled = true; yes.textContent = 'Sustituyendo…'; }
+        if (no) no.disabled = true;
+        try {
+          try { await saveAutoBackup(M.exportBackup(getState())); }
+          catch { toast('No se pudo guardar la copia automática previa: no se ha sustituido nada.', null, { kind: 'error' }); return; }
+          const before = snapshot();
+          const wasCorruptPending = corrupt.decisionPending;
+          setState(next);
+          corrupt.decisionPending = false; // una copia válida es la decisión
+          // v208: sin sellar. Guardar con sello marcaba cada fila de la
+          // copia como editada ahora (y tombstones para lo que la copia
+          // no trae), así que una copia vieja ganaba a la nube en la
+          // siguiente sync, también en la fusión por registro. Las
+          // filas conservan sus marcas de la copia y sync pregunta
+          // qué copia manda antes de subir/bajar nada.
+          // v281: y solo se da por importada tras guardado durable.
+          let durable = false;
+          try { durable = await saveDurable({ stamp: false }); } catch { durable = false; }
+          if (!durable) {
+            setState(JSON.parse(before));
+            corrupt.decisionPending = wasCorruptPending;
+            toast('No se ha podido guardar la copia en este aparato: no se ha sustituido nada.', null, { kind: 'error' });
+            render(); return;
+          }
+          markImportedState?.();
+          closeSheet();
+          setSkipTypedOnce(true); render();
+          announce(doneMsg); pushUndo(doneMsg, before);
+        } finally {
+          replaceBusy = false;
+          if (yes && yes.isConnected) { yes.disabled = false; yes.textContent = 'Sí, sustituir mis datos'; }
+          if (no && no.isConnected) no.disabled = false;
         }
-        markImportedState?.();
-        closeSheet();
-        setSkipTypedOnce(true); render();
-        announce(doneMsg); pushUndo(doneMsg, before);
       };
     });
   }
   function importFromFile(file) {
+    if (importBusy) return;
     if (file.size > 15 * 1024 * 1024) { toast('El archivo es demasiado grande para ser una copia de Áine.', null, { kind: 'error' }); return; }
+    importBusy = true;
     file.text().then(text => {
       let next;
       try { next = M.importBackup(text); }
@@ -247,9 +267,13 @@ export function createSheetsMisc(ctx) {
       if (grave.length) { toast(`La copia está dañada (${grave[0]}) No se ha importado nada.`, null, { kind: 'error' }); return; }
       confirmReplace(next, 'Importar esta copia',
         `Copia importada: ${next.movements.length} ${next.movements.length === 1 ? 'movimiento' : 'movimientos'}, ${dias(next.bote.length)} de bote.`);
-    }).catch(() => toast('No se pudo leer el archivo.', null, { kind: 'error' }));
+    }).catch(() => toast('No se pudo leer el archivo.', null, { kind: 'error' }))
+      .finally(() => { importBusy = false; });
   }
   async function restoreAutoBackup(which) {
+    if (importBusy || replaceBusy) return;
+    importBusy = true;
+    try {
     const rows = getAutoBackups ? await getAutoBackups() : [];
     const raw = rows[which === 'prev2' ? 2 : which === 'prev' ? 1 : 0]?.text
       || (which ? null : safeGet('argent-auto-backup'));
@@ -258,6 +282,7 @@ export function createSheetsMisc(ctx) {
     try { next = M.importBackup(raw); } catch { toast('La copia automática no es válida.', null, { kind: 'error' }); return; }
     if (graveImportProblems(next).length) { toast('La copia automática está dañada: no se ha restaurado nada.', null, { kind: 'error' }); return; }
     confirmReplace(next, 'Restaurar copia automática', 'Copia automática restaurada.');
+    } finally { importBusy = false; }
   }
   // ---------- Importar CSV del banco ----------
   // El archivo se lee, se adivinan las columnas y se enseña TODO para revisar:
@@ -275,9 +300,9 @@ export function createSheetsMisc(ctx) {
     if (rows.length < 2) { toast('No hay movimientos que leer en ese archivo.', null, { kind: 'error' }); return; }
     const guess = I.guessMapping(rows);
     /** @type {{accountId: string, mapping: import('./import-csv.js').CsvMapping, positive: 'ingreso'|'gasto',
-     *   keepBalance: boolean, show: number, prepared: any, items: import('./import-csv.js').CsvItem[]}} */
+     *   keepBalance: boolean, show: number, prepared: any, items: import('./import-csv.js').CsvItem[], csvBusy: boolean}} */
     const ui = { accountId: M.bankAccount(getState()).id, mapping: guess.mapping,
-      positive: I.signHint(rows, guess.mapping), keepBalance: true, show: 100, prepared: null, items: [] };
+      positive: I.signHint(rows, guess.mapping), keepBalance: true, show: 100, prepared: null, items: [], csvBusy: false };
     const dataRows = rows.length - (guess.mapping.headerRow + 1);
     const colLabel = c => {
       const sample = rows[guess.mapping.headerRow + 1]?.[c] ?? '';
@@ -466,13 +491,17 @@ export function createSheetsMisc(ctx) {
         }
         if (btn.id === 'csv-cancel') { closeSheet(); return; }
         if (btn.id !== 'csv-go') return;
+        if (ui.csvBusy) return;
+        ui.csvBusy = true;
         const n = ui.items.filter(i => i.include).length;
-        if (!n) return;
+        if (!n) { ui.csvBusy = false; return; }
         if (getState().movements.length + n > M.LIMITS.MAX_ROWS_PER_COLLECTION) {
+          ui.csvBusy = false;
           toast('Con esto superarías el máximo de movimientos que Áine guarda.', null, { kind: 'error' }); return;
         }
         const ok = dispatch({ msg: `Importados ${n} ${n === 1 ? 'movimiento' : 'movimientos'}.`,
           mutate: () => { I.applyImport(getState(), ui.items, ui.accountId, { keepBalance: ui.keepBalance }); } });
+        ui.csvBusy = false;
         if (ok !== false) closeSheet();
       });
       paintMapping();

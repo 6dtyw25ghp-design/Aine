@@ -1,3 +1,23 @@
+## aine-v273 · Revisión exhaustiva: datos (Adri)
+
+- **Hecho:** borrar un pago suelta el enlace de los movimientos que
+  quedan (ya no cambia «Puedes gastar» al recargar); la bolsa de horas
+  no suma turnos «trabajado» futuros y un día futuro nace «previsto»
+  también al repetir la semana; la media anual divide lo transcurrido
+  hasta hoy sin tocar totales; «Lo que viene» muestra el gasto
+  programado que ya resta de «Puedes gastar», en orden de fecha;
+  `freeDaysTarget` sobrevive a importar/normalizar (defecto 95 intacto).
+- **Hecho:** CSV — «1,234»/«0,005» se rechazan como decimal es-ES (el
+  punto de miles sigue válido) y el reimport del CSV propio conserva
+  cuenta y categoría y reconstruye la transferencia sin inflar
+  Entra/Sale; nómina se clasifica por palabra, no por subcadena.
+  Test primero en rojo (`tests/v273.test.mjs`, 9 casos). v265 archivada (≤8 entradas).
+- **Parcial:** veredicto en iPhone y WebKit pendientes; nada declarado
+  «verificado en iPhone».
+- **No hecho:** cifras/fórmulas correctas, formato (salvo conservar
+  `freeDaysTarget`), Supabase/SQL, cifrado, ledger, tombstones, scripts
+  viejos, workflows reales y registro público sin tocar.
+
 ## aine-v272 · 2026-12-26
 
 - **Hecho:** documentación honesta y al día tras la revisión exhaustiva: PRUEBAS-MANUALES ya describe Hoy con «Puedes gastar» héroe, día con bote pendiente como trabajado, bolsas 95/49 naturales, Resumen del año, índice de Ajustes, modo claro y pulsación larga del «+»; README dice que Pages sirve solo dist/, que el build calcula su propio grafo, que sin cuenta los datos viven en IndexedDB con espejo y que el aviso de copia antigua no salta con sesión de sincronización; fuera el comentario caducado del workflow CI preparado y RESULTADOS marcado como histórico de v237.
