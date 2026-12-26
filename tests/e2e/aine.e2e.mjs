@@ -628,7 +628,7 @@ export const scenarios = [
     assert.equal(await sheetOpen(page), false, 'cabecera también cierra tirando');
     // Interruptor en Ajustes: alterna aria-checked.
     await page.click('#tab-ajustes'); await page.waitForTimeout(500);
-    await page.locator('[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
+    await page.locator('.set-link[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
     const sw = page.locator('[data-action="bote-income"]');
     const swBefore = await sw.getAttribute('aria-checked');
     await sw.click(); await page.waitForTimeout(500);
@@ -743,7 +743,7 @@ export const scenarios = [
   ['v76 cuenta: valida correo, contraseña y recuperación antes de enviar', async (browser, baseURL) => {
     let { ctx, page, errors } = await newPage(browser, baseURL);
     await page.locator('#tab-ajustes').click();
-    await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+    await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
     await page.locator('[data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
@@ -759,7 +759,7 @@ export const scenarios = [
     await ctx.close();
     ({ ctx, page, errors } = await newPage(browser, baseURL));
     await page.locator('#tab-ajustes').click();
-    await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+    await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
     await page.locator('[data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
@@ -843,7 +843,7 @@ export const scenarios = [
     });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+      await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-go').waitFor({ state: 'visible' });
@@ -883,8 +883,8 @@ export const scenarios = [
       await newPage(browser, baseURL, { seed, session, cloud: seed });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
-      await page.evaluate(() => document.querySelector('[data-action="push-view"][data-v="cuenta"]')?.click());
+      await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
+      await page.evaluate(() => document.querySelector('.set-link[data-action="push-view"][data-v="cuenta"]')?.click());
       await page.waitForTimeout(450);
       await page.locator('[data-action="sync-logout"]').waitFor({ state: 'visible' });
       const localBefore = await page.evaluate(() =>
@@ -927,7 +927,7 @@ export const scenarios = [
     });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+      await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-toggle').click();
@@ -982,7 +982,7 @@ export const scenarios = [
     });
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+      await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
       await page.locator('[data-action="sync-login"]').click();
       await page.locator('#auth-email').fill('persona@example.com');
@@ -1067,8 +1067,8 @@ export const scenarios = [
     // La sesión se carga al arrancar, pero el bloque de cuenta solo se
     // renderiza al entrar en Ajustes (la pestaña inicial puede ser Hoy).
     await page.locator('#tab-ajustes').click();
-    await page.locator('[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
-    await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+    await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
     await page.getByText('Sesión iniciada', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
     for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
       if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
@@ -1173,7 +1173,7 @@ export const scenarios = [
     assert.equal(await page.locator('.add-hero .menu-detail').count(), 0);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('#tab-ajustes')?.click()); await page.waitForTimeout(450);
-    await page.locator('[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
+    await page.locator('.set-link[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
     const h = await page.evaluate(() => { const dim = getComputedStyle(document.querySelector('.set-foot')).color;
       return [...document.querySelectorAll('.set-hint')].map(e => ({ ok: getComputedStyle(e).color === dim && parseFloat(getComputedStyle(e).fontSize) <= 14 })); });
     assert.ok(h.length >= 2 && h.every(x => x.ok), 'ayudas sueltas en tono secundario y tamaño pequeño');
@@ -1185,11 +1185,11 @@ export const scenarios = [
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(450);
     assert.ok(await page.locator('.add-grid').count(), 'toque normal abre la hoja con rejilla');
-    await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(600);
     await page.evaluate(() => {
       const el = document.querySelector('#tab-anadir');
       const r = el.getBoundingClientRect();
-      const opts = { pointerId: 7, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true };
+      const opts = { pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true };
       el.dispatchEvent(new PointerEvent('pointerdown', opts));
       setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', opts)), 650);
     });
@@ -1441,7 +1441,7 @@ export const scenarios = [
       await pg.evaluate(() =>
         document.querySelector('#tab-ajustes')?.click());
       await pg.waitForTimeout(450);
-      await pg.locator('[data-action="push-view"][data-v="avanzado"]').click();
+      await pg.locator('.set-link[data-action="push-view"][data-v="avanzado"]').click();
       await pg.waitForTimeout(450);
       // v250 P2-20: la jerga vive tras «Modo diagnóstico» plegado.
       await pg.evaluate(() => { const d = [...document.querySelectorAll('details')]
@@ -1461,7 +1461,7 @@ export const scenarios = [
             await pg.evaluate(() =>
               document.querySelector('#tab-ajustes')?.click());
             await pg.waitForTimeout(450);
-            await pg.locator('[data-action="push-view"][data-v="avanzado"]').click();
+            await pg.locator('.set-link[data-action="push-view"][data-v="avanzado"]').click();
             await pg.waitForTimeout(450);
             await pg.evaluate(() => { const d = [...document.querySelectorAll('details')]
               .find(x => x.textContent.includes('Modo diagnóstico')); if (d) d.open = true; });
@@ -1531,7 +1531,7 @@ export const scenarios = [
         document.querySelector('#app')?.innerText.trim().length > 0);
       await page.waitForTimeout(600);
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
+      await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
       const e2eBtn = page.locator('[data-action="sync-e2e"]');
       await e2eBtn.waitFor({ state: 'visible' });
       assert.match(await e2eBtn.innerText(), /Desbloquear el cifrado/);
@@ -1578,7 +1578,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL);
     try {
       await page.locator('#tab-ajustes').click();
-      await page.locator('[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
+      await page.locator('.set-link[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
       const downloadPromise = page.waitForEvent('download');
       await page.locator('[data-action="export"]').click();
       const download = await downloadPromise;
@@ -1608,7 +1608,7 @@ export const scenarios = [
         !localStorage.getItem('aine-data-v1').includes('MARCA-ROLLBACK'),
         undefined, { timeout: 8000 });
       // Rollback: la copia automática previa trae lo mutado de vuelta.
-      await page.locator('[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
+      await page.locator('.set-link[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
       await page.locator('[data-action="restore-auto"]').first()
         .waitFor({ state: 'visible', timeout: 8000 });
       await page.locator('[data-action="restore-auto"]').first().click();
@@ -1737,8 +1737,11 @@ export const scenarios = [
     // Finanzas y Ajustes: segmentados ≥44 y texto ≥12; un solo Dinero.
     for (const tab of ['finanzas', 'ajustes']) {
       await page.click('#tab-' + tab); await page.waitForTimeout(400);
+      if (tab === 'finanzas') { // v261: segmentado dentro de Por categoría plegado
+        await page.locator('.fin-cat-fold > summary').click(); await page.waitForTimeout(450);
+      }
       if (tab === 'ajustes') { // v195: segmentados en la subpantalla Dinero
-        await page.locator('[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
+        await page.locator('.set-link[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
       }
       const segs = await page.evaluate(() =>
         [...document.querySelectorAll('.segmented button')]
@@ -1842,7 +1845,7 @@ export const scenarios = [
       const day = await cs(page, '.cal .day', ['paddingLeft', 'paddingRight']);
       assert.equal(day.paddingLeft, '2px'); assert.equal(day.paddingRight, '2px'); // v260 celdas con aire
       await page.click('#tab-ajustes'); await page.waitForTimeout(350);
-      await page.locator('[data-action="push-view"][data-v="apariencia"]').click();
+      await page.locator('.set-link[data-action="push-view"][data-v="apariencia"]').click();
       await page.waitForTimeout(450);
       await page.click('[data-action="cal-style"][data-v="relleno"]');
       await page.waitForTimeout(300);
@@ -1952,7 +1955,7 @@ export const scenarios = [
       await page.waitForTimeout(400);
       await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
       await page.waitForTimeout(350);
-      await page.locator('[data-action="push-view"][data-v="apariencia"]').click();
+      await page.locator('.set-link[data-action="push-view"][data-v="apariencia"]').click();
       await page.waitForTimeout(450);
       await page.click('[data-action="theme"][data-v="light"]');
       await page.waitForTimeout(350);

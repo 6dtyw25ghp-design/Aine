@@ -149,6 +149,7 @@ export function createViewHoy(ctx) {
     const rel = capFirst(relDate(x.date, hm.today));
     if (x.group === 'vencido') return rel;
     if (state === 'Vence hoy') return state;
+    if (state === 'Pendiente') return rel; // v268: sin redundancia, no envuelve
     return `${rel} · ${state}`;
   }
   function comingRow(x, hm) {

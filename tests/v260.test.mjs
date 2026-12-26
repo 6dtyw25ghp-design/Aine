@@ -165,8 +165,8 @@ test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con form
   assert.match(block, /\.cal \.day \.meta\.amt\{[^}]*color:/, 'bote en verde');
 });
 
-test('v260-8 · versión aine-v267', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v267'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v267'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v267$/m);
+test('v260-8 · versión aine-v268', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v268'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v268'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v268$/m);
 });

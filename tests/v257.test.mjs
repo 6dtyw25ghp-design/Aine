@@ -130,8 +130,8 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.doesNotMatch(html, /Trabajo y descanso|Bolsa de días libres|Bolsa de horas/);
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
-test('v257-8 · versión aine-v267', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v267'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v267'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v267$/m);
+test('v257-8 · versión aine-v268', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v268'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v268'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v268$/m);
 });

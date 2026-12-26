@@ -1242,7 +1242,7 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 /* ===== v262: fila «Lo que viene» compacta (alto ≤100 a raíz grande) ===== */
 #app .home-coming-row{padding-block:6px;row-gap:0}
 #app .home-coming-row .title{line-height:1.15}
-#app .home-coming-row .detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.18}
+#app .home-coming-row .detail{line-height:1.18}
 #app .home-coming-row .amount{line-height:1.15}
 
 /* ===== v263: Ajustes índice agrupado ===== */
@@ -1282,3 +1282,6 @@ button.card:active,.set-link:active{transform:scale(.99)}
 button.card,.set-link{transition:transform .15s ease}
 #app .fin-chart-bar{border-radius:6px 6px 0 0}
 @media (prefers-reduced-motion:reduce){button.card:active,.set-link:active{transform:none}}
+
+/* ===== v268: tira semanal ≥44 a 320 ===== */
+@media (max-width:360px){#app .home-week{margin-inline:-6px;padding-inline:0}#app .home-week .week-strip{gap:1px}}

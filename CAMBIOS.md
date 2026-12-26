@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v268
+
+## Correcciones del E2E de la tanda (Adri)
+
+- Hecho: el E2E completo destapó tres cosas y se corrigen por la causa: el detalle futuro de «Lo que viene» ya no repite «· Pendiente» (envuelve sin recortarse y la fila sigue compacta), la tira de Tu semana recupera celdas de al menos 44px a 320px y los locators E2E del índice de Ajustes distinguen la fila de estado tocable de la del índice. Test primero en rojo (`tests/v268.test.mjs`, 3 casos). v260 archivada (≤8 entradas).
+- Parcial: E2E en repetición tras esta corrección; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 # Cambios · aine-v267
 
 ## Pasada de sistema de diseño (Adri)
@@ -57,14 +65,3 @@
 - Hecho: Finanzas sin duplicado —fuera «Trabajo y descanso» (bolsa X/95, vacaciones, trabajados/bote, bolsa de horas), que ya vive en Calendario con las tres bolsas desde v260; la bolsa X/95 no se pierde—. Gráfico de 6 meses y Por categoría plegados por defecto; la ruta a categorías abre su plegable. Test primero en rojo (`tests/v261.test.mjs`, 10 casos); expectativas históricas actualizadas explicándolo, sin borrar cobertura. v253 archivada (≤8 entradas).
 - Parcial: pendiente de cerrar suite/tsc/build/E2E/capturas de esta tanda encadenada; falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
 - No hecho: cifras y fórmulas intactas en todas las páginas; Supabase, SQL, formato, sync, cifrado, ledger, tombstones, scripts, workflows reales, barra YouTube y trisquel sin tocar; dinero en céntimos enteros.
-
-# Cambios · aine-v260
-
-## Calendario rediseñado: mes protagonista, tres bolsas y resumen plegable (Adri)
-
-- Hecho: Adri pidió rediseñar Calendario con el diseño propuesto y aprobado («Rediseña Calendario así»). Cabecera limpia con «Calendario» grande, botón Hoy y buscador; debajo el mes en grande con flechas y toque para saltar (año + rejilla de 12 meses, sin input nativo) y el selector Mes|Semana pegado a la navegación. En Semana, Hoy vuelve a la semana actual desde la misma cabecera.
-- Hecho: el mes manda —celdas más altas con aire, número grande y un solo dato por celda: trabajado = bote en verde entero, turno previsto = horario compacto «9–17» (minutos o partido en dos líneas como antes), libre/vacaciones/festivo/baja/libre previsto = fondo suave y marca pequeña por forma además de color, sin etiquetas repetidas en cada celda—. Leyenda una vez bajo el calendario solo con lo presente ese mes, con la misma forma+color. Hoy con círculo azul relleno, finde igual que el resto, swipe de mes siguiendo el dedo intacto y hoja de día con Anterior/Siguiente igual; la tira de Hoy conserva sus etiquetas cortas.
-- Hecho: bajo el calendario, tarjeta de tres bolsas del año visto —días libres X/95, vacaciones X/49 naturales con el cupo de Ajustes y bolsa de horas con signo— con barras accesibles y disfrutados/previstos/quedan (o exceso); botones de ajuste de horas y plan de vacaciones conservados. Debajo, «El mes en cifras» en tiles: días trabajados, libres, bote del mes y media por día trabajado, con importes acotados por el ancho real del tile (cqw, lección v259) para que el € vaya entero con texto grande.
-- Hecho: Semana como lista de filas anchas con fecha, turno/libre, bote y horas, «Vencido» donde aplica y «Copiar esta semana a la siguiente» al final, sin swipe horizontal. «Resumen del año» deja de ser pantalla push y es plegable al final de la misma página (bote del año, días, media, mejor día, gráfico por meses y semana, año en cifras, turnos, bote del mes y ajustes de bolsa); la ruta vieja abre la página con el plegable abierto. Inventario conservado sin duplicar: Mes/Semana, leyenda, bolsas, festivos, copiar semana, ir a mes, hoy, búsqueda y hoja de día. Test primero en rojo (`tests/v260.test.mjs`, 8 casos); expectativas históricas actualizadas explicándolo (versión, orden, plegable en vez de push, Hoy en cabecera, texto de vacaciones), sin borrar cobertura. v252 archivada (≤8 entradas).
-- Parcial: suite Node 1045/1045, tsc 5.9.3 limpio, build `dist/` aine-v260 (46 archivos), hash de caché ae23201d301787a6 y 60 capturas de Calendario Mes/Semana por tramos + hoja de día a 320/390/402/430, claro y oscuro, raíz 23 y 28px, con bote largo (12.345,67 €) y turno partido con minutos: sin desborde horizontal, € entero en celdas y tiles, cabecera y hoy sin cortes y barra sin tapar el final. E2E Chromium 58/60 con los 2 rojos preexistentes v75; WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
-- No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts, workflows reales, barra YouTube y trisquel sin tocar; cifras y fórmulas intactas (bote, bolsas 95/49 naturales, horas); dinero en céntimos enteros.

@@ -22,12 +22,12 @@ test('v262-2 · fila Lo que viene compacta, Apuntar sigue ≥44', () => {
   const css = src('ios.css');
   const block = css.slice(css.indexOf('v262'));
   assert.match(block, /#app \.home-coming-row\{[^}]*padding-block:6px/);
-  assert.match(block, /#app \.home-coming-row \.detail\{[^}]*white-space:nowrap/);
+  assert.match(block, /#app \.home-coming-row \.detail\{[^}]*line-height:1\.18/); // v268 envuelve sin recorte
   assert.doesNotMatch(block, /\.pay-btn\{[^}]*height:(3\d|4[0-3])px/);
 });
 
-test('v262-3 · versión aine-v267', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v267'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v267'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v267$/m);
+test('v262-3 · versión aine-v268', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v268'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v268'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v268$/m);
 });

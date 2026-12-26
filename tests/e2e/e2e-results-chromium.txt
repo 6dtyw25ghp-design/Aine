@@ -7,24 +7,11 @@
 ✔ decisión sync: datos en ambos lados sin base común preguntan y Cancelar no pisa nada
 ✔ decisión sync: elegir la nube sustituye el estado local tras conservarlo
 ✔ decisión sync: elegir este aparato sube el estado local tras guardar la nube
-✖ v10 punto 1: marcar Ahorro fuera de «puedes gastar» actualiza Hoy
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
-  
-  + '2.171,20 €'
-  - '6.371,20 €'
-  
-      at file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:395:12
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
+✔ v10 punto 1: marcar Ahorro fuera de «puedes gastar» actualiza Hoy
 ✔ v10 puntos 2-4 y barridos a 320/375/390/430
 ✔ hojas: cerrar tirando hacia abajo desde el cuerpo (+, encadenada y día)
 ✔ gestos: inventario completo (barra, calendario, swipe, larga, segmentado, toast, teclado)
-✖ v13 Hoy: pagar vencido desde Lo que viene actualiza el hero
-  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
-  
-  '2.171,20 €'
-      at file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:676:12
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
+✔ v13 Hoy: pagar vencido desde Lo que viene actualiza el hero
 ✔ v13 Hoy: primer uso sin saldo fijado no pinta ceros engañosos
 ✔ v13 Hoy: franja elevada tras el turno y cerrar el día desde ella
 ✔ v74 contraste AA de lo pintado: 4 pestañas y hoja Añadir, oscuro y claro
@@ -36,45 +23,20 @@
 ✔ auth: recuperación completa desde solicitud hasta contraseña nueva
 ✔ auth: enlace de recuperación caducado no crea sesión ni abre el formulario
 ✔ v74 Ajustes con cuenta: borrar nube y cuenta plegados, visibles al abrir
-✖ v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)
-  AssertionError [ERR_ASSERTION]: filas de pago accionables a 320
-      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1114:14)
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
-✖ v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica
-  AssertionError [ERR_ASSERTION]: alto 112
-      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1133:106)
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
+✔ v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)
+✔ v75 Hoy: «Lo que viene» en dos niveles con jerarquía tipográfica
 ✔ v75 Calendario: gráfico anual de 12 meses sin recorte (375/390/430)
-✖ v75/v242 barra YouTube: sin nombres, iconos enteros de 320 a 430
-  AssertionError [ERR_ASSERTION]: nombres accesibles a 320
-  + actual - expected
-  
-    [
-      'Hoy',
-      'Calendario',
-  +   'Añadir. Pulsación larga: bote de hoy',
-  -   'Añadir',
-      'Finanzas',
-      'Ajustes'
-    ]
-  
-      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1157:14)
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
+✔ v75/v242 barra YouTube: sin nombres, iconos enteros de 320 a 430
 ✔ v75 hoja Añadir y Ajustes: sin descripción en Cerrar el día y ayudas atenuadas
+✔ v261 pulsación larga en Añadir abre Bote de hoy sin hoja
 ✔ v93 importar CSV del banco: revisar, importar sin repetir, mantener el saldo y deshacer
 ✔ ledger: cola IndexedDB durable, idempotente y recuperable tras recarga
 ✔ piloto ledger en observación: diagnóstico legacy sin RPC, rollback y reapertura
 ✔ auth/E2E UI: frase errónea sigue bloqueada, la correcta desbloquea y logout olvida
 ✔ backup/rollback UI: exportar, importar la copia y restaurar la automática
 ✔ v194 nombres accesibles: sin botón/enlace/campo visible sin nombre
-✖ v194 a 320: mínimo 12px y objetivos táctiles ≥44
-  AssertionError [ERR_ASSERTION]: tira semanal a 320: 36.84375,90
-      at file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1669:12
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
-✖ geometría v180-v195: barra, calendario, texto grande y lente (sustituye regex CSS)
-  TypeError: Cannot read properties of null (reading 'fontSize')
-      at scenarios.ctx.ctx (file:///home/hatch/workspace/aine-v181-fix/tests/e2e/aine.e2e.mjs:1888:31)
-      at async file:///home/hatch/workspace/aine-v181-fix/tests/e2e/run.mjs:52:18
+✔ v194 a 320: mínimo 12px y objetivos táctiles ≥44
+✔ geometría v180-v195: barra, calendario, texto grande y lente (sustituye regex CSS)
 ✔ v199 geometría: gráfico y Transferencia sin pegarse a 320 con raíz 23
 ✔ v199/v236 barra flotante Material: separada del borde e iconos enteros a 402 raíz 23 tras scroll
 ✔ v217 V1 estrecho 195/260: sin desborde horizontal ni solape título-importe
@@ -97,4 +59,4 @@
 ✔ cola ledger: enqueue plano no recicla batch_id de otra operación
 ✔ cola ledger: contadores sin incremento posible no se persisten
 ✔ rollout ledger: persistencia por cuenta, CAS entre pestañas y corrupción
-E2E chromium: 53 en verde, 7 en rojo, 0 saltados de 60.
+E2E chromium: 61 en verde, 0 en rojo, 0 saltados de 61.
