@@ -42,7 +42,7 @@ test('v276-6 · E2E cristal: regex escapada', () => {
 });
 
 test('v276: segmentado no parte «Oscuro/Sistema» con texto grande', () => {
-  assert.match(src('ios.css'), /\.seg button\{white-space:nowrap/);
+  assert.match(src('ios.css'), /\.segmented button\{[^}]*white-space:nowrap/);
 });
 
 test('v276: sin fantasmas en contexto/press/plegable/toast/filas', () => {

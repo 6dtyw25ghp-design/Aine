@@ -1,3 +1,9 @@
+## aine-v269 · Despliegue Pages: suben los módulos que faltaban en main (Adri)
+
+- Hecho: Pages servía aine-v260 con main en aine-v268. Causa: los pushes v262–v268 no incluyeron `gestures.js`, `home-model.js`, `sheets-misc.js`, `view-ajustes.js` ni `view-finanzas.js`; en main los tests v261/v263 esperaban ese código, el paso de tests del job `build` de Pages fallaba (runs 38–44) y `deploy` se omitía. Esta versión sube esos cinco módulos tal cual están en local y el resto del árbol de texto completo para que no vuelva a faltar ninguno. Rojo reproducido con los archivos remotos de v268 (10/13 en v261+v263) y test nuevo `tests/v269.test.mjs` (3 casos). v261 archivada (≤8 entradas).
+- Parcial: falta confirmar el run de Pages en verde y qué versión sirve tras el despliegue; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; la variable AINE_PAGES_ACTIONS y el Source no se tocaron (el run de v260 desplegó con ellos).
+
 ## aine-v266 · Modo claro completo y accesibilidad (Adri)
 
 - Hecho: «Rediseña y arregla todo», punto 5. Foco visible con el azul de acción en claro y oscuro, cabeceras de plegables con objetivo de al menos 44px, tiles y sugerencias con fondo propio en modo claro y movimiento reducido respetado; nombres accesibles, aria-pressed en segmentados y estado de plegables nativo conservados. Test primero en rojo (`tests/v266.test.mjs`, 3 casos). v258 archivada (≤8 entradas).

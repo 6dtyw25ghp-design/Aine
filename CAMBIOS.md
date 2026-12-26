@@ -1,5 +1,18 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v277
+
+## Segmentado Apariencia sin partir (cierre animaciones)
+
+- **Hecho:** la regla v276 apuntaba a `.seg` y el segmentado real es
+  `.segmented`, así que «Oscuro/Sistema» aún se partía a texto grande
+  en la captura a mitad de push. Ahora nowrap en `.segmented`, ancho
+  `min(248px,68vw)` en filas de Ajustes y fuente acotada por ancho.
+  Test en rojo primero (`tests/v277.test.mjs`).
+- **Parcial:** veredicto en iPhone pendiente. Nada «verificado en iPhone».
+- **No hecho:** cifras, sync, Supabase/SQL, formato, ledger,
+  tombstones, scripts, workflows reales, barra YouTube/trisquel.
+
 # Cambios · aine-v276
 
 ## Ghosting push/pop (vídeo iPhone) + Mi dinero tocable (Adri)
@@ -136,11 +149,3 @@
 - Hecho: gestos —mover el dedo tras la pulsación larga ya no arrastra ni corrompe la barra, la larga se cancela también en vertical, feedback de presión con el selector real, sin proyección por velocidad al soltar (manda la posición del dedo, como YouTube; era la causa del E2E intermitente), thumb de segmentados centrado y cristal de la barra apagado con hoja abierta o plegable en movimiento. Test primero en rojo (tests/v270.test.mjs, 7 casos). v262 archivada (≤8 entradas).
 - Parcial: falta el veredicto de Adri en su iPhone con texto grande; WebKit no arranca en esta VM (faltan librerías del sistema). Nada declarado «verificado en iPhone».
 - No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
-
-# Cambios · aine-v269
-
-## Despliegue Pages: suben los módulos que faltaban en main (Adri)
-
-- Hecho: Pages servía aine-v260 con main en aine-v268. Causa: los pushes v262–v268 no incluyeron `gestures.js`, `home-model.js`, `sheets-misc.js`, `view-ajustes.js` ni `view-finanzas.js`; en main los tests v261/v263 esperaban ese código, el paso de tests del job `build` de Pages fallaba (runs 38–44) y `deploy` se omitía. Esta versión sube esos cinco módulos tal cual están en local y el resto del árbol de texto completo para que no vuelva a faltar ninguno. Rojo reproducido con los archivos remotos de v268 (10/13 en v261+v263) y test nuevo `tests/v269.test.mjs` (3 casos). v261 archivada (≤8 entradas).
-- Parcial: falta confirmar el run de Pages en verde y qué versión sirve tras el despliegue; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; la variable AINE_PAGES_ACTIONS y el Source no se tocaron (el run de v260 desplegó con ellos).
