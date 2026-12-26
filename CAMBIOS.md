@@ -1,5 +1,13 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v263
+
+## Ajustes: índice iOS agrupado y estado tocable (Adri)
+
+- Hecho: «Rediseña y arregla todo», punto 2. Índice de Ajustes en tres grupos claros —Cuenta (cuenta/sync y datos/copia), Tu dinero y tu trabajo (dinero y turnos/bote/jornada) y La app (apariencia y avanzado sin jerga)— con la tarjeta de estado sync/copia arriba y sus dos filas tocables hacia Cuenta y Datos, y la versión al pie. Mismas subpáginas push, todo ajuste accesible sin duplicar y barra inferior sin tapar el final. Test primero en rojo (`tests/v263.test.mjs`, 3 casos). v255 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 # Cambios · aine-v262
 
 ## Los 2 E2E v75 en rojo, arreglados por la causa (Adri)
@@ -64,12 +72,3 @@
 - Hecho: nuevo apartado «Ingresos en detalle» en Finanzas, tras el resumen del mes: mes visto y año completo con desglose Nóminas / Bote cobrado / Otros ingresos y total, más «Mes a mes» plegable con el total de cada mes del año. El total es el mismo «Entra» de siempre (misma fórmula, solo se clasifica: nómina por categoría/nota, bote enlazado o histórico que ya sumaba, resto otros; transferencias fuera y bote pendiente aparte sin sumar). Test primero en rojo (`tests/v256.test.mjs`, 4 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v248 archivada (≤8 entradas).
 - Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande. Nada declarado «verificado en iPhone».
 - No hecho: Supabase, SQL, formato de datos, sync, cifrado y barra inferior sin tocar; cifras y fórmulas existentes intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v255
-
-## Hoy «Puedes gastar» destacada y Semana ordenada (Adri)
-
-- Hecho: (1) en Hoy, «Puedes gastar» se destaca de un vistazo dentro de «Mi dinero» —fondo suave (verde, o rojo si va en negativo), aire y cifra mayor acotada por ancho de pantalla— sin quitar el total ni el desglose por cuentas y con la misma cifra del forecast; (2) en Semana la etiqueta «Vencido» va debajo del texto del día, así el detalle usa todo el ancho en vez de compartir fila con la pastilla; (3) «Copiar esta semana a la siguiente» pasa al final de la lista, tras la tarjeta de la semana, con su aire de 12px encima; (4) en «Turno o día» el campo Fin (21:00 en su captura) ya no sale con el borde derecho cuadrado: fecha/hora nativas sin apariencia de Safari y radio de 14px como Inicio. Test primero en rojo (`tests/v255.test.mjs`, 6 casos, en rojo antes de cada cambio); expectativas históricas actualizadas explicándolo: versión/caché en 46 archivos y el aire de «Copiar semana» en v254 (antes debajo, ahora encima al ir al final), sin borrar cobertura. v247 archivada (≤8 entradas).
-- Hecho (paso manual preparado): `docs/ci-workflow.yml` y `docs/pages-workflow.yml` revisados y al día —fuera un fragmento duplicado y corrupto que había quedado en el de Pages, guardia de suite subida a ≥1013 en ambos, tsc 5.9.3— y el `deploy` preparado sigue dependiendo de `build` y del job `e2e`: sin E2E en verde no se despliega. Copiarlos a `.github/workflows/` sigue siendo paso manual de Adri (403 a la integración); guía paso a paso en la entrega.
-- Parcial: suite Node 1013/1013, tsc 5.9.3 limpio, build `dist/` aine-v255 y capturas Hoy/Semana/Turno 320/390/430 claro+oscuro raíz 23px sin desborde. E2E Chromium 58/60: los 2 rojos (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112) ya salen igual en v254 hoy, comprobado corriendo esos 2 escenarios sobre el zip v254; no son de este cambio. WebKit no se pudo lanzar en este entorno (no instalado). Falta el veredicto de Adri en su iPhone con su texto grande de estos 4 puntos. Nada declarado «verificado en iPhone».
-- No hecho: Supabase, SQL, formato de datos, sync, cifrado y barra inferior sin tocar; C2 sin activar; ledger, tombstones y scripts como están. Cifras y fórmulas intactas; dinero en céntimos enteros.

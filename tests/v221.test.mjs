@@ -22,7 +22,7 @@ test('v221 · el número del finde no va atenuado en Mes ni en Semana', () => {
 });
 
 test('v221 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v263'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v263'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v263$/m);
 });

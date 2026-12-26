@@ -1244,3 +1244,7 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .home-coming-row .title{line-height:1.15}
 .home-coming-row .detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.18}
 .home-coming-row .amount{line-height:1.15}
+
+/* ===== v263: Ajustes índice agrupado ===== */
+.settings-status-row{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.ajustes-version{text-align:center;color:var(--muted);font-size:.85rem;margin:18px 0 8px}
