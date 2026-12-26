@@ -96,8 +96,8 @@ test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => 
   assert.match(css, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*-webkit-appearance:none;appearance:none;[^}]*border-radius:14px/);
 });
 
-test('v255 · versión y caché aine-v263', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v263'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v263'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v263$/m);
+test('v255 · versión y caché aine-v264', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v264'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v264'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v264$/m);
 });

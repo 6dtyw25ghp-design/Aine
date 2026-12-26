@@ -1248,3 +1248,10 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 /* ===== v263: Ajustes índice agrupado ===== */
 .settings-status-row{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
 .ajustes-version{text-align:center;color:var(--muted);font-size:.85rem;margin:18px 0 8px}
+
+/* ===== v264: hojas de apuntar, lenguaje común ===== */
+.sheet{--sheet-radius:28px;--sheet-pad:20px;border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
+.sheet .sheet-row,.sheet .menu-item{min-height:52px}
+.sheet input[type="date"],.sheet input[type="time"]{box-sizing:border-box;min-width:0;max-width:100%}
+.sheet .btn[id$="-save"]{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.sheet h2{letter-spacing:-.01em}

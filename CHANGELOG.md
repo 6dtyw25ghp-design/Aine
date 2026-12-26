@@ -1,3 +1,9 @@
+## aine-v264 · Hojas de apuntar con lenguaje común (Adri)
+
+- Hecho: «Rediseña y arregla todo», punto 3. Todas las hojas (gasto, ingreso, transferencia, bote, turno, cerrar día, ajuste de bolsa y hoja de día) comparten radio, aire y filas de al menos 52px; fecha y hora con caja acotada que no desborda con texto grande; el botón de guardar de cada hoja queda pegado abajo y visible sin duplicarse, y el arrastre para cerrar sigue fluido sin romper el scroll interno. Test primero en rojo (`tests/v264.test.mjs`, 3 casos). v256 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar suite/E2E/capturas de esta tanda; falta el veredicto de Adri en su iPhone con teclado y texto grande. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
+
 ## aine-v263 · Ajustes: índice iOS agrupado y estado tocable (Adri)
 
 - Hecho: «Rediseña y arregla todo», punto 2. Índice de Ajustes en tres grupos claros —Cuenta (cuenta/sync y datos/copia), Tu dinero y tu trabajo (dinero y turnos/bote/jornada) y La app (apariencia y avanzado sin jerga)— con la tarjeta de estado sync/copia arriba y sus dos filas tocables hacia Cuenta y Datos, y la versión al pie. Mismas subpáginas push, todo ajuste accesible sin duplicar y barra inferior sin tapar el final. Test primero en rojo (`tests/v263.test.mjs`, 3 casos). v255 archivada (≤8 entradas).
@@ -48,8 +54,3 @@
 - Hecho: bloque «Trabajo y descanso» del año visto con días trabajados confirmados, días con bote, bolsa de días libres X/95 (disfrutados, previstos, quedan o exceso y barra accesible), vacaciones aparte con el cupo de Ajustes (no suman a los 95) y saldo actual de bolsa de horas. Solo cuentan días marcados, una vez por fecha; día con bote = trabajado. Tests primero en rojo (`tests/v257.test.mjs`, 8 casos); expectativas históricas de versión y nombre de tarjeta actualizadas explicándolo, sin borrar cobertura. v249 archivada (≤8 entradas).
 - Parcial: suite Node 1025/1025, tsc 5.9.3 limpio, build `dist/` aine-v257 (46 archivos) y capturas Finanzas 320/390/430 claro+oscuro raíz 23px sin desborde. E2E Chromium 58/60: los 2 rojos preexistentes de v254/v255 (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112); WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande y confirmar que los 95 son días «libre» sin contar vacaciones. Nada declarado «verificado en iPhone».
 - No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; dinero en céntimos enteros.
-## aine-v256 · Finanzas: ingresos en detalle, mes y año (Adri)
-
-- Hecho: nuevo apartado «Ingresos en detalle» en Finanzas, tras el resumen del mes: mes visto y año completo con desglose Nóminas / Bote cobrado / Otros ingresos y total, más «Mes a mes» plegable con el total de cada mes del año. El total es el mismo «Entra» de siempre (misma fórmula, solo se clasifica: nómina por categoría/nota, bote enlazado o histórico que ya sumaba, resto otros; transferencias fuera y bote pendiente aparte sin sumar). Test primero en rojo (`tests/v256.test.mjs`, 4 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v248 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande. Nada declarado «verificado en iPhone».
-- No hecho: Supabase, SQL, formato de datos, sync, cifrado y barra inferior sin tocar; cifras y fórmulas existentes intactas; dinero en céntimos enteros.
