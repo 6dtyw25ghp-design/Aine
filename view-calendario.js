@@ -25,6 +25,8 @@ export function createViewCalendario(ctx) {
       ${fin ? '' : `<button class="today-btn ${isCurrent ? '' : 'away'}" data-action="${actionPrefix}today">Hoy</button>`}
     </div>`;
   }
+  // v255 (Adri): «Vencido» debajo del texto (detalle a todo ancho)
+  // y «Copiar esta semana» al final de la lista.
   // v217 (S4): vista Semana. Reutiliza calendarWeek (modelo puro) y la
   // misma hoja del día que Mes (data-action="day"); la elección Mes|
   // Semana es pref local y nace en Mes en instalaciones existentes.
@@ -51,8 +53,7 @@ export function createViewCalendario(ctx) {
         data-action="day" data-date="${esc(d.date)}" aria-label="${aria}">
         <span class="week-day-date" aria-hidden="true"><span>${capFirst(fmtDate(d.date, { weekday: 'short' }).replace('.', ''))}</span><strong>${Number(d.date.split('-').pop())}</strong></span>
         <span class="grow"><span class="title lg">${esc(d.holiday && d.type === 'festivo' ? d.holiday : typeLabel)}</span>
-        <span class="detail lg">${detail || (d.type ? '' : 'Toca para marcar el día')}</span></span>
-        ${d.overdue ? '<span class="pill bad">Vencido</span>' : ''}
+        <span class="detail lg">${detail || (d.type ? '' : 'Toca para marcar el día')}</span>${d.overdue ? '<span class="pill bad week-overdue-pill">Vencido</span>' : ''}</span>
         <span class="chev" aria-hidden="true">›</span></button>`;
     }).join('');
     return `<div class="month-nav week-nav">
@@ -61,13 +62,13 @@ export function createViewCalendario(ctx) {
         <button class="nav-btn" data-action="cal-week" data-d="7" aria-label="Semana siguiente">${icon('chevR')}</button>
         <button class="today-btn ${w.weekStart === mondayOf(today()) ? '' : 'away'}" data-action="cal-week-today">Hoy</button>
       </div>
-      <button class="btn secondary small-btn" data-action="copy-week" data-base="${w.weekStart}">Copiar esta semana a la siguiente</button>
       <section class="card list-card week-card" aria-label="Semana del ${range}">${rows}
         <div class="week-foot">
           <span>Horas trabajadas <strong>${hours(w.workedMinutes)}</strong>${w.contractMinutes ? ` de ${hours(w.contractMinutes)} de contrato (${w.diffMinutes >= 0 ? '+' : '−'}${hours(Math.abs(w.diffMinutes))})` : ''}${w.plannedMinutes ? ` · previstas ${hours(w.plannedMinutes)}` : ''}</span>
           <span>Bote <strong>${M.fmtEUR(w.boteCents)}</strong>${w.botePending ? ` · ${w.botePending} pendiente${w.botePending === 1 ? '' : 's'}` : ''}</span>
         </div>
-      </section>`;
+      </section>
+      <button class="btn secondary small-btn" data-action="copy-week" data-base="${w.weekStart}">Copiar esta semana a la siguiente</button>`;
   }
   function renderCalendario() {
     const [y, m] = getCalMonth().split('-').map(Number);

@@ -806,7 +806,6 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .patrimonio-account{display:flex;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--hairline)}
 .patrimonio-account-name{flex:1;min-width:0;font-size:max(var(--fs-row),min(1rem,4.4vw));font-weight:500;overflow-wrap:anywhere}
 .patrimonio-account-note{display:block;font-size:max(var(--fs-note),min(.8125rem,3.5vw));font-weight:400;color:var(--dim);margin-top:1px}
-.patrimonio-spendable .patrimonio-account-name{font-weight:600}
 .patrimonio-account-amount{flex:none;font-size:max(var(--fs-list-amount),min(1.0625rem,4.6vw));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* v217 · prompt visual sobre v216. Preferencias de Adri intactas: barra
@@ -1103,11 +1102,11 @@ body.sheet-open::after,body.welcome-open::after{display:none}
    hoja (Safari les da ancho intrínseco y se salían en Bote/Cerrar el
    día), Semana sin «Toca para marcar» en días marcados, nombre de
    Movimientos a todo el ancho y separadores/aire/Buscar sin corte. */
-.sheet input[type="date"],.sheet input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;font-size:max(12px,min(1rem,4.6vw));padding-inline:12px;text-align:left}
+.sheet input[type="date"],.sheet input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;font-size:max(12px,min(1rem,4.6vw));padding-inline:12px;text-align:left;-webkit-appearance:none;appearance:none;border-radius:14px}
 .sheet .grid2>.field{min-width:0}
 .week-day-row .title,.week-day-row .detail{display:block}
 .week-day-row .detail:empty{display:none}
-[data-action="copy-week"]{margin-bottom:12px}
+[data-action="copy-week"]{margin-top:12px}
 .pay-row:has(>.movement-main){padding-inline:0;gap:0}
 .movement-main{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center}
 .movement-main .move-ico{grid-column:1;grid-row:1/3}
@@ -1117,3 +1116,12 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 .movement-main .amount{grid-column:3;grid-row:3;justify-self:end}
 .search-input:focus{border-color:transparent}
 .search-input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--silver)}
+
+/* v255 (Adri): «Puedes gastar» destacada en Hoy de un vistazo —fondo,
+   aire y cifra mayor acotada por pantalla— sin quitar total ni
+   cuentas; en Semana «Vencido» debajo del texto. */
+.patrimonio-spendable{align-items:center;margin:8px 0 10px;padding:12px 14px;border-top:0;border-radius:14px;background:var(--ok-bg)}
+.patrimonio-spendable:has(.neg){background:var(--danger-bg)}
+.patrimonio-spendable .patrimonio-account-name{font-weight:700}
+.patrimonio-spendable .patrimonio-account-amount{font-size:max(var(--fs-list-amount),min(1.375rem,6vw));font-weight:700}
+.week-overdue-pill{display:inline-flex;margin-top:6px}

@@ -49,16 +49,17 @@ test('v254-3 · Movimientos: el nombre usa todo el ancho de la fila', () => {
   assert.match(css, /\.movement-main \.amount\{grid-column:3;grid-row:3;/);
 });
 
-test('v254-4 · separadores visibles, aire tras Copiar semana y Buscar sin corte', () => {
+test('v254-4 · separadores visibles, aire de Copiar semana (v255: encima, al final) y Buscar sin corte', () => {
   const css = src('ios.css');
   assert.match(css, /--hairline:rgba\(255,255,255,\.24\)/);
   assert.match(css, /--hairline:rgba\(60,60,67,\.32\)/);
-  assert.match(css, /\[data-action="copy-week"\]\{margin-bottom:12px\}/);
+  // v255: el botón pasó al final de la lista; el aire de 12px va encima.
+  assert.match(css, /\[data-action="copy-week"\]\{margin-top:12px\}/);
   assert.match(css, /\.search-input:focus-visible\{outline:none;box-shadow:inset 0 0 0 2px var\(--silver\)\}/);
 });
 
-test('v254 · versión y caché aine-v254', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v254'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v254'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v254$/m);
+test('v254 · versión y caché aine-v255', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v255'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v255'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v255$/m);
 });

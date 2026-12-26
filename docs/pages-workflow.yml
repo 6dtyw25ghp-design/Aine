@@ -9,7 +9,7 @@
 # solo dist/ y tests/, docs/ y experimental/ dan 404 en la web
 # (es lo buscado). Los datos no se tocan: viven en el aparato y en
 # Supabase, no en Pages.
-# v251 (P3-29): este cuerpo preparado añade tsc 5.9.3 (unificado
+# v255: revisado y al día. v251 (P3-29): este cuerpo preparado añade tsc 5.9.3 (unificado
 # con README y docs/ci-workflow.yml) y un job e2e del que depende
 # deploy: sin E2E en verde no se despliega. Hasta que Adri lo copie
 # (paso manual abajo), el pages.yml real sigue siendo el anterior
@@ -34,31 +34,6 @@
 #      URL de siempre sirve la misma versión (Ajustes en la app),
 #      la app carga y sincroniza, y tests/, docs/ y experimental/
 #      dan 404 en la web.
-# Rollback: Settings → Pages → Source otra vez a la rama main
-# (carpeta raíz) y borrar la variable del paso 2; la raíz del repo
-# sigue siendo la app completa y vuelve a servirse tal cual. El
-# workflow puede quedarse: sin la variable no despliega.
-name: Pages» (la cabecera de comentarios puede
-#      quedarse o borrarse: no afecta).
-#   3. Commit a main y comprobar en Actions que Pages corre build
-#      + e2e en verde y deploy se salta sin la variable.
-#   4. Repetir con .github/workflows/ci.yml desde
-#      docs/ci-workflow.yml (tsc pasa de 5.6.3 a 5.9.3).
-# Hoy Pages sigue publicando la
-# raíz de la rama main —incluidos tests/, docs/ y experimental/— y
-# eso sigue siendo el modo vigente/fallback hasta completar:
-#   1. Hecho: workflow creado; corre el job build (tests + dist/) en
-#      cada push a main y el despliegue se salta sin la variable.
-#      Si build sale rojo, parar aquí: la web no cambia.
-#   2. Settings → Secrets and variables → Actions → Variables:
-#      crear AINE_PAGES_ACTIONS con valor true.
-#   3. Settings → Pages → Source: «GitHub Actions» (antes era la
-#      rama main). Hacer los pasos 2 y 3 en la misma sentada.
-#   4. Verificar: Actions → Pages → Run workflow (o un push a main)
-#      en verde; la URL de siempre sirve la misma versión (Ajustes
-#      en la app), la app carga y sincroniza, y tests/, docs/ y
-#      experimental/ ya dan 404 en la web (es lo buscado). Los datos
-#      no se tocan: viven en el aparato y en Supabase, no en Pages.
 # Rollback: Settings → Pages → Source otra vez a la rama main
 # (carpeta raíz) y borrar la variable del paso 2; la raíz del repo
 # sigue siendo la app completa y vuelve a servirse tal cual. El
@@ -89,7 +64,7 @@ jobs:
           node --test tests/*.test.mjs | tee /tmp/aine-tests.txt
           grep -Eq 'cancelled 0' /tmp/aine-tests.txt
           grep -Eq 'fail 0' /tmp/aine-tests.txt
-          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=982)}' /tmp/aine-tests.txt
+          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=1013)}' /tmp/aine-tests.txt
       - run: node tests/check-cache-version.mjs
       - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
       - run: node scripts/build.mjs dist

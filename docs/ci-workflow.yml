@@ -1,4 +1,4 @@
-# CI preparado (v203 B1, revisado v251 P3-29): tsc fijado a
+# CI preparado (v203 B1, revisado v251 P3-29 y v255): tsc fijado a
 # typescript@5.9.3, la misma versión que README y
 # docs/pages-workflow.yml (el ci.yml real aún lleva 5.6.3 hasta el
 # paso manual de abajo; la 6.0.3 de la auditoría era su entorno,
@@ -33,7 +33,7 @@ jobs:
           node --test tests/*.test.mjs | tee /tmp/aine-tests.txt
           grep -Eq 'cancelled 0' /tmp/aine-tests.txt
           grep -Eq 'fail 0' /tmp/aine-tests.txt
-          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=982)}' /tmp/aine-tests.txt
+          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=1013)}' /tmp/aine-tests.txt
       - run: node tests/check-cache-version.mjs
       - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
       # Build de despliegue verificado en CI (sin publicar: Pages
