@@ -9,6 +9,7 @@ import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
 import { TYPE_LABEL, typeLabelFor } from './constants.js';
 import * as I from './import-csv.js';
+import { homeModel } from './home-model.js';
 
 // Problemas graves tras importar: importBackup ya reconcilia casi todo
 // (patas, enlaces, duplicados…), así que lo que quede aquí es una copia
@@ -29,27 +30,30 @@ export function createSheetsMisc(ctx) {
     openRecurringSheet, openScheduledSheet } = ctx;
   // ---------- Hojas de acción ----------
   function openAddMenu() {
-    const item = (action, ico, label) => `<button class="menu-item" data-menu="${action}">
+    // v261 (Adri): héroe según el momento —«Cerrar el día» solo si
+    // toca cerrar (misma elevación que Hoy, regla 3:00 intacta), si
+    // no «Bote de hoy»—; rejilla de 2 columnas para lo frecuente y
+    // filas pequeñas para el resto. Ninguna acción desaparece.
+    const tile = (action, ico, label) => `<button class="menu-item add-tile" data-menu="${action}">
+      <span class="ico">${icon(ico)}</span><span class="add-tile-label">${label}</span></button>`;
+    const small = (action, ico, label) => `<button class="menu-item add-small-row" data-menu="${action}">
       <span class="ico">${icon(ico)}</span><span class="grow">${label}</span><span class="chev" aria-hidden="true">›</span></button>`;
-    const all = {
-      bote: item('bote', 'coins', 'Bote de hoy'),
-      shift: item('shift', 'calendarClock', 'Turno'),
-      gasto: item('gasto', 'arrowUpRight', 'Gasto'),
-      ingreso: item('ingreso', 'arrowDownLeft', 'Ingreso'),
-      transfer: item('transfer', 'arrowLeftRight', 'Transferencia'),
-      hora: item('hora', 'clock', 'Ajuste de bolsa'),
-    };
-    // v217 (S2): agrupado por dominio; data-menu y acciones intactos.
-    const dinero = ['gasto', 'ingreso', 'transfer'];
-    const trabajo = ['bote', 'shift', 'hora'];
-    openSheet(`<h2>¿Qué apuntas?</h2>
-      <button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
+    let closeDue = false;
+    try { closeDue = !!homeModel(getState(), new Date(), { holidayName }).work.elevated; }
+    catch { closeDue = false; }
+    const hero = closeDue
+      ? `<button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
         <span class="grow">Cerrar el día</span>
-        <span class="chev text-inherit" aria-hidden="true">›</span></button>
+        <span class="chev text-inherit" aria-hidden="true">›</span></button>`
+      : `<button class="add-hero" data-menu="bote"><span class="ico">${icon('coins')}</span>
+        <span class="grow">Bote de hoy</span>
+        <span class="chev text-inherit" aria-hidden="true">›</span></button>`;
+    openSheet(`<h2>¿Qué apuntas?</h2>
+      ${hero}
       <p class="menu-context">Dinero</p>
-      <div class="sheet-group">${dinero.map(k => all[k]).join('')}</div>
+      <div class="add-grid">${tile('gasto', 'arrowUpRight', 'Gasto')}${tile('ingreso', 'arrowDownLeft', 'Ingreso')}${tile('transfer', 'arrowLeftRight', 'Transferencia')}${tile('shift', 'calendarClock', 'Turno')}</div>
       <p class="menu-context secondary">Trabajo</p>
-      <div class="sheet-group">${trabajo.map(k => all[k]).join('')}</div>`, sheet => {
+      <div class="sheet-group">${closeDue ? small('bote', 'coins', 'Bote de hoy') : small('close-day', 'bolt', 'Cerrar el día')}${small('hora', 'clock', 'Ajuste de bolsa')}</div>`, sheet => {
       sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
         chainSheet(() => ({
           'close-day': () => openCloseDay(today()),
@@ -122,7 +126,11 @@ export function createSheetsMisc(ctx) {
                 ${rows.slice(0, limit).join('')}
                 ${rows.length > limit ? `<button class="btn secondary small-btn search-more" data-more="${title}">Ver más (${rows.length - limit} restantes)</button>` : ''}`;
             }).join('')
-          : '<div class="empty"><p class="empty-title">Nada con ese texto</p><p>Prueba con un importe, una categoría o una fecha como «12 diciembre».</p></div>';
+          : `<div class="empty"><p class="empty-title">Nada con ese texto</p><p>Prueba con un importe, una categoría o una fecha como «12 diciembre», o toca una sugerencia:</p>
+            <div class="search-suggests"><button class="search-suggest" data-suggest="bote">Bote</button><button class="search-suggest" data-suggest="vacaciones">Vacaciones</button><button class="search-suggest" data-suggest="libre">Días libres</button></div></div>`;
+        results.querySelectorAll('[data-suggest]').forEach(b => b.onclick = () => {
+          input.value = b.dataset.suggest; paint(); input.focus({ preventScroll: true });
+        });
         results.querySelectorAll('[data-more]').forEach(b => b.onclick = () => {
           limits[b.dataset.more] = (limits[b.dataset.more] || 8) + 16; paint();
           (results.querySelector(`[data-more="${b.dataset.more}"]`) || results.querySelector('[data-go]'))?.focus({ preventScroll: true });

@@ -23,8 +23,8 @@ test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
   assert.doesNotMatch(css, /#tabbar \.tab-label\{/);
 });
 
-test('v242 versión aine-v268', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v268'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v268'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v268$/m);
+test('v242 versión aine-v269', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v269'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v269'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v269$/m);
 });

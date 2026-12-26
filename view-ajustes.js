@@ -263,26 +263,33 @@ export function createViewAjustes(ctx) {
     const copyDays = copyAt ? Math.floor((Date.now() - copyAt) / 864e5) : null;
     const copyWarn = !copyAt || copyDays > 30;
     const statusCard = `<section class="card settings-status" aria-label="Estado de sincronización y copia">
-      <div class="settings-status-row">${tile(session ? 'cloud' : 'user', session ? 'green' : 'gray')}
+      <button class="settings-status-row" data-action="push-view" data-v="cuenta">${tile(session ? 'cloud' : 'user', session ? 'green' : 'gray')}
         <span class="grow"><span class="set-title">${session ? 'Sincronización' : 'Sin cuenta'}</span>
-        <span class="set-detail" aria-live="polite">${session ? esc(syncStatusText()) : 'Solo en este aparato: nada sale de aquí.'}</span></span></div>
-      <div class="settings-status-row">${tile('download', copyWarn ? 'orange' : 'blue')}
+        <span class="set-detail" aria-live="polite">${session ? esc(syncStatusText()) : 'Solo en este aparato: nada sale de aquí.'}</span></span>${chev}</button>
+      <button class="settings-status-row" data-action="push-view" data-v="datos">${tile('download', copyWarn ? 'orange' : 'blue')}
         <span class="grow"><span class="set-title">Última copia exportada</span>
         <span class="set-detail${copyWarn ? ' status-warn' : ''}">${copyAt
           ? `${fmtDate(M.todayStr(new Date(copyAt)))} · hace ${copyDays} ${copyDays === 1 ? 'día' : 'días'}${copyWarn ? ' · conviene exportar una nueva' : ''}`
-          : 'Nunca exportada en este aparato · conviene exportar una'}</span></span></div>
+          : 'Nunca exportada en este aparato · conviene exportar una'}</span></span>${chev}</button>
     </section>`;
+    // v263 (Adri): índice agrupado estilo iOS —cuenta, dinero/trabajo
+    // y la app— con la versión al pie; mismas subpáginas push.
+    const indexGroup = (title, rows) => `<section class="set-group"><h2>${title}</h2>
+      <div class="card settings-card set-card">${rows}</div></section>`;
     return `<div class="ajustes-index">
     ${header('Ajustes', { search: false })}
     ${statusCard}
-    <section class="set-group"><div class="card settings-card set-card">
+    ${indexGroup('Cuenta', `
       ${indexRow('cuenta', 'user', 'gray', 'Cuenta y sincronización', session ? esc(session.user.email || 'Sesión iniciada') : 'Sin cuenta')}
-      ${indexRow('datos', 'download', 'purple', 'Datos y copia', 'Exportar, importar y copias')}
+      ${indexRow('datos', 'download', 'purple', 'Datos y copia', 'Exportar, importar y copias')}`)}
+    ${indexGroup('Tu dinero y tu trabajo', `
       ${indexRow('dinero', 'euro', 'green', 'Dinero', 'Cuentas, presupuestos y categorías')}
-      ${indexRow('turnos', 'clock', 'blue', 'Turnos y bote', 'Jornada, vacaciones y festivos')}
+      ${indexRow('turnos', 'clock', 'blue', 'Turnos y bote', 'Jornada, vacaciones y festivos')}`)}
+    ${indexGroup('La app', `
       ${indexRow('apariencia', 'palette', 'orange', 'Apariencia', 'Tema y calendario')}
-      ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', 'Opciones técnicas de la app')}
-    </div></section></div>`;
+      ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', 'Opciones técnicas de la app')}`)}
+    <p class="ajustes-version">Áine ${VERSION}</p>
+    </div>`;
   }
   return { renderAjustes };
 }

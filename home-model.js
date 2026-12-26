@@ -164,11 +164,15 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const liberator = heroState==='zero'
     ? (comingAll.find(x=>x.kind==='ingreso' && x.amountCents>0) || null) : null;
 
-  // v220 (Adri): sin tarjeta bajo Mi dinero; «Este mes» y «Tu
-  // semana» (work) van justo debajo, y «Lo que viene» después.
-  const sections = ['header','hero','month'];
+  // v220/v261 (Adri): orden fijo Mi dinero → franja del día →
+  // Este mes → Tu semana → Lo que viene. La franja va tras el héroe:
+  // elevada o no, los vencidos de Lo que viene nunca quedan encima
+  // de ella ni ella tapa la píldora de vencidos del héroe.
+  const sections = ['header','hero'];
   if (alert) sections.unshift('alert');
-  if (!setup) sections.push('work');
+  if (!setup) sections.push('workday');
+  sections.push('month');
+  if (!setup) sections.push('week');
   sections.push('coming');
   if (opts.backup?.stale) sections.push('soft');
 

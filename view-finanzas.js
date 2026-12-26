@@ -160,7 +160,8 @@ export function createViewFinanzas(ctx) {
     const incMes = M.incomeBreakdown(getState(), getFinMonth());
     const finYear = M.financialYearSummary(getState(), Number(getFinMonth().slice(0, 4)), today());
     const incYear = finYear.income;
-    const workYear = M.workYearSummary(getState(), finYear.year, today());
+    // v261 (Adri): «Trabajo y descanso» fuera de Finanzas —las tres
+    // bolsas viven en Calendario desde v260—; Finanzas queda dinero.
     const incRow = (label, cents, detail) => `<div class="fin-flow entra"><span class="flabel">${label}${detail ? ` <span class="muted small">· ${esc(detail)}</span>` : ''}</span><span class="fvalue pos">${fmtSignedEUR(cents, '+')}</span></div>`;
     const moneyRow = (label, cents, cls = '') => `<div class="fin-flow ${cls}"><span class="flabel">${label}</span><span class="fvalue ${cls === 'sale' ? 'neg' : cents < 0 ? 'neg' : cents > 0 ? 'pos' : ''}">${cls === 'sale' ? fmtSignedEUR(cents, '−') : M.fmtEUR(cents)}</span></div>`;
     const incBlock = (d, totalLabel) => `
@@ -169,15 +170,6 @@ export function createViewFinanzas(ctx) {
       ${incRow('Otros ingresos', d.otrosCents, d.otrosCount ? `${d.otrosCount} ${d.otrosCount === 1 ? 'movimiento' : 'movimientos'}` : '')}
       <div class="queda-row"><span class="flabel">${totalLabel}</span><span class="fvalue">${M.fmtEUR(d.totalCents)}</span></div>
       ${d.botePendienteCents ? `<p class="muted small mt-8">Bote pendiente de cobrar: ${M.fmtEUR(d.botePendienteCents)} (no suma hasta cobrarlo).</p>` : ''}`;
-    const dayWord = n => n === 1 ? 'día' : 'días';
-    const bagDetail = bag => `${bag.enjoyed} ${bag.enjoyed === 1 ? 'disfrutado' : 'disfrutados'} · ${bag.planned} ${bag.planned === 1 ? 'previsto' : 'previstos'} · ${bag.excess ? `${bag.excess} ${dayWord(bag.excess)} de exceso` : `quedan ${bag.remaining}`}`;
-    const bagRow = (label, bag) => `
-      <div class="fin-bag">
-        <div class="fin-flow"><span class="flabel">${label}</span><span class="fvalue">${bag.target === null ? `${bag.total} ${dayWord(bag.total)} marcados` : `${bag.total} de ${bag.target} ${dayWord(bag.target)}`}</span></div>
-        ${bag.target === null ? '<p class="muted small mt-8">Sin cupo fijado en Ajustes.</p>' : `
-        <div class="fin-progress" role="progressbar" aria-label="${label}: ${bag.total} de ${bag.target} días" aria-valuemin="0" aria-valuenow="${Math.min(bag.total, bag.target)}" aria-valuemax="${bag.target}" aria-valuetext="${bag.total} de ${bag.target} días, ${bag.pct} %"><i data-w="${bag.pct}"></i></div>
-        <p class="muted small mt-8">${bagDetail(bag)} · ${bag.pct} %</p>`}
-      </div>`;
     const pctText = finYear.savedPct === null ? null
       : `${String(finYear.savedPct).replace('.', ',')} %`;
     const ingresos = `
@@ -202,16 +194,6 @@ export function createViewFinanzas(ctx) {
       <details class="fold"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
       <div class="fold-body">${finYear.months.map(m => `<div class="fin-month-row"><div class="fin-flow"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue ${m.netCents < 0 ? 'neg' : m.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(m.netCents)}</span></div><p class="muted small">Ingresos ${fmtSignedEUR(m.incomeCents, '+')} · Gastos ${fmtSignedEUR(m.expenseCents, '−')} · Neto ${M.fmtEUR(m.netCents)}</p></div>`).join('')}</div></details>
     </section>
-    <h2 class="section-title">Trabajo y descanso · ${finYear.year}</h2>
-    <section class="card fin-summary fin-work" aria-label="Trabajo y descanso ${finYear.year}">
-      ${bagRow('Bolsa de días libres', workYear.free)}
-      <div class="fin-tiles fin-tiles-work">
-        <div class="fin-tile"><span class="fin-tile-label">Días trabajados confirmados</span><span class="fin-tile-value">${workYear.workedDays}</span><span class="fin-tile-detail">${workYear.boteDays} con bote</span></div>
-        <div class="fin-tile"><span class="fin-tile-label">Bolsa de horas</span><span class="fin-tile-value">${M.fmtHours(workYear.hoursBankMinutes)}</span><span class="fin-tile-detail">saldo actual</span></div>
-      </div>
-      ${bagRow('Vacaciones', workYear.vacation)}
-      <p class="muted small mt-8">Las vacaciones van aparte y no suman a la bolsa de días libres.</p>
-    </section>
 `;
     const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);
     const chartMax = Math.max(1, ...chartRows.flatMap(r=>[r.entra,r.sale]));
@@ -227,8 +209,8 @@ export function createViewFinanzas(ctx) {
     const chartLabel = r => capFirst(sepCorto(new Intl.DateTimeFormat('es-ES',{month:'short'}).format(new Date(r.period+'-15T12:00:00')).replace('.','')));
     const barH = v => Math.max(2, Math.round(Math.min(v,chartScale)/chartScale*100));
     const bar = (v, cls) => `<span class="fin-chart-bar ${cls}${v>chartScale?' capped':''}" data-h="${barH(v)}">${v>chartScale?`<span class="fin-chart-cap">${M.fmtEURCell(v)}</span>`:''}</span>`;
-    const chart = `<section class="card fin-chart" aria-label="Ingresos y gastos de los últimos 6 meses">
-      <h2 class="fin-card-title">Ingresos y gastos · 6 meses</h2>
+    const chart = `<details class="fold fin-chart-fold" aria-label="Ingresos y gastos de los últimos 6 meses">
+      <summary>Ingresos y gastos · 6 meses<span class="chev" aria-hidden="true">›</span></summary>
       ${chartRows.every(r=>!r.entra&&!r.sale) ? '<p class="muted small mt-8">Aún no hay ingresos ni gastos en estos 6 meses. Apunta el primero y aparecerá aquí.</p>' : ''}
       <div class="fin-chart-plot"${chartRows.every(r=>!r.entra&&!r.sale) ? ' hidden' : ''}>
       <div class="fin-chart-grid" aria-hidden="true"><span>${M.fmtEURCell(chartScale)}</span><span>${M.fmtEURCell(Math.round(chartScale/2))}</span><span>0</span></div>
@@ -243,7 +225,7 @@ export function createViewFinanzas(ctx) {
       <p class="fin-chart-value selectable">${chartLabel(chartSel)}: ingresos ${M.fmtEUR(chartSel.entra)} · gastos ${M.fmtEUR(chartSel.sale)} · balance ${M.fmtEUR(chartSel.queda)}</p>
       <table class="visually-hidden"><caption>Ingresos y gastos por mes</caption>
       ${chartRows.map(r=>`<tr><th>${chartLabel(r)}</th><td>Ingresos ${M.fmtEUR(r.entra)}</td><td>Gastos ${M.fmtEUR(r.sale)}</td></tr>`).join('')}</table>
-    </section>`;
+    </details>`;
     // v213 (Adri): banner «Puedes gastar» en lugar de «Entre todas tus
     // cuentas»; las filas de cuentas quedan debajo para ajustarlas.
     // v219 B: el banner sube arriba, tras las acciones rápidas y
@@ -281,7 +263,8 @@ export function createViewFinanzas(ctx) {
         <button class="btn secondary cat-add-btn" data-action="add-category" data-kind="${getFinCatKind()}">Añadir</button>
       </div></div></details>`;
     const categorias = `
-    <h2 class="section-title section-title-sm section-anchor" id="fin-categorias">Por categoría · ${capFirst(monthLabel)}</h2>
+    <details class="fold fin-cat-fold" id="fin-categorias" aria-label="Por categoría">
+    <summary>Por categoría · ${capFirst(monthLabel)}<span class="chev" aria-hidden="true">›</span></summary>
     <div class="segmented mb-12" role="group" aria-label="Tipo de categoría">
       <button data-action="fin-cat-kind" data-v="gasto" class="${getFinCatKind() === 'gasto' ? 'active' : ''}" aria-pressed="${getFinCatKind() === 'gasto'}">Gasto</button>
       <button data-action="fin-cat-kind" data-v="ingreso" class="${getFinCatKind() === 'ingreso' ? 'active' : ''}" aria-pressed="${getFinCatKind() === 'ingreso'}">Ingreso</button>
@@ -296,7 +279,7 @@ export function createViewFinanzas(ctx) {
         <span class="amount">${fmtSignedEUR(r.totalCents, getFinCatKind() === 'ingreso' ? '+' : '−')}</span></button>`; }).join('')
       : `<div class="fold-empty fold-empty center">Nada por aquí todavía: cuando apuntes ${getFinCatKind() === 'gasto' ? 'un gasto' : 'un ingreso'}, verás en qué se va. Pon un techo mensual a una categoría desde su menú y su sobre vivirá en esta misma lista.</div>`}
     </section>
-    ${gestionarCategorias}`;
+    ${gestionarCategorias}</details>`;
     const movimientos = `
     <h2 class="section-title section-anchor" id="fin-movimientos">Movimientos</h2>
     <div class="fin-toolbar">

@@ -101,7 +101,7 @@ export function springFrames(x0, v0, target, minX, maxX) {
 
 export function createGestures(ctx) {
   const {
-    getTab, setTab, savePrefs, render, openAddMenu, vibrate, onRetap,
+    getTab, setTab, savePrefs, render, openAddMenu, openBoteToday, vibrate, onRetap,
     armGhostClickShield, bumpChainToken, onSwipeMonth, gesturesOff = () => false,
   } = ctx;
   let lastPillIdx = null; // cápsula: desde dónde viene el muelle
@@ -260,7 +260,7 @@ export function createGestures(ctx) {
     if (!barState.built) {
       bar.removeAttribute('role'); bar.setAttribute('aria-label', 'Pestañas de Áine');
       bar.innerHTML = `<div class="pill-bg" aria-hidden="true"></div><div class="tabs">${TABS.map((t, i) =>
-        `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
+        `<button type="button" class="tab ${t.id === 'anadir' ? 'add' : ''} ${i === activeIdx ? 'active' : ''}" data-tab="${esc(t.id)}" data-index="${i}" id="tab-${esc(t.id)}" ${t.id === 'anadir' ? 'aria-haspopup="dialog"' : ''} aria-label="${esc(t.id === 'anadir' ? 'Añadir. Pulsación larga: bote de hoy' : t.label)}"${i === activeIdx && t.id !== 'anadir' ? ' aria-current="page"' : ''}>
            <span class="ico" aria-hidden="true">${icon(t.ico)}</span></button>`).join('')}</div>`;
       if (bar.dataset) bar.dataset.built = '1';
       barState.built = true;
@@ -272,6 +272,7 @@ export function createGestures(ctx) {
 
       let moved = false, startX = 0, curIdx = activeIdx, grabOffset = 0;
       let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
+      let longTimer = null, longFired = false; // v261: pulsación larga en Añadir = Bote de hoy
       const track = tracker();
       const indexAt = clientX => {
         const g = geom();
@@ -305,6 +306,19 @@ export function createGestures(ctx) {
         downTab = TABS[downIdx]?.id || null;
         curIdx = downIdx;
         barState.dragging = true; moved = false; startX = e.clientX; pointerId = e.pointerId;
+        longFired = false; clearTimeout(longTimer);
+        if (downTab === 'anadir' && openBoteToday) {
+          const btnEl = barState.btns[downIdx];
+          btnEl?.classList.add('add-pressing');
+          longTimer = setTimeout(() => {
+            longTimer = null; longFired = true;
+            btnEl?.classList.remove('add-pressing');
+            vibrate('long');
+            paintTabs(barState.activeIdx, true);
+            springTo(restingX(barState.activeIdx), 0);
+            openBoteToday();
+          }, 480);
+        }
         stopSpring(); // agarrar a mitad: parte de la posición visual
         bar.classList.add('dragging');
         track.start(e.clientX, e.clientY);
@@ -332,7 +346,11 @@ export function createGestures(ctx) {
       };
       bar.onpointermove = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
-        if (Math.abs(e.clientX - startX) > 6) moved = true;
+        if (Math.abs(e.clientX - startX) > 6) {
+          moved = true;
+          if (longTimer) { clearTimeout(longTimer); longTimer = null;
+            barState.btns.forEach(b => b.classList.remove('add-pressing')); }
+        }
         if (!moved) return;
         e.preventDefault();
         track.move(e.clientX, e.clientY);
@@ -341,6 +359,15 @@ export function createGestures(ctx) {
       };
       const finish = e => {
         if (!barState.dragging || e.pointerId !== pointerId) return;
+        clearTimeout(longTimer); longTimer = null;
+        barState.btns.forEach(b => b.classList.remove('add-pressing'));
+        if (longFired) { // la pulsación larga ya abrió Bote: sin menú ni ghost
+          longFired = false; barState.dragging = false; pointerId = null;
+          bar.classList.remove('dragging');
+          barSuppressUntil = Date.now() + 600;
+          armGhostClickShield(e.clientX, e.clientY);
+          return;
+        }
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragX = e.clientX; paintDrag(); }
         const vel = moved ? track.vel() * 1000 : 0; // px/ms -> px/s
         const projected = moved && Math.abs(track.vel()) > .25
@@ -354,6 +381,8 @@ export function createGestures(ctx) {
       bar.onpointerup = finish;
       bar.onpointercancel = e => {
         if (e.pointerId !== pointerId) return;
+        clearTimeout(longTimer); longTimer = null; longFired = false;
+        barState.btns.forEach(b => b.classList.remove('add-pressing'));
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
         barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
         paintTabs(barState.activeIdx, true);
