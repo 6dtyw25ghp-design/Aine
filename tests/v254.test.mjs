@@ -58,8 +58,8 @@ test('v254-4 · separadores visibles, aire de Copiar semana (v255: encima, al fi
   assert.match(css, /\.search-input:focus-visible\{outline:none;box-shadow:inset 0 0 0 2px var\(--silver\)\}/);
 });
 
-test('v254 · versión y caché aine-v260', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+test('v254 · versión y caché aine-v262', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

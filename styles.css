@@ -1007,7 +1007,6 @@ img,svg{max-width:100%}
 @media (max-width:360px){.spend-hero .spend-amount{font-size:max(12px,min(var(--fs-spend-amount),10vw))}}
 @media (prefers-contrast:more){:focus-visible{outline-width:3px}}
 
-.section-title-sm{font-size:var(--fs-xl)}.min44{min-height:44px}
 
 /* v12 Fase 1.5/3: fila con casilla (oferta de cifrado) y estados */
 .check-row{display:flex;gap:var(--space-3);align-items:flex-start;min-height:44px;
@@ -1040,9 +1039,6 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .home-coming-row .title,.home-coming-row .detail{display:block}
 
 .home-more{margin-top:10px}
-.home-month-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 4px}
-.home-month-stats span{color:var(--dim);font-size:var(--fs-sm)}
-.home-month-stats strong{display:block;color:var(--text);font-size:var(--fs-lg);font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-budget{display:flex;align-items:center;gap:12px;padding:12px 4px 0}
 .home-budget .grow{flex:1;min-width:0;font-weight:650}
 .home-budget small{display:block;color:var(--dim);font-size:var(--fs-sm);font-weight:550}
@@ -1057,8 +1053,6 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
 .week-fold summary::-webkit-details-marker{display:none}
 .week-fold summary .chev{margin-left:auto;transition:transform var(--motion) ease}
 .week-fold[open] summary .chev{transform:rotate(90deg)}
-.work-link{min-height:44px;color:var(--dim);font-size:var(--fs-body);font-weight:650}
-.fin-chart{padding:16px}
 .fin-chart-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:132px;margin-top:12px}
 .fin-chart-col{min-width:0;display:grid;grid-template-rows:1fr auto;gap:6px;height:100%}
 .fin-chart-pair{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:104px;border-bottom:1px solid var(--hairline)}

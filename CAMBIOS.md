@@ -1,5 +1,23 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v262
+
+## Los 2 E2E v75 en rojo, arreglados por la causa (Adri)
+
+- Hecho: «Rediseña y arregla todo», punto 1. Finanzas filas accionables a 320: el escenario dependía de la fecha —el coche del día 5 creado hace 20 días no siempre está vencido— y a veces solo había una fila accionable; ahora siembra su segundo vencido y sigue exigiendo ≥2 filas alineadas sin recorte. Hoy «Lo que viene» alto 112: fila compacta con menos aire vertical y detalle en una línea, manteniendo «Apuntar» con objetivo ≥44 y la jerarquía título/detalle. Test primero en rojo (`tests/v262.test.mjs`, 3 casos); expectativas de versión actualizadas. v254 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar E2E de esta tanda encadenada; falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
+- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar. Con E2E en verde, la copia manual de workflows sigue siendo de Adri.
+
+# Cambios · aine-v261
+
+## Hoy y Añadir rediseñados; Finanzas sin duplicado (Adri)
+
+- Hecho: Hoy en el orden fijo de Adri —Mi dinero → franja del día → Este mes → Tu semana → Lo que viene— con cabecera mínima y píldora de sync discreta solo si hay algo que decir (sincronizando/pendiente/sin conexión/error). «Puedes gastar» es la cifra héroe de Mi dinero (misma cifra forecast, horizonte +7 días intacto), Banco/Efectivo en tiles con importe por ancho real del tile (cqw), total en línea secundaria y píldora de vencidos dentro si los hay. Este mes en tiles Entra/Sale/Bote/Media por día trabajado + barra fina del mes transcurrido, sobres conservados debajo. Tu semana sección propia abierta por defecto (preferencia local si se cierra), forma+color, hoy destacado, finde igual. Fuera el enlace «Horas y vacaciones»: las bolsas viven en Calendario. «Cerrar el día» solo elevado cuando toca, regla 3:00 intacta; vencidos nunca bajo la franja elevada.
+- Hecho: Añadir con héroe según el momento («Cerrar el día» si toca cerrar, si no «Bote de hoy», misma elevación que Hoy), rejilla de 2 columnas Gasto/Ingreso/Transferencia/Turno con iconos iOS y filas pequeñas para la otra acción y Ajuste de bolsa; ninguna acción desaparece. Pulsación larga (480 ms) en el botón central abre directamente «Bote de hoy» sin hoja ni drag ni ghost click, con encogido al tocar y nombre accesible que lo anuncia; toque normal abre la hoja. Botón central, trisquel y cápsula YouTube intactos.
+- Hecho: Finanzas sin duplicado —fuera «Trabajo y descanso» (bolsa X/95, vacaciones, trabajados/bote, bolsa de horas), que ya vive en Calendario con las tres bolsas desde v260; la bolsa X/95 no se pierde—. Gráfico de 6 meses y Por categoría plegados por defecto; la ruta a categorías abre su plegable. Test primero en rojo (`tests/v261.test.mjs`, 10 casos); expectativas históricas actualizadas explicándolo, sin borrar cobertura. v253 archivada (≤8 entradas).
+- Parcial: pendiente de cerrar suite/tsc/build/E2E/capturas de esta tanda encadenada; falta el veredicto de Adri en su iPhone con texto grande. Nada declarado «verificado en iPhone».
+- No hecho: cifras y fórmulas intactas en todas las páginas; Supabase, SQL, formato, sync, cifrado, ledger, tombstones, scripts, workflows reales, barra YouTube y trisquel sin tocar; dinero en céntimos enteros.
+
 # Cambios · aine-v260
 
 ## Calendario rediseñado: mes protagonista, tres bolsas y resumen plegable (Adri)
@@ -55,20 +73,3 @@
 - Hecho (paso manual preparado): `docs/ci-workflow.yml` y `docs/pages-workflow.yml` revisados y al día —fuera un fragmento duplicado y corrupto que había quedado en el de Pages, guardia de suite subida a ≥1013 en ambos, tsc 5.9.3— y el `deploy` preparado sigue dependiendo de `build` y del job `e2e`: sin E2E en verde no se despliega. Copiarlos a `.github/workflows/` sigue siendo paso manual de Adri (403 a la integración); guía paso a paso en la entrega.
 - Parcial: suite Node 1013/1013, tsc 5.9.3 limpio, build `dist/` aine-v255 y capturas Hoy/Semana/Turno 320/390/430 claro+oscuro raíz 23px sin desborde. E2E Chromium 58/60: los 2 rojos (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112) ya salen igual en v254 hoy, comprobado corriendo esos 2 escenarios sobre el zip v254; no son de este cambio. WebKit no se pudo lanzar en este entorno (no instalado). Falta el veredicto de Adri en su iPhone con su texto grande de estos 4 puntos. Nada declarado «verificado en iPhone».
 - No hecho: Supabase, SQL, formato de datos, sync, cifrado y barra inferior sin tocar; C2 sin activar; ledger, tombstones y scripts como están. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v254
-
-## iPhone texto grande: fecha/hora, Semana, Movimientos y separadores (Adri)
-
-- Hecho: Adri, tras probar en iPhone: (1) campos de fecha y hora nativos acotados dentro de la hoja (ancho completo, sin ancho intrínseco de Safari y letra acotada por pantalla), para que no se salgan en Bote ni en «Cerrar el día» (ni en Turno); (2) en Semana, «Toca para marcar el día» solo en días sin marcar —un día marcado sin detalle ya no lo enseña— y título/detalle en bloque; (3) en Movimientos el nombre usa todo el ancho de la fila (rejilla: nombre arriba a todo ancho, detalle e importe debajo); (4) separadores más visibles en oscuro y claro, 12px de aire bajo «Copiar esta semana a la siguiente» y borde de Buscar dentro del campo (sombra interior), sin cortarse contra la hoja. Test primero en rojo (`tests/v254.test.mjs`, 5 casos); expectativas históricas de versión actualizadas explicándolo, sin borrar cobertura. v246 archivada (≤8 entradas).
-- Parcial: verificación en Node/Chromium; falta el veredicto de Adri en su iPhone con su texto grande de estos 4 puntos. Nada declarado «verificado en iPhone».
-- No hecho: C2 sin activar; ledger, tombstones, workflows y scripts como están por decisión de Adri; registro público abierto; espejo localStorage intacto; SCHEMA/formato, SQL y producción Supabase sin tocar. Cifras y fórmulas intactas; dinero en céntimos enteros.
-
-# Cambios · aine-v253
-
-## C5 activado: Pages despliega solo dist/ (Adri)
-
-- Hecho: Adri completó el 2026-12-23, guiado paso a paso, los pasos manuales que faltaban de C5: creó la variable `AINE_PAGES_ACTIONS=true` en GitHub y cambió Settings → Pages → Source a «GitHub Actions». Desde este push, el workflow Pages corre los tests, construye `dist/` y despliega solo eso en la URL de siempre; `tests/`, `docs/` y `experimental/` dejan de servirse en la web (404, lo buscado). En la misma sentada dejó Supabase Authentication → URL Configuration correcto: la Site URL ya era `https://6dtyw25ghp-design.github.io/Aine/` y añadió la misma URL a Redirect URLs, así que el enlace de confirmación de correo ya no cae en 404 (el correo viejo seguirá dando 404; hay que reenviar la confirmación).
-- Hecho: documentación al estado real (README, `docs/pages-workflow.yml`, `docs/bloque-c-diseno.md`, `SUPABASE.md`, comentario de `scripts/build.mjs`): C5 activado, rollback intacto (Source otra vez a la rama `main` raíz y borrar la variable). Test primero en rojo (`tests/v253.test.mjs`, 4 casos); expectativas históricas de C5 en curso (v204/v205/v210/v226/v227) y de versión actualizadas explicándolo, sin borrar cobertura. v245 archivada (≤8 entradas).
-- Parcial: el workflow real sigue siendo el anterior (build + deploy, sin job e2e ni tsc 5.9.3): copiar los cuerpos preparados de `docs/ci-workflow.yml` y `docs/pages-workflow.yml` a `.github/workflows/` sigue siendo paso manual de Adri cuando quiera (403 a la integración). Falta su veredicto en iPhone de v252/v253 (saldo sin futuros, «Programado», barra fluida y sincronizar ahora tras C3/C5). Nada declarado «verificado en iPhone».
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar (solo su configuración de URL, hecha por Adri). Cifras y fórmulas intactas; dinero en céntimos enteros.

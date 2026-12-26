@@ -37,13 +37,13 @@ test('v218 S1: Añadir es un círculo relleno de acento con el trisquel dentro',
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px/);
   // Sigue siendo acción, no lugar: aria-haspopup y nombre accesible intactos.
   assert.match(gestures, /aria-haspopup="dialog"/);
-  assert.match(gestures, /aria-label="\$\{esc\(t\.label\)\}"/);
+  assert.match(gestures, /Pulsación larga: bote de hoy/); // v261
 });
 
 test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versión', () => {
   assert.match(ios, /#tabbar\{[^}]*min-height:52px/);
   assert.match(ios, /bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v262'/);
 });

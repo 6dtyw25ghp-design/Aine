@@ -32,7 +32,7 @@ test('v182: la barra pinta 5 pestañas con la activa marcada',()=>{
   assert.match(html,/data-tab="anadir"[^>]*aria-haspopup="dialog"/);
   // v211 (Adri): sin nombres visibles; el nombre queda en aria-label.
   for(const label of ['Hoy','Calendario','Añadir','Finanzas','Ajustes']) {
-    assert.ok(html.includes(`aria-label="${label}"`),label+' accesible');
+    assert.ok(html.includes(label === 'Añadir' ? 'aria-label="Añadir. Pulsación larga: bote de hoy"' : `aria-label="${label}"`),label+' accesible');
     assert.ok(!html.includes(`<span>${label}</span>`),label+' sin texto visible');
   }
 });

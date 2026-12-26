@@ -98,8 +98,9 @@ test('v217 S2: Añadir agrupa Dinero y Trabajo, data-menu intactos', () => {
   assert.match(misc, /menu-context">Dinero</);
   assert.match(misc, /menu-context secondary">Trabajo</);
   assert.doesNotMatch(misc, /Lo frecuente|También puedes/);
+  // v261: rejilla + héroe + filas pequeñas; acciones intactas.
   for (const k of ['gasto', 'ingreso', 'transfer', 'bote', 'shift', 'hora', 'close-day'])
-    assert.match(misc, new RegExp(`data-menu="${k}"|item\\('${k}'|${k}: item`));
+    assert.match(misc, new RegExp(`(tile|small)\\('${k}'|data-menu="${k}"`));
 });
 
 test('v217 S3: Cerrar el día elevado como tarjeta y vencidos plegables en Finanzas', () => {
@@ -144,5 +145,5 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /background-color:rgba\(15,15,15,\.48\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v260/);
+  assert.match(read('constants.js'), /aine-v262/);
 });

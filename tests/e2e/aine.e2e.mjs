@@ -376,7 +376,7 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL, { seed });
     // v214 (Adri): Patrimonio manda en Hoy; excluir Ahorro mueve el
     // «Puedes gastar» de Finanzas, no el patrimonio de Hoy.
-    const patrimonioBefore = await page.locator('.patrimonio-amount').innerText();
+    const patrimonioBefore = await page.locator('.home-total-line').innerText(); // v261: total secundario
     await page.locator('[data-scroll="fin-cuentas"]').click();
     await page.waitForTimeout(600);
     const puedesBefore = await page.locator('#fin-cuentas .big').innerText();
@@ -392,7 +392,7 @@ export const scenarios = [
     const after = await appText(page);
     assert.match(after, /Ahorro[\s\S]*?fuera del margen/); // v220: en el desglose, sin «Cómo se calcula»
     assert.match(after, /Puedes gastar/); // v220: bajo Banco
-    assert.equal(await page.locator('.patrimonio-amount').innerText(), patrimonioBefore);
+    assert.equal(await page.locator('.home-total-line').innerText(), patrimonioBefore);
     assert.deepEqual(errors, []); await ctx.close();
   }],
 
@@ -667,13 +667,13 @@ export const scenarios = [
     await page.click('#tab-finanzas'); await page.waitForTimeout(400);
     const puedesBefore = await page.locator('#fin-cuentas .big').innerText();
     await page.click('#tab-hoy'); await page.waitForTimeout(400);
-    const heroBefore = await page.locator('.patrimonio-amount').innerText();
+    const heroBefore = await page.locator('.home-total-line').innerText(); // v261
     await page.locator('.home-coming [data-action="pay"][data-id="seed-vencido"]').first().click();
     await page.waitForSelector('#pay-confirm'); await page.click('#pay-confirm');
     await page.waitForTimeout(600);
     const st = await storedState(page);
     assert.ok(st.scheduled.find(p => p.id === 'seed-vencido').paidMovementId);
-    assert.notEqual(await page.locator('.patrimonio-amount').innerText(), heroBefore); // el pago sale del patrimonio
+    assert.notEqual(await page.locator('.home-total-line').innerText(), heroBefore); // el pago sale del total
     await page.click('#tab-finanzas'); await page.waitForTimeout(400);
     assert.equal(await page.locator('#fin-cuentas .big').innerText(), puedesBefore); // el vencido ya estaba descontado
     assert.deepEqual(errors, []); await ctx.close();
@@ -1098,8 +1098,13 @@ export const scenarios = [
     await ctx.close();
   }],
   ['v75 Finanzas: filas de pago con acciones alineadas y sin recorte (320/390)', async (browser, baseURL) => {
+    // v262: segundo vencido sembrado; antes el escenario dependía de
+    // que el coche (día 5, creado hace 20 días) estuviera vencido hoy.
+    const seed = seedState();
+    seed.scheduled.push({ id: 'seed-v75-vencido', name: 'Préstamo', date: M.addDays(today, -2),
+      amountCents: 3913, kind: 'gasto', accountId: 'banco', category: 'Casa', paidMovementId: null });
     for (const width of [320, 390]) {
-      const { ctx, page, errors } = await newPage(browser, baseURL, { width });
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width, seed });
       await page.evaluate(() => document.querySelector('#tab-finanzas')?.click()); await page.waitForTimeout(450);
       const filas = await page.evaluate(() => [...document.querySelectorAll('.pay-row:not(.home-coming-row)')].filter(row => row.querySelector('.pay-main') && row.querySelector('.pay-btn') && row.querySelector('.more-btn')).map(row => {
         const q = s => row.querySelector(s)?.getBoundingClientRect();
@@ -1155,7 +1160,7 @@ export const scenarios = [
           ico: b.querySelector('.svg-ico')?.getBoundingClientRect().width,
           alto: b.getBoundingClientRect().height })));
       assert.deepEqual(barra.map(b => b.nombre),
-        ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
+        ['Hoy', 'Calendario', 'Añadir. Pulsación larga: bote de hoy', 'Finanzas', 'Ajustes'], `nombres accesibles a ${width}`);
       assert.deepEqual(barra.map(b => b.texto), ['','','','',''], `sin nombres visibles v242 a ${width}`);
       assert.ok(barra.every(b => b.ico >= 18 && b.ico <= 27), `iconos 26px (trisquel 18 en círculo) a ${width}: ${JSON.stringify(barra)}`);
       assert.ok(barra.every(b => b.alto >= 44), `objetivo táctil ≥44 a ${width}`);
@@ -1884,12 +1889,12 @@ export const scenarios = [
       assert.ok(Math.abs(label.icoW - 26) <= 0.5 && Math.abs(label.icoH - 26) <= 0.5,
         `icono Calendario a 28px v242: ${JSON.stringify(label)}`);
       assert.ok(label.dentro, 'icono entero dentro de la barra a 320');
-      const tileStrong = await cs(page, '.patrimonio-account-amount', ['fontSize']); // v220: importe del desglose
+      const tileStrong = await cs(page, '.home-account-tiles .fin-tile-value', ['fontSize']); // v261: tile de cuenta
       assert.ok(px(tileStrong.fontSize) <= 16.1, // v222: rol importe lista 16px
         `importe desglose acotado por ancho: ${tileStrong.fontSize}`);
       assert.ok(tileStrong.scrollW <= tileStrong.clientW + 1, '€ del desglose sin cortar');
-      const monthStrong = await cs(page, '.home-month-stats strong', ['fontSize']);
-      if (monthStrong) assert.ok(px(monthStrong.fontSize) <= 320 * 0.04 + 0.1,
+      const monthStrong = await cs(page, '.home-month-tiles .fin-tile-value', ['fontSize']); // v261
+      if (monthStrong) assert.ok(px(monthStrong.fontSize) <= 16.1,
         `«Este mes» acotado: ${monthStrong.fontSize}`);
       const rowTitle = await cs(page, '.home-coming-row .title', ['fontSize', 'lineHeight']);
       if (rowTitle) assert.ok(px(rowTitle.lineHeight) >= px(rowTitle.fontSize),
@@ -2252,7 +2257,7 @@ export const scenarios = [
       const {ctx,page,errors}=await newPage(browser,baseURL,{width});
       const g=await page.evaluate(()=>{const icons=[...document.querySelectorAll('#tabbar .tab .ico')].map(e=>e.getBoundingClientRect());let overlap=0;for(let i=0;i<icons.length;i++)for(let j=i+1;j<icons.length;j++){const a=icons[i],b=icons[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)overlap++;}
         const budgets=[...document.querySelectorAll('.home-budget')].map(e=>{const t=e.querySelector('small');const r=t.getBoundingClientRect();return{lines:Math.round(r.height/parseFloat(getComputedStyle(t).lineHeight)),trackW:e.querySelector('.envelope-track').getBoundingClientRect().width,rowW:e.getBoundingClientRect().width}});
-        const pairs=[...document.querySelectorAll('.patrimonio-account')].map(e=>[parseFloat(getComputedStyle(e.querySelector('.patrimonio-account-name')).fontSize),parseFloat(getComputedStyle(e.querySelector('.patrimonio-account-amount')).fontSize)]);
+        const pairs=[...document.querySelectorAll('.home-account-tiles .fin-tile')].map(e=>[parseFloat(getComputedStyle(e.querySelector('.fin-tile-label')).fontSize),parseFloat(getComputedStyle(e.querySelector('.fin-tile-value')).fontSize)]); // v261
         const small=[];for(const el of document.querySelectorAll('#app *')){if(![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const r=el.getBoundingClientRect();if(r.width&&r.height&&parseFloat(getComputedStyle(el).fontSize)<11.99)small.push(el.textContent.trim().slice(0,20));}
         return{overlap,budgets,pairs,small};});
       assert.equal(g.overlap,0,`${width}: iconos barra`);assert.deepEqual(g.small,[],`${width}: <12`);

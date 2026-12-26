@@ -56,7 +56,7 @@ test('v214 · Hoy: banner principal Mi dinero (v220), sin tile duplicado', () =>
   const hero = html.slice(html.indexOf('data-home-section="hero"'),
     html.indexOf('data-home-section="month"'));
   assert.match(hero, /Mi dinero/);
-  assert.match(hero, /Banco[\s\S]*?Puedes gastar/); // v220: bajo Banco
+  assert.match(hero, /Puedes gastar[\s\S]*?Banco/); // v261: héroe sobre tiles
   assert.ok(hero.includes(M.fmtEUR(f.total)), `hero con ${M.fmtEUR(f.total)}`);
   assert.match(hero, /data-action="goto"[^>]*data-tab="finanzas"[^>]*data-scroll="fin-cuentas"/);
   // v220: sin tarjeta debajo; Este mes y Tu semana van debajo.
@@ -93,7 +93,7 @@ test('v214 · Finanzas: «Puedes gastar» sustituye a «Entre todas tus cuentas�
 });
 
 test('v214 · versión y caché aine-v214', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

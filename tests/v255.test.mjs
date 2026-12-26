@@ -46,14 +46,11 @@ test('v255-1 · Hoy: «Puedes gastar» destacada sin quitar total ni cuentas', (
   assert.ok(hero.includes(M.fmtEUR(f.total)));
   assert.match(hero, /Efectivo/); assert.match(hero, /Banco/);
   assert.ok(hero.includes(M.fmtEUR(f.puedesGastar)));
-  // Fila destacada: clase propia con fondo, aire y cifra mayor acotada.
-  assert.match(hero, /patrimonio-account patrimonio-spendable/);
+  // v261: «Puedes gastar» ya no es fila destacada bajo Banco, es la
+  // cifra héroe de Mi dinero, acotada por ancho y sin cortar el €.
+  assert.match(hero, /home-spend-amount/);
   const css = src('ios.css');
-  assert.match(css, /\.patrimonio-spendable\{[^}]*background:var\(--ok-bg\)/);
-  assert.match(css, /\.patrimonio-spendable\{[^}]*border-radius:14px/);
-  assert.match(css, /\.patrimonio-spendable\{[^}]*padding:12px 14px/);
-  assert.match(css, /\.patrimonio-spendable \.patrimonio-account-amount\{[^}]*font-size:max\(var\(--fs-list-amount\),min\(1\.375rem,5.4vw\)\)[^}]*font-weight:700/);
-  assert.match(css, /\.patrimonio-spendable \.patrimonio-account-name\{[^}]*font-weight:700/);
+  assert.match(css, /\.home-spend-amount\{[^}]*white-space:nowrap/);
 });
 
 test('v255-2 · Semana: «Vencido» debajo del texto, detalle a todo ancho', () => {
@@ -99,8 +96,8 @@ test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => 
   assert.match(css, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*-webkit-appearance:none;appearance:none;[^}]*border-radius:14px/);
 });
 
-test('v255 · versión y caché aine-v260', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+test('v255 · versión y caché aine-v262', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

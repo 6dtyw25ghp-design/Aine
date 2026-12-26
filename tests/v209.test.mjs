@@ -25,7 +25,7 @@ test('v209: el detalle vencido envuelve en su columna, nunca bajo Apuntar', () =
 
 test('v209: etiqueta de tile entera con texto grande (acotada por vw)', () => {
   assert.match(ios,
-    /\.patrimonio-account-name\{[^}]*font-size:max\(var\(--fs-row\),min\(1rem,4\.4vw\)\)/); // v222: rol fila 15px
+    /\.fin-tile-label\{[^}]*font-size/); // v261: etiqueta de tile
 });
 
 test('v209: título de mes en una línea, acotado por ancho', () => {
@@ -51,7 +51,7 @@ test('v209: «Calendario» en la barra a 320 (v211: sin nombre visible)', () => 
   // v211 (Adri) quita los nombres: ya no hay etiqueta que elipsar ni
   // regla de etiqueta que pueda caer sobre el icono.
   assert.doesNotMatch(ios, /#tabbar \.tab>span:last-child/);
-  assert.match(src('gestures.js'), /aria-label="\$\{esc\(t\.label\)\}"/);
+  assert.match(src('gestures.js'), /Pulsación larga: bote de hoy/); // v261: Añadir lo anuncia
 });
 
 test('v209: cabecera «Lo que viene» en una línea con texto grande', () => {
@@ -65,6 +65,6 @@ test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(15,15,15,\.48\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.20\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
 });

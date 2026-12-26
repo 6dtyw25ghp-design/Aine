@@ -14,7 +14,7 @@ import { homeModel } from './home-model.js';
 export function createViewHoy(ctx) {
   const { getState, save, dispatch, render, toast, openSheet, closeSheet, header, holidayName,
     today, fmtSignedEUR, prefs, corrupt, safeGet, setTab,
-    setFinMonth, openBoteSheet, openDaySheet, syncClient, swipeRow, syncAlertState } = ctx;
+    setFinMonth, openBoteSheet, openDaySheet, syncClient, swipeRow, syncAlertState, syncStatusText } = ctx;
   // Vencidos por fecha para el punto del calendario: se calcula una vez
   // y se reutiliza en las ~126 celdas de los tres paneles del mes. La
   // firma cubre todo lo que puede cambiar el resultado (hoy, fijos con
@@ -118,33 +118,29 @@ export function createViewHoy(ctx) {
       ? `<p class="hero-state">Hoy no te queda margen${hm.hero.liberator?`. Lo libera ${esc(hm.hero.liberator.name)} (${relDate(hm.hero.liberator.date,hm.today)})`:''}.</p>`
       : hm.hero.state==='negative'
       ? `<p class="hero-state danger">${icon('alert')} Vas ${M.fmtEUR(-hm.hero.puedesGastar)} por debajo hasta el ${horizonLabel}.${hm.hero.causes.length?` Causas: ${hm.hero.causes.map(c=>`${esc(c.name)} ${M.fmtEUR(c.amountCents)}`).join(' y ')}.` : ''}</p>` : '';
-    const aria = `Mi dinero ${M.fmtEUR(total).replace('€','euros')}`;
-    // Desglose por cuentas: suma exactamente el total (misma cifra del
-    // modelo, accountBalance por cuenta); la excluida del margen y la
-    // sin fijar se nombran en su fila, sin línea aparte.
+    const aria = `Mi dinero. Puedes gastar ${M.fmtEUR(hm.hero.puedesGastar).replace('€','euros')}. Total ${M.fmtEUR(total).replace('€','euros')}`;
+    // v261 (Adri): «Puedes gastar» es la cifra héroe; las cuentas van
+    // en tiles (importe por ancho real del tile, cqw de v259) y el
+    // total queda en línea secundaria. Misma cifra forecast y mismos
+    // saldos por cuenta: solo cambia la jerarquía.
     const accounts = getState().accounts || [];
-    // v220 (Adri): bajo Banco, cuánto puede gastar — la misma cifra
-    // del forecast (puedesGastar), sin fórmula nueva ni duplicar el
-    // banner de Finanzas. Va tras la cuenta banco del desglose.
-    const bankId = accounts.length ? M.bankAccount(getState())?.id : null;
-    const spendRow = `<li class="patrimonio-account patrimonio-spendable">
-        <span class="patrimonio-account-name">Puedes gastar</span>
-        <span class="patrimonio-account-amount selectable${hm.hero.puedesGastar<0?' neg':''}">${M.fmtEUR(hm.hero.puedesGastar)}</span></li>`;
-    const breakdown = accounts.length ? `<ul class="patrimonio-accounts" aria-label="Desglose por cuentas">${accounts.map(a => {
+    const tiles = accounts.length ? `<div class="fin-tiles home-account-tiles">${accounts.map(a => {
       const bal = M.accountBalance(getState(), a, hm.today);
       const prog = M.accountProgrammedCents(getState(), a, hm.today);
       const note = [a.excludeFromSpendable ? 'fuera del margen' : a.confirmed ? '' : 'sin fijar',
         prog ? `Programado ${prog > 0 ? '+' : '−'}${M.fmtEUR(Math.abs(prog))}` : '']
         .filter(Boolean).join(' · ');
-      return `<li class="patrimonio-account">
-        <span class="patrimonio-account-name">${esc(a.name)}${note?` <span class="patrimonio-account-note">${note}</span>`:''}</span>
-        <span class="patrimonio-account-amount selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span></li>${a.id===bankId?spendRow:''}`;
-    }).join('')}</ul>` : `<ul class="patrimonio-accounts" aria-label="Cuánto puedes gastar">${spendRow}</ul>`;
+      return `<div class="fin-tile"><span class="fin-tile-label">${esc(a.name)}</span>
+        <span class="fin-tile-value selectable${bal<0?' neg':''}">${M.fmtEUR(bal)}</span>
+        ${note?`<span class="fin-tile-detail">${esc(note)}</span>`:''}</div>`;
+    }).join('')}</div>` : '';
     return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
-      <p class="spend-amount patrimonio-amount selectable${total<0?' neg':''}">${M.fmtEUR(total)}</p>
+      <p class="home-spend-label">Puedes gastar</p>
+      <p class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}">${M.fmtEUR(hm.hero.puedesGastar)}</p>
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
-      ${breakdown}
+      ${tiles}
+      <p class="home-total-line selectable">Total ${M.fmtEUR(total)}</p>
       ${stateLine}</section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
@@ -197,18 +193,33 @@ export function createViewHoy(ctx) {
   }
   function monthHtml(hm) {
     const ms = hm.month.summary;
+    // v261: Este mes en tiles como Finanzas + barra fina del mes
+    // transcurrido. Los sobres se conservan debajo; el detalle vive
+    // en Finanzas, aquí solo el resumen.
+    const [y, mo] = hm.period.split('-').map(Number);
+    const daysInMonth = new Date(y, mo, 0).getDate();
+    const day = Math.min(daysInMonth, Number(hm.today.slice(8, 10)) || 1);
+    const pct = Math.round(day / daysInMonth * 100);
+    const media = ms.bote.days ? Math.round(ms.bote.totalCents / ms.bote.days) : null;
+    const tile = (label, value, cls = '', detail = '') => `<div class="fin-tile">
+      <span class="fin-tile-label">${label}</span>
+      <span class="fin-tile-value selectable ${cls}">${value}</span>
+      ${detail ? `<span class="fin-tile-detail">${detail}</span>` : ''}</div>`;
     return `<section class="card home-month" aria-label="Este mes">
       <div class="pending-head"><h2>Este mes</h2><span class="count">${capFirst(monthName(hm.period).split(' de ')[0])}</span></div>
-      <div class="home-month-stats">
-        <span>Ingresos <strong class="selectable">${fmtSignedEUR(ms.entra,'+')}</strong></span>
-        <span>Gastos <strong class="selectable">${fmtSignedEUR(ms.sale,'−')}</strong></span>
-        <span>Bote <strong class="selectable">${M.fmtEUR(ms.bote.totalCents)}</strong>${ms.bote.days>=2?`<small>media ${M.fmtEUR(Math.round(ms.bote.totalCents/ms.bote.days))}/día</small>`:''}</span></div>
+      <div class="fin-tiles home-month-tiles">
+        ${tile('<i class="flow-dot in"></i>Entra', fmtSignedEUR(ms.entra, '+'), 'pos')}
+        ${tile('<i class="flow-dot out"></i>Sale', fmtSignedEUR(ms.sale, '−'), 'neg')}
+        ${tile('Bote', M.fmtEUR(ms.bote.totalCents), '', ms.bote.days ? `${ms.bote.days} ${ms.bote.days === 1 ? 'día' : 'días'}` : '')}
+        ${tile('Media por día trabajado', media === null ? '—' : M.fmtEUR(media))}
+      </div>
+      <div class="home-month-progress" role="progressbar" aria-label="Mes transcurrido: día ${day} de ${daysInMonth}" aria-valuemin="0" aria-valuenow="${pct}" aria-valuemax="100" aria-valuetext="${pct} % del mes"><i data-w="${pct}"></i></div>
       ${hm.month.budgets.map(b=>`<div class="home-budget" aria-label="Sobre ${esc(b.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro del sobre'}">
         <span class="grow">${esc(b.category)} <small>${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)} · ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro'}</small></span>
         <span class="envelope-track ${esc(b.level)}" aria-hidden="true"><i data-w="${Math.min(100,Math.round(b.spentCents/Math.max(1,b.limitCents)*100))}"></i></span></div>`).join('')}
     </section>`;
   }
-  function workHtml(hm) {
+  function workdayHtml(hm) {
     const w = hm.work, sh = w.shift;
     const label = w.date!==hm.today ? `Ayer quedó sin cerrar${sh?.start?` · ${esc(sh.start)}${sh.end?'–'+esc(sh.end):''}`:''}`
       : sh?.type==='previsto' ? `Hoy trabajas${sh.start?` · ${esc(sh.start)}${sh.end?'–'+esc(sh.end):''}`:''}`
@@ -243,11 +254,18 @@ export function createViewHoy(ctx) {
         </div>
       </div>
       ${context}
+    </section>`;
+  }
+  function weekHtml(hm) {
+    const w = hm.work;
+    // v261: Tu semana como sección propia, abierta por defecto
+    // (preferencia local si Adri la cierra). Sin enlace a bolsas:
+    // horas y vacaciones viven en Calendario.
+    return `<section class="card home-week" aria-label="Tu semana">
       <details class="week-fold" id="week-details" ${w.weekOpen?'open':''}>
         <summary>Tu semana <span class="count">${fmtDate(w.monday,{day:'numeric',month:'short'})} – ${fmtDate(M.addDays(w.monday,6),{day:'numeric',month:'short'})}</span><span class="chev" aria-hidden="true">›</span></summary>
         <div class="week-strip">${w.week.map(d=>dayCell(d,true)).join('')}</div>
       </details>
-      <button class="work-link" data-action="goto" data-tab="calendario">Horas y vacaciones</button>
     </section>`;
   }
   function softHtml(hm) {
@@ -263,9 +281,17 @@ export function createViewHoy(ctx) {
     const hm = model();
     const dateLine = capFirst(fmtDate(hm.today,{weekday:'long',day:'numeric',month:'long'}));
     if (!getState().onboarded) return onboardingCard();
-    const parts = { alert:alertHtml(hm), header:header('Hoy',{dateLine,hoy:true}),
+    // v261: píldora de sync discreta solo si hay algo que decir
+    // (sincronizando, pendiente, sin conexión o error); sincronizado
+    // o sin cuenta no ocupa sitio. Los avisos graves ya van en alert.
+    const sync = syncAlertState ? syncAlertState() : {};
+    const syncPill = syncClient.session && ['syncing','pending','offline','error'].includes(sync.status)
+      ? `<p class="sync-pill" role="status">${esc(syncStatusText ? syncStatusText() : '')}</p>` : '';
+    const parts = { alert:alertHtml(hm),
+      header:header('Hoy',{dateLine,hoy:true}) + syncPill,
       hero:heroHtml(hm), coming:comingHtml(hm),
-      month:monthHtml(hm), work:workHtml(hm), soft:softHtml(hm) };
+      month:monthHtml(hm), workday:workdayHtml(hm), week:weekHtml(hm),
+      soft:softHtml(hm) };
     const tagged = k => parts[k].replace(/^(<\w+)/, `$1 data-home-section="${k}"`);
     return `<div class="home-layout${hm.work.elevated?' work-elevated':''}">${hm.sections.map(tagged).join('')}</div>`;
   }

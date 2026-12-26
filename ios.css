@@ -107,7 +107,6 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 /* v84: pantallas de 320 px */
 @media (max-width:340px){
   
-  .home-month-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .home-coming-row .grow{flex-basis:130px}
   .home-coming-row{grid-template-columns:auto minmax(0,1fr) auto}
   .home-coming-row .tile-ico{grid-row:1/4}
@@ -632,11 +631,9 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .home-coming-row .title,.home-coming-row .detail{grid-column:2;min-width:0}
 
 /* v185 · texto grande: importe de «Este mes» acotado por ancho, no se corta el € */
-.home-month-stats strong{font-size:max(12px,min(1rem,4vw))}
 
 /* v194 · Fase 2 auditoría v192: accesibilidad.
    1) «media €/día» sin el 0,83em del <small> del navegador (10,8px). */
-.home-month-stats small{font-size:max(12px,var(--fs-xs));color:var(--dim)}
 /* 4) Los H2 de tarjeta de Finanzas conservan el aspecto de los H3 que eran. */
 .card h2.fin-card-title{font-size:1.0625rem;font-weight:600;color:var(--text);letter-spacing:0;margin:0 0 10px}
 /* 2) Barras del gráfico anual: 12 columnas no caben a 44px reales en
@@ -658,19 +655,19 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
    de la tarjeta de trabajo recupera su sangría con padding propio. */
 @media (max-width:400px){
   .work-strip{padding-inline:8px}
-  .work-line,.work-actions,.week-fold summary,.work-link{padding-inline:8px}
+  .work-line,.work-actions,.week-fold summary{padding-inline:8px}
 }
 @media (max-width:380px){
   #app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
   .cal-card{padding-inline:2px}
   .cal,.weekdays,.week-strip{gap:1px}
   .work-strip{padding-inline:4px}
-  .work-line,.work-actions,.week-fold summary,.work-link{padding-inline:12px}
+  .work-line,.work-actions,.week-fold summary{padding-inline:12px}
 }
 @media (max-width:340px){
   .cal-card{margin-inline:-8px}
   .work-strip{margin-inline:-8px;padding-inline:2px}
-  .work-line,.work-actions,.week-fold summary,.work-link{padding-inline:14px}
+  .work-line,.work-actions,.week-fold summary{padding-inline:14px}
   .card.card-bars{margin-inline:-8px}
   .card.card-bars :is(.chart-head,.chart-foot){padding-inline:4px}
 }
@@ -807,11 +804,6 @@ html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20)
 .patrimonio-chev{flex:none;display:grid;place-items:center;color:var(--chev)}
 .patrimonio-chev .svg-ico{width:18px;height:18px;stroke-width:2.4}
 .patrimonio-amount{font-size:max(var(--fs-hero-amount),min(2.375rem,10.5vw));line-height:max(44px,1.08em);font-weight:700;letter-spacing:-.02em;margin:0 0 2px}
-.patrimonio-accounts{list-style:none;margin:4px 0 2px;padding:0}
-.patrimonio-account{display:flex;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--hairline)}
-.patrimonio-account-name{flex:1;min-width:0;font-size:max(var(--fs-row),min(1rem,4.4vw));font-weight:500;overflow-wrap:anywhere}
-.patrimonio-account-note{display:block;font-size:max(var(--fs-note),min(.8125rem,3.5vw));font-weight:400;color:var(--dim);margin-top:1px}
-.patrimonio-account-amount{flex:none;font-size:max(var(--fs-list-amount),min(1.0625rem,4.6vw));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* v217 · prompt visual sobre v216. Preferencias de Adri intactas: barra
    WhatsApp sin nombres con trisquel sin fondo (V3/S1 no se aplican),
@@ -979,7 +971,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
  .home-budget{flex-direction:column;align-items:stretch;gap:8px;padding-inline:0}
  .home-budget .envelope-track{flex:none;width:100%}
  .row .title,.pay-unified .title{font-size:var(--fs-row)}
- .row .amount,.pay-unified .amount,.home-month-stats strong{font-size:var(--fs-list-amount)}
+ .row .amount,.pay-unified .amount{font-size:var(--fs-list-amount)}
 }
 @media (max-width:260px){
  #tabbar{left:8px;right:8px}
@@ -1125,10 +1117,6 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 /* v255 (Adri): «Puedes gastar» destacada en Hoy de un vistazo —fondo,
    aire y cifra mayor acotada por pantalla— sin quitar total ni
    cuentas; en Semana «Vencido» debajo del texto. */
-.patrimonio-spendable{align-items:center;margin:8px 0 10px;padding:12px 14px;border-top:0;border-radius:14px;background:var(--ok-bg)}
-.patrimonio-spendable:has(.neg){background:var(--danger-bg)}
-.patrimonio-spendable .patrimonio-account-name{font-weight:700}
-.patrimonio-spendable .patrimonio-account-amount{font-size:max(var(--fs-list-amount),min(1.375rem,5.4vw));font-weight:700}
 .week-overdue-pill{display:inline-flex;margin-top:6px}
 
 /* v258 (Adri): Finanzas entera rehecha, nativo iOS. Hero del mes,
@@ -1153,10 +1141,6 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 .fin-tile-detail{font-size:max(12px,min(.8125rem,3.8vw));font-weight:500;color:var(--dim);white-space:normal;overflow-wrap:anywhere}
 .fin-hero .flow-dot,.fin-summary .flow-dot{flex:none}
 .fin-summary .fin-tiles{margin-bottom:6px}
-.fin-work .fin-bag:first-child{margin-top:0}
-.fin-work .fin-bag:first-child .fvalue{font-size:max(var(--fs-hero-amount),min(1.5rem,7vw));font-weight:800;white-space:nowrap}
-.fin-work .fin-progress{height:10px}
-.fin-work .fin-tiles-work{margin:14px 0 4px}
 .spend-banner{padding:16px;border-radius:24px}
 .spend-banner .big.fin{font-size:max(var(--fs-hero-amount),min(2.75rem,11vw));white-space:nowrap}
 .month-grid{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
@@ -1229,3 +1213,34 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
   .cal .day,.cal .day-blank{height:62px;min-height:62px}
   .cal-top .today-btn{padding:0 10px}
 }
+
+/* ===== v261: Hoy héroe, Añadir rejilla, Finanzas sin duplicado ===== */
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin:2px 20px 10px;padding:5px 12px;border-radius:999px;background:var(--card);color:var(--muted);font-size:.82rem;font-weight:600}
+.home-spend-label{margin:10px 0 0;color:var(--muted);font-size:.9rem;font-weight:600}
+.home-spend-amount{white-space:nowrap;font-size:max(2rem,min(13.5vw,3.4rem));line-height:1.08;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+.home-account-tiles{margin-top:4px}
+.home-total-line{margin:12px 0 0;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.home-month-tiles{grid-template-columns:1fr 1fr}
+.home-month-progress{height:4px;border-radius:999px;background:var(--track,rgba(127,127,127,.25));overflow:hidden;margin:14px 0 4px}
+.home-month-progress i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.add-tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;min-height:92px;border-radius:16px;background:var(--card);text-align:left}
+.add-tile .ico{color:var(--accent)}
+.add-tile-label{font-weight:650;font-size:1.02rem}
+.add-small-row{min-height:52px}
+.tab.add-pressing .tab-ico{transform:scale(.92)}
+.tab-btn .tab-ico{transition:transform .18s ease}
+.fin-chart-fold>summary::-webkit-details-marker,.fin-cat-fold>summary::-webkit-details-marker{display:none}
+.fin-chart-fold .chev,.fin-cat-fold .chev{transition:transform .25s ease}
+.fin-chart-fold[open ] .chev,.fin-cat-fold[open ] .chev{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.tab-btn .tab-ico,.fin-chart-fold .chev,.fin-cat-fold .chev{transition:none}}
+.fin-chart-fold,.fin-cat-fold{background:var(--card);border-radius:var(--radius-card,20px);padding:16px;margin:0 20px 14px}
+.fin-chart-fold>summary,.fin-cat-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;min-height:44px;font-weight:700;font-size:1.05rem}
+#fin-categorias{scroll-margin-top:12px}
+@media (max-width:360px){.home-week{margin-inline:2px;padding-inline:0}.home-week .week-fold summary{padding-inline:14px}}
+
+/* ===== v262: fila «Lo que viene» compacta (alto ≤100 a raíz grande) ===== */
+.home-coming-row{padding-block:6px;row-gap:0}
+.home-coming-row .title{line-height:1.15}
+.home-coming-row .detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.18}
+.home-coming-row .amount{line-height:1.15}

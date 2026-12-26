@@ -83,7 +83,7 @@ test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', (
 
 test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', () => {
   const hoy = read('view-hoy.js');
-  const strip = hoy.slice(hoy.indexOf('function workHtml'), hoy.indexOf('function softHtml'));
+  const strip = hoy.slice(hoy.indexOf('function workdayHtml'), hoy.indexOf('function softHtml'));
   // «Cerrar el día» ya pide el bote: la franja no repite «Apuntar bote»
   // (sigue en Añadir y en Lo que viene cuando toca cobrarlo).
   assert.doesNotMatch(strip, /data-action="week-bote"/);
@@ -91,7 +91,7 @@ test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', 
   assert.match(ios, /\.work-main\{display:flex;align-items:center;gap:12px[;}]/);
   assert.match(ios, /\.patrimonio-hero\{padding:10px 16px 2px\}/);
   assert.match(ios, /\.patrimonio-amount\{font-size:max\(var\(--fs-hero-amount\),min\(2\.375rem,10\.5vw\)\)/);
-  assert.match(ios, /\.patrimonio-account\{[^}]*padding:6px 0/);
+  assert.match(ios, /\.home-account-tiles/); // v261 tiles
 });
 
 test('v219 B/v258: Finanzas hero→acciones→cuentas y tarjeta Pagos con título alineado', () => {

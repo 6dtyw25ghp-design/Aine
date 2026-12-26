@@ -46,20 +46,21 @@ test('v220 · Mi dinero manda, sin tarjeta debajo y Este mes/Tu semana debajo', 
   // El modelo ya no emite la sección tiles y ordena mes/semana tras hero.
   const hm = homeModel(st, new Date(2026, 11, 11, 10, 0), { weekOpen: true });
   assert.ok(!hm.sections.includes('tiles'));
-  assert.deepEqual(hm.sections.filter(s => ['hero', 'month', 'work', 'coming'].includes(s)),
-    ['hero', 'month', 'work', 'coming']);
+  // v261: franja del día y Tu semana son secciones propias.
+  assert.deepEqual(hm.sections.filter(s => ['hero', 'workday', 'month', 'week', 'coming'].includes(s)),
+    ['hero', 'workday', 'month', 'week', 'coming']);
 });
 
-test('v220 · sin «Cómo se calcula» y bajo Banco, cuánto puede gastar', () => {
+test('v220 · sin «Cómo se calcula»; v261 Puedes gastar héroe', () => {
   const st = seed();
   const html = createViewHoy(base(st)).renderHoy();
   const hero = html.slice(html.indexOf('data-home-section="hero"'),
     html.indexOf('data-home-section="month"'));
   assert.doesNotMatch(hero, /Cómo se calcula|calc-details/);
-  // Banco es la última cuenta del desglose; justo debajo, la fila nueva
-  // con la cifra exacta del forecast (puedesGastar), sin recalcular.
+  // v261: Puedes gastar manda como héroe; cuentas en tiles debajo,
+  // cifra exacta del forecast (puedesGastar), sin recalcular.
   const f = M.forecast(st, TODAY);
-  order(hero, ['Efectivo', 'Banco', 'Puedes gastar']);
+  order(hero, ['Puedes gastar', 'Efectivo', 'Banco']);
   assert.match(hero, new RegExp(`Puedes gastar[\\s\\S]*?${M.fmtEUR(f.puedesGastar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   // La cifra total sigue siendo la del modelo.
   assert.ok(hero.includes(M.fmtEUR(f.total)));
@@ -83,7 +84,7 @@ test('v220 · turno que termina 3:00 de madrugada: cerrar ayer desde las 3', () 
 });
 
 test('v220 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

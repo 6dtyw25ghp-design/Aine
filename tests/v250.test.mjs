@@ -147,7 +147,7 @@ test('v250 P2-19 · «Este mes»: la media del bote sale desde 2 días', () => {
   assert.match(one, /58,60/);
   assert.doesNotMatch(one, /media 58,60/);
   st.bote.push({ id: 'b2', date: '2026-12-22', amountCents: 4140, status: 'cobrado', method: 'efectivo' });
-  assert.match(hoyHtml(st), /media 50,00/);
+  assert.match(hoyHtml(st), /Media por día trabajado[\s\S]*?50,00/);
 });
 
 test('v250 P2-20 · jerga tras modo diagnóstico; Gestos en Apariencia', () => {

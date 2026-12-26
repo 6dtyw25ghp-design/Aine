@@ -271,7 +271,7 @@ test('v251 P3-31 convertido · media de bote en Hoy desde 2 días', () => {
   st.bote.push(bote('b1', '2026-12-20', 4000), bote('b2', '2026-12-21', 6000));
   const html = hoyHtml(st);
   assert.match(html, /home-month/);
-  assert.match(html, /media 50,00/);
+  assert.match(html, /Media por día trabajado[\s\S]*?50,00/);
 });
 
 test('v251 P3-31 convertido · Calendario Mes con selector y etiqueta de día', async () => {

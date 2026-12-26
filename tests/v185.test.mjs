@@ -36,7 +36,7 @@ const finanzasHtml=st=>createViewFinanzas({...base(st),
 
 test('v185: Hoy pinta el resumen «Este mes» con importes enteros',()=>{
   const html=hoyView(seed()).renderHoy();
-  assert.match(html,/home-month-stats/);
+  assert.match(html,/home-month-tiles/); // v261
   assert.match(html,/Este mes/);
 });
 test('v185: Finanzas pinta gráfico y su tabla accesible oculta',()=>{

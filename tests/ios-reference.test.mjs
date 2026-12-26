@@ -45,8 +45,8 @@ test('[texto] referencia iOS: Ajustes empieza Cuenta, Datos, Dinero, Turnos, Apa
 });
 
 test('[texto] referencia iOS: Añadir fijo y Nuevo gasto con Transferencia', () => {
-  assert.match(misc, /const dinero = \['gasto', 'ingreso', 'transfer'\]/); // v217 S2
-  assert.match(misc, /const trabajo = \['bote', 'shift', 'hora'\]/);
+  assert.match(misc, /tile\('gasto'/); // v261 rejilla
+  assert.match(misc, /small\('hora'/); // v261 ajuste de bolsa fila pequeña
   assert.match(misc, />Dinero</); assert.match(misc, />Trabajo</);
   assert.match(dinero, /data-kind="mover">Transferencia</); // v193: visible «Transferencia», kind interno intacto
   assert.match(dinero, /Nuevo gasto/);

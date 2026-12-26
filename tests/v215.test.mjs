@@ -52,11 +52,11 @@ test('v215 · cabecera nativa: icono, título y chevron tocables a las cuentas',
 test('v215 · desglose por cuentas que suma el total, excluida marcada', () => {
   const st = seed();
   const hero = heroOf(createViewHoy(base(st)).renderHoy());
-  assert.match(hero, /<ul class="patrimonio-accounts" aria-label="Desglose por cuentas">/);
+  assert.match(hero, /home-account-tiles/); // v261: cuentas en tiles
   let sum = 0;
   for (const a of st.accounts) {
     const bal = M.accountBalance(st, a); sum += bal;
-    assert.ok(hero.includes(`patrimonio-account-name">${a.name}`), a.name);
+    assert.ok(hero.includes(`fin-tile-label">${a.name}`), a.name); // v261
     assert.ok(hero.includes(M.fmtEUR(bal)), `${a.name} ${M.fmtEUR(bal)}`);
   }
   assert.equal(sum, M.forecast(st, TODAY).total);
@@ -70,15 +70,15 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
   assert.match(css, /\.patrimonio-hero\{/);
   assert.match(css, /\.patrimonio-amount\{[^}]*font-size:max\(var\(--fs-hero-amount\),min\(/); // v222 rol protagonista
   assert.match(css, /\.patrimonio-amount\{[^}]*vw/);
-  assert.match(css, /\.patrimonio-account-amount\{[^}]*vw[^}]*tabular-nums|\.patrimonio-account-amount\{[^}]*tabular-nums[^}]*vw/);
-  assert.match(css, /\.patrimonio-account\{[^}]*border-top:1px solid var\(--hairline\)/);
+  assert.match(css, /\.fin-tile-value\{[^}]*cqw/); // v261: tiles por ancho real
+  assert.match(css, /\.home-account-tiles/); // v261: cuentas en tiles
   // Sin barra de color bajo la cifra (regla de Adri desde la spec iOS).
-  const block = css.slice(css.indexOf('v215'));
+  const block = css.slice(css.indexOf('v215'), css.indexOf('v261')); // v261: la barra fina es del mes en Este mes, no bajo la cifra
   assert.doesNotMatch(block, /linear-gradient\(90deg|height:4px|height:3px/);
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

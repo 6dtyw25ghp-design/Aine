@@ -82,8 +82,9 @@ test('v195 · Hoy: menos aire bajo el hero, «Cerrar el día» elevado y vencido
   st.shifts = [{ id: 's1', date: real, type: 'previsto', start: '00:00', end: '00:01' }];
   st.scheduled = [{ id: 'v1', name: 'Taller', date: M.addDays(real, -14), amountCents: 12113, kind: 'gasto' }];
   const html = hoyHtml(st);
-  // v220: Tu semana/Cerrar el día va tras Este mes, antes de Lo que viene.
-  assert.ok(html.indexOf('Este mes') < html.indexOf('Cerrar el día'));
+  // v261: la franja del día va tras Mi dinero y antes de Este mes;
+  // elevada, Cerrar el día queda alto y los vencidos nunca debajo.
+  assert.ok(html.indexOf('Cerrar el día') < html.indexOf('Este mes'));
   assert.ok(html.indexOf('Cerrar el día') < html.indexOf('Lo que viene'));
   assert.match(html, /Venció hace 14 días/);
   // v196: medida real en el E2E «geometría v180-v195».
@@ -197,6 +198,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v262'/);
 });

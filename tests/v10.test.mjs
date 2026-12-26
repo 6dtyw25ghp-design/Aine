@@ -86,7 +86,7 @@ test('2 chips repetir: rejilla 7 columnas y pie de hoja con aire', () => {
 test('3 KPI Hoy: sin ellipsis, reparto y etiquetas cortas', () => {
   const hoy = createViewHoy(base(seed())).renderHoy();
   assert.doesNotMatch(hoy, /Vacaciones|Bolsa de horas/); // v13: salen de Hoy
-  assert.match(hoy, /Horas y vacaciones/);
+  assert.doesNotMatch(hoy, /Horas y vacaciones/); // v261
   // v220: sin tiles bajo Mi dinero.
   assert.doesNotMatch(css, /\.home-tiles\{/);
   assert.match(css, /\.spend-hero \.spend-amount\{[^}]*white-space:nowrap/);
@@ -104,7 +104,7 @@ test('5 Hoy: sin chip Sin apuntar redundante y Este mes legible', () => {
   assert.doesNotMatch(hoy, /day-chip sin-apuntar/);
   assert.match(hoy, /<h2>Este mes<\/h2>/);
   assert.match(hoy, />Diciembre</);
-  assert.match(hoy, /home-month-stats/);
+  assert.match(hoy, /home-month-tiles/); // v261: Este mes en tiles
   assert.match(hoy, /Puedes gastar/); // v220: bajo Banco
 });
 test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto', () => {

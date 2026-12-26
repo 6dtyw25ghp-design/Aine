@@ -568,7 +568,7 @@ test('[texto] rediseño: dashboard Hoy, onboarding guiado, Finanzas y Calendario
 });
 
 test('[texto] pulido fino: Hoy completo, toast por tipo, semana rápida', () => {
-  assert.match(app, /Horas y vacaciones/);
+  assert.doesNotMatch(app, /Horas y vacaciones/); // v261
   assert.match(app, /Lo que viene/);
   assert.match(app, /toast-check \$\{kind\}/);
   assert.match(app, /week-bote/);
@@ -647,7 +647,7 @@ test('[texto] módulos reales: ningún helper usado sin importar (la concatenaci
     }
   }
   const hoy = jsSources.find(s => s.name === 'view-hoy.js').text;
-  assert.match(app, /openDaySheet, syncClient, swipeRow, syncAlertState \} = ctx/);
+  assert.match(app, /openDaySheet, syncClient, swipeRow, syncAlertState, syncStatusText \} = ctx/); // v261: píldora sync
 });
 
 test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, sin rebote ni cola muerta', () => {

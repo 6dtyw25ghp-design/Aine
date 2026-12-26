@@ -15,11 +15,11 @@ test('v241 etiqueta acotada, sustituida en v242 por sin nombres', () => {
   const css = read('ios.css'), g = read('gestures.js');
   assert.doesNotMatch(css, /#tabbar \.tab-label\{/);
   assert.doesNotMatch(g, /class="tab-label"/);
-  assert.match(g, /aria-label="\$\{esc\(t\.label\)\}"/);
+  assert.match(g, /Pulsación larga: bote de hoy/); // v261: Añadir lo anuncia
 });
 
-test('v241 versión aine-v260', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+test('v241 versión aine-v262', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

@@ -12,7 +12,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
   const css = read('ios.css'), g = read('gestures.js');
   assert.doesNotMatch(g, /class="tab-label"/);
-  assert.match(g, /aria-label="\$\{esc\(t\.label\)\}"/);
+  assert.match(g, /Pulsación larga: bote de hoy/); // v261: Añadir lo anuncia
   assert.doesNotMatch(g, /rip\.className = 'ripple'/);
   assert.match(css, /#tabbar\{[^}]*min-height:52px;border-radius:26px/);
   assert.match(css, /#tabbar \.tabs\{min-height:52px;height:52px/);
@@ -23,8 +23,8 @@ test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
   assert.doesNotMatch(css, /#tabbar \.tab-label\{/);
 });
 
-test('v242 versión aine-v260', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+test('v242 versión aine-v262', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

@@ -45,10 +45,10 @@ test('v258-1 · Ir a un mes de Finanzas: año + rejilla, sin input month nativo'
   assert.match(finJump, /nav\.finMonth/);
 });
 
-test('v258-2 · orden nuevo: hero, acciones, cuentas, año, trabajo, pagos, gráfico, categorías, movimientos', () => {
+test('v258-2 · orden: hero, acciones, cuentas, año, pagos, gráfico, categorías, movimientos (v261 sin trabajo)', () => {
   const html = finHtml(seed());
   const marks = ['fin-hero', 'quick-actions', 'fin-cuentas', 'Resumen financiero',
-    'Trabajo y descanso', 'id="fin-pagos"', 'Ingresos y gastos · 6 meses',
+    'id="fin-pagos"', 'Ingresos y gastos · 6 meses',
     'id="fin-categorias"', 'id="fin-movimientos"'];
   const at = marks.map(m => html.indexOf(m));
   assert.ok(at.every(i => i >= 0), `faltan marcas: ${marks.filter((_, i) => at[i] < 0)}`);
@@ -75,11 +75,10 @@ test('v258-4 · inventario conservado una sola vez', () => {
     'add-recurring', 'add-scheduled', 'fin-filters', 'fin-pending', 'fin-cat-kind'])
     assert.ok(html.includes(`data-action="${action}"`), action);
   for (const label of ['Puedes gastar', 'Resumen financiero', 'Mes a mes',
-    'Bolsa de días libres', '1 de 95 días', 'Vacaciones', 'Bolsa de horas',
     'Pagos', 'Por categoría', 'Movimientos', 'Gestionar categorías'])
     assert.ok(html.includes(label), label);
   assert.equal((html.match(/data-action="quick-gasto"/g) || []).length, 1);
-  assert.equal((html.match(/>Bolsa de días libres</g) || []).length, 1);
+  assert.doesNotMatch(html, /Trabajo y descanso/); // v261: en Calendario
 });
 
 test('v258-5 · mes no actual sigue sin cifras de hoy', () => {
@@ -97,8 +96,8 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
   assert.match(css, /\.month-grid \.chip\{[^}]*min-width:0/);
 });
 
-test('v258-7 · versión aine-v260', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+test('v258-7 · versión aine-v262', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

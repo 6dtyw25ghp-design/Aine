@@ -103,7 +103,7 @@ test('2.1 Hoy: cabecera, orden, sin duplicados y aviso de copia en una fila', ()
   assert.doesNotMatch(html, /add-shift-today|quick-gasto/);
   // Cada dato una vez: fuera tarjetas El mes/Bote y el próximo pago repetido.
   assert.doesNotMatch(html, /<h2[^>]*>El mes<\/h2>|<h2[^>]*>Bote<\/h2>|Próximo pago|Bote por cobrar/);
-  assert.equal(count(html, 'Bolsa de horas'), 0); assert.match(html,/Horas y vacaciones/);
+  assert.equal(count(html, 'Bolsa de horas'), 0); assert.doesNotMatch(html,/Horas y vacaciones/); // v261: bolsas en Calendario
   assert.match(html, /Este mes/); assert.match(html, /data-scroll="fin-cuentas"/);
   assert.match(html, /data-scroll="fin-pagos"/);
   // Con seed completo, Hoy cabe en ~2 pantallas: pocas secciones.
@@ -178,7 +178,7 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
     'Por categoría', 'id="fin-movimientos"']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);
-  assert.equal(count(html, 'Por categoría'), 1);
+  assert.equal(count(html, '<summary>Por categoría'), 1); // v261 plegable
   const comida = html.slice(html.indexOf('Comida'), html.indexOf('Transporte'));
   assert.match(comida, /envelope-track/);
   assert.match(comida, /Sobre: te quedan/);

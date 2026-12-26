@@ -74,9 +74,10 @@ test('v259-3 · vacaciones 2027 de Adri: 49/49 naturales aunque el ajuste diga l
   assert.equal(work.vacation.planned, 49);
   assert.equal(work.vacation.enjoyed, 0);
   assert.equal(work.vacation.remaining, 0);
-  assert.equal(M.vacUsedCount(st, 2027), 49, 'Calendario y Finanzas, mismo contador');
+  assert.equal(M.vacUsedCount(st, 2027), 49, 'contador de Calendario');
+  // v261: Finanzas ya no duplica vacaciones; el 49/49 vive en Calendario.
   const html = finHtml(st, '2027-01');
-  assert.ok(html.includes('49 de 49 días'), 'Finanzas enseña 49/49');
+  assert.doesNotMatch(html, /49 de 49 días/);
 });
 
 test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', () => {
@@ -96,8 +97,8 @@ test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', 
   assert.equal(plan.countable, 5, 'el plan por rango también cuenta naturales');
 });
 
-test('v259-5 · versión aine-v260', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v260$/m);
+test('v259-5 · versión aine-v262', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v262$/m);
 });

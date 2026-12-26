@@ -24,7 +24,9 @@ test('A2 elevación por hora y cutoff', () => {
     st.shifts.push({id:'x',date:cut&&h<cut?'2026-12-11':'2026-12-12',type:'previsto',start:'09:00',end:'17:00'});
     const hm=homeModel(st, at('2026-12-12',h,m));
     assert.equal(hm.work.elevated,exp,`${h}:${m} cutoff ${cut}`);
-    assert.ok(exp ? hm.sections.indexOf('work') < hm.sections.indexOf('coming') : hm.sections.indexOf('work') > hm.sections.indexOf('month'));
+    // v261: franja del día tras hero, antes de Este mes y Lo que viene.
+    assert.ok(hm.sections.indexOf('workday') < hm.sections.indexOf('month'));
+    assert.ok(hm.sections.indexOf('workday') < hm.sections.indexOf('coming'));
   }
   assert.equal(HOME_ELEVATION.noEndHour,20);
 });

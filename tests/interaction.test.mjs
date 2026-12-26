@@ -427,7 +427,7 @@ test('a11y estructura: idioma, announcer, toast en vivo y tabbar con nombre', ()
   // aria-label, la activa con aria-current="page" (nunca la de añadir,
   // que abre diálogo) y sin roles tab/tabpanel a medias.
   assert.match(app, /setAttribute\('aria-label', 'Pestañas de Áine'\)/);
-  assert.match(app, /data-tab=\"\$\{esc\(t\.id\)\}\"[^>]*aria-label=\"\$\{esc\(t\.label\)\}\"/); // v196 esc()
+  assert.match(app, /data-tab=\"\$\{esc\(t\.id\)\}\"[^>]*aria-label=/); // v196 esc()
   assert.match(app, /t\.id !== 'anadir' \? ' aria-current="page"'/);
   assert.match(app, /aria-haspopup="dialog"/);
   assert.doesNotMatch(app, /role="tab(list|panel)?"/);

@@ -34,7 +34,7 @@ test('v211/v242: sin nombres visibles (YouTube); nombre accesible intacto', () =
   assert.equal((html.match(/data-tab=/g) || []).length, 5);
   assert.equal((html.match(/class="ico"/g) || []).length, 5);
   for (const label of ['Hoy', 'Calendario', 'Añadir', 'Finanzas', 'Ajustes']) {
-    assert.ok(html.includes(`aria-label="${label}"`), `aria-label ${label}`);
+    assert.ok(html.includes(label === 'Añadir' ? 'aria-label="Añadir. Pulsación larga: bote de hoy"' : `aria-label="${label}"`), `aria-label ${label}`);
     assert.ok(!html.includes(`<span class="tab-label" aria-hidden="true">${label}</span>`),
       `sin etiqueta visible ${label} (v242 YouTube, sustituye a v235)`);
   }
@@ -61,6 +61,6 @@ test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v260'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v260'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v262'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v262'/);
 });
