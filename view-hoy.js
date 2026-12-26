@@ -215,6 +215,7 @@ export function createViewHoy(ctx) {
         ${tile('Media por día trabajado', media === null ? '—' : M.fmtEUR(media))}
       </div>
       ${!ms.entra && !ms.sale && !ms.bote.totalCents ? '<p class="muted small home-month-empty">Este mes aún está en blanco: cuando apuntes algo con el botón central, aquí verás cómo va.</p>' : ''}
+      <p class="home-month-progress-label" aria-hidden="true">Día ${day} de ${daysInMonth}</p>
       <div class="home-month-progress" role="progressbar" aria-label="Mes transcurrido: día ${day} de ${daysInMonth}" aria-valuemin="0" aria-valuenow="${pct}" aria-valuemax="100" aria-valuetext="${pct} % del mes"><i data-w="${pct}"></i></div>
       ${hm.month.budgets.map(b=>`<div class="home-budget" aria-label="Sobre ${esc(b.category)}: ${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)}, ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro del sobre'}">
         <span class="grow">${esc(b.category)} <small>${M.fmtEUR(b.spentCents)} de ${M.fmtEUR(b.limitCents)} · ${b.level==='over'?'sobrepasado':b.level==='near'?'cerca del techo':'dentro'}</small></span>

@@ -1,5 +1,22 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v279
+
+## Etiqueta «Día X de Y» en Este mes (2026-12-26)
+
+Hecho:
+- Hoy → Este mes: la barra azul del mes transcurrido lleva etiqueta
+  visible y dinámica «Día X de Y» (26 de 31 hoy; febrero 28/29 y
+  meses de 30 incluidos), discreta sobre la barra. La lectura
+  accesible sigue solo en el progressbar, sin duplicar.
+- Test en rojo primero (`tests/v279.test.mjs`).
+
+Parcial:
+- Verificación en el iPhone de Adri: pendiente de su veredicto.
+
+No hecho:
+- Cifras, sync, Supabase/SQL, formato y ledger intactos.
+
 # Cambios · aine-v278
 
 ## Llave suelta en Datos y CSV bancario por concepto (2026-12-26)
@@ -142,23 +159,3 @@ No hecho:
   de animaciones espera el cristal apagado durante el plegable.
 - **Parcial:** veredicto en iPhone y WebKit siguen pendientes; nada declarado «verificado en iPhone».
 - **No hecho:** sin tocar cifras, formato, sync, Supabase/SQL, cifrado, ledger, tombstones, scripts viejos ni workflows reales (la copia manual de los preparados sigue siendo de Adri).
-
-# Cambios · aine-v271
-
-## 2026-12-26
-
-- **Hecho:** el bote pendiente de hoy ya no se cuenta dos veces en el
-  cierre previsto ni en la previsión de bote de Finanzas: un turno
-  previsto con bote apuntado no suma la media encima de su importe real.
-- **Hecho:** IndexedDB reconoce un cambio solo de ajustes más nuevo que
-  el espejo local (las marcas por clave no se leían) y ya no lo pisa al
-  arrancar.
-- **Hecho:** el estado de sincronización ya no promete «se reintentará
-  solo» en errores permanentes (permiso, cuenta, tamaño).
-- **Hecho:** fuera texto y acciones muertas (modo de vacaciones que ya
-  no existe, dos exportaciones sin uso) y el contador
-  de vacaciones usadas coincide con la bolsa si un día tiene bote.
-- **Parcial:** verificado con tests de comportamiento y suite; el
-  veredicto en iPhone sigue pendiente.
-- **No hecho:** sin tocar formato de datos, Supabase/SQL, cifrado,
-  ledger, tombstones, scripts viejos ni workflows reales.
