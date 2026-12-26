@@ -1321,6 +1321,35 @@ export function incomeYearBreakdown(st, year) {
     nominaCount: sum('nominaCount'), boteDays: sum('boteDays'),
     otrosCount: sum('otrosCount'), botePendienteCents: sum('botePendienteCents') };
 }
+// Resumen financiero del año (v257, Adri): ingresos ya clasificados
+// arriba + gastos registrados y neto, sin transferencias (monthSummary
+// ya las excluye de Entra/Sale). Las medias dividen entre los meses
+// transcurridos del año en curso y entre 12 en un año cerrado; en un
+// año futuro no hay media (null), no un cero inventado. El porcentaje
+// ahorrado solo existe si hay ingresos y gastos registrados: sin
+// gastos apuntados sería un 100 % falso. Céntimos enteros.
+export function financialYearSummary(st, year, today = todayStr()) {
+  const y = Math.round(Number(year));
+  const income = incomeYearBreakdown(st, y);
+  const months = income.months.map(m => {
+    const expenseCents = monthSummary(st, m.period).sale;
+    return { ...m, incomeCents: m.totalCents, expenseCents,
+      netCents: m.totalCents - expenseCents };
+  });
+  const incomeCents = income.totalCents;
+  const expenseCents = months.reduce((s, m) => s + m.expenseCents, 0);
+  const netCents = incomeCents - expenseCents;
+  const ref = isDateStr(today) ? today : todayStr();
+  const refYear = Number(ref.slice(0, 4));
+  const elapsedMonths = !Number.isFinite(y) || y > refYear ? 0
+    : y < refYear ? 12 : Number(ref.slice(5, 7));
+  const avg = cents => elapsedMonths ? Math.round(cents / elapsedMonths) : null;
+  return { year: y, months, income, incomeCents, expenseCents, netCents,
+    elapsedMonths, avgIncomeCents: avg(incomeCents),
+    avgExpenseCents: avg(expenseCents), avgNetCents: avg(netCents),
+    savedPct: incomeCents > 0 && expenseCents > 0
+      ? Math.round(netCents / incomeCents * 1000) / 10 : null };
+}
 // Previsión de bote al cierre del mes en curso (v11 Fase 5.1): bote ya
 // cobrado + media por día trabajado × turnos previstos que quedan.
 // Fuera del mes en curso, sin media o sin previstos: null, no se pinta.
@@ -1550,6 +1579,57 @@ export function vacUsedCount(st, year) {
     n++;
   }
   return n;
+}
+
+// Trabajo y descanso del año (v257, Adri): bolsa de días libres con
+// objetivo de 95 días tipo «libre» por año natural. Las vacaciones
+// van aparte con su cupo de Ajustes y NO suman a los 95. Solo se
+// cuentan días marcados, una vez por fecha; un día con bote es
+// trabajado aunque también conste libre. Pasado/hoy = disfrutado,
+// futuro = previsto. Sin campos nuevos: el objetivo libre admite un
+// settings.freeDaysTarget opcional y si falta vale 95.
+export const FREE_DAYS_TARGET = 95;
+export function workYearSummary(st, year, today = todayStr()) {
+  const y = Math.round(Number(year));
+  const prefix = `${String(y).padStart(4, '0')}-`;
+  const ref = isDateStr(today) ? today : todayStr();
+  const inYear = date => isDateStr(date) && date.startsWith(prefix);
+  const boteDates = new Set((st.bote || []).filter(b => inYear(b.date)).map(b => b.date));
+  const workedDates = new Set();
+  for (const sh of st.shifts || [])
+    if (sh.type === 'trabajado' && inYear(sh.date) && sh.date <= ref) workedDates.add(sh.date);
+  for (const date of boteDates) if (date <= ref) workedDates.add(date);
+  const boteDays = new Set((st.bote || [])
+    .filter(b => inYear(b.date) && b.date <= ref && b.status !== 'pendiente' && b.amountCents > 0)
+    .map(b => b.date)).size;
+  const laborables = st.settings?.vacationCountMode === 'laborables';
+  const vacationDate = date => {
+    if (!laborables) return true;
+    const dow = new Date(date + 'T12:00:00').getDay();
+    return dow !== 0 && dow !== 6 && !_holidayName(date, st.settings);
+  };
+  const datesOf = type => new Set((st.shifts || [])
+    .filter(sh => sh.type === type && inYear(sh.date) && !boteDates.has(sh.date) &&
+      (type !== 'vacaciones' || vacationDate(sh.date)))
+    .map(sh => sh.date));
+  const bag = (dates, target) => {
+    const enjoyed = [...dates].filter(date => date <= ref).length;
+    const total = dates.size;
+    return { target, total, enjoyed, planned: total - enjoyed,
+      remaining: target === null ? null : Math.max(0, target - total),
+      excess: target === null ? 0 : Math.max(0, total - target),
+      pct: target ? Math.min(100, Math.round(total / target * 100)) : null };
+  };
+  const rawFreeTarget = Math.round(Number(st.settings?.freeDaysTarget));
+  const freeTarget = Number.isFinite(rawFreeTarget) && rawFreeTarget > 0
+    ? Math.min(366, rawFreeTarget) : FREE_DAYS_TARGET;
+  const rawVacTarget = Math.round(Number(st.settings?.vacationDays));
+  const vacTarget = Number.isFinite(rawVacTarget) && rawVacTarget > 0
+    ? Math.min(LIMITS.MAX_VACATION_DAYS, rawVacTarget) : null;
+  return { year: y, workedDays: workedDates.size, boteDays,
+    free: bag(datesOf('libre'), freeTarget),
+    vacation: bag(datesOf('vacaciones'), vacTarget),
+    hoursBankMinutes: hoursBankMinutes(st) };
 }
 
 // --- Categorías: resumen del mes y renombrar/borrar sin perder filas ---

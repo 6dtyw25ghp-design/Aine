@@ -1,3 +1,16 @@
+## aine-v249 · Tanda P1 auditoría externa: búsqueda, nombres, mes visto, vencidos, CSV y fecha efectiva
+
+- Hecho (P1-6): buscar una categoría lleva a Finanzas → «Por categoría» (`#fin-categorias`) con su tipo (gasto/ingreso), no a Ajustes raíz.
+- Hecho (P1-7): privacidad ya no dice pedir al administrador que borre la cuenta; dice que está «Borrar mi cuenta» en «Cuenta y sincronización».
+- Hecho (P1-8): un solo nombre, «Puedes gastar», también bajo Banco en Hoy (antes «Puedo gastar»); visible y aria unificados.
+- Hecho (P1-9): Finanzas fuera del mes en curso oculta lo de hoy (banner «Puedes gastar», cuentas, vencidos de cualquier mes, cuotas y «Con fecha fija»); quedan resumen, pagos, categorías, gráfico y movimientos del mes visto.
+- Hecho (P1-10): vencidos, el recuento cuenta lo mismo que la suma (gastos) en Hoy y Finanzas; un ingreso vencido sigue listado sin inflar el número.
+- Hecho (P1-11): CSV del banco casa con pagos pendientes (importe exacto en céntimos, misma cuenta/tipo, vencimiento a ≤10 días, concepto parecido ordena). En revisión se sugiere «Este es tu pago X»: marcado solo si es único y claro; ambiguo, elige la persona o no enlaza. Al importar, el movimiento enlaza y el periodo queda apuntado sin duplicar ni descontar otra vez en la previsión.
+- Hecho (P1-12): fecha efectiva también en la comparación mismo tramo (Calendario) y al fijar saldo de cuenta (Hoy y hoja de cuenta); los valores por defecto del modelo usan la hora de cambio de día.
+- Hecho: tests primero en rojo (`tests/v249.test.mjs`, 11 casos, 10 en rojo antes; el guard «sin casar» ya pasaba). Expectativas históricas actualizadas explicándolo: nombre «Puedes gastar» (v10/v176/v183/v214/v215/v220/fase4/ui), privacidad (fase1), banner solo en mes en curso (v11-fase2) y de versión, sin borrar cobertura. v241 archivada (≤8 entradas).
+- Parcial: verificación suite Node 970/970, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v249 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone (buscar categoría, Finanzas en mes pasado, revisión CSV con enlace). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
+- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar (el enlace CSV usa el `link` de siempre); barra YouTube sin nombres y trisquel intactos. Dinero en céntimos enteros.
+
 ## aine-v248 · Tanda P0 auditoría externa: fusión sin borrar pagos, código E2E y mensaje honesto
 
 - Hecho (P0-1): la fusión entre aparatos ya no borra pagos. `paidPeriods`/`skippedPeriods` se fusionan periodo a periodo, `paidMovementId` de scheduled como entrada única y las patas de bote como conjunto de la fila ganadora; una entrada solo desaparece si su movimiento tiene tombstone (desapuntado de verdad). Meses distintos en cada aparato se unen (saldo −400 € en el caso reproducido, antes −200 €), mismo mes en ambos deja un solo movimiento (importes distintos = conflicto), apuntar manda sobre omitir y pagar en un aparato sobrevive a editar el nombre en el otro.

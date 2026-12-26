@@ -1,5 +1,14 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v257
+
+## Finanzas: resumen financiero completo y bolsa de días libres (Adri)
+
+- Hecho: «Ingresos en detalle» pasa a «Resumen financiero» en Finanzas, tras el resumen del mes. Mantiene nóminas/bote/otros y totales de mes y año, y añade gastos registrados y neto del mes y del año, media mensual con meses transcurridos (12 en año cerrado), porcentaje ahorrado registrado solo si hay ingresos y gastos apuntados, y «Mes a mes» con ingresos, gastos y neto. Transferencias fuera; Entra/Sale/Puedes gastar/saldos sin cambiar.
+- Hecho: bloque «Trabajo y descanso» del año visto con días trabajados confirmados, días con bote, bolsa de días libres X/95 (disfrutados, previstos, quedan o exceso y barra accesible), vacaciones aparte con el cupo de Ajustes (no suman a los 95) y saldo actual de bolsa de horas. Solo cuentan días marcados, una vez por fecha; día con bote = trabajado. Tests primero en rojo (`tests/v257.test.mjs`, 8 casos); expectativas históricas de versión y nombre de tarjeta actualizadas explicándolo, sin borrar cobertura. v249 archivada (≤8 entradas).
+- Parcial: suite Node 1025/1025, tsc 5.9.3 limpio, build `dist/` aine-v257 (46 archivos) y capturas Finanzas 320/390/430 claro+oscuro raíz 23px sin desborde. E2E Chromium 58/60: los 2 rojos preexistentes de v254/v255 (v75 Finanzas filas accionables a 320 y v75 Hoy «Lo que viene» alto 112); WebKit no lanzado. Falta el veredicto de Adri en su iPhone con texto grande y confirmar que los 95 son días «libre» sin contar vacaciones. Nada declarado «verificado en iPhone».
+- No hecho: Supabase, SQL, formato de datos, sync, cifrado, ledger, tombstones, scripts y workflows reales sin tocar; dinero en céntimos enteros.
+
 # Cambios · aine-v256
 
 ## Finanzas: ingresos en detalle, mes y año (Adri)
@@ -78,18 +87,3 @@
 - Parcial (P2-16): degradado inferior tras la barra para que el texto de detrás no compita, sin cambiar su forma ni opacarla: Adri pidió translúcida exactamente como YouTube (v244-245), así que la cápsula sigue igual y solo se vela el fondo bajo ella; su veredicto en iPhone manda. Parcial (P2-14): saldo de cuenta (con signo), saldo inicial de cuenta nueva, efectivo del bote mixto y gasto del día siguen con teclado del sistema: son importes secundarios o con signo y el teclado propio no encaja sin romper esas hojas.
 - Parcial: verificación suite Node 982/982, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v250 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
 - No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar; barra YouTube sin nombres, iconos iOS fijos, burbuja centrada y trisquel intactos. Dinero en céntimos enteros.
-
-# Cambios · aine-v249
-
-## Tanda P1 auditoría externa: búsqueda, nombres, mes visto, vencidos, CSV y fecha efectiva
-
-- Hecho (P1-6): buscar una categoría lleva a Finanzas → «Por categoría» (`#fin-categorias`) con su tipo (gasto/ingreso), no a Ajustes raíz.
-- Hecho (P1-7): privacidad ya no dice pedir al administrador que borre la cuenta; dice que está «Borrar mi cuenta» en «Cuenta y sincronización».
-- Hecho (P1-8): un solo nombre, «Puedes gastar», también bajo Banco en Hoy (antes «Puedo gastar»); visible y aria unificados.
-- Hecho (P1-9): Finanzas fuera del mes en curso oculta lo de hoy (banner «Puedes gastar», cuentas, vencidos de cualquier mes, cuotas y «Con fecha fija»); quedan resumen, pagos, categorías, gráfico y movimientos del mes visto.
-- Hecho (P1-10): vencidos, el recuento cuenta lo mismo que la suma (gastos) en Hoy y Finanzas; un ingreso vencido sigue listado sin inflar el número.
-- Hecho (P1-11): CSV del banco casa con pagos pendientes (importe exacto en céntimos, misma cuenta/tipo, vencimiento a ≤10 días, concepto parecido ordena). En revisión se sugiere «Este es tu pago X»: marcado solo si es único y claro; ambiguo, elige la persona o no enlaza. Al importar, el movimiento enlaza y el periodo queda apuntado sin duplicar ni descontar otra vez en la previsión.
-- Hecho (P1-12): fecha efectiva también en la comparación mismo tramo (Calendario) y al fijar saldo de cuenta (Hoy y hoja de cuenta); los valores por defecto del modelo usan la hora de cambio de día.
-- Hecho: tests primero en rojo (`tests/v249.test.mjs`, 11 casos, 10 en rojo antes; el guard «sin casar» ya pasaba). Expectativas históricas actualizadas explicándolo: nombre «Puedes gastar» (v10/v176/v183/v214/v215/v220/fase4/ui), privacidad (fase1), banner solo en mes en curso (v11-fase2) y de versión, sin borrar cobertura. v241 archivada (≤8 entradas).
-- Parcial: verificación suite Node 970/970, tsc 5.9.3 limpio, E2E Chromium 60/60, build dist/ aine-v249 y capturas 320/390/430 raíz 23px; falta el veredicto de Adri en su iPhone (buscar categoría, Finanzas en mes pasado, revisión CSV con enlace). Nada declarado «verificado en iPhone». C5 sigue sin desplegar: faltan variable `AINE_PAGES_ACTIONS=true` y Source=GitHub Actions.
-- No hecho: C2 sin activar; ledger en observación; registro público abierto sin tocar; espejo localStorage intacto; SCHEMA/formato de datos, SQL y producción Supabase sin tocar (el enlace CSV usa el `link` de siempre); barra YouTube sin nombres y trisquel intactos. Dinero en céntimos enteros.

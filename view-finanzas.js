@@ -149,26 +149,56 @@ export function createViewFinanzas(ctx) {
     </section>
 `;
 
-    // v256 (Adri): ingresos en detalle, mes visto y año completo.
-    // Total = «Entra» de siempre, clasificado nóminas/bote/otros.
+    // v256/v257 (Adri): resumen financiero, mes visto y año completo.
+    // Ingresos = «Entra» de siempre clasificado; gastos/neto son los
+    // registrados (Sale de monthSummary), sin transferencias.
     const incMes = M.incomeBreakdown(getState(), getFinMonth());
-    const incYear = M.incomeYearBreakdown(getState(), Number(getFinMonth().slice(0, 4)));
+    const finYear = M.financialYearSummary(getState(), Number(getFinMonth().slice(0, 4)), today());
+    const incYear = finYear.income;
+    const workYear = M.workYearSummary(getState(), finYear.year, today());
     const incRow = (label, cents, detail) => `<div class="fin-flow entra"><span class="flabel">${label}${detail ? ` <span class="muted small">· ${esc(detail)}</span>` : ''}</span><span class="fvalue pos">${fmtSignedEUR(cents, '+')}</span></div>`;
+    const moneyRow = (label, cents, cls = '') => `<div class="fin-flow ${cls}"><span class="flabel">${label}</span><span class="fvalue ${cls === 'sale' ? 'neg' : cents < 0 ? 'neg' : cents > 0 ? 'pos' : ''}">${cls === 'sale' ? fmtSignedEUR(cents, '−') : M.fmtEUR(cents)}</span></div>`;
     const incBlock = (d, totalLabel) => `
       ${incRow('Nóminas', d.nominaCents, d.nominaCount ? `${d.nominaCount} ${d.nominaCount === 1 ? 'nómina' : 'nóminas'}` : '')}
       ${incRow('Bote cobrado', d.boteCents, d.boteDays ? dias(d.boteDays) : '')}
       ${incRow('Otros ingresos', d.otrosCents, d.otrosCount ? `${d.otrosCount} ${d.otrosCount === 1 ? 'movimiento' : 'movimientos'}` : '')}
       <div class="queda-row"><span class="flabel">${totalLabel}</span><span class="fvalue">${M.fmtEUR(d.totalCents)}</span></div>
       ${d.botePendienteCents ? `<p class="muted small mt-8">Bote pendiente de cobrar: ${M.fmtEUR(d.botePendienteCents)} (no suma hasta cobrarlo).</p>` : ''}`;
+    const dayWord = n => n === 1 ? 'día' : 'días';
+    const bagDetail = bag => `${bag.enjoyed} ${bag.enjoyed === 1 ? 'disfrutado' : 'disfrutados'} · ${bag.planned} ${bag.planned === 1 ? 'previsto' : 'previstos'} · ${bag.excess ? `${bag.excess} ${dayWord(bag.excess)} de exceso` : `quedan ${bag.remaining}`}`;
+    const bagRow = (label, bag) => `
+      <div class="fin-bag">
+        <div class="fin-flow"><span class="flabel">${label}</span><span class="fvalue">${bag.target === null ? `${bag.total} ${dayWord(bag.total)} marcados` : `${bag.total} de ${bag.target} ${dayWord(bag.target)}`}</span></div>
+        ${bag.target === null ? '<p class="muted small mt-8">Sin cupo fijado en Ajustes.</p>' : `
+        <div class="fin-progress" role="progressbar" aria-label="${label}: ${bag.total} de ${bag.target} días" aria-valuemin="0" aria-valuenow="${Math.min(bag.total, bag.target)}" aria-valuemax="${bag.target}" aria-valuetext="${bag.total} de ${bag.target} días, ${bag.pct} %"><i data-w="${bag.pct}"></i></div>
+        <p class="muted small mt-8">${bagDetail(bag)} · ${bag.pct} %</p>`}
+      </div>`;
+    const pctText = finYear.savedPct === null ? null
+      : `${String(finYear.savedPct).replace('.', ',')} %`;
     const ingresos = `
-    <section class="card fin-summary" aria-label="Ingresos en detalle">
-      <h2 class="fin-card-title">Ingresos en detalle</h2>
+    <section class="card fin-summary" aria-label="Resumen financiero">
+      <h2 class="fin-card-title">Resumen financiero</h2>
       <h3 class="pay-group-title">${capFirst(monthLabel)}</h3>
       ${incBlock(incMes, `Total ${monthLabel}`)}
-      <h3 class="pay-group-title">Año ${incYear.year}</h3>
-      ${incBlock(incYear, `Total ${incYear.year}`)}
+      ${moneyRow('Gastos registrados', ms.sale, 'sale')}
+      ${moneyRow('Neto registrado del mes', ms.queda)}
+      <h3 class="pay-group-title">Año ${finYear.year}</h3>
+      ${incBlock(incYear, `Total ${finYear.year}`)}
+      ${moneyRow('Gastos registrados', finYear.expenseCents, 'sale')}
+      ${moneyRow('Neto registrado', finYear.netCents)}
+      ${finYear.elapsedMonths ? `
+      <p class="muted small mt-8">Media mensual (${finYear.elapsedMonths} ${finYear.elapsedMonths === 1 ? 'mes transcurrido' : 'meses transcurridos'}): ingresos ${M.fmtEUR(finYear.avgIncomeCents)} · gastos ${M.fmtEUR(finYear.avgExpenseCents)} · neto ${M.fmtEUR(finYear.avgNetCents)}.</p>` : '<p class="muted small mt-8">Media mensual: el año aún no ha empezado.</p>'}
+      ${pctText === null
+        ? '<p class="muted small mt-8">Porcentaje ahorrado registrado: aún no calculable sin ingresos y gastos registrados.</p>'
+        : `<div class="fin-flow"><span class="flabel">Porcentaje ahorrado registrado</span><span class="fvalue ${finYear.savedPct < 0 ? 'neg' : 'pos'}">${pctText}</span></div>`}
       <details class="fold"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body">${incYear.months.map(m => `<div class="fin-flow entra"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue pos">${fmtSignedEUR(m.totalCents, '+')}</span></div>`).join('')}</div></details>
+      <div class="fold-body">${finYear.months.map(m => `<div class="fin-month-row"><div class="fin-flow"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue ${m.netCents < 0 ? 'neg' : m.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(m.netCents)}</span></div><p class="muted small">Ingresos ${fmtSignedEUR(m.incomeCents, '+')} · Gastos ${fmtSignedEUR(m.expenseCents, '−')} · Neto ${M.fmtEUR(m.netCents)}</p></div>`).join('')}</div></details>
+      <h3 class="pay-group-title">Trabajo y descanso ${finYear.year}</h3>
+      <div class="fin-flow"><span class="flabel">Días trabajados confirmados (${workYear.boteDays} con bote)</span><span class="fvalue">${workYear.workedDays}</span></div>
+      ${bagRow('Bolsa de días libres', workYear.free)}
+      ${bagRow('Vacaciones', workYear.vacation)}
+      <p class="muted small mt-8">Las vacaciones van aparte y no suman a la bolsa de días libres.</p>
+      <div class="fin-flow"><span class="flabel">Bolsa de horas (saldo actual)</span><span class="fvalue">${M.fmtHours(workYear.hoursBankMinutes)}</span></div>
     </section>
 `;
     const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);

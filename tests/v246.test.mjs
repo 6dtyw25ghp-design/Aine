@@ -38,8 +38,8 @@ test('v246 iconos de barra como iOS (SF en contorno), trisquel intacto', () => {
   assert.match(css, /#tabbar \.pill-bg\{top:6px;height:40px/);
 });
 
-test('v246 versión aine-v256', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v256'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v256'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v256$/m);
+test('v246 versión aine-v257', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v257'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v257'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v257$/m);
 });

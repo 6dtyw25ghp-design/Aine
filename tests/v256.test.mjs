@@ -56,16 +56,16 @@ test('v256-2 · desglose año: suma los meses y detalla por mes', () => {
 });
 test('v256-3 · Finanzas pinta apartado Ingresos con mes, año y totales', () => {
   const html = finHtml(seed());
-  assert.match(html, /aria-label="Ingresos en detalle"/);
-  assert.match(html, /Ingresos en detalle/);
+  assert.match(html, /aria-label="Resumen financiero"/);
+  assert.match(html, /Resumen financiero/);
   assert.ok(html.includes(M.fmtEUR(149500)), 'total mes');
   assert.ok(html.includes(M.fmtEUR(143238 + 145000 + 7500 + 2000)), 'total año');
   assert.match(html, /Nóminas/); assert.match(html, /Bote cobrado/);
   assert.match(html, /Otros ingresos/); assert.match(html, /Total 2026/);
   assert.match(html, /pendiente de cobrar/);
 });
-test('v256-4 · versión aine-v256', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v256'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v256'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v256$/m);
+test('v256-4 · versión aine-v257', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v257'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v257'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v257$/m);
 });
