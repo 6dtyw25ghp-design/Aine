@@ -52,7 +52,7 @@ node --test tests/*.test.mjs
 node tests/count-tests.mjs    # conteo generado: comportamiento vs [texto]
 npx -y -p typescript@5.9.3 tsc --checkJs --noEmit -p jsconfig.json
 cd tests/e2e && npm install && npx playwright-core install chromium
-npm test                      # E2E; AINE_E2E_BROWSER=webkit para Safari
+npm test                      # E2E; AINE_E2E_BROWSER=webkit; AINE_E2E_ROOT=dist sirve dist/
 node capturas-version.mjs --version v251 --out /tmp/aine-v251-capturas # --widths/--themes/--tabs/--font; sustituye a capturas-vNNN.mjs
 ```
 

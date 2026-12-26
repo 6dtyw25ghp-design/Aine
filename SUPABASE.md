@@ -271,20 +271,15 @@ en `docs/bloque-c-migracion-rollback.sql` y no re-concede nada a
   para nada; si alguna vez se filtra, hay que rotarla en el panel de
   Supabase.
 
-## Endurecimiento del proyecto (uso privado)
+## Endurecimiento del proyecto
 
-La clave publishable es pública y el alta de cuentas, si está abierta,
-permite a cualquiera crear una cuenta en tu proyecto (no puede ver datos
-ajenos por RLS, pero consume cuota y ensucia el proyecto). Si Áine es solo
-para ti o para unas pocas personas conocidas:
+El registro público queda abierto por decisión de Adri (2026-12-18):
+otra persona puede usar Áine con sus propios datos y la RLS impide ver
+datos ajenos. No se apaga el alta; el endurecimiento compatible es:
 
-1. **Desactivar el alta abierta** una vez creadas las cuentas que hagan
-   falta: en el panel, **Authentication → Sign In / Providers → Email**,
-   apagar «Allow new users to sign up». Quien ya tiene cuenta sigue
-   entrando igual; para dar de alta a alguien nuevo se reactiva un momento
-   o se crea el usuario desde **Authentication → Users**.
-2. Si el alta debe seguir abierta, activar **captcha** (Authentication →
-   Bot and Abuse Protection) y mantener la confirmación por correo.
+1. **Captcha** (Authentication → Bot and Abuse Protection) si el alta
+   abierta empieza a atraer registros abusivos, manteniendo la
+   confirmación por correo.
 3. Contraseñas: Áine pide mínimo 8 caracteres al crear o cambiar la contraseña (entrar con una antigua de 6 sigue valiendo); el panel permite exigir
    más (Authentication → Policies / password requirements). Para una
    cuenta con tus finanzas, usa una contraseña larga y única.

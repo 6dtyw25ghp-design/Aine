@@ -85,7 +85,7 @@ test('v255-4 · workflows preparados: despliegue exige E2E y están al día', ()
   assert.match(pages, /e2e:[\s\S]*?cd tests\/e2e && npm test/);
   assert.match(ci, /e2e:[\s\S]*?browser: \[chromium, webkit\]/);
   // Guardia de suite al día con el tamaño real (v255: >1007).
-  assert.match(pages, /n>=1037/); assert.match(ci, /n>=1037/); // v259 guardia
+  assert.match(pages, /n>=1121/); assert.match(ci, /n>=1121/); // v259 guardia
   assert.match(pages, /typescript@5\.9\.3/); assert.match(ci, /typescript@5\.9\.3/);
 });
 
@@ -96,8 +96,8 @@ test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => 
   assert.match(css, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*-webkit-appearance:none;appearance:none;[^}]*border-radius:14px/);
 });
 
-test('v255 · versión y caché aine-v273', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v273'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v273'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v273$/m);
+test('v255 · versión y caché aine-v274', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v274'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v274'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v274$/m);
 });

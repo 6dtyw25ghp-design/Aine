@@ -24,7 +24,7 @@ test('v264-2 · cada hoja de apuntar tiene un solo guardar principal', () => {
   }
 });
 
-test('v264-3 · versión aine-v273', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v273'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v273$/m);
+test('v264-3 · versión aine-v274', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v274'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v274$/m);
 });

@@ -31,7 +31,19 @@ export function createActions(ctx) {
   'backup-remind': el => dispatch({ undo: false, persist: false,
     msg: 'Te lo recuerdo en 7 días.',
     mutate: () => { prefs.backupRemindAt = Date.now() + 7 * 864e5; savePrefs(); } }),
-  'fin-chart-month': el => dispatch({ undo:false, persist:false, mutate:()=>{ nav.chartSel=el.dataset.period; } }),
+  // v274: zona ampliada con pseudo; manda el centro más cercano (como chart-month).
+  'fin-chart-month': (el, e) => {
+    let period = el.dataset.period;
+    if (e?.detail && e.clientX) {
+      let best = Infinity;
+      for (const b of el.closest('.fin-chart-bars')?.querySelectorAll('[data-action="fin-chart-month"]') || []) {
+        const r = b.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - e.clientX);
+        if (d < best) { best = d; period = b.dataset.period; }
+      }
+    }
+    dispatch({ undo:false, persist:false, mutate:()=>{ nav.chartSel=period; } });
+  },
   'fin-filters': el => dispatch({ undo: false, persist: false,
     mutate: () => { nav.finFiltersOpen = !nav.finFiltersOpen; } }),
   'export-csv-movements': el => exportCSV('movements'),

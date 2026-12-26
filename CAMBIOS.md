@@ -1,5 +1,26 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v274
+
+## Revisión exhaustiva: UI, accesibilidad y código (Adri)
+
+- **Hecho:** setup —«Atrás» oculto ya no reserva fila en el paso 1, el
+  cambio de paso se anuncia (aria-live) y el foco va al título del paso—;
+  bienvenida compacta a texto grande para que «Fijar mi dinero» se vea
+  sin scroll a 320; chips «Repetir esta semana» de al menos 44px;
+  título de la barra compacta 44×44; meses del gráfico de Finanzas con
+  zona ampliada y selección por centro más cercano.
+- **Hecho:** `package.json` raíz honesto (ya no duplica el del E2E);
+  SUPABASE.md alineado con el registro público abierto; workflows
+  preparados con suelo de tests (1121) y tsc 5.9.3 al día, sin tocar
+  los reales; E2E puede servir `dist/` con `AINE_E2E_ROOT=dist`.
+  Test primero en rojo (`tests/v274.test.mjs`, 11 casos). v266 archivada (≤8 entradas).
+- **Parcial:** veredicto en iPhone y WebKit pendientes; nada declarado
+  «verificado en iPhone».
+- **No hecho:** cifras, formato, Supabase/SQL y su configuración,
+  cifrado, ledger, tombstones, scripts viejos, workflows reales,
+  registro público, barra YouTube/trisquel y paleta sin tocar.
+
 # Cambios · aine-v273
 
 ## Revisión exhaustiva: datos (Adri)
@@ -87,11 +108,3 @@
 - Hecho: «Añade esa pasada de diseño». Tokens compartidos de tarjeta/radio/margen en todas las páginas y hojas, cifras tabulares en importes con decimales un pelo menores solo en la cifra héroe de Hoy (mismo valor mostrado y accesible, € entero), color con significado fijo (verde entra, rojo suave sale/vencido, azul acción/hoy), iconos en contorno con el mismo trazo en tarjetas y hojas, micro-respuesta al tocar tarjetas tocables respetando movimiento reducido y barras de gráfico redondeadas con el mismo trazo. Paleta, trisquel y barra YouTube intactos. Test primero en rojo (`tests/v267.test.mjs`, 4 casos). v259 archivada (≤8 entradas).
 - Parcial: pendiente de cerrar suite/tsc/build/E2E/capturas comparativas de la tanda; falta el veredicto de Adri en su iPhone. Nada declarado «verificado en iPhone».
 - No hecho: cifras y fórmulas, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.
-
-# Cambios · aine-v266
-
-## Modo claro completo y accesibilidad (Adri)
-
-- Hecho: «Rediseña y arregla todo», punto 5. Foco visible con el azul de acción en claro y oscuro, cabeceras de plegables con objetivo de al menos 44px, tiles y sugerencias con fondo propio en modo claro y movimiento reducido respetado; nombres accesibles, aria-pressed en segmentados y estado de plegables nativo conservados. Test primero en rojo (`tests/v266.test.mjs`, 3 casos). v258 archivada (≤8 entradas).
-- Parcial: pendiente de cerrar suite/E2E/capturas claro/oscuro de esta tanda; VoiceOver real solo se confirma en su iPhone. Nada declarado «verificado en iPhone».
-- No hecho: cifras, formato, sync, Supabase, SQL, cifrado, ledger, tombstones, scripts y workflows reales sin tocar.

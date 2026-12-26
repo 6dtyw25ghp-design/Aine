@@ -79,8 +79,8 @@ test('1 UI: interruptor en crear/editar, etiqueta y excluidas fuera del margen',
   assert.match(fin, /Puedes gastar/);
 });
 test('2 chips repetir: rejilla 7 columnas y pie de hoja con aire', () => {
-  assert.match(css, /#s-repeat-days\{[^}]*display:grid[^}]*repeat\(7,minmax\(0,1fr\)\)[^}]*gap:6px/);
-  assert.match(css, /#s-repeat-days \.chip\{[^}]*min-width:0[^}]*min-height:44px/);
+  assert.match(css, /#s-repeat-days\{[^}]*display:grid[^}]*repeat\(auto-fit,minmax\(44px,1fr\)\)/);
+  assert.match(css, /#s-repeat-days \.chip\{[^}]*min-width:44px[^}]*min-height:44px/);
   assert.match(css, /\.sheet:has\(> \.sheet-foot\) \.sheet-scroll\{padding-bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
 });
 test('3 KPI Hoy: sin ellipsis, reparto y etiquetas cortas', () => {

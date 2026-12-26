@@ -26,8 +26,8 @@ test('v262-2 · fila Lo que viene compacta, Apuntar sigue ≥44', () => {
   assert.doesNotMatch(block, /\.pay-btn\{[^}]*height:(3\d|4[0-3])px/);
 });
 
-test('v262-3 · versión aine-v273', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v273'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v273'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v273$/m);
+test('v262-3 · versión aine-v274', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v274'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v274'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v274$/m);
 });

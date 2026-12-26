@@ -438,14 +438,19 @@ export const scenarios = [
           `${width} falta ${lab}: ${JSON.stringify(cal)}`);
       if (width === 390) assert.ok(cal.cellW >= 44, `celda 390: ${cal.cellW}`);
       if (width === 375) assert.ok(cal.cellW >= 41, `celda 375: ${cal.cellW}`);
-      // Editor de turno: 7 chips misma fila.
+      // Editor de turno: 7 chips ≥44px (v274: a 320 envuelven en 2 filas).
       await page.click('#tab-anadir'); await waitText(page, '¿Qué apuntas?', '#sheet-root');
       await page.locator('#sheet-root [data-menu="shift"]').click();
       await page.waitForSelector('#s-repeat-days .chip');
-      const tops = await page.evaluate(() =>
+      const chips = await page.evaluate(() =>
         [...document.querySelectorAll('#s-repeat-days .chip')]
-          .map(el => Math.round(el.getBoundingClientRect().top)));
-      assert.equal(new Set(tops).size, 1, `${width} chips tops ${tops}`);
+          .map(el => { const r = el.getBoundingClientRect();
+            return { top: Math.round(r.top), w: r.width, h: r.height }; }));
+      assert.equal(chips.length, 7, `${width} chips ${JSON.stringify(chips)}`);
+      assert.ok(chips.every(c => c.w >= 44 && c.h >= 44),
+        `${width} chips <44: ${JSON.stringify(chips)}`);
+      if (width >= 390) assert.equal(new Set(chips.map(c => c.top)).size, 1,
+        `${width} chips tops ${chips.map(c => c.top)}`);
       assert.deepEqual(errors, []); await ctx.close();
     }
   }],

@@ -321,22 +321,22 @@ export function createViewHoy(ctx) {
       <span class="suffix-wrap block"><input id="${id}" inputmode="decimal" placeholder="0,00" autocomplete="off">
       <span class="suffix">€</span></span><div class="help">${help}</div></div>`;
     const steps = [
-      () => `<p class="setup-step">Paso 1 de 3 · Tu dinero</p>
+      () => `<p class="setup-step" tabindex="-1">Paso 1 de 3 · Tu dinero</p>
         <p class="muted setup-intro">Fija lo que tienes de verdad ahora. Áine parte de ahí y no inventa saldos.</p>
         ${sameAccount ? '' : moneyField('En el banco tienes', 'su-bank', 'El saldo que ves hoy en tu banco. Puedes dejarlo vacío si prefieres fijarlo luego.')}
         ${moneyField('En efectivo tienes', 'su-cash', 'El dinero en mano. El bote cobrado entrará aquí.')}`,
-      () => `<p class="setup-step">Paso 2 de 3 · Tu jornada</p>
+      () => `<p class="setup-step" tabindex="-1">Paso 2 de 3 · Tu jornada</p>
         <p class="muted setup-intro">Con esto Áine calcula tu bolsa de horas: lo que trabajas de más o de menos.</p>
         <div class="field"><label for="su-work">Jornada de referencia (horas)</label>
         <input id="su-work" inputmode="decimal" value="${esc(draft.work)}">
         <div class="help">Tu turno normal. Si un día trabajas más, la diferencia suma a tu bolsa.</div></div>`,
-      () => `<p class="setup-step">Paso 3 de 3 · Tus vacaciones</p>
+      () => `<p class="setup-step" tabindex="-1">Paso 3 de 3 · Tus vacaciones</p>
         <p class="muted setup-intro">Para llevar la cuenta de los días que te quedan al año.</p>
         <div class="field"><label for="su-vac">Días de vacaciones al año</label>
         <input id="su-vac" inputmode="numeric" placeholder="Por ejemplo, 30" value="${esc(draft.vac)}">
         <div class="help">Pon tus días de vacaciones, o déjalo vacío o a 0 si no tienes o no lo sabes: Áine no precarga ninguno. Podrás cambiarlo en Ajustes cuando quieras.</div></div>`,
     ];
-    const paint = sheet => {
+    const paint = (sheet, focusStep = false) => {
       const body = $('.setup-body', sheet);
       body.innerHTML = steps[step]();
       if (step === 0) {
@@ -345,8 +345,10 @@ export function createViewHoy(ctx) {
       }
       $('.setup-dots', sheet).innerHTML = [0, 1, 2].map(i =>
         `<i class="${i === step ? 'active' : ''}"></i>`).join('');
-      $('#su-back', sheet).style.visibility = step ? 'visible' : 'hidden';
+      $('#su-back', sheet).hidden = step === 0; // v274: sin reservar fila
       $('#su-next', sheet).textContent = step === 2 ? 'Guardar y empezar' : 'Continuar';
+      $('#su-live', sheet).textContent = `Paso ${step + 1} de 3`;
+      if (focusStep) $('.setup-step', sheet)?.focus?.();
     };
     const collect = sheet => {
       if (step === 0) {
@@ -356,6 +358,7 @@ export function createViewHoy(ctx) {
       else draft.vac = $('#su-vac', sheet).value;
     };
     openSheet(`<h2>Vamos a dejar Áine lista</h2>
+      <p class="sr-only" id="su-live" aria-live="polite"></p>
       <div class="setup-dots" aria-hidden="true"></div>
       <div class="setup-body"></div>
       <div class="btn-row setup-nav">
@@ -363,7 +366,7 @@ export function createViewHoy(ctx) {
         <button class="btn" id="su-next">Continuar</button>
       </div>`, sheet => {
       paint(sheet);
-      $('#su-back', sheet).onclick = () => { collect(sheet); step = Math.max(0, step - 1); paint(sheet); };
+      $('#su-back', sheet).onclick = () => { collect(sheet); step = Math.max(0, step - 1); paint(sheet, true); };
       $('#su-next', sheet).onclick = () => {
         collect(sheet);
         // Validar todo antes de mutar (v202): texto no vacío que no
@@ -387,7 +390,7 @@ export function createViewHoy(ctx) {
             err('Revisa tu jornada: horas como 8, 7,5 o 7:30.'); return;
           }
         }
-        if (step < 2) { step++; paint(sheet); return; }
+        if (step < 2) { step++; paint(sheet, true); return; }
         // Vacaciones a 0 o vacío también terminan (v193).
         const v = String(draft.vac).trim() ? parseIntStrict(draft.vac) : 0;
         if (v === null) { err('Revisa tus días de vacaciones: un número o vacío.'); return; }

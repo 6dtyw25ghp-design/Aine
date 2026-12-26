@@ -7,7 +7,9 @@
 //   sin red (CI/sandbox sin localhost alcanzable); el service worker se
 //   instala igual desde las respuestas interceptadas.
 // AINE_E2E_EXECUTABLE apunta a un Chromium concreto si no hay navegador
-// descargado por Playwright.
+// descargado por Playwright. AINE_E2E_ROOT=dist sirve dist/ (lo que
+// despliega Pages) en vez de la raíz; el seed sigue saliendo del modelo
+// de la raíz.
 import http from 'node:http';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -24,9 +26,11 @@ export const routeMode = process.env.AINE_E2E_ROUTE === '1';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+export const serveRoot = process.env.AINE_E2E_ROOT
+  ? join(projectRoot, process.env.AINE_E2E_ROOT) : projectRoot;
 const fileFor = pathname => {
   const p = pathname === '/' ? '/index.html' : pathname;
-  return join(projectRoot, decodeURIComponent(p));
+  return join(serveRoot, decodeURIComponent(p));
 };
 
 export async function startServer() {
