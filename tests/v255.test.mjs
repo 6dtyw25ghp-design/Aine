@@ -97,7 +97,7 @@ test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => 
 });
 
 test('v255 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v286'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v286'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v286$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v287'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v287'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v287$/m);
 });

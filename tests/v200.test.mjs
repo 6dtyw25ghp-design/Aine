@@ -15,7 +15,7 @@ test('la página llena siempre el viewport (Ajustes corto incluido)', () => {
   const ios = read('ios.css');
   // Sin esto, el documento de Ajustes mide menos que la pantalla y
   // Safari recorta el área de referencia del fixed inferior.
-  assert.match(ios, /html,body\{min-height:100dvh\}/);
+  assert.match(ios, /html,body\{min-height:100dvh;background:var\(--bg\)\}/);
   assert.match(ios, /#app\{[^}]*min-height:100dvh/);
 });
 

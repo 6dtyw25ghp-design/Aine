@@ -30,7 +30,7 @@ test('v285 borde superior · banda fija opaca del color de la página en standal
     'alto = área segura, mínimo 12px (umbral de WebKit >10px)');
   assert.match(band[1], /background:var\(--bg\)/,
     'opaca y del color exacto de la página en claro y oscuro');
-  assert.doesNotMatch(band[1], /gradient|backdrop-filter|opacity/,
+  assert.doesNotMatch(band[1], /gradient|backdrop-filter|opacity:(?!1(?:;|$))/,
     'sin degradado, sin blur y sin translucidez propios');
   assert.match(band[1], /z-index:47/,
     'bajo la barra compacta (48) y sobre la página: al hacer scroll manda la compacta');

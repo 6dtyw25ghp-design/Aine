@@ -446,7 +446,7 @@ html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgba(0,0,0,.08);bo
    al alto visible real (100dvh) menos el hueco de siempre, subiendo
    su propio alto: el borde inferior queda idéntico en toda pestaña.
    Sin dvh (Safari antiguo) manda la regla base con bottom. */
-html,body{min-height:100dvh}
+html,body{min-height:100dvh;background:var(--bg)}
 @supports (height:100dvh){#tabbar{top:100dvh;bottom:auto;transform:translateY(calc(-100% - max(32px,calc(env(safe-area-inset-bottom) - 2px)))) translateZ(0)}}
 body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
 /* Hojas */
@@ -1353,5 +1353,4 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
    efecto del sistema y la banda no existe. La fecha deja el
    gris atenuado por contraste pleno. */
 #top-edge{height:0;overflow:hidden}
-html[data-standalone="1"] #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),12px);background:var(--bg);z-index:47}
-body.nav-animating #top-edge{opacity:.76}
+html[data-standalone="1"] #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),12px);background:var(--bg);z-index:47;pointer-events:auto;visibility:visible;opacity:1;transform:none}

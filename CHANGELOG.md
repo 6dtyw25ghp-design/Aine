@@ -1,3 +1,26 @@
+## aine-v287 · Banda superior siempre opaca (Adri: degradado en v286)
+
+Hecho:
+- Revisión completa de la receta iOS: meta «default» en index,
+  theme-boot y app.js sin black-translucent en runtime; banda
+  #top-edge fija, ancho completo, max(safe-area,12px), --bg
+  opaco, primer elemento del body y compacta opaca al scroll.
+- Desviaciones corregidas: la banda ya no baja a opacity .76
+  durante push/pop y declara pointer-events/visibility/opacity/
+  transform para hit-testear siempre; html comparte el fondo
+  opaco de body en claro y oscuro.
+- Test en rojo primero (tests/v287.test.mjs, 3 casos).
+
+Parcial:
+- Si el icono se añadió con black-translucent, iOS conserva ese
+  estilo hasta borrarlo y volver a añadirlo; ningún cambio web
+  lo sustituye en la instalación existente. Veredicto en iPhone
+  pendiente tras reinstalar con copia/sync al día.
+
+No hecho:
+- Cifras, formato, Supabase/SQL producción, cifrado, ledger y
+  tombstones sin tocar.
+
 ## aine-v286 · Revisión finita tras v285: degradado completo y año nuevo
 
 Hecho:
