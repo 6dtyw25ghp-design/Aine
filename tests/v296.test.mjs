@@ -3,16 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../'+f, import.meta.url), 'utf8');
 
-test('v296 Pixel motion tokens and patterns', () => {
+test('v298 iOS motion tokens (sustituye Pixel v296)', () => {
   const motion = read('motion.js');
-  assert.match(motion, /cubic-bezier\(0\.2, 0, 0, 1\)/);
-  assert.match(motion, /emphasizedDecelerate.*cubic-bezier\(0\.05, 0\.7, 0\.1, 1\)/s);
-  assert.match(motion, /emphasizedAccelerate.*cubic-bezier\(0\.3, 0, 0\.8, 0\.15\)/s);
-  assert.match(motion, /sharedAxisX|fadeThrough|containerTransform|predictiveBack/);
-  assert.match(read('gestures.js'), /fade-through|shared-axis/);
-  assert.match(read('sheets.js'), /container-transform|originRect/);
+  assert.match(motion, /nav: 'cubic-bezier\(0\.32, 0\.72, 0, 1\)'/);
+  assert.doesNotMatch(motion, /emphasized|sharedAxis|fadeThrough|containerTransform|predictiveBack|ripple/);
+  assert.match(read('gestures.js'), /NAV_MS = 350/);
 });
-
 test('v296 keep-alive in app, no shadow warm pages', () => {
   const nav = read('nav-cache.js');
   assert.doesNotMatch(nav, /attachShadow/);

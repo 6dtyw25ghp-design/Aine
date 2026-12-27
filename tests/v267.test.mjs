@@ -9,7 +9,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('v267-1 · tokens compartidos y ritmo único', () => {
   const css = src('ios.css');
   const block = css.slice(css.indexOf('v267'));
-  assert.match(block, /html\{[^}]*--card:var\(--surface\)[^}]*--radius-card:20px[^}]*--page-pad:20px/);
+  assert.match(block, /html\{[^}]*--card:var\(--surface\)[^}]*--radius-card:20px/); // v298 --page-pad muerto fuera);
   assert.match(block, /#app \.card\{[^}]*border-radius:var\(--radius-card\)/);
 });
 
@@ -29,12 +29,12 @@ test('v267-3 · color con significado, trazo único y micro-respuesta', () => {
   assert.match(block, /#app \.pos\{color:var\(--ok\)\}/);
   assert.match(block, /#app \.neg\{color:var\(--danger\)\}/);
   assert.match(block, /\.card \.svg-ico,\.sheet \.svg-ico\{stroke-width:2\}/);
-  assert.match(block, /button\.card:active,\.set-link:active\{transform:scale\(\.99\)\}/);
+  assert.match(block, /button\.card:active,\.set-link:active\{opacity:\.72\}/); // v298 press iOS sin encoger
   assert.match(block, /prefers-reduced-motion:reduce\)\{button\.card:active/);
   assert.match(block, /#app \.fin-chart-bar\{[^}]*border-radius:6px 6px 0 0/);
 });
 
-test('v267-4 · versión aine-v297', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v267-4 · versión aine-v298', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

@@ -173,15 +173,14 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
       if (!full || Math.abs(to-from)<.01) { progress=to; det.open=opening;
         det.classList.remove('fold-closing','fold-opening','fold-animating'); det.style.height=''; det.style.overflow=''; return; }
       foldAnimating++; document.body.classList.add('fold-animating','motion-animating');
-      const dur=Math.round(Math.min(400,Math.max(250,250+full*.18)));
-      const ease='cubic-bezier(0.2, 0, 0, 1)'; // Material emphasized
+      const dur=Math.round(Math.min(350,Math.max(250,250+full*.12)));
+      const ease='cubic-bezier(0.32, 0.72, 0, 1)'; // iOS
       const clip=p=>`inset(0 0 ${(1-p)*100}% 0 round 0 0 20px 20px)`;
-      // Shared-axis Y + clip: layout final una vez; por frame solo
-      // clip/transform/opacity. Hermanos FLIP para que lo de abajo
-      // acompañe sin animar height ni relayout por frame.
+      // iOS: inserción/fundido con clip; layout final una vez y por
+      // frame solo clip/opacity. Hermanos FLIP sin height por frame.
       anims.push(wrap.animate([
-        {clipPath:clip(from),opacity:String(.35+.65*from),transform:`translate3d(0,${(1-from)*-12}px,0)`},
-        {clipPath:clip(to),opacity:String(.35+.65*to),transform:`translate3d(0,${(1-to)*-12}px,0)`}],
+        {clipPath:clip(from),opacity:String(from)},
+        {clipPath:clip(to),opacity:String(to)}],
         {duration:dur,easing:ease,fill:'forwards'}));
       // FLIP ancestros: hermanos de det y de cada ancestro hasta la
       // raíz de scroll, solo topmost para no transformar dos veces.

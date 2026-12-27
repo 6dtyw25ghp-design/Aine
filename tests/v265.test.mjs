@@ -26,7 +26,7 @@ test('v265-3 · vacíos con mismo lenguaje visual', () => {
   assert.match(block, /\.search-suggest\{[^}]*min-height:44px/);
 });
 
-test('v265-4 · versión aine-v297', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v265-4 · versión aine-v298', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

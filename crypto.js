@@ -191,7 +191,6 @@ export const PASSPHRASE_WORDS = [
   'ignorancia','estudiar','alegre','amplificador','orbita','istmo','ballena','pimenton',
   'tenedor','marinero','verdad','aprender','serio','pedal','pico','planeta',
 ];
-export const PASSPHRASE_BITS = 60;
 export function generatePassphrase(words = 6) {
   const out = [];
   while (out.length < words) {

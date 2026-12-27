@@ -398,7 +398,7 @@ export function createSheetsDinero(ctx) {
     clone.animate([
       { opacity: 1, transform: 'translateY(0)' },
       { opacity: 0, transform: 'translateY(-6px)' },
-    ], { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }).finished.then(done, done);
+    ], { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).finished.then(done, done);
     setTimeout(done, 300);
   }
   function openPaySheet(type, id, period) {

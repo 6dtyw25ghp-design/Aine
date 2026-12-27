@@ -37,9 +37,9 @@ export function createToast(ctx) {
         const cs = cs0;
         node.style.animation = 'none';
         node.animate(
-          [{ transform: cs.transform === 'none' ? 'translate3d(0,0,0) scale(1)' : cs.transform, opacity: cs.opacity },
-           { transform: 'translate3d(0,10px,0) scale(.98)', opacity: 0 }],
-          { duration: 250, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' });
+          [{ transform: cs.transform === 'none' ? 'translate3d(0,0,0)' : cs.transform, opacity: cs.opacity },
+           { transform: 'translate3d(0,10px,0)', opacity: 0 }],
+          { duration: 250, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
       }
       setTimeout(() => {
         if (root.firstChild !== node) return;

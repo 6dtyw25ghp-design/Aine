@@ -17,7 +17,7 @@ test('v275-3 · filas: misma lista de transición al pulsar y al soltar', () => 
 });
 
 test('v275-4 · día del calendario: feedback .96, no .9 borroso', () => {
-  assert.match(src('ios.css'), /\.day:active\{transform:scale\(\.96\)\}/);
+  assert.match(src('ios.css'), /\.day:active\{opacity:\.72\}/); // v298 press iOS
   assert.doesNotMatch(src('ios.css'), /\.day:active\{transform:scale\(\.9\)\}/);
 });
 
@@ -27,10 +27,10 @@ test('v275-5 · pulsación larga Añadir: la escala gana a la regla del icono', 
 
 test('v275-6 · hoja sin opacity (solo translate) y entradas sin fill retenido', () => {
   const css = src('styles.css');
-  assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(100%\)\}to\{transform:translateY\(0\)\}\}/); // v276: entra desde abajo del todo, sin aparecer a 56px
+  assert.doesNotMatch(css, /@keyframes sheet-in/); // v298 WAAPI desde abajo, keyframe muerto fuera
   assert.doesNotMatch(css, /@keyframes sheet-(in|out|in-chained)\{[^}]*opacity/);
   assert.doesNotMatch(css, /\.sheet\{[^}]*animation:sheet-in/); // v292
-  assert.match(css, /\.toast\{[^}]*animation:toast-in 350ms var\(--spring-soft\) backwards/);
+  assert.match(css, /\.toast\{[^}]*animation:toast-in 300ms var\(--spring-soft\) backwards/);
 });
 
 test('v275-7 · oscurecido de hoja: solo el scrim, #app no anima opacity', () => {
@@ -85,6 +85,6 @@ test('v275-14 · plegable: altura sin opacity y contador a prueba de interrupci�
 
 test('v275-15 · encaje sin sobrepaso: segmentado, interruptor y swipe con ease-ios', () => {
   const css = src('styles.css');
-  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 300ms var\(--spring-soft\)/);
+  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 250ms var\(--spring-soft\)/);
   assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--ease-ios\)/);
 });

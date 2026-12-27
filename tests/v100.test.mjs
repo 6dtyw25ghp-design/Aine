@@ -14,7 +14,7 @@ const fuentes = readdirSync(root).filter(f => f.endsWith('.js')).map(read).join(
 
 // Clases que solo fijan tests sobre su CSS (heredadas: ya no las pinta ningún JS). Si se retiran,
 // hay que retirar también su aserción; mientras tanto no cuentan como muertas.
-const FIJADAS_POR_TESTS = new Set(['balance-row', 'unfixed', 'overdue-label']);
+const FIJADAS_POR_TESTS = new Set([]); // v298: balance-row/overdue-label retiradas
 
 test('v100 · ninguna clase de styles.css ni ios.css queda sin referencia en JS ni en index.html', () => {
   const todo = sinComentarios(css + ios);

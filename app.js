@@ -18,7 +18,7 @@ import { createActions } from './actions.js';
 import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled, createShowRescue } from './diagnostics.js';
 import { createPerfLog, createFrameProbe, installFrameProbe } from './perf.js';
-import { createNavCache, createDeferredRender } from './nav-cache.js'; import { installRipple } from './motion.js'; import { createApplyTheme, createChrome } from './chrome.js';
+import { createNavCache, createDeferredRender } from './nav-cache.js'; import { createApplyTheme, createChrome } from './chrome.js';
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
   scrollAfterPaint, scrollAfterRestore, syncCompactTitle, createCompactScroll } from './render-restore.js';
@@ -312,7 +312,7 @@ navCache = createNavCache({ getUI: () => ui, getPrefs: () => prefs,
 const { fillLazyFold, preparePage, makePage } = navCache;
 // ---------- Render y acciones ----------
 const showRescue = createShowRescue({ exportRawText, safeGet, STORE_KEY, LEGACY_STORE_KEY, corrupt, today });
-installRipple(document); function render() { if (document.querySelector('.sheet:not(.closing)')) return; // guardar no repinta antes de cerrar
+function render() { if (document.querySelector('.sheet:not(.closing)')) return; // guardar no repinta antes de cerrar
   // Clickjacking (v203 B5): boot.js ya pintó el aviso de marco.
   if (/** @type {import('./types.js').AineWindow} */ (window).__aineFramed) return;
   try { renderInner(); /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
@@ -388,7 +388,7 @@ function renderInner() {
   incomingPage.classList.add('active-page'); incomingPage.inert=false;
   incomingPage.removeAttribute('aria-hidden');
   app.insertBefore(incomingPage, host);
-  if (tabDir && !pushAnim && !reducedMotion() && incomingPage.animate) { document.body.classList.add('motion-animating','tab-switching'); incomingPage.animate([{transform:'scale(.92)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:210,delay:90,easing:'cubic-bezier(0.05, 0.7, 0.1, 1)',fill:'backwards'}).finished.then(()=>document.body.classList.remove('motion-animating','tab-switching'),()=>document.body.classList.remove('motion-animating','tab-switching')); }
+  // iOS: cambio de pestaña inmediato; solo viaja la pastilla de la barra.
   frameProbe.dom({ cache: navigationOnly ? (cachedPage ? 'hit' : 'miss') : 'na', nodes: Number(incomingPage.dataset.nodes || 0) });
   incomingPage.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
     .forEach(fillLazyFold);

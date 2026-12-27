@@ -1,3 +1,48 @@
+## aine-v290 · Animaciones iguales a iOS nativo (Adri: «igual, no parecido»; sobre todo ir hacia atrás)
+
+Hecho:
+- Inventario completo revisado una a una: push/pop con botón y
+  gesto de borde, cambio de pestaña y pastilla de la barra,
+  pulsación larga, hojas abrir/cerrar/arrastrar y encadenadas,
+  menús contextuales y confirmaciones, segmentados, plegables
+  (Tu semana incluida), swipe de mes y de filas, toast y banner
+  de actualización, título compacto, scroll-to-top, press
+  states, interruptores, búsqueda, onboarding y sync.
+- Atrás, causa del salto: el gesto movía la página sin vista
+  anterior debajo y al soltar se borraba el transform y el pop
+  nacía de cero. Ahora la vista anterior (foto del push) espera
+  debajo con paralaje −30 % y velo del 25 % que se retira con el
+  progreso, la actual sigue al dedo 1:1 con sombra de borde, se
+  decide por proyección (posición + velocidad) y el pop continúa
+  desde la posición y velocidad del dedo con duración de lo que
+  queda (350 ms la transición completa, curva iOS). Cancelar
+  devuelve ambas vistas a su sitio.
+- Valores nativos en el resto: hoja modal 350 ms y cierre
+  300 ms con la curva de navegación (antes 320/280 con ease-in),
+  menú contextual 300/250 ms, arrastre de hoja que asienta según
+  velocidad, segmentado e interruptor con muelle de 300 ms e
+  interruptor con geometría UISwitch (51×31, pomo 27, recorrido
+  20) y FLIP tras el render, plegables 250–380 ms, paging de mes por mitad o velocidad,
+  pulsación larga 500 ms, toast 350/250 ms, búsqueda sin doble
+  entrada, filas y botones que se resaltan/atenúan sin encogerse
+  (iOS no escala filas), indicador de actividad en la píldora de
+  sincronización y muelle de la pastilla con respuesta iOS.
+- Test en rojo primero (tests/v290.test.mjs); tests que fijaban
+  el mecanismo defectuoso actualizados sin borrar cobertura.
+
+Parcial:
+- Veredicto en su iPhone pendiente. Igual en parámetros y
+  comportamiento; el límite físico de una PWA (sin el compositor
+  ni los gestos del sistema de UIKit) puede hacer que la
+  sensación no sea idéntica a una app nativa en su aparato.
+- Flechas de mes/semana y colapso de fila al borrar siguen sin
+  paginar/colapsar como el gesto; anotado, no vendido como igual.
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL producción, cifrado,
+  ledger y tombstones sin tocar.
+
+
 ## aine-v289 · Título ligado al scroll, sin hueco ni recorte (Adri: degradado arreglado, «se ve mal la animación»)
 
 Hecho:

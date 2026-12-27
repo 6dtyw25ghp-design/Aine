@@ -52,7 +52,7 @@ export function effectiveToday(now = new Date(), cutoffHour = 0) {
   if (cut && d.getHours() < cut) d.setDate(d.getDate() - 1);
   return todayStr(d);
 }
-export const monthKey = s => s.slice(0, 7);
+const monthKey = s => s.slice(0, 7);
 export const daysInMonth = (y, m) =>
   [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] || 31;
 const eurFormatter = new Intl.NumberFormat('es-ES', {
@@ -117,6 +117,7 @@ export const parseEUR = text => {
   let t = String(text ?? '').trim().replace(/\u2212/g, '-');
   // v206: un solo € al principio o al final; espacios solo como miles
   // en grupos de 3 («1 234,56»); «12€34»/«1 2»/«- 12» ya no cuelan.
+  if ((t.match(/€/g) || []).length > 1) return null;
   t = t.replace(/^€\s*/, '').replace(/\s*€$/, '');
   if (t.includes('€')) return null;
   if (/\s/.test(t)) {
@@ -239,7 +240,7 @@ export function quickAmountsFor(st, source) {
 // «__proto__» como clave de un mapa de sobres se pierde en silencio al
 // asignar (v202): se rechaza como nombre de categoría en alta, sobre,
 // renombrado y normalización de importados, con mensaje claro.
-export const isReservedCategoryName = name => String(name ?? '').trim() === '__proto__';
+const isReservedCategoryName = name => String(name ?? '').trim() === '__proto__';
 export const DEFAULT_CATEGORIES = { gasto: ['Comida', 'Transporte', 'Casa', 'Ocio', 'Salud', 'Compras', 'Suscripciones', 'Otros'], ingreso: ['Nómina', 'Otros ingresos'] };
 // Categorías separadas Gasto/Ingreso; migra la lista única antigua sin perder nombres.
 export function normalizeCategories(raw) {
@@ -840,7 +841,7 @@ export const fmtHours = mins => {
 // --- Pagos ---
 // Periodicidad: cada 1, 2, 3, 6 o 12 meses desde un periodo ancla
 // (anchorPeriod; si falta, el mes de creación o el primer periodo pagado).
-export const EVERY_MONTHS_OPTIONS = Object.freeze([1, 2, 3, 6, 12]);
+const EVERY_MONTHS_OPTIONS = Object.freeze([1, 2, 3, 6, 12]);
 export const normalizeEveryMonths = v => {
   const n = numericValue(v);
   return n !== null && EVERY_MONTHS_OPTIONS.includes(Math.round(n)) ? Math.round(n) : 1;
@@ -938,6 +939,8 @@ export const isSkippedPeriod = (rec, period) =>
 export function recurringStatus(st, rec, period, today = todayStr()) {
   if (rec.paidPeriods?.[period]) return 'pagado';
   if (!isRecurringPeriod(rec, period)) return 'no-toca';
+  if (isPeriodStr(rec.anchorPeriod) && period < rec.anchorPeriod) return 'no-toca';
+  if (isDateStr(rec.endDate) && period > rec.endDate.slice(0, 7)) return 'no-toca';
   if (isSkippedPeriod(rec, period)) return 'omitido';
   const due = recurringDueDate(rec, period);
   if (due < today) return 'vencido';
@@ -1615,7 +1618,7 @@ export function vacUsedCount(st, year) {
 // trabajado aunque también conste libre. Pasado/hoy = disfrutado,
 // futuro = previsto. Sin campos nuevos: el objetivo libre admite un
 // settings.freeDaysTarget opcional y si falta vale 95.
-export const FREE_DAYS_TARGET = 95;
+const FREE_DAYS_TARGET = 95;
 export function workYearSummary(st, year, today = todayStr()) {
   const y = Math.round(Number(year));
   const prefix = `${String(y).padStart(4, '0')}-`;
@@ -2120,7 +2123,7 @@ const rowUnchanged = row => {
   return !!cached && sameJSONValue(cached.snapshot, rest);
 };
 const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
-export const MAX_FUTURE_SKEW_MS = 864e5; // 24 h (v216 F2)
+const MAX_FUTURE_SKEW_MS = 864e5; // 24 h (v216 F2)
 export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {}) {
   const L = cloneJSON(local) || emptyState();
   const C = cloneJSON(cloud) || emptyState();

@@ -128,7 +128,7 @@ test('v54 dispatch: persist/renderAfter se respetan también con deshacer', () =
 
 test('v54 interfaz: vencido legible, foco en text-input, barras sin re-animar', () => {
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(css, /html\[data-theme="dark"\] \.overdue-label\{color:var\(--[a-z][a-z0-9-]+\)\}/);
+  assert.doesNotMatch(css, /\.overdue-label/); // v298: CSS muerto fuera
   assert.doesNotMatch(css, /\.week-row/); // semana eliminada (Fase 4)
   assert.match(css, /\.text-input:focus-visible/);
   // v224 (Adri: simplifica animaciones): las barras ya no crecen al entrar.

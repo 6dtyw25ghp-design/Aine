@@ -64,8 +64,8 @@ test('v256-3 · Finanzas pinta apartado Ingresos con mes, año y totales', () =>
   assert.match(html, /Otros ingresos/); assert.doesNotMatch(html, /Total ingresos 2026/); // v282: el tile Ingresos ya es el total
   assert.match(html, /pendiente de cobrar/);
 });
-test('v256-4 · versión aine-v297', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v297'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v256-4 · versión aine-v298', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v298'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

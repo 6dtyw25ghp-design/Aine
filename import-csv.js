@@ -104,8 +104,9 @@ export function parseCsv(text, delimiter) {
 export function parseAmountCents(raw) {
   // v206: divisa solo como prefijo/sufijo único y espacios solo de
   // miles; «12eur34»/«1 2» ya no se leen como importes.
-  let t = String(raw ?? '').trim().replace(/[−–—]/g, '-')
-    .replace(/^(?:€|euros?|eur)\s*/i, '').replace(/\s*(?:€|euros?|eur)$/i, '');
+  let t = String(raw ?? '').trim().replace(/[−–—]/g, '-');
+  if ((t.match(/€|euros?|eur/gi) || []).length > 1) return null;
+  t = t.replace(/^(?:€|euros?|eur)\s*/i, '').replace(/\s*(?:€|euros?|eur)$/i, '');
   if (/€|eur/i.test(t)) return null;
   if (/\s/.test(t)) {
     if (!/^[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?:[.,]\d{1,2})?-?$/.test(t)) return null;
@@ -114,9 +115,10 @@ export function parseAmountCents(raw) {
   if (!t) return null;
   let neg = false;
   if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  let plus = false;
   if (t.startsWith('-')) { neg = true; t = t.slice(1); }
-  else if (t.startsWith('+')) t = t.slice(1);
-  if (t.endsWith('-')) { if (neg) return null; neg = true; t = t.slice(0, -1); }
+  else if (t.startsWith('+')) { plus = true; t = t.slice(1); }
+  if (t.endsWith('-')) { if (neg || plus) return null; neg = true; t = t.slice(0, -1); }
   if (/[+-]/.test(t)) return null;
   if (!/^[0-9.,]+$/.test(t) || !/\d/.test(t)) return null;
   const lastDot = t.lastIndexOf('.'), lastComma = t.lastIndexOf(',');
@@ -645,6 +647,18 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     if (!Number.isInteger(i.amountCents) || i.amountCents <= 0 ||
         i.amountCents > LIMITS.MAX_CENTS)
       throw new Error('Una fila tiene un importe no válido: revisa la importación.');
+    if (i.csvType === 'bote' && i.kind !== 'ingreso')
+      throw new Error('Una fila de bote viene como gasto: corrige el archivo, el bote no puede entrar como ingreso.');
+  }
+  // v298: importar bote sobre un día con bote distinto no lo pisa en
+  // silencio; se avisa y no entra nada (validación antes de mutar).
+  const boteTotals = new Map();
+  for (const i of chosen) if (i.csvType === 'bote' && !i.payLink)
+    boteTotals.set(i.date, (boteTotals.get(i.date) || 0) + i.amountCents);
+  for (const [date, total] of boteTotals) {
+    const existing = (st.bote || []).find(b => b.date === date);
+    if (existing && existing.amountCents !== total)
+      throw new Error(`El bote del ${date} ya está apuntado con otro importe: revisa la importación para no pisarlo.`);
   }
   if (st.movements.length + chosen.length > LIMITS.MAX_ROWS_PER_COLLECTION)
     throw new Error('Con esto superarías el máximo de movimientos que Áine guarda.');

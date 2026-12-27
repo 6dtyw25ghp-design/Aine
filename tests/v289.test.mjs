@@ -74,8 +74,8 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
     'renderInner sincroniza la compacta antes de entregar el frame');
 });
 
-test('v289 versión aine-v297', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v297'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v289 versión aine-v298', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v298'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

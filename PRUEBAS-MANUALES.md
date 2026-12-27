@@ -1,9 +1,26 @@
-# Pruebas manuales de Áine (estado aine-v297)
+# Pruebas manuales de Áine (estado aine-v298)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v298 · animaciones iOS (Adri: «Vuelve a las animaciones de iOS»)
+
+- [ ] iPhone desde el icono, texto grande: push a subpantalla
+      de Ajustes y atrás con botón, con gesto completo y
+      cancelando a mitad; la página sigue el dedo 1:1, la de
+      debajo entra con paralaje y velo, sin escala ni salto.
+- [ ] Pestañas seguidas: cambio inmediato, solo viaja la
+      pastilla de la barra; arrastrar la barra y soltar.
+- [ ] Añadir y hojas encadenadas, menú contextual, cerrar
+      arrastrando y cancelar el arrastre; día Anterior/Siguiente.
+- [ ] Segmentado Mes/Semana, switches, plegables y Tu semana,
+      swipe de fila y de mes, toast, título compacto al hacer
+      scroll, press en botones/filas (sin ripple ni encoger).
+- [ ] Si algo no va fluido o no es igual a iOS: decir qué
+      gesto exacto y pasar las filas «Fluidez» de Ajustes →
+      Avanzado → Diagnóstico tal cual.
 
 ## v295 · sonda coherente y prewarm
 

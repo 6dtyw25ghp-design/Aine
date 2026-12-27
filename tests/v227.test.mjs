@@ -45,8 +45,8 @@ test('v227 C5: docs sincronizada con el workflow real y estado honesto', () => {
   assert.match(read('README.md'), /pages\.yml/);
 });
 
-test('v227 versión aine-v297', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v227 versión aine-v298', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v298'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

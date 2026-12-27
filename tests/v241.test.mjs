@@ -18,8 +18,8 @@ test('v241 etiqueta acotada, sustituida en v242 por sin nombres', () => {
   assert.match(g, /Pulsación larga: bote de hoy/); // v261: Añadir lo anuncia
 });
 
-test('v241 versión aine-v297', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v241 versión aine-v298', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v298'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

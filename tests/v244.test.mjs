@@ -17,8 +17,8 @@ test('v244 barra YouTube: 32px sobre el borde y cristal translúcido', () => {
   assert.doesNotMatch(css, /rgba\(18,18,18,\.78\)/);
 });
 
-test('v244 versión aine-v297', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v297$/m);
+test('v244 versión aine-v298', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v298'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
 });

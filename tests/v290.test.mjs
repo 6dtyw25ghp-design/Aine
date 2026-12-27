@@ -16,8 +16,8 @@ test('v290: pop interactivo decide como iOS, por proyección con velocidad', () 
 });
 
 test('v290: el asentamiento del pop dura lo que queda, no la animación entera', () => {
-  assert.equal(NAV_MS, 300);
-  assert.equal(NAV_PARALLAX, 0.08);
+  assert.equal(NAV_MS, 350); // v298 iOS
+  assert.equal(NAV_PARALLAX, 0.30); // v298 iOS
   assert.ok(NAV_DIM > 0 && NAV_DIM <= 0.3);
   const casi = navSettleMs(360, 0, 402); // queda poco recorrido
   const lejos = navSettleMs(60, 0, 402);
@@ -40,6 +40,6 @@ test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no en
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v298'/);
 });

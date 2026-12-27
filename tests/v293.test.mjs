@@ -10,7 +10,7 @@ test('v293: diagnóstico de fluidez resume frames sin datos personales', async (
   const mem = new Map();
   const log = createPerfLog({ storage: {
     getItem: k => mem.get(k) || null, setItem: (k, v) => mem.set(k, v),
-    removeItem: k => mem.delete(k) }, version: 'aine-v297' });
+    removeItem: k => mem.delete(k) }, version: 'aine-v298' });
   log.record({ route: 'push:turnos € 1.234,56 correo@ejemplo.es', tapToFirstMs: 42.4,
     frames: 40, gt16: 3, gt34: 1, worstMs: 51.2 });
   const rows = log.read();
@@ -41,8 +41,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v298'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v298'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {
