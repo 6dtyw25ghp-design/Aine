@@ -1386,7 +1386,7 @@ body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
 .row:active,.menu-item:active,.set-row:active,#tabbar .tab:active{transition-duration:0s}
 
 /* v296 Pixel/Material + keep-alive */
-.nav-keepalive{position:fixed;inset:0;overflow:hidden;visibility:hidden;pointer-events:none;z-index:-1;contain:strict}
+.nav-keepalive{position:absolute;inset:0;height:100dvh;overflow:hidden;visibility:hidden;pointer-events:none;z-index:-1;contain:strict}
 .nav-keepalive .keepalive-page{position:absolute;inset:0;overflow:hidden;visibility:hidden;transform:translateZ(0);will-change:transform;padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .page.active-page{transform:translateZ(0)}
 body.motion-animating #tabbar,body.tab-switching #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}

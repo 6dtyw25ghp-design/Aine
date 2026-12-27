@@ -35,6 +35,6 @@ test('v292: segmentado no desborda sobre la opción vecina', () => {
 });
 
 test('v292: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v296'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v296'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
 });

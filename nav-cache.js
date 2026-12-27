@@ -41,8 +41,8 @@ export function createNavCache(ctx) {
     dirty = false; epoch++;
     // Época por página: las retenidas quedan stale y se reconstruyen
     // en idle una a una; nunca se sirven ni se vacía todo de golpe.
-    for (const [key,node] of cache) if (node.dataset.epoch !== String(epoch)) node.dataset.stale='1';
-    schedulePrewarm(40);
+    for (const node of cache.values()) if (node.dataset.epoch !== String(epoch)) node.dataset.stale='1';
+    // Validación por página al usarla; no reconstruir todo en idle.
   };
   let warmHost = null;
   const ensureHost = () => {
@@ -104,7 +104,7 @@ export function createNavCache(ctx) {
         if (tab !== ui.tab) targets.push([tab, null]);
       for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado'])
         targets.push(['ajustes', sub]);
-      const next = targets.find(([tab, sub]) => { const n=cache.get(keyFor(tab,sub)); return !n || n.dataset.stale; });
+      const next = targets.find(([tab, sub]) => !cache.has(keyFor(tab,sub)));
       if (!next) return;
       try {
         const key = keyFor(next[0], next[1]);

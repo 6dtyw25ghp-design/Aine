@@ -1,3 +1,23 @@
+## aine-v297 · Correcciones de auditoría v296: cierre sin salto y keep-alive en su caja
+
+Hecho:
+- Plegables: altura final fijada una vez al empezar (cerrar ya
+  no salta al quitar open), FLIP de hermanos de ancestros
+  hasta la raíz de scroll e interrupción desde el clip visual.
+- Keep-alive dentro de la caja de #app (absolute, mismo
+  padding), no fixed a viewport; época validada por página al
+  usarla sin reconstruir todo en idle.
+- Push/pop: la página saliente vuelve a keep-alive al acabar
+  la transición. Fade-through secuencial (salida 90 ms +
+  entrada 210 ms con delay). Predictive back con traslación
+  Pixel (ancho/20−8). Ripple cancelable al arrastrar/scroll.
+
+Parcial:
+- Veredicto iPhone pendiente; límites PWA de v296 intactos.
+
+No hecho:
+- Datos, formato, cifras, sync, SQL, ledger y workflows.
+
 ## aine-v296 · Keep-alive + movimiento Pixel/Material 3 (Adri: «cuando despliegas algo va a tirones»; «animaciones de android puro, como si fuera un pixel»)
 
 Hecho:
@@ -244,41 +264,6 @@ Parcial:
   sensación no sea idéntica a una app nativa en su aparato.
 - Flechas de mes/semana y colapso de fila al borrar siguen sin
   paginar/colapsar como el gesto; anotado, no vendido como igual.
-
-No hecho:
-- Datos, formato, sync, Supabase/SQL producción, cifrado,
-  ledger y tombstones sin tocar.
-
-## aine-v289 · Título ligado al scroll, sin hueco ni recorte (Adri: degradado arreglado, «se ve mal la animación»)
-
-Hecho:
-- Causa, del vídeo de Adri (Finanzas y Hoy, scroll arriba/abajo):
-  la compacta entraba con umbral binario a 72px y transición
-  temporal de 250ms desacoplada del dedo. Al bajar, el título
-  grande ya se había ido y la compacta aún bajaba (fotogramas
-  sin título); al volver, la compacta tardaba en salir y tapaba/
-  recortaba el título grande. Al cambiar de pestaña con scroll
-  pasaba igual sobre el título nuevo.
-- Arreglo por causa, sin quitar el efecto: fundido secuencial
-  ligado a la posición de scroll, como iOS. El título grande se
-  apaga entre 12 y 48px y el compacto entra entre 36 y 72px
-  (compactTitleProgress en render-restore.js, smoothstep);
-  nunca conviven plenos y volver arriba deshace el fundido al
-  ritmo del dedo, sin cola temporal. Variables --compact-p/
-  --large-p en los propios elementos, no en :root.
-- Sincronía en el mismo frame al repintar/cambiar de pestaña
-  (syncCompact en renderInner tras fijar el scroll); compacta
-  inerte hasta estar plena; movimiento reducido: cambio seco.
-- Banda #top-edge y compacta del color literal de la página de
-  v288 intactas: a fundido completo la barra es sólida, sin
-  blur ni degradado nuevos.
-- Test en rojo primero (tests/v289.test.mjs, 5 casos).
-
-Parcial:
-- Veredicto en su iPhone pendiente: publicada para que pruebe
-  scroll en Finanzas y Hoy y cambio de pestaña con scroll. Los
-  fotogramas del vídeo se reprodujeron en local; Chromium no
-  certifica la sensación en su iPhone.
 
 No hecho:
 - Datos, formato, sync, Supabase/SQL producción, cifrado,

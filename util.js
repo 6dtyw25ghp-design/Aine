@@ -160,12 +160,18 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
       det.classList.toggle('fold-opening',opening);
       if (!opening && wrap.contains(document.activeElement)) summary.focus({preventScroll:true});
       const wasAnimating=det.classList.contains('fold-animating');
+      let visual=progress;
+      if(wasAnimating){ const cp=getComputedStyle(wrap).clipPath||'';
+        const m=cp.match(/inset\([^)]*?([\d.]+)%/); if(m)visual=Math.max(0,Math.min(1,1-Number(m[1])/100)); }
       det.open=true; det.classList.add('fold-animating');
       const full=wrap.scrollHeight;
-      const from=wasAnimating?progress:(opening?0:1), to=opening?1:0;
+      const from=wasAnimating?visual:(opening?0:1), to=opening?1:0;
+      // Altura final fijada una vez: al cerrar no hay salto al quitar open.
+      det.style.height=`${summary.offsetHeight+(opening?full:0)}px`;
+      det.style.overflow='visible';
       anims.forEach(a=>a.cancel()); anims=[];
       if (!full || Math.abs(to-from)<.01) { progress=to; det.open=opening;
-        det.classList.remove('fold-closing','fold-opening','fold-animating'); return; }
+        det.classList.remove('fold-closing','fold-opening','fold-animating'); det.style.height=''; det.style.overflow=''; return; }
       foldAnimating++; document.body.classList.add('fold-animating','motion-animating');
       const dur=Math.round(Math.min(400,Math.max(250,250+full*.18)));
       const ease='cubic-bezier(0.2, 0, 0, 1)'; // Material emphasized
@@ -177,9 +183,15 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
         {clipPath:clip(from),opacity:String(.35+.65*from),transform:`translate3d(0,${(1-from)*-12}px,0)`},
         {clipPath:clip(to),opacity:String(.35+.65*to),transform:`translate3d(0,${(1-to)*-12}px,0)`}],
         {duration:dur,easing:ease,fill:'forwards'}));
-      let sib=det.nextElementSibling;
-      while(sib){ const el=sib; sib=sib.nextElementSibling;
-        el.classList.add('fold-flip');
+      // FLIP ancestros: hermanos de det y de cada ancestro hasta la
+      // raíz de scroll, solo topmost para no transformar dos veces.
+      const flipTargets=[]; let node=det;
+      while(node && !node.classList?.contains('page') && !node.classList?.contains('sheet-scroll')){
+        let sib=node.nextElementSibling;
+        while(sib){ if(!flipTargets.some(t=>t.contains(sib)))flipTargets.push(sib); sib=sib.nextElementSibling; }
+        node=node.parentElement;
+      }
+      for(const el of flipTargets){ el.classList.add('fold-flip');
         anims.push(el.animate([
           {transform:`translate3d(0,${(from-to)*full}px,0)`},
           {transform:'translate3d(0,0,0)'}],{duration:dur,easing:ease,fill:'forwards'}));
@@ -191,9 +203,9 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
         if(!foldAnimating)document.body.classList.remove('fold-animating','motion-animating');
         if(anims!==mine)return; anims=[];
         det.classList.remove('fold-closing','fold-opening','fold-animating');
-        det.querySelectorAll('.fold-flip').forEach(el=>el.classList.remove('fold-flip'));
-        let sib2=det.nextElementSibling; while(sib2){sib2.classList.remove('fold-flip');sib2=sib2.nextElementSibling;}
-        mine.forEach(a=>a.cancel()); det.open=target; };
+        document.querySelectorAll('.fold-flip').forEach(el=>el.classList.remove('fold-flip'));
+        mine.forEach(a=>a.cancel()); det.open=target;
+        det.style.height=''; det.style.overflow=''; };
       mine[0].finished.then(done,done); setTimeout(done,dur+80);
     });
   });

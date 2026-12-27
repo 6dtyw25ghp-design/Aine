@@ -1,3 +1,38 @@
+## aine-v289 · Título ligado al scroll, sin hueco ni recorte (Adri: degradado arreglado, «se ve mal la animación»)
+
+Hecho:
+- Causa, del vídeo de Adri (Finanzas y Hoy, scroll arriba/abajo):
+  la compacta entraba con umbral binario a 72px y transición
+  temporal de 250ms desacoplada del dedo. Al bajar, el título
+  grande ya se había ido y la compacta aún bajaba (fotogramas
+  sin título); al volver, la compacta tardaba en salir y tapaba/
+  recortaba el título grande. Al cambiar de pestaña con scroll
+  pasaba igual sobre el título nuevo.
+- Arreglo por causa, sin quitar el efecto: fundido secuencial
+  ligado a la posición de scroll, como iOS. El título grande se
+  apaga entre 12 y 48px y el compacto entra entre 36 y 72px
+  (compactTitleProgress en render-restore.js, smoothstep);
+  nunca conviven plenos y volver arriba deshace el fundido al
+  ritmo del dedo, sin cola temporal. Variables --compact-p/
+  --large-p en los propios elementos, no en :root.
+- Sincronía en el mismo frame al repintar/cambiar de pestaña
+  (syncCompact en renderInner tras fijar el scroll); compacta
+  inerte hasta estar plena; movimiento reducido: cambio seco.
+- Banda #top-edge y compacta del color literal de la página de
+  v288 intactas: a fundido completo la barra es sólida, sin
+  blur ni degradado nuevos.
+- Test en rojo primero (tests/v289.test.mjs, 5 casos).
+
+Parcial:
+- Veredicto en su iPhone pendiente: publicada para que pruebe
+  scroll en Finanzas y Hoy y cambio de pestaña con scroll. Los
+  fotogramas del vídeo se reprodujeron en local; Chromium no
+  certifica la sensación en su iPhone.
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL producción, cifrado,
+  ledger y tombstones sin tocar.
+
 ## aine-v288 · Banda superior sin gate frágil y diagnóstico del borde (Adri: reinstaló el icono y el degradado sigue)
 
 Hecho:

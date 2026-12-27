@@ -138,6 +138,6 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v296'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v296'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v297'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v297'/);
 });

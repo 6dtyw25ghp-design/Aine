@@ -740,7 +740,7 @@ export function createGestures(ctx) {
       const paint = () => {
         edgeRaf = 0;
         const p = Math.min(1, dx / width);
-        const scale = 1 - .1*p, tx = Math.min(48,width*.12)*p;
+        const scale = 1 - .1*p, tx = Math.max(0,width / 20 - 8)*p;
         page.style.transform = `translate3d(${tx}px,0,0) scale(${scale})`;
         page.style.borderRadius = `${28*p}px`; page.style.opacity = String(1-.15*p);
         if (under) {
@@ -822,8 +822,8 @@ export function createGestures(ctx) {
     const progress = fromX / width;
     const dur = fromX ? navSettleMs(fromX, opts.velocity || 0, width) : NAV_MS;
     const pageFrom = kind === 'push' ? 30 : -30 * (1 - progress);
-    const wrapFrom = kind === 'push' ? 0 : Math.min(48,width*.12)*progress;
-    const wrapTo = kind === 'push' ? -30 : Math.min(48,width*.12);
+    const wrapFrom = kind === 'push' ? 0 : Math.max(0,width / 20 - 8)*progress;
+    const wrapTo = kind === 'push' ? -30 : Math.max(0,width / 20 - 8);
     const dimFrom = kind === 'push' ? 0 : NAV_DIM * (1 - progress);
     const dimTo = kind === 'push' ? NAV_DIM : 0;
     // Posiciones iniciales síncronas: el primer frame pintado ya es el
@@ -845,7 +845,7 @@ export function createGestures(ctx) {
     let doneFlag = false;
     const done = () => {
       if (doneFlag) return; doneFlag = true;
-      wrap.remove(); dim.remove();
+      opts.onDone?.(layer.page); wrap.remove(); dim.remove();
       page.style.transform = '';
       page.classList.remove('push-in', 'pop-in');
       if (!document.querySelector('.push-out'))

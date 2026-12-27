@@ -45,7 +45,7 @@ export const fadeThrough = () => ({
 export const predictiveBack = (progress, width = 402) => {
   const p = Math.min(1, Math.max(0, progress || 0));
   const scale = 1 - .1 * p;
-  const x = Math.min(48, width * .12) * p;
+  const x = Math.max(0,width / 20 - 8) * p;
   return { transform:`translate3d(${x}px,0,0) scale(${scale})`,
     opacity: 1 - .15 * p, borderRadius: `${28*p}px` };
 };
@@ -83,9 +83,13 @@ export function installRipple(root = document) {
     ink.style.left = `${e.clientX - r.left - d/2}px`;
     ink.style.top = `${e.clientY - r.top - d/2}px`;
     host.append(ink);
-    ink.animate([{ transform:'scale(0)', opacity:.28 },
+    const anim = ink.animate([{ transform:'scale(0)', opacity:.28 },
       { transform:'scale(1)', opacity:0 }],
-      { duration: 450, easing: MOTION.standardDecelerate })
-      .finished.then(() => ink.remove(), () => ink.remove());
+      { duration: 450, easing: MOTION.standardDecelerate });
+    const cancel = ev => { if (Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)>10){anim.cancel();ink.remove();cleanup();} };
+    const cleanup = () => { removeEventListener('pointermove',cancel,true); removeEventListener('pointerup',cleanup,true); };
+    addEventListener('pointermove',cancel,{capture:true,passive:true});
+    addEventListener('pointerup',cleanup,{capture:true,passive:true});
+    anim.finished.then(() => { ink.remove(); cleanup(); }, () => ink.remove());
   }, { capture:true, passive:true });
 }

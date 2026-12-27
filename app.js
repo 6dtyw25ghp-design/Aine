@@ -388,11 +388,11 @@ function renderInner() {
   incomingPage.classList.add('active-page'); incomingPage.inert=false;
   incomingPage.removeAttribute('aria-hidden');
   app.insertBefore(incomingPage, host);
-  if (tabDir && !pushAnim && !reducedMotion() && incomingPage.animate) { document.body.classList.add('motion-animating','tab-switching'); incomingPage.animate([{transform:'scale(.92)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:300,easing:'cubic-bezier(0.2, 0, 0, 1)',fill:'backwards'}).finished.then(()=>document.body.classList.remove('motion-animating','tab-switching'),()=>document.body.classList.remove('motion-animating','tab-switching')); }
+  if (tabDir && !pushAnim && !reducedMotion() && incomingPage.animate) { document.body.classList.add('motion-animating','tab-switching'); incomingPage.animate([{transform:'scale(.92)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:210,delay:90,easing:'cubic-bezier(0.05, 0.7, 0.1, 1)',fill:'backwards'}).finished.then(()=>document.body.classList.remove('motion-animating','tab-switching'),()=>document.body.classList.remove('motion-animating','tab-switching')); }
   frameProbe.dom({ cache: navigationOnly ? (cachedPage ? 'hit' : 'miss') : 'na', nodes: Number(incomingPage.dataset.nodes || 0) });
   incomingPage.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
     .forEach(fillLazyFold);
-  lastPageKey = incomingKey;
+  const outgoingKey = lastPageKey; lastPageKey = incomingKey;
   scrollAfterPaint({ window, requestAnimationFrame,
     tabChanged: !!tabDir, tabScrollY: ui.tabScroll[ui.tab] || 0,
     subAnim: ui.subAnim, subScroll: ui.subScroll });
@@ -401,7 +401,7 @@ function renderInner() {
   else if (ui.subView) bindEdgeBack(app, (o = {}) => { setUI({ subView: null, subAnim: 'pop', popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); render(); });
   else bindEdgeBack(app, null); // v291: sin atrás, sin handler obsoleto
   // el primer frame (deferPostRender) para no retrasar el arranque.
-  if (pushAnim && outgoing) animatePush(incomingPage, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
+  if (pushAnim && outgoing) animatePush(incomingPage, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity, onDone: page => { if (outgoingKey && page !== incomingPage) navCache.put(outgoingKey, page); } });
   if (ui.popFromX || ui.popVelocity) setUI({ popFromX: 0, popVelocity: 0 });
   else if (!pushAnim) clearPushGhost();
   if (!incomingPage.dataset.prepared) applyGeometry(incomingPage);

@@ -751,8 +751,8 @@ export const scenarios = [
     let { ctx, page, errors } = await newPage(browser, baseURL);
     await page.locator('#tab-ajustes').click();
     await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
-    await page.locator('[data-action="sync-login"]').click();
+    await page.locator('.active-page [data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('.active-page [data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
     await page.locator('#auth-email').fill('persona@example.com');
     assert.equal(await page.locator('#auth-email').inputValue(), 'persona@example.com');
@@ -767,8 +767,8 @@ export const scenarios = [
     ({ ctx, page, errors } = await newPage(browser, baseURL));
     await page.locator('#tab-ajustes').click();
     await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
-    await page.locator('[data-action="sync-login"]').click();
+    await page.locator('.active-page [data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('.active-page [data-action="sync-login"]').click();
     await page.waitForSelector('#auth-go');
     // Aislamos la validación propia de Áine de la validación nativa type=email.
     await page.locator('#auth-email').evaluate(el => { el.type = 'text'; });
@@ -851,8 +851,8 @@ export const scenarios = [
     try {
       await page.locator('#tab-ajustes').click();
       await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
-      await page.locator('[data-action="sync-login"]').click();
+    await page.locator('.active-page [data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('.active-page [data-action="sync-login"]').click();
       await page.locator('#auth-go').waitFor({ state: 'visible' });
       await page.locator('#auth-email').fill('persona@example.com');
       await page.locator('#auth-pass').fill('contraseña-correcta-123');
@@ -910,7 +910,7 @@ export const scenarios = [
       assert.equal(await page.evaluate(() =>
         localStorage.getItem('aine-data-v1')), localBefore,
         'cerrar sesión no borra ni modifica los datos de este aparato');
-    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
+    await page.locator('.active-page [data-action="sync-login"]').waitFor({ state: 'visible' });
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }],
@@ -935,8 +935,8 @@ export const scenarios = [
     try {
       await page.locator('#tab-ajustes').click();
       await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
-      await page.locator('[data-action="sync-login"]').click();
+    await page.locator('.active-page [data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('.active-page [data-action="sync-login"]').click();
       await page.locator('#auth-toggle').click();
       await page.locator('#auth-e2e').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#auth-e2e').isChecked(), true);
@@ -990,8 +990,8 @@ export const scenarios = [
     try {
       await page.locator('#tab-ajustes').click();
       await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-    await page.locator('[data-action="sync-login"]').waitFor({ state: 'visible' });
-      await page.locator('[data-action="sync-login"]').click();
+    await page.locator('.active-page [data-action="sync-login"]').waitFor({ state: 'visible' });
+      await page.locator('.active-page [data-action="sync-login"]').click();
       await page.locator('#auth-email').fill('persona@example.com');
       await page.locator('#auth-recover').click();
       await waitText(page, 'Te hemos enviado un correo', '#toast-root');
@@ -1076,7 +1076,7 @@ export const scenarios = [
     await page.locator('#tab-ajustes').click();
     await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
     await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-    await page.getByText('Sesión iniciada', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('.active-page').getByText('Sesión iniciada', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
     for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
       if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
     // v195: ya estamos en la subpantalla Cuenta; re-tocar Ajustes volvería al índice.
@@ -1087,11 +1087,11 @@ export const scenarios = [
       'las opciones avanzadas empiezan plegadas');
     assert.equal(await fold.locator('[data-action="sync-delete-account"]').count(), 1,
       'la acción de borrar cuenta está dentro del bloque avanzado');
-    assert.match(await page.locator('.enc-line').innerText(), /cifrado de extremo a extremo/i);
-    const accountCopy = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).innerText();
+    assert.match(await page.locator('.active-page .enc-line').innerText(), /cifrado de extremo a extremo/i);
+    const accountCopy = await page.locator('.active-page .set-group').filter({ has: page.locator('.enc-line') }).innerText();
     assert.match(accountCopy, /Se sincroniza sola cuando hay conexión/i); // v195: ayuda de una línea, resto tras ⓘ
     // v195: el detalle largo vive tras ⓘ (textContent lo incluye).
-    const accountInfo = await page.locator('.set-group').filter({ has: page.locator('.enc-line') }).textContent();
+    const accountInfo = await page.locator('.active-page .set-group').filter({ has: page.locator('.enc-line') }).textContent();
     assert.match(accountInfo, /pendientes|sin conexión/i);
     assert.match(accountInfo, /Sincronizado/i);
     assert.match(accountInfo, /datos locales se conservan aunque cierres sesión/i);
