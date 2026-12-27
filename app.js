@@ -20,7 +20,6 @@ import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnab
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
   scrollAfterPaint, scrollAfterRestore, syncCompactTitle } from './render-restore.js';
-
 // Almacén local (store.js): carga el estado y respalda el texto dañado
 // antes que nada, como antes. onLocalChange/notify enlazan tarde con
 // sync-ui/toast, que aún no existen; save() solo se llama después.
@@ -37,12 +36,10 @@ const corrupt = store.corrupt;
 let storagePersisted = null; // resultado de navigator.storage.persist()
 const { STORE_KEY, LEGACY_STORE_KEY, safeGet, ensureStateShape, save, saveDurable, awaitDurableState, savePrefs, saveAutoBackup, hasLegacyCopy, deleteLegacyCopy,
   getAutoBackups, autoBackupInfo, storageUsage, initAutoBackups } = store;
-
 const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
 const errorNotice = createErrorNoticeGate({ origin: location.origin });
 const gesturesOff = () => !gesturesEnabled(localStorage);
-
 // Cuenta y sincronización (sync-ui.js): se crea en el mismo punto del
 // arranque que antes; lo que aún no existe (toast, field, hojas) se
 // enlaza tarde por inyección, sin capturar estado.
@@ -281,7 +278,7 @@ const appCtx = {
   nav: Object.defineProperties({}, Object.fromEntries(['tab', 'calMonth', 'calWeek',
     'finMonth', 'finCatKind', 'finFiltersOpen', 'finFilter', 'finShow',
     'horaShow', 'chartSel', 'monthSlide', 'pendingScroll', 'pushFrom',
-    'pushBack', 'subView', 'subAnim', 'subScroll', 'pushBackSub']
+    'pushBack', 'subView', 'subAnim', 'subScroll', 'pushBackSub', 'popFromX', 'popVelocity']
     .map(key => [key, {
       enumerable: true,
       get: () => ui[key], set: v => setUI({ [key]: v }),
@@ -372,6 +369,7 @@ function renderInner() {
     [...seg.querySelectorAll('button')].findIndex(b => b.classList.contains('active'))) : [];
   // Posición visual de cada pastilla: repintar a mitad de muelle continúa
   // desde donde se ve, no desde la opción anterior.
+  const prevSwitch = samePage ? Object.fromEntries([...app.querySelectorAll('.switch[data-action]')].map(sw => [sw.dataset.action, sw.classList.contains('on')])) : {};
   const prevSegX = samePage ? [...app.querySelectorAll('.segmented')].map(seg => {
     const thumb = seg.querySelector('.seg-thumb');
     return thumb ? currentTranslate(thumb).x : null;
@@ -399,8 +397,8 @@ function renderInner() {
     tabChanged: !!tabDir, tabScrollY: ui.tabScroll[ui.tab] || 0,
     subAnim: ui.subAnim, subScroll: ui.subScroll });
   setUI({ pushFrom: null, popTo: null, subAnim: null });
-  if (ui.pushBack && ui.tab === 'finanzas') bindEdgeBack(app, () => { setUI({ popTo: ui.pushBack, pushBack: null, tab: ui.pushBack, subView: ui.pushBackSub, pushBackSub: null }); savePrefs(); render(); });
-  if (ui.subView) bindEdgeBack(app, () => { setUI({ subView: null, subAnim: 'pop' }); render(); });
+  if (ui.pushBack && ui.tab === 'finanzas') bindEdgeBack(app, (o = {}) => { setUI({ popTo: ui.pushBack, pushBack: null, tab: ui.pushBack, subView: ui.pushBackSub, pushBackSub: null, popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); savePrefs(); render(); });
+  if (ui.subView) bindEdgeBack(app, (o = {}) => { setUI({ subView: null, subAnim: 'pop', popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); render(); });
   applyGeometry(app);
   document.title = `${TAB_TITLES[ui.tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
@@ -432,17 +430,19 @@ function renderInner() {
     thumb.style.transition = 'none';
     thumb.style.transform = prevSegX[si] !== null && prevSegX[si] !== undefined
       ? `translate3d(${prevSegX[si]}px,0,0)` : `translateX(${from * 100}%)`;
-    requestAnimationFrame(() => {
-      thumb.style.transition = '';
-      thumb.style.transform = `translateX(${cur * 100}%)`;
-    });
+    requestAnimationFrame(() => requestAnimationFrame(() => { thumb.style.transition = '';
+      thumb.style.transform = `translateX(${cur * 100}%)`; }));
   });
+  app.querySelectorAll('.switch[data-action]').forEach(sw => { const was = prevSwitch[sw.dataset.action];
+    if (was !== undefined && was !== sw.classList.contains('on') && !reducedMotion())
+      sw.classList.add(sw.classList.contains('on') ? 'switch-flip-on' : 'switch-flip-off'); });
   scrollAfterRestore({ window, document, snapshot,
     sameTab: prevTabForScroll === tabIdx, pendingScroll: ui.pendingScroll,
     reducedMotion });
   syncCompact(); // v289: en este frame
   if (ui.pendingScroll) setUI({ pendingScroll: null });
-  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
+  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
+  if (ui.popFromX || ui.popVelocity) setUI({ popFromX: 0, popVelocity: 0 }); // v290
   else clearPushGhost();
   labelGroups(app);
   // Estado accesible en segmentados y chips

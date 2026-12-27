@@ -39,13 +39,13 @@ export function createToast(ctx) {
         node.animate(
           [{ transform: cs.transform === 'none' ? 'translate3d(0,0,0) scale(1)' : cs.transform, opacity: cs.opacity },
            { transform: 'translate3d(0,10px,0) scale(.98)', opacity: 0 }],
-          { duration: 190, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+          { duration: 250, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
       }
       setTimeout(() => {
         if (root.firstChild !== node) return;
         root.innerHTML = '';
         if (!undo && undoStack.length) showUndo();
-      }, reducedMotion() ? 0 : 190);
+      }, reducedMotion() ? 0 : 250);
     };
     const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); };
     const pause = () => {

@@ -63,7 +63,7 @@ export function tabIndexAtX(x, centers) {
 // al soltar y el muelle es interrumpible: agarrar a mitad parte de
 // la posición y velocidad visuales, sin salto. Solo transform.
 export function springStep(s, target, dt) {
-  const k = 520, c = 2 * 0.9 * Math.sqrt(k);
+  const k = 380, c = 2 * 0.92 * Math.sqrt(k);
   let { x, v } = s;
   const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
   const h = Math.min(dt, 0.05) / steps;
@@ -97,6 +97,24 @@ export function springFrames(x0, v0, target, minX, maxX) {
   frames[frames.length - 1] = { transform: `translate3d(${target}px,0,0)`, offset: 1 };
   samples[samples.length - 1] = { t: duration, x: target, v: 0 };
   return { frames, samples, duration };
+}
+
+// v290 · Navegación iOS: 350 ms, paralaje 30 %, velo 25 %; el pop
+// interactivo decide por proyección y asienta en lo que queda.
+export const NAV_MS = 350;
+export const NAV_PARALLAX = 0.3;
+export const NAV_DIM = 0.25;
+export const NAV_EASE = 'cubic-bezier(.32,.72,0,1)';
+export function navPopDecision(dx, velPxMs, width) {
+  const w = Number.isFinite(width) && width > 0 ? width : 402;
+  return dx + (Number.isFinite(velPxMs) ? velPxMs : 0) * 180 > w / 2;
+}
+export function navSettleMs(dx, velPxMs, width) {
+  const w = Number.isFinite(width) && width > 0 ? width : 402;
+  const remaining = Math.max(0, w - Math.max(0, dx || 0));
+  let ms = NAV_MS * remaining / w;
+  if (velPxMs > 0.05) ms = Math.min(ms, remaining / velPxMs * 0.8);
+  return Math.round(Math.min(NAV_MS, Math.max(120, ms)));
 }
 
 export function createGestures(ctx) {
@@ -318,7 +336,7 @@ export function createGestures(ctx) {
             paintTabs(barState.activeIdx, true);
             springTo(restingX(barState.activeIdx), 0);
             openBoteToday();
-          }, 480);
+          }, 500);
         }
         stopSpring(); // agarrar a mitad: parte de la posición visual
         bar.classList.add('dragging');
@@ -447,7 +465,7 @@ export function createGestures(ctx) {
         fired = Date.now(); pid = null; el.classList.remove('pressing');
         if (!el.isConnected || $('.sheet')) return; // la UI cambió bajo el dedo
         vibrate(); fn();
-      }, 450);
+      }, 500);
     });
     el.addEventListener('pointermove', e => {
       if (e.pointerId !== pid) return;
@@ -509,7 +527,7 @@ export function createGestures(ctx) {
             : false;
         if (open && openSwipeWrap && openSwipeWrap !== wrap) {
           const prev = $('.content', openSwipeWrap);
-          if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+          if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
         }
         openSwipeWrap = open ? wrap : (openSwipeWrap === wrap ? null : openSwipeWrap);
         const targetX = open ? -width : 0;
@@ -591,7 +609,7 @@ export function createGestures(ctx) {
       const commit = dir => {
         const targetX = -dir * pageW();
         const remaining = Math.abs(targetX - dx);
-        const dur = Math.round(Math.min(340, Math.max(200, 300 - Math.min(Math.abs(trackVel.vel()), 1.4) * 70 + remaining * .12)));
+        const dur = Math.round(Math.min(450, Math.max(300, 380 - Math.min(Math.abs(trackVel.vel()), 1.4) * 70 + remaining * .12)));
         // La altura acompaña a la del panel vecino durante la paginación:
         // meses de 5/6 semanas no dan un salto al repintar.
         const side = track.querySelector(dir > 0 ? '.side.next' : '.side.prev');
@@ -656,7 +674,7 @@ export function createGestures(ctx) {
         const vel = trackVel.vel();
         const flick = Math.abs(vel) > .35 && Math.abs(dx) > 18 && Math.sign(vel) === Math.sign(dx);
         const projected = dx + vel * 160; // momento iOS al soltar
-        if (e.type !== 'touchcancel' && (Math.abs(dx) > 72 || flick || Math.abs(projected) > pageW() * .5))
+        if (e.type !== 'touchcancel' && (flick || Math.abs(projected) > pageW() * .5)) // v290: paging iOS, mitad o velocidad
           commit(dx < 0 ? 1 : -1);
         else goBack();
       };
@@ -666,14 +684,32 @@ export function createGestures(ctx) {
     const calTrack = $('#cal-track', root);
     if (calTrack) bindSwipe(calTrack, onSwipeMonth);
   }
-  // Swipe desde el borde izquierdo para volver del push (como iOS):
-  // la página sigue al dedo y al soltar decide por distancia/velocidad.
+  // Borde izquierdo igual que iOS: vista anterior debajo con
+  // paralaje/velo, actual 1:1 con sombra; al soltar, proyección.
+  // v290: el pop continúa desde el dedo (antes nacía de cero: salto).
   // v206: #app es persistente y render() llamaba aquí en cada repintado:
   // se acumulaban listeners y el segundo onBack leía pushBack ya null
   // (pestaña null). Un solo listener, handler mutable actualizado.
   let edgeBackHandler = null;
   let edgePointerId = null; // v280: un solo puntero manda en el borde
   const edgeBackBound = new WeakSet();
+  let navSnapshot = null; // vista anterior para el gesto atrás
+  function buildUnder(snapshot) {
+    const wrap = document.createElement('div');
+    wrap.className = 'push-out edge-under'; wrap.setAttribute('aria-hidden', 'true');
+    wrap.inert = true; wrap.style.pointerEvents = 'none';
+    const page = snapshot.cloneNode(true);
+    page.removeAttribute('id');
+    page.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    const scrollY = Number(page.dataset.scrollY || 0);
+    if (scrollY) page.style.transform = `translate3d(0,${-scrollY}px,0)`;
+    const inner = document.createElement('div');
+    inner.className = 'push-out-inner'; inner.append(page);
+    const dim = document.createElement('div');
+    dim.className = 'push-dim'; dim.setAttribute('aria-hidden', 'true');
+    wrap.append(inner, dim);
+    return { wrap, dim };
+  }
   function bindEdgeBack(root, onBack) {
     edgeBackHandler = onBack;
     if (gesturesOff() || reducedMotion() || edgeBackBound.has(root)) return;
@@ -686,16 +722,32 @@ export function createGestures(ctx) {
       edgePointerId = e.pointerId;
       const page = root.firstElementChild;
       if (!page) { edgePointerId = null; return; }
+      const width = page.clientWidth || window.innerWidth || 402;
       const track = tracker(); track.start(e.clientX, e.clientY);
-      let dx = 0, active = false, edgeRaf = 0;
+      let dx = 0, active = false, edgeRaf = 0, under = null;
+      const paint = () => {
+        edgeRaf = 0;
+        const p = Math.min(1, dx / width);
+        page.style.transform = `translate3d(${dx}px,0,0)`;
+        if (under) {
+          under.wrap.style.transform = `translate3d(${-NAV_PARALLAX * width * (1 - p)}px,0,0)`;
+          under.dim.style.opacity = String(NAV_DIM * (1 - p));
+        }
+      };
       const move = ev => {
         if (ev.pointerId !== e.pointerId) return;
         track.move(ev.clientX, ev.clientY);
-        dx = Math.max(0, ev.clientX - e.clientX);
-        if (!active && dx > 8 && dx > Math.abs(ev.clientY - e.clientY)) active = true;
-        if (active && !edgeRaf) edgeRaf = requestAnimationFrame(() => { edgeRaf = 0;
+        dx = Math.min(width, Math.max(0, ev.clientX - e.clientX));
+        if (!active && dx > 8 && dx > Math.abs(ev.clientY - e.clientY)) {
+          active = true;
           page.classList.add('edge-drag'); document.body.classList.add('nav-animating');
-          page.style.transition = 'none'; page.style.transform = `translate3d(${dx}px,0,0)`; });
+          page.style.transition = 'none';
+          if (navSnapshot && !document.querySelector('.edge-under')) {
+            under = buildUnder(navSnapshot);
+            document.body.append(under.wrap);
+          }
+        }
+        if (active && !edgeRaf) edgeRaf = requestAnimationFrame(paint);
       };
       const end = ev => {
         if (ev.pointerId !== e.pointerId) return;
@@ -704,15 +756,29 @@ export function createGestures(ctx) {
         removeEventListener('pointercancel', end);
         if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
         if (!active) return;
+        paint();
         suppressClickUntil = Date.now() + 350;
-        if (ev.type !== 'pointercancel' && (dx > 80 || track.vel() > .45)) { page.style.transition = ''; page.style.transform = ''; onBack(); }
-        else {
-          page.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
+        const velocity = track.vel();
+        if (ev.type !== 'pointercancel' && navPopDecision(dx, velocity, width)) {
+          under?.wrap.remove();
+          // Sin borrar el transform: el render del pop clona esta
+          // página ya desplazada y animatePush sigue desde dx.
+          onBack({ fromX: dx, velocity });
+        } else {
+          const dur = Math.round(Math.min(NAV_MS, Math.max(160, 140 + dx / width * NAV_MS)));
+          page.style.transition = `transform ${dur}ms ${NAV_EASE}`;
           page.style.transform = 'translate3d(0,0,0)';
+          if (under) {
+            under.wrap.style.transition = `transform ${dur}ms ${NAV_EASE}`;
+            under.wrap.style.transform = `translate3d(${-NAV_PARALLAX * width}px,0,0)`;
+            under.dim.style.transition = `opacity ${dur}ms ${NAV_EASE}`;
+            under.dim.style.opacity = String(NAV_DIM);
+          }
+          const u = under;
           setTimeout(() => { page.style.transition = ''; page.style.transform = '';
-            page.classList.remove('edge-drag');
+            page.classList.remove('edge-drag'); u?.wrap.remove();
             if (!document.querySelector('.push-out'))
-              document.body.classList.remove('nav-animating'); }, 320);
+              document.body.classList.remove('nav-animating'); }, dur + 20);
         }
       };
       addEventListener('pointermove', move, { passive: true });
@@ -720,16 +786,16 @@ export function createGestures(ctx) {
       addEventListener('pointercancel', end, { passive: true });
     }, { passive: true });
   }
-  // Push/pop iOS (v276): vistas opacas a pantalla completa, misma
-  // geometría, dim separado; sin opacity de página (ghosting v275).
-  // v280: sin push, fuera clon fantasma.
+  // Push/pop iOS opacos; v290 guarda la foto anterior para el gesto.
   function clearPushGhost() {
     document.querySelectorAll('.push-out').forEach(el => el.remove());
     document.body.classList.remove('nav-animating');
   }
-  function animatePush(page, outgoing, kind) {
+  function animatePush(page, outgoing, kind, opts = {}) {
     document.querySelectorAll('.push-out').forEach(el => el.remove());
     page.getAnimations?.().forEach(a => a.cancel());
+    if (kind === 'push') navSnapshot = outgoing.cloneNode(true);
+    else navSnapshot = null;
     const wrap = document.createElement('div');
     wrap.className = 'push-out'; wrap.setAttribute('aria-hidden', 'true');
     wrap.inert = true; wrap.style.pointerEvents = 'none';
@@ -747,24 +813,29 @@ export function createGestures(ctx) {
     document.body.append(wrap);
     page.classList.add(kind === 'push' ? 'push-in' : 'pop-in');
     if (kind === 'pop') wrap.classList.add('pop-out');
-    const ease = 'cubic-bezier(.32,.72,0,1)';
-    const dur = 340;
-    page.animate(kind === 'push'
-      ? [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }]
-      : [{ transform: 'translate3d(-30%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
-      { duration: dur, easing: ease, fill: 'backwards' });
-    const out = wrap.animate(kind === 'push'
-      ? [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-30%,0,0)' }]
-      : [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(100%,0,0)' }],
-      { duration: dur, easing: ease, fill: 'backwards' });
-    dim.animate(kind === 'push'
-      ? [{ opacity: 0 }, { opacity: .28 }]
-      : [{ opacity: .28 }, { opacity: 0 }],
-      { duration: dur, easing: ease, fill: 'forwards' });
+    const width = page.clientWidth || window.innerWidth || 402;
+    const fromX = kind === 'pop' ? Math.min(width, Math.max(0, opts.fromX || 0)) : 0;
+    const progress = fromX / width;
+    const dur = fromX ? navSettleMs(fromX, opts.velocity || 0, width) : NAV_MS;
+    const pageFrom = kind === 'push' ? width : -NAV_PARALLAX * width * (1 - progress);
+    const wrapFrom = kind === 'push' ? 0 : fromX;
+    const wrapTo = kind === 'push' ? -NAV_PARALLAX * width : width;
+    const dimFrom = kind === 'push' ? 0 : NAV_DIM * (1 - progress);
+    const dimTo = kind === 'push' ? NAV_DIM : 0;
+    // En el pop la que entra es la anterior: su velo va sobre ella.
+    if (kind === 'pop') { dim.remove(); page.append(dim); dim.style.position = 'absolute'; }
+    page.animate(
+      [{ transform: `translate3d(${pageFrom}px,0,0)` }, { transform: 'translate3d(0,0,0)' }],
+      { duration: dur, easing: NAV_EASE, fill: 'backwards' });
+    const out = wrap.animate(
+      [{ transform: `translate3d(${wrapFrom}px,0,0)` }, { transform: `translate3d(${wrapTo}px,0,0)` }],
+      { duration: dur, easing: NAV_EASE, fill: 'backwards' });
+    dim.animate([{ opacity: dimFrom }, { opacity: dimTo }],
+      { duration: dur, easing: NAV_EASE, fill: 'forwards' });
     let doneFlag = false;
     const done = () => {
       if (doneFlag) return; doneFlag = true;
-      wrap.remove();
+      wrap.remove(); dim.remove();
       page.classList.remove('push-in', 'pop-in');
       if (!document.querySelector('.push-out'))
         document.body.classList.remove('nav-animating');
@@ -777,7 +848,7 @@ export function createGestures(ctx) {
   const closeOpenSwipeOutside = target => {
     if (openSwipeWrap && !openSwipeWrap.contains(target)) {
       const prev = $('.content', openSwipeWrap);
-      if (prev) { prev.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+      if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
       openSwipeWrap.querySelector('.actions')?.setAttribute('aria-hidden', 'true');
       openSwipeWrap.querySelectorAll('.actions button').forEach(b => {
         b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');

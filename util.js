@@ -183,7 +183,7 @@ export function animateFolds(root, onToggle) {
       foldAnimating++;
       document.body.classList.add('fold-animating');
       const dist = Math.abs(to - from);
-      const dur = Math.round(Math.min(320, Math.max(190, 200 + dist * .28)));
+      const dur = Math.round(Math.min(380, Math.max(250, 250 + dist * .28)));
       anim = wrap.animate(
         [{ height: `${from}px` }, { height: `${to}px` }],
         { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });

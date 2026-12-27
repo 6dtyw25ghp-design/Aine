@@ -1,9 +1,22 @@
-# Pruebas manuales de Áine (estado aine-v289)
+# Pruebas manuales de Áine (estado aine-v290)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v290 · animaciones iguales a iOS nativo
+
+- [ ] Atrás con botón y con gesto de borde en Ajustes → Apariencia:
+      la vista anterior se ve debajo con paralaje, al soltar no hay
+      salto y cancelar el gesto a mitad vuelve suave.
+- [ ] Hojas: Añadir abre/cierra y se arrastra abajo con la velocidad
+      del dedo; menú contextual y confirmaciones sin tirón.
+- [ ] Barra: arrastre entre pestañas, flick y pulsación larga en
+      Añadir (Bote de hoy) fluidos, pastilla sin salirse.
+- [ ] Plegables (Tu semana, Finanzas, Ajustes), segmentados
+      Mes|Semana y Apariencia, interruptores y swipe de mes/filas
+      sin saltos ni duplicados.
 
 ## v289 · animación del título al scroll
 

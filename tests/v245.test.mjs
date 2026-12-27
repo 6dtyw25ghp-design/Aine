@@ -25,11 +25,11 @@ test('v245 barra YouTube: cápsula baja, pastilla ancha, cristal ligero', () => 
   // con el borde interior a ~1px en Hoy/Ajustes.
   assert.match(g, /pw: bw \/ TABS\.length \+ 4/);
   // Muelle más firme: asentamiento corto, sin flotar.
-  assert.match(g, /const k = 520, c = 2 \* 0\.9 \* Math\.sqrt\(k\)/);
+  assert.match(g, /const k = 380, c = 2 \* 0\.92 \* Math\.sqrt\(k\)/);
 });
 
-test('v245 versión aine-v289', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v289'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v289'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v289$/m);
+test('v245 versión aine-v290', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v290'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v290'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v290$/m);
 });

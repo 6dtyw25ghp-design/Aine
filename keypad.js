@@ -29,12 +29,7 @@ export function createAmountKeypad({ getState, vibrate }) {
       const [int, dec] = (text || '0').split(',');
       const grouped = (int || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
       const nextText = dec !== undefined ? `${grouped},${dec}` : grouped;
-      if (pulse && display.textContent !== nextText && !reducedMotion() && display.animate) {
-        display.getAnimations?.().forEach(a => a.cancel()); // sin latidos apilados
-        // Latido iOS: muelle casi crítico, sin rebote al volver a 1.
-        display.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012)', offset: .38 }, { transform: 'scale(1)' }],
-          { duration: 160, easing: 'cubic-bezier(.28,1.03,.36,1)' });
-      }
+      // v290: sin latido del importe; la calculadora iOS no lo pulsa.
       display.textContent = nextText;
       if (onChange) onChange(M.parseEUR(text));
       display.parentElement.setAttribute('aria-label', `Importe: ${display.textContent} euros`);

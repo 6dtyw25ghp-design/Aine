@@ -29,8 +29,8 @@ test('v275-6 · hoja sin opacity (solo translate) y entradas sin fill retenido',
   const css = src('styles.css');
   assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(100%\)\}to\{transform:translateY\(0\)\}\}/); // v276: entra desde abajo del todo, sin aparecer a 56px
   assert.doesNotMatch(css, /@keyframes sheet-(in|out|in-chained)\{[^}]*opacity/);
-  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 320ms var\(--ease-ios\) backwards/);
-  assert.match(css, /\.toast\{[^}]*animation:toast-in 250ms var\(--spring-soft\) backwards/);
+  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 350ms var\(--ease-ios\) backwards/);
+  assert.match(css, /\.toast\{[^}]*animation:toast-in 350ms var\(--spring-soft\) backwards/);
 });
 
 test('v275-7 · oscurecido de hoja: solo el scrim, #app no anima opacity', () => {
@@ -84,6 +84,6 @@ test('v275-14 · plegable: altura sin opacity y contador a prueba de interrupci�
 
 test('v275-15 · encaje sin sobrepaso: segmentado, interruptor y swipe con ease-ios', () => {
   const css = src('styles.css');
-  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 220ms var\(--ease-ios\)/);
+  assert.match(css, /\.seg-thumb\{[^}]*transition:transform 300ms var\(--spring-soft\)/);
   assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--ease-ios\)/);
 });

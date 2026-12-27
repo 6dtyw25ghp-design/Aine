@@ -4,7 +4,7 @@ export const UI_KEYS = Object.freeze([
   'tab', 'pendingScroll', 'calMonth', 'calWeek', 'horaShow', 'finCatKind',
   'finFiltersOpen', 'finFilter', 'finShow', 'finMonth', 'chartSel',
   'prevTabIdx', 'tabScroll', 'pushFrom', 'pushBack', 'popTo',
-  'subView', 'subAnim', 'subScroll', 'pushBackSub', 'monthSlide',
+  'subView', 'subAnim', 'subScroll', 'pushBackSub', 'monthSlide', 'popFromX', 'popVelocity',
   'dayRefreshPending', 'skipTypedOnce',
 ]);
 
@@ -24,6 +24,7 @@ const defaults = () => ({
   tabScroll: {}, // scroll guardado por pestaña
   pushFrom: null, pushBack: null, popTo: null, // push iOS y vuelta por borde
   subView: null, subAnim: null, subScroll: 0, pushBackSub: null, // subpantalla push
+  popFromX: 0, popVelocity: 0, // gesto atrás: dónde soltó el dedo (v290)
   monthSlide: 0, // -1/1 al cambiar de mes deslizando o con flechas
   dayRefreshPending: false,
   skipTypedOnce: false, // importar/deshacer: no resucitar valores tecleados

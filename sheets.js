@@ -275,11 +275,11 @@ export function createSheets(ctx) {
           sheetEl.style.animation = 'none';
           // Cierre rápido y smooth: continúa con la velocidad del dedo,
           // sin cola muerta (140–220 ms según inercia y recorrido).
-          const dur = reducedMotion() ? 0 : Math.max(140, Math.min(220, 230 - Math.max(0, vel) * 70 - Math.max(0, dy - 110) * .25));
+          const dur = reducedMotion() ? 0 : Math.round(Math.max(200, Math.min(350, 360 - Math.max(0, vel) * 90 - Math.max(0, dy - 110) * .3)));
           const anim = sheetEl.animate(
             [{ transform: `translate3d(0,${dy}px,0)` },
              { transform: 'translate3d(0,105%,0)' }],
-            { duration: dur, easing: 'cubic-bezier(.22,.9,.3,1)', fill: 'forwards' });
+            { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
           if (sheetClosing) clearTimeout(sheetClosing);
           sheetClosing = setTimeout(() => closeSheet(false, true), dur + 30); // si onfinish no llega, no queda retenida
           anim.onfinish = () => closeSheet(false, true);
@@ -287,7 +287,7 @@ export function createSheets(ctx) {
           return;
         }
         // Cancelar el arrastre: vuelve sin rebote, duración según recorrido.
-        const backMs = reducedMotion() ? 0 : Math.round(Math.min(280, Math.max(180, 190 + Math.abs(dy) * .45)));
+        const backMs = reducedMotion() ? 0 : Math.round(Math.min(350, Math.max(220, 220 + Math.abs(dy) * .45)));
         sheetEl.style.transition = `transform ${backMs}ms cubic-bezier(.32,.72,0,1)`;
         sheetEl.style.opacity = '';
         if (scrimEl) { scrimEl.style.transition = `opacity ${Math.min(backMs, 200)}ms ease-out`; scrimEl.style.opacity = ''; }
@@ -399,7 +399,7 @@ export function createSheets(ctx) {
     // timer dura exactamente la animación: nada retenido al final.
     const context = sheet.classList.contains('context');
     const y = y0;
-    const dur = context ? 160 : fast ? 190 : (y > 24 ? 200 : 280); // v225/v276: encadenada sale en 190 y la siguiente entra al irse, sin solape
+    const dur = context ? 250 : fast ? 250 : 300; // v290: cierre modal iOS; encadenada sale y la siguiente entra sin solape
     if (sheet.animate) {
       sheet.style.animation = 'none';
       const cs = cs0;
@@ -407,7 +407,7 @@ export function createSheets(ctx) {
       sheet.animate(
         [{ transform: `translate3d(0,${y}px,0) scale(${scale})`, opacity: cs.opacity },
          { transform: context ? `translate3d(0,${y + 16}px,0) scale(.985)` : `translate3d(0,calc(100% + ${y + 24}px),0)`, opacity: context ? 0 : 1 }],
-        { duration: dur, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
+        { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
       if (scrim?.animate) {
         scrim.style.animation = 'none';
         scrim.animate([{ opacity: o0 }, { opacity: 0 }],
@@ -443,7 +443,7 @@ export function createSheets(ctx) {
       if (!$('#sheet-root').innerHTML && sheetHistoryOpen) {
         sheetHistoryOpen = false; history.back();
       }
-    }, reducedMotion() ? 0 : 195);
+    }, reducedMotion() ? 0 : 255);
   }
   // Segmentados/chips: grupo con nombre para VoiceOver (la etiqueta visible
   // del campo no se asocia sola a un div de botones).

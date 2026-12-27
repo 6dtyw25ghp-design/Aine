@@ -34,7 +34,7 @@ test('v267-3 · color con significado, trazo único y micro-respuesta', () => {
   assert.match(block, /#app \.fin-chart-bar\{[^}]*border-radius:6px 6px 0 0/);
 });
 
-test('v267-4 · versión aine-v289', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v289'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v289$/m);
+test('v267-4 · versión aine-v290', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v290'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v290$/m);
 });

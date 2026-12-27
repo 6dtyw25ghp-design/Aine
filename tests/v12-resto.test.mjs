@@ -49,15 +49,15 @@ test('2 estados con texto y acción; plurales correctos', () => {
   assert.doesNotMatch(read('sync-ui.js'), /\$\{merged\.changed\} \$\{merged\.changed === 1/);
 });
 
-test('3 diseño: tokens, capas, animaciones ≤320 ms, sin overflow', () => {
+test('3 diseño: tokens, capas, animaciones ≤350 ms, sin overflow', () => {
   const css = read('styles.css');
   assert.match(css, /@layer/);
   for (const token of ['--radius', '--space', '--motion', '--shadow'])
     assert.ok(css.includes(token), `token ${token}`);
   const durations = [...css.matchAll(/(?:transition|animation)[^;{}]*?(\d+)ms/g)]
     .map(m => Number(m[1]));
-  assert.ok(durations.every(d => d <= 320),
-    `animación >250ms: ${Math.max(...durations)}`);
+  assert.ok(durations.every(d => d <= 350),
+    `animación >350ms: ${Math.max(...durations)}`);
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /prefers-contrast/);
   assert.match(css, /:focus-visible/);

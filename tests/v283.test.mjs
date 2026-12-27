@@ -91,7 +91,7 @@ test('v283 barra · pulsación larga + deslizar no repinta otra pestaña; vertic
 
 test('v283 borde · pointercancel no hace pop', () => {
   const s = src('gestures.js');
-  assert.match(s, /ev\.type !== 'pointercancel' && \(dx > 80/, 'cancelación del sistema no vuelve atrás');
+  assert.match(s, /ev\.type !== 'pointercancel' && navPopDecision\(dx, velocity, width\)/, 'cancelación del sistema no vuelve atrás'); // v290
 });
 
 test('v283 signOut global · si el servidor no confirma, no se anuncia', () => {

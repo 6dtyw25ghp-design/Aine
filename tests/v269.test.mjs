@@ -26,7 +26,7 @@ test('v269-2 · los módulos que faltaban en main llevan su cambio', () => {
   assert.doesNotMatch(src('view-finanzas.js'), /section-title">Trabajo y descanso/);
 });
 
-test('v269-3 · versión aine-v289 en constants y service worker', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v289'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v289'/);
+test('v269-3 · versión aine-v290 en constants y service worker', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v290'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v290'/);
 });

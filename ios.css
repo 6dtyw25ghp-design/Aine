@@ -1346,3 +1346,15 @@ html[data-theme="light"] #top-edge{background:#f2f2f7}
 body.compact-in #compact-bar,body.scrolled #compact-bar{visibility:visible}
 body.scrolled #compact-bar{transform:none;pointer-events:auto}
 body.compact-in header.top{pointer-events:none}
+
+/* v290 · velo del pop sobre la vista que entra; filas resaltan sin encogerse. */
+.page>.push-dim{position:absolute;inset:0;z-index:5;pointer-events:none}
+.row:active,.menu-item:active,.account-row:active,.balance-row:active{background:var(--surface3)}
+.fin-chip .chev{transition:transform 300ms var(--ease-ios)}
+@keyframes switch-flip-on{from{transform:translateX(0)}to{transform:translateX(20px)}}
+@keyframes switch-flip-off{from{transform:translateX(20px)}to{transform:translateX(0)}}
+.switch-flip-on::after{animation:switch-flip-on 300ms var(--spring-soft)}
+.switch-flip-off::after{animation:switch-flip-off 300ms var(--spring-soft)}
+@keyframes activity-spin{to{transform:rotate(360deg)}}
+.sync-pill::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--dim);animation:activity-spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.sync-pill::before{animation:none}}

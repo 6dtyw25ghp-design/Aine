@@ -1,5 +1,40 @@
 ## aine-v281 · Guardado durable de sync (2026-12-26)
 
+
+## aine-v282 · Duplicados anotados fuera (Adri: «Quita los duplicados anotados»)
+
+Hecho:
+- Hoy: vencidos una sola vez como resumen (píldora accionable en Mi
+  dinero); la cabecera de «Lo que viene» ya no repite recuento/total.
+  Las filas accionables se quedan.
+- Finanzas: «Con fecha fija» pasa a «Otros pagos fijos» solo con los
+  no representados este mes; cuotas con alcance dicho («incl.
+  vencidas y este mes»). Resumen sin totales repetidos (fuera «Total
+  ingresos», gastos/neto del detalle mensual y neto repetido en Mes a
+  mes) y «% neto registrado» con su fórmula, no «ahorrado».
+- Categorías: barra con escala etiquetada (% del gasto/ingreso del
+  mes y leyenda; con sobre, contra su techo) y decorativa para lector.
+- Movimientos: vacío correcto por filtro (solo pendientes, filtros,
+  Todo, mes pasado) con acción de salida.
+- Ajustes: campo Municipio fuera (no hacía nada visible; el dato
+  guardado se conserva). Hoja de cuenta con un solo «Guardar cuenta»
+  (saldo vacío = no ajustar). Cambiar Gasto/Ingreso/Transferencia
+  conserva importe/fecha/cuenta/nota/categoría tecleados. Búsqueda:
+  el mismo bote sale una vez. Toast de instalar como info, no check
+  de guardado, y el aviso no se quema sin verse.
+- Test en rojo primero (`tests/v282.test.mjs`, 10 casos). v274
+  archivada (≤8 entradas).
+
+Parcial:
+- Splash en tema claro: el manifest lleva un solo color y el splash
+  es previo a cualquier JS; se deja negro, coherente con el tema por
+  defecto oscuro. Veredicto en iPhone pendiente.
+
+No hecho:
+- Cifras, fórmulas, formato, sync, Supabase/SQL, cifrado, ledger,
+  tombstones, scripts y workflows reales sin tocar. Sin vibración ni
+  notificaciones (decisión de Adri pendiente).
+
 Hecho:
 - Cada guardado tiene confirmación durable local (`saveDurable` /
   `awaitDurableState`): espejo localStorage síncrono o IndexedDB con
