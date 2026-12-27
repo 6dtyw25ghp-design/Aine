@@ -18,12 +18,12 @@ export function createNavCache(ctx) {
     const ui = getUI(), prefs = getPrefs();
     return JSON.stringify([
       today(), getState().onboarded, corrupt.decisionPending, prefs.theme,
-      tab === 'hoy' ? [prefs.weekOpen, syncStatusText()] :
+      tab === 'hoy' ? [prefs.weekOpen] :
       tab === 'calendario' ? [ui.calMonth, ui.calWeek, ui.horaShow, ui.chartSel,
         prefs.calView, prefs.calStyle, prefs.calYearOpen] :
       tab === 'finanzas' ? [ui.finCatKind, ui.finFiltersOpen, ui.finFilter,
         ui.finShow, ui.finMonth, ui.chartSel] :
-      [prefs.calStyle, sessionEmail(), syncStatusText()],
+      [prefs.calStyle, sessionEmail()],
     ]);
   };
   const keyFor = (tab = getUI().tab, sub = getUI().subView) =>
@@ -62,17 +62,26 @@ export function createNavCache(ctx) {
   const take = key => {
     const node = cache.get(key) || null;
     if (node) cache.delete(key);
-    return node ? clean(node) : null;
+    if (!node) return null;
+    // El texto de sync no entra en la firma (cambia sin tocar datos y
+    // formatearlo en cada keyFor costaba): se refresca al sacar.
+    node.querySelectorAll('[data-sync-text]').forEach(el => {
+      el.textContent = syncStatusText();
+    });
+    return clean(node);
   };
   const put = (key, node) => { if (key && node) cache.set(key, clean(node)); };
 
-  function schedulePrewarm(delay = 350) {
-    clearTimeout(timer);
+  function schedulePrewarm(delay = 80) {
+    // v295: cada render llamaba aquí y clearTimeout reiniciaba la
+    // espera; navegando seguido el prewarm no llegaba nunca.
+    if (timer) return;
     timer = setTimeout(() => {
+      timer = 0;
       if (document.hidden || document.querySelector('.sheet') ||
           document.body.classList.contains('nav-animating') ||
-          performance.now() - lastInteractionAt < 250) {
-        schedulePrewarm(250); return;
+          performance.now() - lastInteractionAt < 80) {
+        schedulePrewarm(120); return;
       }
       const ui = getUI();
       const targets = [];
@@ -82,11 +91,16 @@ export function createNavCache(ctx) {
         targets.push(['ajustes', sub]);
       const next = targets.find(([tab, sub]) => !cache.has(keyFor(tab, sub)));
       if (!next) return;
-      try { cache.set(keyFor(next[0], next[1]),
-        hostWarm(makePage(pageHTMLFor(next[0], next[1]), true))); }
-      catch (err) { recordError(err, 'prewarm'); return; }
+      try {
+        const node = hostWarm(makePage(pageHTMLFor(next[0], next[1]), true));
+        cache.set(keyFor(next[0], next[1]), node);
+        // Paint verificado: dos rAF tras montar en la capa caliente.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          node.dataset.painted = '1';
+        }));
+      } catch (err) { recordError(err, 'prewarm'); return; }
       while (cache.size > 14) { const k = cache.keys().next().value; cache.get(k)?.remove(); cache.delete(k); }
-      schedulePrewarm(80);
+      schedulePrewarm(16);
     }, delay);
   }
   // v294: tocar no cancela el prewarm. En uso seguido (Adri abriendo
@@ -149,6 +163,7 @@ function preparePage(page) {
 function makePage(html, full = false) {
   const page = document.createElement('div');
   page.className = 'page'; page.innerHTML = html;
+  page.dataset.nodes = String(page.getElementsByTagName('*').length);
   // En el tap solo geometría imprescindible; binds/plegables van tras
   // el primer frame. Precalentada en reposo sí va completa.
   if (full) return preparePage(page);

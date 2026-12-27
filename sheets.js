@@ -7,7 +7,7 @@
 import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry, animateFolds } from './util.js';
 
 export function createSheets(ctx) {
-  const { render, consumeDayRefresh, gesturesOff = () => false } = ctx;
+  const { render, consumeDayRefresh, gesturesOff = () => false, frameProbe } = ctx;
   // Escudo anti-ghost-tap: si una hoja se abre/cambia durante un gesto de
   // puntero (soltar en la barra, pulsación larga, arrastrar para cerrar), el
   // navegador aún despacha después el click sintético de ese mismo dedo. Sin
@@ -127,6 +127,7 @@ export function createSheets(ctx) {
       : 'Menú');
     root.innerHTML = `<div class="scrim${slide || chained ? ' static' : ''}"></div><section class="sheet${/^[a-z][a-z-]*$/.test(opts.className || '') ? ' ' + opts.className : ''}${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${slide ? ` day-swap day-swap-${slide > 0 ? 'next' : 'prev'}` : chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
     applyGeometry(root);
+    frameProbe?.dom({ cache: 'na', nodes: root.getElementsByTagName('*').length });
     $('.scrim', root).onclick = () => closeSheet();
     $('.scrim', root).addEventListener('touchmove', e => e.preventDefault(), { passive: false });
     const closeBtn = $('[data-sheet-close]', root);

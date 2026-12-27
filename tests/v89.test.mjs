@@ -32,7 +32,7 @@ test('v89 · con sesión el estado de sync sale una vez y sin píldora', () => {
   const h = render({ session: { user: { email: 'ana@e.com' } } });
   assert.equal(h.split('Sincronizado · 11 dic, 10:00').length - 1, 1);
   assert.doesNotMatch(h, /sync-pill|sync-line/);
-  assert.match(h, /class="set-detail" aria-live="polite">Sincronizado/);
+  assert.match(h, /class="set-detail" aria-live="polite" data-sync-text>Sincronizado/);
   // v261: Hoy puede llevar píldora discreta solo si hay algo que decir;
   // sincronizado no la pinta (verificado en v261-5). Ajustes sigue sin ella.
   for (const f of ['app.js', 'sync-ui.js', 'view-ajustes.js', 'types.js', 'styles.css'])

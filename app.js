@@ -132,7 +132,7 @@ const {
   openSheet, closeSheet, closeSheetIfCurrent, openSheetAfterClose, chainSheet, labelGroups,
   armGhostClickShield, bumpChainToken,
 } = createSheets({
-  render, gesturesOff,
+  render, gesturesOff, frameProbe,
   consumeDayRefresh: () => {
     const pending = ui.dayRefreshPending; setUI({ dayRefreshPending: false }); return pending;
   },
@@ -389,6 +389,7 @@ function renderInner() {
   } else {
     app.replaceChildren(makePage(pageHTMLFor(ui.tab, ui.subView)));
   }
+  frameProbe.dom({ cache: navigationOnly ? (cachedPage ? 'hit' : 'miss') : 'na', nodes: Number(app.firstElementChild?.dataset.nodes || 0) });
   app.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
     .forEach(fillLazyFold);
   lastPageKey = incomingKey;
@@ -413,7 +414,9 @@ function renderInner() {
     // v294: binds tras la animación, no en el frame 2-3 compitiendo
     // con el arranque que Adri nota como lag.
     const run = () => { if (app.firstElementChild === pageAtRender) fn(); };
-    if (pushAnim || tabDir) setTimeout(run, 380);
+    // Binds en idle tras la animación: a 380 ms robaban un frame.
+    if (pushAnim || tabDir) window.requestIdleCallback
+      ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 900);
     else requestAnimationFrame(run); };
   deferPostRender(() => {
   preparePage(pageAtRender);
@@ -481,6 +484,7 @@ function renderInner() {
             : pct >= 60 ? ' <strong class="text-amber">Ojo: pasa del 60 %; conviene exportar una copia.</strong>' : '');
       }).catch(() => {});
   }
+  frameProbe.handlerEnd();
   navCache.schedulePrewarm();
 }
 // Tabla de acciones (actions.js, v11 Fase 5.3): creada una sola vez;

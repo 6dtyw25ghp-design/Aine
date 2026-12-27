@@ -10,17 +10,17 @@ test('v294: Fluidez separa dedo, handler y primer frame; >25 y Hz', async () => 
   let t = 100; const queue = []; const rows = [];
   const probe = createFrameProbe({ record: r => rows.push(r), now: () => t,
     raf: cb => { queue.push(cb); return queue.length; }, cancelRaf: () => {}, durationMs: 60 });
-  probe.start('pestana:hoy', { downAt: 80, handlerAt: 100 });
+  probe.begin('pestana:hoy', { origin: 'puntero' }); t = 100; probe.handler(); probe.dom({ cache: 'hit', nodes: 1 });
   for (const at of [108, 125, 142, 160]) { t = at; queue.shift()(at); }
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].downToHandlerMs, 20);
-  assert.equal(rows[0].handlerToFrameMs, 8);
-  assert.equal(rows[0].tapToFirstMs, 28);
+  assert.equal(rows[0].downToHandlerMs, 0);
+  assert.equal(rows[0].domToPaintMs, 25);
+  assert.equal(rows[0].tapToFirstMs, 25);
   const mem = new Map();
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v294' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v295' });
   log.record(rows[0]);
-  assert.match(perfRowsText(log.read()), /dedo→handler 20 ms · handler→frame 8 ms/);
+  assert.match(perfRowsText(log.read()), /dedo→handler 0 ms · handler→DOM 0 ms · DOM→paint 25 ms/);
   assert.match(perfRowsText(log.read()), />25 ms: 0 · >34 ms: 0 · peor 18 ms · 59 Hz/);
 });
 
@@ -29,7 +29,7 @@ test('v294: probe nace en pointerdown y prewarm no se cancela al tocar', () => {
   assert.match(perf, /addEventListener\('pointerdown'/);
   assert.match(perf, /downAt/);
   assert.doesNotMatch(nav, /pointerdown[^\n]*clearTimeout\(timer\)/);
-  assert.match(nav, /schedulePrewarm\(delay = 350\)/);
+  assert.match(nav, /schedulePrewarm\(delay = 80\)/);
   assert.match(nav, /'avanzado'/);
 });
 
@@ -40,6 +40,6 @@ test('v294: navegación no captura tecleados ni segmentados salientes', () => {
 });
 
 test('v294: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v294'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v294'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v295'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v295'/);
 });

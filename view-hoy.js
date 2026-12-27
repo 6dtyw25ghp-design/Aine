@@ -298,7 +298,7 @@ export function createViewHoy(ctx) {
     // o sin cuenta no ocupa sitio. Los avisos graves ya van en alert.
     const sync = syncAlertState ? syncAlertState() : {};
     const syncPill = syncClient.session && ['syncing','pending','offline','error'].includes(sync.status)
-      ? `<p class="sync-pill" role="status">${esc(syncStatusText ? syncStatusText() : '')}</p>` : '';
+      ? `<p class="sync-pill" role="status" data-sync-text>${esc(syncStatusText ? syncStatusText() : '')}</p>` : '';
     const parts = { alert:alertHtml(hm),
       header:header('Hoy',{dateLine,hoy:true}) + syncPill,
       hero:heroHtml(hm), coming:comingHtml(hm),

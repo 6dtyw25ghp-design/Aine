@@ -1,9 +1,18 @@
-# Pruebas manuales de Áine (estado aine-v294)
+# Pruebas manuales de Áine (estado aine-v295)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v295 · sonda coherente y prewarm
+
+- [ ] iPhone desde el icono: pestañas seguidas, Añadir, push a
+      Avanzado/Dinero y atrás. Fluidez debe mostrar filas v295
+      con origen, cache hit/miss, nodos y componentes que suman
+      el primer frame; ninguna fila vieja con ceros.
+- [ ] Si sigue con lag: pasar tal cual las filas nuevas de
+      Ajustes → Avanzado → Diagnóstico → «Fluidez».
 
 ## v294 · primer frame sin espera
 

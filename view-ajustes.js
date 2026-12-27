@@ -118,7 +118,7 @@ export function createViewAjustes(ctx) {
       ? group('Cuenta y sincronización', `
         ${row('user', 'blue', 'Sesión iniciada', esc(session.user.email || 'tu cuenta'))}
         <div class="set-row">${tile('cloud', 'green')}<span class="grow"><span class="set-title">Sincronización</span>
-          <span class="set-detail" aria-live="polite">${esc(syncStatusText())}</span></span></div>
+          <span class="set-detail" aria-live="polite" data-sync-text>${esc(syncStatusText())}</span></span></div>
         <div class="set-row enc-line">${tile('lock', 'purple')}${lines('Cifrado de extremo a extremo', e2e === 'pending'
           ? '<strong>Pendiente de subir:</strong> el cambio de cifrado aún no está confirmado en la nube.'
           : e2e !== 'off'
@@ -326,7 +326,7 @@ export function createViewAjustes(ctx) {
     const statusCard = `<section class="card settings-status" aria-label="Estado de sincronización y copia">
       <button class="settings-status-row" data-action="push-view" data-v="cuenta">${tile(session ? 'cloud' : 'user', session ? 'green' : 'gray')}
         <span class="grow"><span class="set-title">${session ? 'Sincronización' : 'Sin cuenta'}</span>
-        <span class="set-detail" aria-live="polite">${session ? esc(syncStatusText()) : 'Solo en este aparato: nada sale de aquí.'}</span></span>${chev}</button>
+        <span class="set-detail" aria-live="polite" data-sync-text>${session ? esc(syncStatusText()) : 'Solo en este aparato: nada sale de aquí.'}</span></span>${chev}</button>
       <button class="settings-status-row" data-action="push-view" data-v="datos">${tile('download', copyWarn ? 'orange' : 'blue')}
         <span class="grow"><span class="set-title">Última copia exportada</span>
         <span class="set-detail${copyWarn ? ' status-warn' : ''}">${copyAt
