@@ -154,7 +154,7 @@ test('v273-8 · reimport del CSV propio conserva cuenta, categoría y transferen
   assert.equal(bank.mapping.account, -1);
 });
 
-test('v273-9 · versión aine-v287', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v287'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v287$/m);
+test('v273-9 · versión aine-v288', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v288'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v288$/m);
 });

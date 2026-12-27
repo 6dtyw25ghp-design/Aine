@@ -49,8 +49,8 @@ test('v253 Supabase URL Configuration documentada como hecha', () => {
   assert.match(supa, /Redirect URLs/);
 });
 
-test('v253 versión aine-v287', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v287'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v287'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v287$/m);
+test('v253 versión aine-v288', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v288'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v288'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v288$/m);
 });

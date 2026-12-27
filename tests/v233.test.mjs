@@ -31,12 +31,12 @@ test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => 
   const light = css.match(/html\[data-theme="light"\] #tabbar\{([^}]*)\}/);
   assert.ok(light, 'reposo claro');
   assert.ok(alphas(light[1].match(/background:[^;]+/)[0]).every(a => a === .55), `cristal claro .55 v245 (${light[1]})`);
-  assert.match(css, /#compact-bar\{background:var\(--bar-bg\)/);
-  assert.match(css, /--bar-bg:rgb\(28,28,30\)/); // compacta sólida siempre
+  assert.match(css, /#compact-bar\{background:#000/); // v288: color literal de página
+  assert.doesNotMatch(css, /--bar-bg/); // v288: fuera el rgb(28,28,30) distinto de --bg
 });
 
-test('v233 versión aine-v287', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v287'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v287'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v287$/m);
+test('v233 versión aine-v288', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v288'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v288'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v288$/m);
 });

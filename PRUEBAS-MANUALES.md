@@ -1,9 +1,18 @@
-# Pruebas manuales de Áine (estado aine-v287)
+# Pruebas manuales de Áine (estado aine-v288)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v288 · degradado superior sin reinstalar
+
+- [ ] iPhone desde el icono (sin reinstalar otra vez), oscuro y
+      claro: Hoy y Finanzas sin degradado arriba en reposo y con
+      scroll; la compacta entra del color de la página.
+- [ ] Si sigue el degradado: Ajustes → Avanzado → Diagnóstico →
+      «Borde superior» y pasar esa fila tal cual (versión,
+      standalone, safe-area, #top-edge, elementFromPoint).
 
 ## v286 · degradado y Año Nuevo
 

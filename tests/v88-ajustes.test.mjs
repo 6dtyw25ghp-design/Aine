@@ -115,7 +115,10 @@ test('v88 · Ajustes: el CSS que exigen los tests de v9 sigue en styles.css (for
 });
 
 test('v88 · Ajustes: ningún hex crudo de color de sistema y los iconos nuevos existen', () => {
-  const nuevo = ios.slice(ios.indexOf('/* v88 · Ajustes'));
+  const nuevo = ios.slice(ios.indexOf('/* v88 · Ajustes'))
+    // v288: excepción estrecha, color literal de página en la
+    // banda #top-edge y la compacta; ningún otro hex.
+    .replace(/(html\[data-theme="light"\] )?#(top-edge|compact-bar)\{[^}]*\}/g, '');
   assert.doesNotMatch(nuevo, /#[0-9a-fA-F]{3,8}\b/, 'usa tokens, no hex');
   const util = read('util.js');
   for (const n of ['user', 'cloud', 'lock', 'pulse', 'download', 'upload', 'coins', 'bolt', 'sliders', 'trash'])

@@ -143,8 +143,8 @@ const dias = n => `${n} ${n === 1 ? 'día' : 'días'}`;
 function applyTheme() {
   const pref = prefs.theme || state.settings.theme || 'dark';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
+  try { if (/** @type {any} */ (navigator).standalone === true || matchMedia('(display-mode: standalone)').matches) document.documentElement.dataset.standalone = '1'; } catch { /* v288: re-marca standalone además de theme-boot; la banda se pinta igual sin ella */ }
   /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7'; const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default'; // v286: default en ambos temas, sin degradado iOS
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);

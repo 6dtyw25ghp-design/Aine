@@ -19,17 +19,18 @@ test('v285 borde superior · banda fija opaca del color de la página en standal
   const index = src('index.html'), ios = src('ios.css');
   assert.match(index, /<div id="top-edge" aria-hidden="true"><\/div>\s*<div id="compact-bar">/,
     'la banda va antes de la barra compacta');
-  // Fuera de la app instalada no existe el efecto: sin marca
-  // standalone la banda mide 0 (no tapa ni bloquea nada).
-  assert.match(ios, /#top-edge\{height:0;overflow:hidden\}/, 'sin banda fuera de standalone');
-  const band = ios.match(/html\[data-standalone="1"\] #top-edge\{([^}]*)\}/);
-  assert.ok(band, 'banda con la marca standalone de theme-boot');
+  // v288: sin gate standalone (la marca única era frágil y Adri
+  // reinstaló el icono sin que se fuera el degradado): la banda
+  // se pinta siempre, también en Safari, sobre el padding vacío.
+  assert.doesNotMatch(ios, /#top-edge\{height:0/, 'la banda ya no mide 0 sin marca');
+  const band = ios.match(/(?:^|\n)#top-edge\{([^}]*)\}/);
+  assert.ok(band, 'banda incondicional');
   assert.match(band[1], /display:block;position:fixed;top:0;left:0;right:0;/,
     'fija, a todo ancho, pegada al borde superior');
-  assert.match(band[1], /height:max\(env\(safe-area-inset-top\),12px\)/,
-    'alto = área segura, mínimo 12px (umbral de WebKit >10px)');
-  assert.match(band[1], /background:var\(--bg\)/,
-    'opaca y del color exacto de la página en claro y oscuro');
+  assert.match(band[1], /height:max\(env\(safe-area-inset-top\),18px\)/,
+    'alto = área segura, mínimo 18px (v288, holgado sobre el umbral >10px)');
+  assert.match(band[1], /background:#000(?:;|$)/,
+    'opaca y del color literal de la página (v288, no var)');
   assert.doesNotMatch(band[1], /gradient|backdrop-filter|opacity:(?!1(?:;|$))/,
     'sin degradado, sin blur y sin translucidez propios');
   assert.match(band[1], /z-index:47/,

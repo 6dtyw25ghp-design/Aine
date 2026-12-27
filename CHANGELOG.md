@@ -1,3 +1,42 @@
+## aine-v288 · Banda superior sin gate frágil y diagnóstico del borde (Adri: reinstaló el icono y el degradado sigue)
+
+Hecho:
+- La banda #top-edge se pinta siempre, también en Safari, sobre
+  el padding vacío (contenido a safe+22): ya no depende de la
+  marca html[data-standalone=1] puesta una vez en theme-boot
+  dentro de un try/catch sin fallback, que sin marca la dejaba
+  a alto 0 y WebKit pintaba su blur de borde. Alto
+  max(safe-area-inset-top,18px), fondo literal opaco por tema
+  (#000 oscuro, #f2f2f7 claro, no var(--bg)), pointer-events
+  auto, opacity 1, visibility visible, transform none, z 47
+  bajo la compacta y las hojas.
+- Barra compacta al scroll del color literal de la página por
+  tema, sin backdrop, sombra ni degradado (antes rgb(28,28,30),
+  distinto de --bg #000); hairline y animación intactas, oculta
+  en reposo.
+- Re-marca standalone en app.js (applyTheme, cada render)
+  además de theme-boot.
+- Diagnóstico en Ajustes → Avanzado → Diagnóstico, fila «Borde
+  superior»: versión, data-standalone, navigator.standalone,
+  display-mode standalone, safe-area-inset-top medido con
+  sonda env(), meta status-bar-style, rect y fondo computado
+  de #top-edge, elementFromPoint en el centro a 4px e
+  innerHeight. Sin datos personales.
+- Test en rojo primero (tests/v288.test.mjs, 5 casos);
+  adaptados v285/v287/v233/v94 a la banda sin gate y a la
+  compacta literal.
+
+Parcial:
+- Veredicto en su iPhone (iOS 27.2.1) pendiente: solo tiene
+  que actualizar a v288, sin reinstalar el icono otra vez. Si
+  el degradado sigue, la fila «Borde superior» dice qué detecta
+  la app en su aparato; el siguiente paso sería actualizar iOS
+  (27.3 reduce el blur pronunciado, sin garantía de cero).
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL producción, cifrado,
+  ledger y tombstones sin tocar.
+
 ## aine-v287 · Banda superior siempre opaca (Adri: degradado en v286)
 
 Hecho:
@@ -217,48 +256,3 @@ No hecho:
 - Cifras, formato, Supabase/SQL producción, cifrado, ledger,
   tombstones, scripts y workflows reales sin tocar. Sin vibración ni
   notificaciones (decisión de Adri pendiente).
-
-## aine-v280 · Tanda finita de auditoría fresca: datos, gestos e interfaz (2026-12-26)
-
-Hecho:
-- Datos: «Cerrar el día» ya no cobra en silencio un bote pendiente
-  conocido (sigue pendiente, sin patas ni saldo; cobrarlo exige el
-  «Ya cobrado» de Bote y la hoja lo avisa). CSV: previsión de saldo
-  por cuenta afectada y `applyImport` valida cuenta/fecha/tipo/
-  importe antes de mutar, sin huérfanos; duplicado aparecido tras la
-  revisión no entra dos veces (marcar a mano un dup/near sigue siendo
-  decisión de la persona). Sync: estado pending dice decisión/cambios
-  pendientes, nunca «Sincronizado», y la rama none con hash local
-  distinto del de la nube no marca ok. Acción por id obsoleto avisa
-  «Eso ya no está» sin abrir hoja «nuevo». Ajuste de bolsa futuro no
-  suma hoy y el resumen semanal no cuenta trabajado futuro.
-- Gestos: borde de volver con `touch-action:pan-y`, un solo puntero y
-  click fantasma suprimido; render sin push limpia el clon `.push-out`
-  y `nav-animating`; re-agarrar calendario/filas pinta la posición
-  visual antes de quitar la transición; la barra ignora el pointerup
-  ajeno sin pintar y el segundo dedo; `fold-animating` ya no queda
-  atascada al interrumpir un plegable.
-- Interfaz/textos: Hoy muestra «hasta el X» discreto junto a «Puedes
-  gastar»; «Media por día con bote» donde divide por días con bote;
-  enlaces de Ajustes (Cuentas/Presupuestos/Categorías) aterrizan en el
-  mes en curso con el plegable abierto; Turno sale del grupo Dinero a
-  Trabajo en Añadir; mensajes de categoría vacía, copiar semana vacía
-  y vacaciones ya marcadas dicen el motivo real; hoja de conflicto de
-  sync con su título como etiqueta (no «Menú»); README con la ruta real
-  de capturas y los ítems v278 de PRUEBAS-MANUALES en su sección.
-- Test en rojo primero por grupo (`tests/v280.test.mjs`, 18 casos).
-  v272 archivada (≤8 entradas).
-
-Parcial:
-- Verificación en el iPhone de Adri: pendiente de su veredicto.
-  Nada declarado «verificado en iPhone».
-
-No hecho:
-- Guardado durable de sync (hallazgo mayor A1): no reescrito; solo se
-  deja de marcar ok cuando el hash no casa.
-- Semántica de la copia exportada: sin decidir ni cambiar.
-- Decisiones de Adri pendientes (p. ej. si los 95 días libres incluyen
-  las vacaciones): sin tocar; tampoco el scroll por pestaña.
-- Cifras/formato, sync Supabase/SQL, ledger, tombstones y scripts
-  intactos. Sin vibración ni notificaciones nuevas.
-

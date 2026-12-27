@@ -3,7 +3,7 @@
    para ≥4,5:1 con blanco; el azul de sistema se quedaba en 3,65:1), el texto/icono usa --accent. */
 :root{--fs-movement-amount:max(12px,min(56px,14.4vw));--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
   --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
-  --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--bar-bg:rgb(28,28,30);--switch-on:var(--sys-green);
+  --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(.32,.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
   --hairline:rgba(255,255,255,.24);--border:transparent;
   --dim:#9a9aa0;--muted:#9a9aa0;
@@ -18,7 +18,7 @@
 }
 html[data-theme="light"]{
   --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.32);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
-  --ios-fill:#005ec2;--bar-bg:rgb(249,249,251);--switch-on:var(--sys-green);
+  --ios-fill:#005ec2;--switch-on:var(--sys-green);
   --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
   --hairline:rgba(60,60,67,.32);--dim:#5c5c62;--muted:#5c5c62;
   --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;--contrast-dim:#2c2c2e;--contrast-hairline:rgba(0,0,0,.45);--sheet-bg:#f2f2f7;
@@ -28,8 +28,13 @@ html[data-theme="light"]{
 }
 
 header.top h1{font-weight:700;letter-spacing:.01em}
-/* Materiales: barra compacta y de pestañas translúcidas. */
-#compact-bar{background:var(--bar-bg);border-bottom-color:var(--hairline)}
+/* v288: compacta del color literal de la página (antes
+   rgb(28,28,30), distinto de --bg #000): al hacer scroll es el
+   elemento de borde que WebKit hit-testea, y tiene que ser
+   coherente con el fondo, sin blur, sombra ni degradado. La de
+   pestañas sigue con su cristal. */
+#compact-bar{background:#000;border-bottom-color:var(--hairline)}
+html[data-theme="light"] #compact-bar{background:#f2f2f7}
 
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
 
@@ -1336,21 +1341,19 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 .year-months .chart-head h2{font-size:max(12px,min(1.25rem,6vw));overflow-wrap:normal;word-break:normal}
 .year-months .chart-total{font-size:max(12px,min(.875rem,4.4vw))}
 
-/* v285 · degradado superior (Adri, captura v284: «Se sigue viendo
-   degradado»). No era una capa de la app: fondo uniforme y sin
-   degradado superior en el CSS. Es el «scroll edge effect» de
-   iOS 26/27 en la PWA instalada: pinta blur/degradado sobre la
-   franja alta (la fecha salía difuminada y «Hoy», más abajo,
-   nítido) cuando la barra de estado es black-translucent y
-   ningún elemento fijo opaco a todo ancho califica en el borde
-   superior — la barra compacta oculta no califica (visibility
-   hidden, fuera de pantalla). La banda #top-edge es ese elemento:
-   fija, opaca, del color exacto de la página y solo sobre el
-   área segura, así WebKit sustituye el blur por color plano y
-   el fondo queda uniforme en reposo en las cuatro pestañas.
-   Al hacer scroll manda la barra compacta (z 48 > 47), con su
-   material y su animación intactos. Fuera de standalone no hay
-   efecto del sistema y la banda no existe. La fecha deja el
-   gris atenuado por contraste pleno. */
-#top-edge{height:0;overflow:hidden}
-html[data-standalone="1"] #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),12px);background:var(--bg);z-index:47;pointer-events:auto;visibility:visible;opacity:1;transform:none}
+/* v285/v288 · degradado superior (Adri, iOS 27.2.1: reinstaló
+   el icono y sigue desde el icono, no en Safari). Es el «scroll
+   edge effect» de iOS 26/27 en la PWA instalada: WebKit pinta
+   blur/degradado en la franja alta salvo que el hit-test en el
+   centro a 4px llegue a un elemento fijo/sticky a todo ancho,
+   alto >10px, opaco y sin backdrop. En v285-v287 ese elemento
+   era esta banda, pero solo con html[data-standalone=1], marca
+   puesta una vez en theme-boot dentro de un try/catch sin
+   fallback: sin marca, la banda medía 0 y nada calificaba.
+   v288: la banda se pinta siempre, también en Safari, sobre el
+   padding vacío (el contenido empieza a safe+22 y el mínimo es
+   18px), con color literal opaco por tema en vez de var(--bg),
+   bajo la compacta (48) y las hojas. Al hacer scroll manda la
+   compacta, ahora también del color literal de la página. */
+#top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),18px);background:#000;z-index:47;pointer-events:auto;visibility:visible;opacity:1;transform:none}
+html[data-theme="light"] #top-edge{background:#f2f2f7}

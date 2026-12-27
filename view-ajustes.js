@@ -54,6 +54,48 @@ const valueLink = (act, ico, color, title, value, scroll = '') =>
 const empty = text => `<p class="set-row set-empty">${text}</p>`;
 const hours = min => (min / 60).toString().replace('.', ',');
 
+// v288 · diagnóstico del borde superior (degradado iOS 26/27 en la
+// PWA instalada): qué detecta la app en este aparato, sin datos
+// personales. Se mide al pintar Avanzado, en reposo: el hit-test
+// en el centro a 4px es el que WebKit usa para decidir si pinta
+// su blur de borde o lo sustituye por el elemento opaco.
+const edgeDiagnostics = () => {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return '';
+  try {
+    const band = document.querySelector('#top-edge');
+    const rect = band ? band.getBoundingClientRect() : null;
+    const probe = document.createElement('div');
+    probe.style.position = 'fixed'; probe.style.top = '0'; probe.style.left = '0';
+    probe.style.width = '1px'; probe.style.height = 'env(safe-area-inset-top)';
+    probe.style.visibility = 'hidden'; probe.style.pointerEvents = 'none';
+    document.body.appendChild(probe);
+    const safeTop = Math.round(probe.getBoundingClientRect().height);
+    probe.remove();
+    const hit = document.elementFromPoint(window.innerWidth / 2, 4);
+    const hitName = hit
+      ? (hit.id ? '#' + hit.id : hit.tagName.toLowerCase()) +
+        (typeof hit.className === 'string' && hit.className
+          ? '.' + hit.className.trim().split(/\s+/).join('.') : '')
+      : 'nada';
+    const meta = /** @type {HTMLMetaElement|null} */ (
+      document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'));
+    const navStandalone = /** @type {any} */ (navigator).standalone;
+    const lines = [
+      `versión: ${VERSION}`,
+      `data-standalone: ${document.documentElement.dataset.standalone || '—'}`,
+      `navigator.standalone: ${String(navStandalone)}`,
+      `display-mode standalone: ${matchMedia('(display-mode: standalone)').matches ? 'sí' : 'no'}`,
+      `safe-area-inset-top: ${safeTop}px`,
+      `apple-mobile-web-app-status-bar-style: ${meta ? meta.content : '—'}`,
+      `#top-edge: ${rect ? `${Math.round(rect.width)}×${Math.round(rect.height)}px` : 'no está'}` +
+        (band ? ` · fondo ${getComputedStyle(band).backgroundColor}` : ''),
+      `elementFromPoint(centro, 4): ${hitName}`,
+      `innerHeight: ${window.innerHeight}px`,
+    ];
+    return lines.map(esc).join('<br>');
+  } catch { return 'No se pudo medir en este aparato.'; }
+};
+
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
@@ -205,9 +247,14 @@ export function createViewAjustes(ctx) {
 
     // ----- Diagnóstico -----
     const mov = getState().movements.length;
+    // v288: el borde se mide solo al pintar Avanzado (en reposo,
+    // antes de hacer scroll hasta Diagnóstico).
+    const edgeRow = getSubView && getSubView() === 'avanzado'
+      ? row('pulse', 'gray', 'Borde superior', edgeDiagnostics()) : '';
     const diagnostico = group('Diagnóstico', `
         ${row('pulse', 'gray', `Versión ${VERSION}`,
           `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
+        ${edgeRow}
         ${M.holidayTableWarning(M.todayStr()) ? row('pulse','gray','Festivos',M.holidayTableWarning(M.todayStr())) : ''}
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
           <summary>Modo diagnóstico${chev}</summary>

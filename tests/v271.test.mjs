@@ -66,7 +66,7 @@ test('v271-6 · vacUsedCount no cuenta vacaciones con bote (como la bolsa)', () 
   assert.equal(M.workYearSummary(st, 2027, '2027-01-01').vacation.total, 1);
 });
 
-test('v271-7 · versión aine-v287', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v287'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v287$/m);
+test('v271-7 · versión aine-v288', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v288'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v288$/m);
 });

@@ -87,7 +87,12 @@ test('v197 · hex literales solo dentro de tokens', () => {
   for (const [name, css] of [['styles.css', styles], ['ios.css', ios]])
     for (const r of rules(css))
       for (const [prop, value] of decls(r.body))
-        if (!prop.startsWith('--'))
+        // v288: única excepción, el color literal de página de la
+        // banda #top-edge y la compacta (WebKit hit-testea el borde
+        // y no debe depender de var(--bg)); el resto, tokens.
+        if (!prop.startsWith('--') &&
+            !(/^(html\[data-theme="light"\] )?#(top-edge|compact-bar)$/.test(r.sel) &&
+              (value === '#000' || value === '#f2f2f7')))
           assert.doesNotMatch(value, /#[0-9a-fA-F]{3,8}\b/,
             `${name} ${r.sel} ${prop}: ${value}`);
 });
@@ -128,6 +133,6 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
 });
 
 test('v197 · versión aine-v197 en constants y caché del SW', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v287'/);
-  assert.match(sw, /const CACHE = 'aine-v287'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v288'/);
+  assert.match(sw, /const CACHE = 'aine-v288'/);
 });
