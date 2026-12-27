@@ -193,7 +193,7 @@ test('v196 · ui-state: un solo objeto, setUI mezcla y rechaza claves desconocid
   const { createUIState, UI_KEYS } = await import('../ui-state.js');
   const { ui, setUI } = createUIState({ tab: 'finanzas', calMonth: '2026-12' });
   assert.equal(ui.tab, 'finanzas');
-  assert.equal(ui.finShow, 120);
+  assert.equal(ui.finShow, 30);
   assert.deepEqual(ui.finFilter, { accountId: '', category: '', range: 'mes', pendingOnly: false });
   for (const k of ['tab', 'pendingScroll', 'calMonth', 'horaShow', 'finCatKind',
     'finFiltersOpen', 'finFilter', 'finShow', 'finMonth', 'chartSel', 'prevTabIdx',
@@ -203,8 +203,8 @@ test('v196 · ui-state: un solo objeto, setUI mezcla y rechaza claves desconocid
   const same = ui;
   assert.equal(setUI({ tab: 'hoy', subView: null }), ui, 'setUI devuelve el mismo objeto');
   assert.equal(ui, same, 'la identidad no cambia: nadie captura una copia vieja');
-  setUI(u => ({ finShow: u.finShow + 120 }));
-  assert.equal(ui.finShow, 240, 'setUI acepta función sobre el estado fresco');
+  setUI(u => ({ finShow: u.finShow + 60 }));
+  assert.equal(ui.finShow, 90, 'setUI acepta función sobre el estado fresco');
   setUI({ finFilter: { ...ui.finFilter, category: 'Casa' } });
   assert.equal(ui.finFilter.category, 'Casa');
   assert.throws(() => setUI({ pestana: 'hoy' }), /desconocida/);
@@ -505,8 +505,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v293'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),

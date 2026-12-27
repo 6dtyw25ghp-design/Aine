@@ -28,8 +28,8 @@ html[data-theme="light"]{
 }
 
 header.top h1{font-weight:700;letter-spacing:.01em}
-/* v288/v289: compacta literal de página, opaca, sin blur/degradado; fundido por --compact-p. */
-#compact-bar{background:#000;border-bottom-color:var(--hairline);opacity:var(--compact-p,0);transform:translate3d(0,calc((1 - var(--compact-p,0)) * -10px),0);transition:none}
+/* v288/v293: compacta literal de página, opaca, sin blur/degradado; fundido directo JS. */
+#compact-bar{background:#000;border-bottom-color:var(--hairline);opacity:0;transform:translate3d(0,-10px,0);transition:none}
 html[data-theme="light"] #compact-bar{background:#f2f2f7}
 
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
@@ -332,7 +332,7 @@ body{font-size:1.0625rem;line-height:1.25;-webkit-font-smoothing:antialiased;
 
 button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
 input,select,textarea{font-size:max(16px,1rem)}
-header.top{margin:0 0 16px;align-items:flex-start;opacity:var(--large-p,1);transform:translate3d(0,calc((1 - var(--large-p,1)) * -6px),0)}
+header.top{margin:0 0 16px;align-items:flex-start}
 header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--contrast-dim);margin:0 0 2px}
 header.top h1,header.top h1.hoy-title{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
 header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
@@ -1342,7 +1342,7 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),18px);background:#000;z-index:47;pointer-events:auto;visibility:visible;opacity:1;transform:none}
 html[data-theme="light"] #top-edge{background:#f2f2f7}
 
-/* v289 · fundido por --compact-p/--large-p. */
+/* v289/v293 · fundido título ligado a scroll. */
 body.compact-in #compact-bar,body.scrolled #compact-bar{visibility:visible}
 body.scrolled #compact-bar{transform:none;pointer-events:auto}
 body.compact-in header.top{pointer-events:none}
@@ -1371,3 +1371,12 @@ body.compact-in header.top{pointer-events:none}
    fondo casi opaco del mismo tono, sin cambio visible de material. */
 body.nav-animating #tabbar,body.sheet-open #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme="light"] body.nav-animating #tabbar,html[data-theme="light"] body.sheet-open #tabbar,html[data-theme="light"] body.fold-animating #tabbar{background:rgba(248,248,248,.94)}
+
+/* v293 · Rendimiento: lo fuera de pantalla no se pinta ni se mide en
+   cada apertura; el tamaño intrínseco auto recuerda el real tras la
+   primera pintura para no dar saltos de scroll. */
+#app .cal-panel.side{content-visibility:auto;contain-intrinsic-size:auto 420px}
+body.scrolling #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] body.scrolling #tabbar{background:rgba(248,248,248,.94)}
+body.sheet-dragging .context-menu,body.sheet-animating .context-menu{background:rgba(44,44,46,.97);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}

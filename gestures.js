@@ -450,13 +450,14 @@ export function createGestures(ctx) {
     // Re-render: mismo DOM, solo estado. La cápsula viaja desde donde
     // esté (con su velocidad) hasta la pestaña nueva.
     if (!barState.dragging) {
-      paintTabs(activeIdx, true);
+      if (barState.paintedIdx !== activeIdx) paintTabs(activeIdx, true);
       springTo(restingX(activeIdx));
     }
   }
 
   // ---------- Gestos: pulsación larga y filas deslizables ----------
   function bindLongPress(el, fn) {
+    if (el.dataset.longBound) return; el.dataset.longBound = '1';
     let timer = null, sx = 0, sy = 0, fired = 0, pid = null;
     const cancel = () => { clearTimeout(timer); timer = null; pid = null; el.classList.remove('pressing'); };
     el.addEventListener('pointerdown', e => {
@@ -485,6 +486,7 @@ export function createGestures(ctx) {
   let openSwipeWrap = null;
   function bindSwipes(root) {
     root.querySelectorAll('.swipe').forEach(wrap => {
+      if (wrap.dataset.swipeBound) return; wrap.dataset.swipeBound = '1';
       const content = $('.content', wrap);
       const width = wrap.querySelectorAll('.actions button').length * 76;
       let sx = 0, sy = 0, dx = 0, baseDx = 0, active = false, horizontal = false, pid = null;
@@ -580,6 +582,7 @@ export function createGestures(ctx) {
     // colocado, sin salto ni restos.
     const GAP = 16; // separación entre paneles, como el padding de la tarjeta
     const bindSwipe = (track, onSwipe) => {
+      if (track.dataset.calSwipeBound) return; track.dataset.calSwipeBound = '1';
       const viewport = track.parentElement;
       let sx = 0, sy = 0, active = false, horizontal = false, touchId = null;
       let baseX = 0, dx = 0, settleTimer = null, calRaf = 0, cachedPageW = 0;

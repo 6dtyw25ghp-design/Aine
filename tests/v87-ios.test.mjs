@@ -82,7 +82,7 @@ test('v87 · ios.css: llaves y paréntesis equilibrados, sin vw suelto en tamañ
 
 test('v87 · theme-color: theme-boot.js, app.js, index.html y manifest coinciden con el --bg efectivo', () => {
   const dark = DARK['--bg'].toLowerCase(), light = LIGHT['--bg'].toLowerCase();
-  for (const f of ['theme-boot.js', 'app.js']) {
+  for (const f of ['theme-boot.js', 'chrome.js']) {
     const m = read(f).match(/content = dark \? '(#[0-9a-f]{6})' : '(#[0-9a-f]{6})'/i);
     assert.ok(m, `${f}: no encuentro la asignación de theme-color`);
     assert.equal(m[1].toLowerCase(), dark, `${f} oscuro`);

@@ -8,7 +8,7 @@ export function createViewCalendario(ctx) {
   const { getState, render, openSheet, closeSheet, field, header, holidaysForYear,
     vacMode, vacUsedCount, today, clampPeriod, dias, getCalMonth,
     setCalMonth, getHoraShow, getChartSel, setMonthSlide, shiftPeriod,
-    dayCell, getSubView, prefs, holidayName, getCalWeek } = ctx;
+    dayCell, prepareDayCells, getSubView, prefs, holidayName, getCalWeek } = ctx;
   // ---------- Calendario ----------
   // v260 (Adri, rediseño Calendario): el botón Hoy sube a la cabecera
   // de Calendario; la navegación de mes queda flechas + mes grande.
@@ -64,98 +64,26 @@ export function createViewCalendario(ctx) {
       </section>
       <button class="btn secondary small-btn" data-action="copy-week" data-base="${w.weekStart}">Copiar esta semana a la siguiente</button>`;
   }
-  function renderCalendario() {
-    const [y, m] = getCalMonth().split('-').map(Number);
-    const first = `${getCalMonth()}-01`;
-    // Panel completo de un mes (letras + rejilla juntas): el swipe mueve
-    // el panel entero dentro de un viewport recortado, con el mes vecino
-    // ya pintado al lado. Antes solo se movía la rejilla y las letras se
-    // quedaban: todo se desalineaba y asomaba fuera de la tarjeta.
-    const monthPanel = (period, side = '') => {
-      const [py, pm] = period.split('-').map(Number);
-      const off = (new Date(`${period}-01T12:00:00`).getDay() + 6) % 7;
-      const dim = M.daysInMonth(py, pm);
-      const blanks = n => Array.from({ length: n }, () => '<span class="day-blank" aria-hidden="true"></span>').join('');
-      let cells = blanks(off)
-        + Array.from({ length: dim }, (_, i) => dayCell(`${period}-${String(i + 1).padStart(2, '0')}`, false, true)).join('')
-        + blanks((7 - (off + dim) % 7) % 7);
-      if (side) cells = cells.replaceAll('data-action="day"', 'tabindex="-1" aria-hidden="true" data-side-day');
-      return `<div class="cal-panel${side ? ` side ${side}` : ' current'}"${side ? ' aria-hidden="true" inert' : ''}>
-        <div class="weekdays" aria-hidden="true">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<span>${d}</span>`).join('')}</div>
-        <div class="cal"${side ? '' : ' id="cal-grid"'}>${cells}</div></div>`;
-    };
+  // v293: resumen anual perezoso. Antes se generaban gráfica,
+  // resumen mensual y tres listas plegadas en cada apertura de
+  // Calendario aunque el plegable estuviera cerrado.
+  function renderYearSummary() {
+    const [y] = getCalMonth().split('-').map(Number);
     const isCurrent = getCalMonth() === today().slice(0, 7);
-    const bank = M.hoursBankMinutes(getState(), today());
-    // Vacaciones del año mostrado (v193/v260: bolsa en la tarjeta de
-    // bolsas, workYearSummary): aviso si solo hay en el año siguiente.
-    const vacSoloSiguiente = !getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y)))
-      && getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y + 1)));
-    const festivos = holidaysForYear(y).filter(([d]) => d.startsWith(getCalMonth()));
-    const yearLoaded = M.isHolidayYearOfficial(y, getState().settings);
-    const monthBote = M.boteInRange(getState(), first, `${getCalMonth()}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`);
-    const workedDays = new Set([...getState().shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(getCalMonth()) && s.date <= today()).map(s => s.date), ...getState().bote.filter(b => b.date.startsWith(getCalMonth()) && b.date <= today() && b.status !== 'pendiente' && b.amountCents > 0).map(b => b.date)]).size;
     const year = M.yearStats(getState(), y, today());
     const sel = getChartSel() && getChartSel().startsWith(String(y)) ? getChartSel() : (isCurrent ? getCalMonth() : null);
     const selMonth = year.months.find(x => x.period === sel);
     const weeks = isCurrent ? weekBars() : null;
     const wdNames = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
-    const cmp = M.sameSpanComparison(getState(), today()); // v249: fecha efectiva
+    const cmp = M.sameSpanComparison(getState(), today());
     const chartMax = Math.max(1, ...year.months.map(x => x.totalCents));
-
-    // v250 P2-18: leyenda solo con lo presente en el mes visto
-    // (antes 8 siempre, dos filas irregulares); rejilla alineada.
-    const present = new Set(getState().shifts
-      .filter(s => s.date.startsWith(getCalMonth())).map(s => s.type));
-    if (getState().bote.some(b => b.date.startsWith(getCalMonth()))) present.add('trabajado');
-    if (festivos.length) present.add('festivo');
-    const legendOrder = ['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones']
-      .filter(k => present.has(k));
-    const librePrev = getState().shifts.some(s => s.type === 'libre'
-      && s.date.startsWith(getCalMonth()) && s.date > today());
-    const vencidoMes = M.allPaymentsForMonth(getState(), getCalMonth(), today())
-      .some(p => p.status === 'vencido');
-    const calView = prefs?.calView === 'semana' ? 'semana' : 'mes';
-    const viewSwitch = `<div class="segmented cal-view-switch" role="group" aria-label="Vista del calendario">
-      <button data-action="cal-view" data-v="mes" class="${calView === 'mes' ? 'active' : ''}" aria-pressed="${calView === 'mes'}">Mes</button>
-      <button data-action="cal-view" data-v="semana" class="${calView === 'semana' ? 'active' : ''}" aria-pressed="${calView === 'semana'}">Semana</button>
-    </div>`;
-    // v260: mes/semana en grande y selector Mes|Semana pegado debajo,
-    // justo antes del calendario o la lista semanal.
-    const main = calView === 'semana' ? weekHtml(viewSwitch) : `${monthNav('', getCalMonth())}${viewSwitch}
-      <section class="card cal-card">
-        <div class="cal-viewport"><div class="cal-track" id="cal-track">${monthPanel(shiftPeriod(getCalMonth(), -1), 'prev')}${monthPanel(getCalMonth())}${monthPanel(shiftPeriod(getCalMonth(), 1), 'next')}</div></div>
-      </section>
-      <div class="legend legend-${legendOrder.length + (librePrev ? 1 : 0) + (vencidoMes ? 1 : 0)}" aria-label="Leyenda del calendario">
-        ${legendOrder.map(key => { const label = LEGEND.find(([k]) => k === key)[1];
-          return `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key} mark-legend-${key}"></i>${label}</span>`; }).join('')}
-        ${librePrev ? '<span><i class="dot dot-libre-prev mark-legend-libre-prev"></i>Libre prev.</span>' : ''}
-        ${vencidoMes ? '<span aria-label="Pago vencido"><i class="dot overdue-legend-dot"></i>Vencido</span>' : ''}
-      </div>`;
-    const monthShifts = getState().shifts.filter(s => s.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
+    const monthShifts = getState().shifts.filter(sh => sh.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
     const monthBotes = getState().bote.filter(b => b.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
     const horaAll = [...getState().hora].sort((a, b) => b.date.localeCompare(a.date));
     const horaRows = horaAll.slice(0, getHoraShow());
     const fold = (title, count, rowsHtml, emptyText) => `<details class="fold">
       <summary>${title}<span class="fold-count">${count}</span><span class="chev" aria-hidden="true">›</span></summary>
       <div class="fold-body">${rowsHtml || `<div class="fold-empty">${emptyText}</div>`}</div></details>`;
-
-    // Fase 2: Mes es calendario y leyenda (festivos plegados), Semana
-    // la lista semanal y Resumen toda la analítica con listas plegables.
-    const festivosFold = festivos.length ? fold(M.holidayRegion(getState().settings) === 'nacionales' ? 'Festivos nacionales estimados' : 'Festivos nacionales y valencianos',
-      `${festivos.length} en el mes`, festivos.map(([d, n]) => `<button class="row" data-action="day" data-date="${d}">
-        <span class="dot8 dot-fest"></span>
-        <span class="grow"><span class="title lg">${esc(n)}</span>
-        <span class="detail lg">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
-        <span class="chev" aria-hidden="true">›</span></button>`).join(''), '') : '';
-    const festivosAviso = !yearLoaded ? `<p class="history-line">Festivos de ${y} calculados por reglas (${M.holidayRegion(getState().settings) === 'nacionales' ? 'solo nacionales' : 'nacionales y valencianos'}), sin calendario oficial cargado; los locales se editan en Ajustes.</p>`
-      : y >= 2028 ? `<p class="history-line">Festivos de ${y} estimados por reglas, pendientes del DOGV oficial; los locales se editan en Ajustes.</p>` : '';
-    // v260: el resumen del año vive plegable al final de la página
-    // (antes push). Los mini-stats de trabajados/bote del mes pasan a
-    // los tiles «El mes en cifras» de la página principal.
-    // v284 (Adri): resumen mensual entre la gráfica y el resumen
-    // anual. Solo bote cobrado, como el resto del resumen del año
-    // (sin nóminas ni pendiente); trabajados = turnos trabajado
-    // hasta hoy + días con bote, una vez por fecha.
     const workedByMonth = year.months.map(mo => {
       const dates = new Set();
       for (const sh of getState().shifts)
@@ -179,7 +107,7 @@ export function createViewCalendario(ctx) {
     const monthlySummary = `<section class="card year-months" aria-label="Resumen mensual de ${y}">
       <div class="chart-head"><h2>Resumen mensual</h2><span class="chart-total">${y} · solo bote cobrado</span></div>
       ${monthlyRows}</section>`;
-    const resumen = `
+    return `
     <p class="history-line">En ${y} llevas <strong>${M.fmtEUR(year.totalCents)}</strong> de bote en ${dias(year.days)}${year.days ? `, a <strong>${M.fmtEUR(Math.round(year.avgCents))}</strong> de media por día con bote` : ''}.</p>
     <section class="card card-bars">
       <div class="chart-head"><h2>El bote por meses</h2><span class="chart-total">${y}</span></div>
@@ -235,6 +163,94 @@ export function createViewCalendario(ctx) {
         <span class="amount">${M.fmtHours(h.minutes)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')
       + (horaAll.length > horaRows.length ? `<button class="btn secondary small-btn m-8" data-action="hora-more">Ver más (${horaAll.length - horaRows.length} restantes)</button>` : ''), 'Sin ajustes: tu bolsa se mueve sola con tus turnos.')}
     `;
+  }
+  function renderCalendario() {
+    prepareDayCells?.();
+    const [y, m] = getCalMonth().split('-').map(Number);
+    const first = `${getCalMonth()}-01`;
+    // Panel completo de un mes (letras + rejilla juntas): el swipe mueve
+    // el panel entero dentro de un viewport recortado, con el mes vecino
+    // ya pintado al lado. Antes solo se movía la rejilla y las letras se
+    // quedaban: todo se desalineaba y asomaba fuera de la tarjeta.
+    const monthPanel = (period, side = '') => {
+      const [py, pm] = period.split('-').map(Number);
+      const off = (new Date(`${period}-01T12:00:00`).getDay() + 6) % 7;
+      const dim = M.daysInMonth(py, pm);
+      const blanks = n => Array.from({ length: n }, () => '<span class="day-blank" aria-hidden="true"></span>').join('');
+      let cells = blanks(off)
+        + Array.from({ length: dim }, (_, i) => dayCell(`${period}-${String(i + 1).padStart(2, '0')}`, false, true)).join('')
+        + blanks((7 - (off + dim) % 7) % 7);
+      if (side) cells = cells.replaceAll('data-action="day"', 'tabindex="-1" aria-hidden="true" data-side-day');
+      return `<div class="cal-panel${side ? ` side ${side}` : ' current'}"${side ? ' aria-hidden="true" inert' : ''}>
+        <div class="weekdays" aria-hidden="true">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<span>${d}</span>`).join('')}</div>
+        <div class="cal"${side ? '' : ' id="cal-grid"'}>${cells}</div></div>`;
+    };
+    const isCurrent = getCalMonth() === today().slice(0, 7);
+    const bank = M.hoursBankMinutes(getState(), today());
+    // Vacaciones del año mostrado (v193/v260: bolsa en la tarjeta de
+    // bolsas, workYearSummary): aviso si solo hay en el año siguiente.
+    const vacSoloSiguiente = !getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y)))
+      && getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y + 1)));
+    const festivos = holidaysForYear(y).filter(([d]) => d.startsWith(getCalMonth()));
+    const yearLoaded = M.isHolidayYearOfficial(y, getState().settings);
+    const monthBote = M.boteInRange(getState(), first, `${getCalMonth()}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`);
+    const workedDays = new Set([...getState().shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(getCalMonth()) && s.date <= today()).map(s => s.date), ...getState().bote.filter(b => b.date.startsWith(getCalMonth()) && b.date <= today() && b.status !== 'pendiente' && b.amountCents > 0).map(b => b.date)]).size;
+    const year = M.yearStats(getState(), y, today());
+
+    // v250 P2-18: leyenda solo con lo presente en el mes visto
+    // (antes 8 siempre, dos filas irregulares); rejilla alineada.
+    const present = new Set(getState().shifts
+      .filter(s => s.date.startsWith(getCalMonth())).map(s => s.type));
+    if (getState().bote.some(b => b.date.startsWith(getCalMonth()))) present.add('trabajado');
+    if (festivos.length) present.add('festivo');
+    const legendOrder = ['trabajado', 'previsto', 'baja', 'festivo', 'libre', 'vacaciones']
+      .filter(k => present.has(k));
+    const librePrev = getState().shifts.some(s => s.type === 'libre'
+      && s.date.startsWith(getCalMonth()) && s.date > today());
+    const vencidoMes = M.allPaymentsForMonth(getState(), getCalMonth(), today())
+      .some(p => p.status === 'vencido');
+    const calView = prefs?.calView === 'semana' ? 'semana' : 'mes';
+    const viewSwitch = `<div class="segmented cal-view-switch" role="group" aria-label="Vista del calendario">
+      <button data-action="cal-view" data-v="mes" class="${calView === 'mes' ? 'active' : ''}" aria-pressed="${calView === 'mes'}">Mes</button>
+      <button data-action="cal-view" data-v="semana" class="${calView === 'semana' ? 'active' : ''}" aria-pressed="${calView === 'semana'}">Semana</button>
+    </div>`;
+    // v260: mes/semana en grande y selector Mes|Semana pegado debajo,
+    // justo antes del calendario o la lista semanal.
+    const main = calView === 'semana' ? weekHtml(viewSwitch) : `${monthNav('', getCalMonth())}${viewSwitch}
+      <section class="card cal-card">
+        <div class="cal-viewport"><div class="cal-track" id="cal-track">${monthPanel(shiftPeriod(getCalMonth(), -1), 'prev')}${monthPanel(getCalMonth())}${monthPanel(shiftPeriod(getCalMonth(), 1), 'next')}</div></div>
+      </section>
+      <div class="legend legend-${legendOrder.length + (librePrev ? 1 : 0) + (vencidoMes ? 1 : 0)}" aria-label="Leyenda del calendario">
+        ${legendOrder.map(key => { const label = LEGEND.find(([k]) => k === key)[1];
+          return `<span><i class="dot dot-${key === 'trabajado' ? 'trab' : key === 'previsto' ? 'prev' : key === 'libre' ? 'libre' : key === 'vacaciones' ? 'vac' : key} mark-legend-${key}"></i>${label}</span>`; }).join('')}
+        ${librePrev ? '<span><i class="dot dot-libre-prev mark-legend-libre-prev"></i>Libre prev.</span>' : ''}
+        ${vencidoMes ? '<span aria-label="Pago vencido"><i class="dot overdue-legend-dot"></i>Vencido</span>' : ''}
+      </div>`;
+    const monthShifts = getState().shifts.filter(s => s.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
+    const monthBotes = getState().bote.filter(b => b.date.startsWith(getCalMonth())).sort((a, b) => a.date.localeCompare(b.date));
+    const horaAll = [...getState().hora].sort((a, b) => b.date.localeCompare(a.date));
+    const horaRows = horaAll.slice(0, getHoraShow());
+    const fold = (title, count, rowsHtml, emptyText) => `<details class="fold">
+      <summary>${title}<span class="fold-count">${count}</span><span class="chev" aria-hidden="true">›</span></summary>
+      <div class="fold-body">${rowsHtml || `<div class="fold-empty">${emptyText}</div>`}</div></details>`;
+
+    // Fase 2: Mes es calendario y leyenda (festivos plegados), Semana
+    // la lista semanal y Resumen toda la analítica con listas plegables.
+    const festivosFold = festivos.length ? fold(M.holidayRegion(getState().settings) === 'nacionales' ? 'Festivos nacionales estimados' : 'Festivos nacionales y valencianos',
+      `${festivos.length} en el mes`, festivos.map(([d, n]) => `<button class="row" data-action="day" data-date="${d}">
+        <span class="dot8 dot-fest"></span>
+        <span class="grow"><span class="title lg">${esc(n)}</span>
+        <span class="detail lg">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
+        <span class="chev" aria-hidden="true">›</span></button>`).join(''), '') : '';
+    const festivosAviso = !yearLoaded ? `<p class="history-line">Festivos de ${y} calculados por reglas (${M.holidayRegion(getState().settings) === 'nacionales' ? 'solo nacionales' : 'nacionales y valencianos'}), sin calendario oficial cargado; los locales se editan en Ajustes.</p>`
+      : y >= 2028 ? `<p class="history-line">Festivos de ${y} estimados por reglas, pendientes del DOGV oficial; los locales se editan en Ajustes.</p>` : '';
+    // v260: el resumen del año vive plegable al final de la página
+    // (antes push). Los mini-stats de trabajados/bote del mes pasan a
+    // los tiles «El mes en cifras» de la página principal.
+    // v284 (Adri): resumen mensual entre la gráfica y el resumen
+    // anual. Solo bote cobrado, como el resto del resumen del año
+    // (sin nóminas ni pendiente); trabajados = turnos trabajado
+    // hasta hoy + días con bote, una vez por fecha.
     // v260 (Adri, rediseño aprobado): cabecera con Hoy y buscador,
     // mes protagonista, tres bolsas, mes en cifras y resumen del año
     // plegable al final de la misma página. La ruta vieja
@@ -296,9 +312,9 @@ export function createViewCalendario(ctx) {
     ${bolsas}
     ${cifras}
     ${festivosAviso}${festivosFold}
-    <details class="fold cal-year-fold" id="cal-year-details"${yearOpen ? ' open' : ''}>
+    <details class="fold cal-year-fold" id="cal-year-details"${yearOpen ? ' open' : ' data-lazy-year'}>
       <summary>Resumen del año<span class="fold-count">${y} · ${M.fmtEUR(year.totalCents)}</span><span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body">${resumen}</div></details></div>`;
+      <div class="fold-body" data-lazy-body${yearOpen ? ' data-filled="1"' : ''}>${yearOpen ? renderYearSummary() : ''}</div></details></div>`;
   }
   function miniLine(sh) {
     if (!sh?.start || !sh?.end) return '';
@@ -352,5 +368,5 @@ export function createViewCalendario(ctx) {
       paint();
     });
   }
-  return { monthNav, renderCalendario, miniLine, weekBars, openMonthJump };
+  return { monthNav, renderCalendario, renderYearSummary, miniLine, weekBars, openMonthJump };
 }

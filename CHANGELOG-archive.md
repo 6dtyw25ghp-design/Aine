@@ -1,3 +1,38 @@
+## aine-v285 · Degradado superior fuera (Adri: «Se sigue viendo degradado»)
+
+Hecho:
+- Causa exacta: no era una capa de la app (fondo uniforme, sin
+  degradado superior en el CSS; en su captura el fondo es #000
+  puro y «Hoy» sale nítido a 255/255). Es el «scroll edge
+  effect» de iOS 26/27 en la PWA instalada: blur/degradado
+  sobre la franja alta —la fecha salía difuminada a ~154/255—
+  con la barra de estado en black-translucent y sin elemento
+  fijo opaco que califique en el borde (la compacta oculta no
+  califica). Banda fija opaca #top-edge del color exacto de la
+  página sobre el área segura, solo en standalone: WebKit
+  sustituye el blur por color plano y el fondo queda uniforme
+  en reposo en las cuatro pestañas. Al hacer scroll manda la
+  barra compacta (z 48 > 47), material y animación intactos.
+- Barra de estado «default» en claro y oscuro (index y
+  theme-boot); fecha de cabecera con contraste pleno
+  (--contrast-dim) en vez del gris atenuado.
+- Test en rojo primero (`tests/v285.test.mjs`, 3 casos) y
+  capturas Hoy antes/después 320/402, raíz 23/28, claro/oscuro
+  con muestreo de píxeles de la franja superior. v277 archivada
+  (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente: el efecto es del sistema y
+  solo se ve en su iPhone. Si la instalación conserva el estilo
+  de barra de estado de cuando se añadió a inicio, puede hacer
+  falta quitarla y volver a añadirla (con copia/sync al día)
+  para que «default» entre; la banda actúa sin reinstalar.
+
+No hecho:
+- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
+  ledger, tombstones, scripts y workflows reales sin tocar.
+  Sin vibración ni notificaciones (decisión de Adri pendiente).
+
 ## aine-v284 · Fecha de Hoy sin sombra encima + resumen mensual (Adri)
 
 Hecho:

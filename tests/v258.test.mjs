@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const M = await import('../model.js');
 const { createViewFinanzas } = await import('../view-finanzas.js');
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const TODAY = '2026-12-26';
 const fmtSignedEUR = (c, s) => c ? `${s}${M.fmtEUR(Math.abs(c))}` : M.fmtEUR(0);
@@ -25,7 +26,7 @@ function seed() {
     accountId: st.accounts[1].id, category: 'Coche', anchorPeriod: '2026-01', paidPeriods: {}, skippedPeriods: {} });
   return st;
 }
-const finHtml = (st, month = '2026-12') => createViewFinanzas({ getState: () => st,
+const finHtml = (st, month = '2026-12') => withFolds(createViewFinanzas({ getState: () => st,
   header: t => `<header><h1>${t}</h1><button data-action="search">Buscar</button></header>`,
   categorySummaryRows: (p, k) => M.categorySummary(st, p, k).filter(x => x.totalCents > 0),
   freqLabel: () => 'Cada mes', today: () => TODAY, fmtSignedEUR,
@@ -33,7 +34,7 @@ const finHtml = (st, month = '2026-12') => createViewFinanzas({ getState: () => 
   getFinCatKind: () => 'gasto', monthNav: () => '<nav>Mes</nav>',
   getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: i => i, getFinShow: () => 120, getFinFiltersOpen: () => false,
-  getChartSel: () => null }).renderFinanzas();
+  getChartSel: () => null }));
 
 test('v258-1 · Ir a un mes de Finanzas: año + rejilla, sin input month nativo', () => {
   const actions = src('actions.js');
@@ -96,8 +97,8 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
   assert.match(css, /\.month-grid \.chip\{[^}]*min-width:0/);
 });
 
-test('v258-7 · versión aine-v292', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v292'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
+test('v258-7 · versión aine-v293', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v293'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v293$/m);
 });

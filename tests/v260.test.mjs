@@ -48,7 +48,7 @@ const hoyCtx = st => ({ getState: () => st, save: () => true, dispatch: () => {}
   syncClient: { session: null }, swipeRow: x => x, syncAlertState: () => ({}) });
 const calHtml = (st, { month = '2026-12', view = 'mes', sub = null, week = null, prefs = {} } = {}) => {
   const { dayCell } = createViewHoy(hoyCtx(st));
-  return createViewCalendario({
+  const v = createViewCalendario({
     getState: () => st, render: () => {}, openSheet: () => {}, closeSheet: () => {},
     field: (l, i) => `<div>${l}${i}</div>`,
     header: t => `<header class="top"><h1>${t}</h1></header>`,
@@ -62,7 +62,8 @@ const calHtml = (st, { month = '2026-12', view = 'mes', sub = null, week = null,
     shiftPeriod: (p, d) => d > 0 ? M.nextPeriod(p) : M.prevPeriod(p),
     dayCell, getSubView: () => sub, prefs: { calView: view, ...prefs },
     getCalWeek: () => week,
-  }).renderCalendario();
+  });
+  return v.renderCalendario() + v.renderYearSummary(); // v293: resumen perezoso
 };
 
 test('v260-1 · cabecera: Calendario + Hoy + buscador; mes grande y Mes|Semana pegado', () => {
@@ -165,8 +166,8 @@ test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con form
   assert.match(block, /\.cal \.day \.meta\.amt\{[^}]*color:/, 'bote en verde');
 });
 
-test('v260-8 · versión aine-v292', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v292'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
+test('v260-8 · versión aine-v293', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v293'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v293$/m);
 });

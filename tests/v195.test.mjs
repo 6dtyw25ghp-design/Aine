@@ -11,6 +11,7 @@ import { createViewFinanzas } from '../view-finanzas.js';
 import { createViewHoy } from '../view-hoy.js';
 import { homeModel } from '../home-model.js';
 import { icon } from '../util.js';
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const ios = read('ios.css');
@@ -44,14 +45,14 @@ const hoyHtml = st => createViewHoy({ ...base(st), save: () => true, toast: () =
   fmtSignedEUR: (c, sg) => c ? `${sg}${M.fmtEUR(Math.abs(c))}` : M.fmtEUR(0),
   setTab: () => {}, setFinMonth: () => {}, openBoteSheet: () => {},
   openDaySheet: () => {}, swipeRow: inner => inner, syncAlertState: () => ({}) }).renderHoy();
-const calHtml = (st, sub = null) => createViewCalendario(base(st, sub)).renderCalendario();
-const finanzasHtml = st => createViewFinanzas({ ...base(st),
+const calHtml = (st, sub = null) => { const v = createViewCalendario(base(st, sub)); return v.renderCalendario() + v.renderYearSummary(); }; // v293: resumen perezoso
+const finanzasHtml = st => withFolds(createViewFinanzas({ ...base(st),
   categorySummaryRows: () => [], freqLabel: () => 'Día 5 de cada mes',
   fmtSignedEUR: (c, s) => c ? `${s}${M.fmtEUR(Math.abs(c))}` : M.fmtEUR(0),
   getFinMonth: () => '2026-12', getFinCatKind: () => 'gasto',
   monthNav: () => '', getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: inner => inner, getFinShow: () => 120,
-  getFinFiltersOpen: () => false }).renderFinanzas();
+  getFinFiltersOpen: () => false }));
 const ajustesHtml = (st, sub = null) => createViewAjustes(base(st, sub)).renderAjustes();
 
 test('v195 · Hoy: cálculo próximos 7 días sin vencidos (sin tile desde v220)', () => {
@@ -198,6 +199,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v293'/);
 });

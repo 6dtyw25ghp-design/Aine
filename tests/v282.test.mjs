@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as M from '../model.js';
 import { createViewHoy } from '../view-hoy.js';
 import { createViewFinanzas } from '../view-finanzas.js';
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const seed = () => { const st = M.emptyState(); st.onboarded = true;
@@ -20,7 +21,7 @@ const hoy = st => createViewHoy({
   syncClient: { session: null }, swipeRow: i => i, syncAlertState: () => ({}),
   save: () => true, toast: () => {},
 }).renderHoy();
-const finanzas = (st, filter = {}) => createViewFinanzas({
+const finanzas = (st, filter = {}) => withFolds(createViewFinanzas({
   getState: () => st, header: t => `<h1>${t}</h1>`,
   categorySummaryRows: (period, kind) => M.categorySummary(st, period, kind),
   freqLabel: r => r.everyMonths > 1 ? `Cada ${r.everyMonths} meses` : `Día ${r.day} de cada mes`,
@@ -30,7 +31,7 @@ const finanzas = (st, filter = {}) => createViewFinanzas({
     pendingOnly: false, ...filter }),
   swipeRow: i => i, getFinShow: () => 120, getFinFiltersOpen: () => false,
   getChartSel: () => null,
-}).renderFinanzas();
+}));
 const count = (html, re) => (html.match(re) || []).length;
 
 test('v282 Hoy · vencidos una sola vez como resumen: píldora sí, cabecera no', () => {

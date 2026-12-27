@@ -2,6 +2,7 @@
 // Todo inyectado; ningún módulo captura estado global ni DOM al importar.
 
 // v289 · Fundido título↔compacto ligado al scroll: grande 12–48px, compacto 36–72px.
+import { $, reducedMotion, scrollTopSmooth } from './util.js';
 export function compactTitleProgress(scrollY, reduced = false) {
   const y = Number.isFinite(scrollY) ? scrollY : 0;
   if (reduced) return y > 56
@@ -14,14 +15,29 @@ export function compactTitleProgress(scrollY, reduced = false) {
 }
 
 // v289
+const compactCache = new WeakMap();
 export function syncCompactTitle({ bar, head, body, scrollY, reduced }) {
   const { compact, large } = compactTitleProgress(scrollY, reduced);
-  if (bar) { bar.style.setProperty('--compact-p', compact.toFixed(3));
-    const inert = compact < 0.99;
+  // v293: opacidad/transform directos y solo si cambian. Antes dos
+  // variables CSS por frame invalidaban estilo del subárbol en Safari.
+  const paint = (el, p, dy) => {
+    if (!el) return;
+    const prev = compactCache.get(el);
+    if (prev !== undefined && Math.abs(prev - p) < 0.002) return;
+    compactCache.set(el, p);
+    el.style.opacity = p.toFixed(3);
+    el.style.transform = `translate3d(0,${((1 - p) * dy).toFixed(2)}px,0)`;
+  };
+  paint(bar, compact, -10);
+  if (bar) { const inert = compact < 0.99;
     if (bar.inert !== inert) bar.inert = inert; }
-  head?.style.setProperty('--large-p', large.toFixed(3));
-  body.classList.toggle('compact-in', compact > 0.01);
-  body.classList.toggle('scrolled', compact >= 0.99);
+  paint(head, large, -6);
+  if (head) head.style.visibility = large <= 0.001 ? 'hidden' : '';
+  const compactIn = compact > 0.01, scrolled = compact >= 0.99;
+  if (body.classList.contains('compact-in') !== compactIn)
+    body.classList.toggle('compact-in', compactIn);
+  if (body.classList.contains('scrolled') !== scrolled)
+    body.classList.toggle('scrolled', scrolled);
   return { compact, large };
 }
 
@@ -136,4 +152,31 @@ export function scrollAfterRestore({ window: win, document: doc, snapshot,
     return 'same';
   }
   return 'none';
+}
+
+/** Título compacto al scroll: elementos cacheados, rAF coalescido y
+ * clase `scrolling` para apagar el cristal de la barra mientras el
+ * contenido se mueve bajo ella. Sin variables CSS por frame. */
+export function createCompactScroll() {
+  let raf = 0, barEl = null, headEl = null, scrollingTimer = 0;
+  const syncCompact = () => {
+    if (!barEl?.isConnected) barEl = $('#compact-bar');
+    if (!headEl?.isConnected) headEl = document.querySelector('header.top');
+    syncCompactTitle({ bar: barEl, head: headEl,
+      body: document.body, scrollY, reduced: reducedMotion() });
+  };
+  addEventListener('scroll', () => {
+    document.body.classList.add('scrolling');
+    clearTimeout(scrollingTimer);
+    scrollingTimer = setTimeout(() =>
+      document.body.classList.remove('scrolling'), 140);
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; syncCompact(); });
+  }, { passive: true });
+  $('#top-edge')?.addEventListener('click', () => scrollTopSmooth());
+  $('#compact-bar')?.addEventListener('click', e => {
+    if (!e.target.closest('[data-action="search"]') &&
+        !e.target.closest('[data-action="pop-view"]')) scrollTopSmooth();
+  });
+  syncCompact();
+  return syncCompact;
 }

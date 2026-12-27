@@ -61,14 +61,14 @@ const order = (html, needles) => {
 const count = (html, needle) => html.split(needle).length - 1;
 
 function fin(st) {
-  return createViewFinanzas({ ...base(st),
+  const v = createViewFinanzas({ ...base(st),
     categorySummaryRows: (p, k) => M.categorySummary(st, p, k).filter(x => x.totalCents > 0),
     freqLabel: r => `Día ${r.day} de cada mes`, getFinMonth: () => '2026-12',
     getFinCatKind: () => 'gasto', getFinFiltersOpen: () => false,
     monthNav: () => '<div class="month-nav"></div>',
     getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
     swipeRow: (inner, actions) => `<div class="swipe"><div class="actions" aria-hidden="true">${actions.replace(/<button/g, '<button tabindex="-1" aria-hidden="true"')}</div><div class="content">${inner}</div></div>`,
-    getFinShow: () => 120 }).renderFinanzas();
+    getFinShow: () => 120 }); return v.renderFinanzas() + v.renderFinanzasFold('categorias');
 }
 
 test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→movimientos (v258)', () => {

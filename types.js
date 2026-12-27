@@ -180,6 +180,8 @@
  * @property {Function|object} [openE2ESheet]
  * @property {Function|object} [openSheetAfterClose]
  * @property {Function|object} [readErrorLog]
+ * @property {Function|object} [readPerfLog]
+ * @property {Function|object} [prepareDayCells]
  * @property {Function|object} [recurringStart]
  * @property {Function|object} [renameCategoryEverywhere]
  * @property {Function|object} [runSync]

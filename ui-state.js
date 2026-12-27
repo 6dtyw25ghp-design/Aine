@@ -17,7 +17,7 @@ const defaults = () => ({
   finCatKind: 'gasto',
   finFiltersOpen: false, // filtros de Movimientos plegados tras «Filtrar»
   finFilter: { accountId: '', category: '', range: 'mes', pendingOnly: false },
-  finShow: 120, // filas de Finanzas pintadas (DOM, no modelo)
+  finShow: 30, // v293: filas iniciales; cada fila swipe son ~15 nodos
   finMonth: '',
   chartSel: null,
   prevTabIdx: null,

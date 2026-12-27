@@ -65,11 +65,10 @@ test('v288 borde · compacta del color literal de la página', () => {
 });
 
 test('v288 borde · re-marca standalone en app.js además de theme-boot', () => {
-  const app = src('app.js'), boot = src('theme-boot.js');
-  const applyTheme = app.slice(app.indexOf('function applyTheme()'),
-    app.indexOf("\n}\nmatchMedia('(prefers-color-scheme: dark)')"));
+  const app = src('chrome.js'), boot = src('theme-boot.js');
+  const applyTheme = app;
   assert.match(applyTheme, /dataset\.standalone = '1'/,
-    'app.js re-marca en cada render (applyTheme)');
+    'chrome.js re-marca en cada render (applyTheme)');
   assert.match(applyTheme, /navigator\)\.standalone/,
     'por navigator.standalone');
   assert.match(applyTheme, /matchMedia\('\(display-mode: standalone\)'\)/,
@@ -98,8 +97,8 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
     'fondo computado de la banda');
 });
 
-test('v288 versión aine-v292', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v292'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
+test('v288 versión aine-v293', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v293'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v293$/m);
 });

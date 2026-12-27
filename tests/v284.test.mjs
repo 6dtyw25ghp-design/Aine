@@ -12,7 +12,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const TODAY = '2026-12-26';
 
 test('v284 Hoy · la fecha nace bajo la sombra del borde y la barra compacta no la tapa al volver arriba', () => {
-  const ios = src('ios.css'), css = src('styles.css'), app = src('app.js');
+  const ios = src('ios.css'), css = src('styles.css'), app = src('render-restore.js');
   // Aire bajo el área segura: 14px dejaba la fecha pegada a la
   // sombra/degradado del borde superior (isla/estado) en iPhone.
   assert.match(ios, /#app\{[^}]*padding:calc\(env\(safe-area-inset-top\) \+ 22px\)/,

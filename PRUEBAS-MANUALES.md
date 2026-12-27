@@ -1,9 +1,21 @@
-# Pruebas manuales de Áine (estado aine-v292)
+# Pruebas manuales de Áine (estado aine-v293)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v293 · fluidez arquitectónica
+
+- [ ] iPhone desde el icono, texto grande: abrir cada subpantalla
+      de Ajustes y volver con botón y gesto; cancelar el gesto a
+      mitad. Sin espera muerta ni tirón al arrancar.
+- [ ] Pestañas Hoy/Calendario/Finanzas/Ajustes seguidas y tras
+      unos segundos en reposo; Añadir y hoja del día; plegables
+      Tu semana, gráfico y categorías de Finanzas; segmentados
+      Mes|Semana y Apariencia.
+- [ ] Si algo sigue sin ir fluido: Ajustes → Avanzado →
+      Diagnóstico → «Fluidez» y pasar esas filas tal cual.
 
 ## v292 · abrir sin lag (vídeo v291: vacío negro y tirones)
 

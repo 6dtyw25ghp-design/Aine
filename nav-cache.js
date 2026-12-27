@@ -1,0 +1,151 @@
+// Vistas retenidas y precalentadas (v293). Abrir no reconstruye
+// HTML/DOM en el tap si la vista se preparó en reposo o se dejó atrás:
+// se intercambia el nodo ya pintado y solo se mueve transform/opacity.
+// La caché se invalida cuando un guardado cambia los datos (época) o
+// cuando cambia la firma de UI que afecta a esa pestaña; nunca captura
+// el estado: todo llega por getters frescos.
+import { $ } from './util.js';
+export function createNavCache(ctx) {
+  const { getUI, getPrefs, getState, corrupt, today, syncStatusText,
+    sessionEmail, pageHTMLFor, renderYearSummary,
+    renderFinanzasFold, recordError, applyGeometry, animateFolds, labelGroups,
+    bindSwipes, bindCalendarSwipe, bindLongPress, openDayContext,
+    openMovementContext, openPaymentContext, savePrefs } = ctx;
+  const cache = new Map();
+  let epoch = 0, dirty = false, timer = 0, lastInteractionAt = 0;
+
+  const signature = tab => {
+    const ui = getUI(), prefs = getPrefs();
+    return JSON.stringify([
+      today(), getState().onboarded, corrupt.decisionPending, prefs.theme,
+      tab === 'hoy' ? [prefs.weekOpen, syncStatusText()] :
+      tab === 'calendario' ? [ui.calMonth, ui.calWeek, ui.horaShow, ui.chartSel,
+        prefs.calView, prefs.calStyle, prefs.calYearOpen] :
+      tab === 'finanzas' ? [ui.finCatKind, ui.finFiltersOpen, ui.finFilter,
+        ui.finShow, ui.finMonth, ui.chartSel] :
+      [prefs.calStyle, sessionEmail(), syncStatusText()],
+    ]);
+  };
+  const keyFor = (tab = getUI().tab, sub = getUI().subView) =>
+    `${tab}:${sub || ''}:${epoch}:${signature(tab)}`;
+  const clean = node => {
+    if (!node) return node;
+    node.classList.remove('push-in', 'pop-in', 'edge-drag');
+    node.style.transform = ''; node.style.transition = '';
+    return node;
+  };
+  const markDirty = () => { dirty = true; };
+  const invalidateIfDirty = () => {
+    if (!dirty) return;
+    dirty = false; epoch++; cache.clear();
+  };
+  const take = key => {
+    const node = cache.get(key) || null;
+    if (node) cache.delete(key);
+    return node ? clean(node) : null;
+  };
+  const put = (key, node) => { if (key && node) cache.set(key, clean(node)); };
+
+  function schedulePrewarm(delay = 1600) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (document.hidden || document.querySelector('.sheet') ||
+          document.body.classList.contains('nav-animating') ||
+          performance.now() - lastInteractionAt < 600) {
+        schedulePrewarm(700); return;
+      }
+      const ui = getUI();
+      const targets = [];
+      for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes'])
+        if (tab !== ui.tab) targets.push([tab, null]);
+      for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta'])
+        targets.push(['ajustes', sub]);
+      const next = targets.find(([tab, sub]) => !cache.has(keyFor(tab, sub)));
+      if (!next) return;
+      try { cache.set(keyFor(next[0], next[1]),
+        makePage(pageHTMLFor(next[0], next[1]), true)); }
+      catch (err) { recordError(err, 'prewarm'); return; }
+      while (cache.size > 14) cache.delete(cache.keys().next().value);
+      schedulePrewarm(300);
+    }, delay);
+  }
+  addEventListener('pointerdown', () => {
+    lastInteractionAt = performance.now(); clearTimeout(timer);
+  }, true);
+  addEventListener('click', () => { lastInteractionAt = performance.now(); }, true);
+
+  // Plegables pesados (resumen del año, gráfico/categorías de
+  // Finanzas): el cuerpo se monta al abrir, no al pintar la página.
+  const fillLazyFold = details => {
+    const body = details?.querySelector('[data-lazy-body]');
+    if (!body || body.dataset.filled) return;
+    body.innerHTML = details.hasAttribute('data-lazy-year')
+      ? renderYearSummary() : renderFinanzasFold(details.dataset.lazyFin);
+    body.dataset.filled = '1';
+    preparePage(body);
+  };
+
+function preparePage(page) {
+  if (!page) return page;
+  page.dataset.prepared = '1';
+  applyGeometry(page);
+  page.querySelectorAll('.segmented').forEach(seg => {
+    const btns = [...seg.querySelectorAll('button')];
+    const cur = btns.findIndex(b => b.classList.contains('active'));
+    if (cur < 0 || btns.length < 2 || seg.querySelector('.seg-thumb')) return;
+    const thumb = document.createElement('span');
+    thumb.className = 'seg-thumb'; thumb.setAttribute('aria-hidden', 'true');
+    thumb.style.width = `calc((100% - 4px) / ${btns.length})`;
+    thumb.style.transform = `translateX(${cur * 100}%)`;
+    seg.prepend(thumb);
+  });
+  labelGroups(page);
+  page.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.classList.contains('active'))));
+  const weekFold = $('#week-details', page);
+  if (weekFold) weekFold.ontoggle = () => { getPrefs().weekOpen = weekFold.open; savePrefs(); };
+  const yearFold = $('#cal-year-details', page);
+  if (yearFold) yearFold.ontoggle = () => { getPrefs().calYearOpen = yearFold.open; savePrefs(); };
+  animateFolds(page, (det, opening) => {
+    if (det.id === 'week-details') { getPrefs().weekOpen = opening; savePrefs(); }
+    if (det.id === 'cal-year-details') { getPrefs().calYearOpen = opening; savePrefs(); }
+  });
+  bindSwipes(page);
+  if (page.querySelector('#cal-track')) bindCalendarSwipe(page);
+  page.querySelectorAll('[data-action="day"]').forEach(el =>
+    bindLongPress(el, () => openDayContext(el.dataset.date)));
+  page.querySelectorAll('[data-action="movement"]').forEach(el =>
+    bindLongPress(el, () => openMovementContext(el.dataset.id)));
+  page.querySelectorAll('[data-action="edit-payment"][data-period]').forEach(el => {
+    if (el.dataset.period) bindLongPress(el, () =>
+      openPaymentContext(el.dataset.type, el.dataset.id, el.dataset.period));
+  });
+  return page;
+}
+function makePage(html, full = false) {
+  const page = document.createElement('div');
+  page.className = 'page'; page.innerHTML = html;
+  // En el tap solo geometría imprescindible; binds/plegables van tras
+  // el primer frame. Precalentada en reposo sí va completa.
+  if (full) return preparePage(page);
+  applyGeometry(page);
+  return page;
+}
+  return { keyFor, take, put, markDirty, invalidateIfDirty,
+    schedulePrewarm, fillLazyFold, preparePage, makePage };
+}
+
+/** Repintado de sync diferido: el dato ya está guardado; pintar en
+ * mitad de push/hoja/plegable roba frames. Coalesce y pinta al
+ * asentarse la animación, sin perder el guardado durable. */
+export function createDeferredRender(render) {
+  let timer = 0;
+  return () => {
+    const animating = document.body.classList.contains('nav-animating') ||
+      document.body.classList.contains('fold-animating') ||
+      !!document.querySelector('.sheet.closing');
+    if (!animating) { render(); return; }
+    clearTimeout(timer);
+    timer = setTimeout(() => { timer = 0; render(); }, 420);
+  };
+}

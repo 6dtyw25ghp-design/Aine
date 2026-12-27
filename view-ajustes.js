@@ -2,6 +2,7 @@
 import * as M from './model.js';
 import { VERSION } from './constants.js';
 import { esc, fmtDate, capFirst, icon, sepCorto } from './util.js';
+import { perfRowsText } from './perf.js';
 
 // ---------- piezas de la lista agrupada (sin estilos en línea: CSP) ----------
 // Contrato esc() (v196): label/title de campo es texto plano y se escapa
@@ -99,7 +100,7 @@ const edgeDiagnostics = () => {
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
-    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText, hasLegacyCopy, getSubView } = ctx;
+    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText, hasLegacyCopy, getSubView, readPerfLog } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
     const s = getState().settings;
@@ -107,11 +108,11 @@ export function createViewAjustes(ctx) {
     const stale = !lastExport || (Date.now() - Number(lastExport)) > 30 * 864e5;
     const exportDays = lastExport ? Math.floor((Date.now() - Number(lastExport)) / 864e5) : null;
     const session = syncClient.session;
-    const e2e = e2eState ? e2eState() : 'off';
-    const backups = autoBackupInfo ? autoBackupInfo() : { rows: [], warning: '' };
-    const backupRows = backups.rows || [];
-    const acts = ['restore-auto', 'restore-auto-prev', 'restore-auto-prev2'];
+    const sub = getSubView ? getSubView() : null;
+    const subHead = title => `<header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><h1>${esc(title)}</h1></header>`;
 
+    const buildCuenta = () => {
+    const e2e = e2eState ? e2eState() : 'off';
     // ----- Cuenta y sincronización -----
     const cuenta = session
       ? group('Cuenta y sincronización', `
@@ -142,6 +143,12 @@ export function createViewAjustes(ctx) {
       foot('Con cuenta, tus datos se sincronizan entre aparatos.', '',
         'Se guardan también en Supabase. Por defecto sin cifrado de extremo a extremo: quien administra el proyecto puede leerlos; puedes activarlo con una frase tuya tras entrar.'));
 
+      return cuenta;
+    };
+    const buildDatos = () => {
+    const backups = autoBackupInfo ? autoBackupInfo() : { rows: [], warning: '' };
+    const backupRows = backups.rows || [];
+    const acts = ['restore-auto', 'restore-auto-prev', 'restore-auto-prev2'];
     // ----- Datos -----
     const exportMsg = !lastExport
       ? 'Nunca has exportado una copia en este aparato. Exporta una y guárdala donde quieras.'
@@ -165,6 +172,9 @@ export function createViewAjustes(ctx) {
           <span class="set-detail">${r.at ? sepCorto(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.at))) : 'sin fecha'}</span></span>
           <button class="btn secondary" data-action="${acts[i]}">Restaurar</button></div>`).join('')) : '';
 
+      return datos + copias;
+    };
+    const buildCalendario = () => {
     // ----- Calendario laboral y festivos -----
     const region = M.holidayRegion(s);
     const calendario = group('Turnos y bote', `
@@ -194,11 +204,12 @@ export function createViewAjustes(ctx) {
         ${action('add-local-holiday', 'Añadir festivo local')}`,
     foot('Los de tu municipio, además de los de referencia.'));
 
+      return calendario + festivos;
+    };
+    const buildDinero = () => {
     // ----- Dinero -----
     // Un solo grupo (v194): los enlaces a Finanzas y los ajustes de
     // dinero vivían en dos grupos «Dinero» separados por otras secciones.
-    const turnosRef = calendario;
-    const datosRef = datos;
     const dinero = group('Dinero', `
         ${valueLink('goto', 'euro', 'green', 'Cuentas', getState().accounts.length, 'fin-cuentas')}
         ${valueLink('goto', 'chart', 'orange', 'Presupuestos', Object.keys(s.budgets?.gasto || {}).length + Object.keys(s.budgets?.ingreso || {}).length, 'fin-categorias')}
@@ -216,6 +227,9 @@ export function createViewAjustes(ctx) {
     foot('Los ajustes se guardan al salir de cada campo.', '',
       'El salario es solo una referencia: la previsión nunca cuenta una nómina media. Las cuentas se ajustan desde Hoy o Finanzas.'));
 
+      return dinero;
+    };
+    const buildApariencia = () => {
     // ----- Apariencia -----
     const apariencia = group('Apariencia', `
         ${segInlineRow('Tema', [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) =>
@@ -228,6 +242,9 @@ export function createViewAjustes(ctx) {
           'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`,
     foot('Oscuro es el modo principal de Áine.'));
 
+      return apariencia;
+    };
+    const buildPrivacidad = () => {
     // ----- Privacidad -----
     const privacidad = group('Privacidad, en claro', `
       <div class="set-fold"><details class="privacy-fold">
@@ -245,6 +262,9 @@ export function createViewAjustes(ctx) {
         está «Borrar mi cuenta» en «Cuenta y sincronización».</p>
       </details></div>`);
 
+      return privacidad;
+    };
+    const buildDiagnostico = () => {
     // ----- Diagnóstico -----
     const mov = getState().movements.length;
     // v288: el borde se mide solo al pintar Avanzado (en reposo,
@@ -255,6 +275,7 @@ export function createViewAjustes(ctx) {
         ${row('pulse', 'gray', `Versión ${VERSION}`,
           `${mov} ${mov === 1 ? 'movimiento' : 'movimientos'} · ${dias(getState().bote.length)} de bote · ${dias(getState().shifts.length)} marcados`)}
         ${edgeRow}
+        ${row('pulse', 'gray', 'Fluidez', perfRowsText(readPerfLog ? readPerfLog() : []))}
         ${M.holidayTableWarning(M.todayStr()) ? row('pulse','gray','Festivos',M.holidayTableWarning(M.todayStr())) : ''}
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
           <summary>Modo diagnóstico${chev}</summary>
@@ -276,17 +297,21 @@ export function createViewAjustes(ctx) {
         + action('history-clear', 'Borrar histórico', 'danger')
       : empty('Sin acciones registradas en este aparato.'));
 
+      return diagnostico + registro + acciones;
+    };
+    // v293: solo se construye la subpantalla visible. Antes el índice
+    // y cada push generaban las seis secciones (cuenta, datos,
+    // calendario, dinero, apariencia, diagnóstico) en el tap: era
+    // trabajo síncrono antes del primer frame de la animación.
+    if (sub === 'dinero') return `<div class="sub-page" data-sub="dinero">${subHead('Dinero')}${buildDinero()}</div>`;
+    if (sub === 'turnos') return `<div class="sub-page" data-sub="turnos">${subHead('Turnos y bote')}${buildCalendario()}</div>`;
+    if (sub === 'apariencia') return `<div class="sub-page" data-sub="apariencia">${subHead('Apariencia')}${buildApariencia()}</div>`;
+    if (sub === 'datos') return `<div class="sub-page" data-sub="datos">${subHead('Datos y copia')}${buildDatos()}${buildPrivacidad()}</div>`;
+    if (sub === 'cuenta') return `<div class="sub-page" data-sub="cuenta">${subHead('Cuenta y sincronización')}${buildCuenta()}</div>`;
+    if (sub === 'avanzado') return `<div class="sub-page" data-sub="avanzado">${subHead('Avanzado')}${buildDiagnostico()}</div>`;
     // v195 (fase 3): Ajustes es un índice estilo iOS; cada sección es
     // una subpantalla push (mismo push/pop y gesto de borde que el
     // resto) y lo técnico vive en «Avanzado», oculto por defecto.
-    const sub = getSubView ? getSubView() : null;
-    const subHead = title => `<header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><h1>${esc(title)}</h1></header>`;
-    if (sub === 'dinero') return `<div class="sub-page" data-sub="dinero">${subHead('Dinero')}${dinero}</div>`;
-    if (sub === 'turnos') return `<div class="sub-page" data-sub="turnos">${subHead('Turnos y bote')}${turnosRef}${festivos}</div>`;
-    if (sub === 'apariencia') return `<div class="sub-page" data-sub="apariencia">${subHead('Apariencia')}${apariencia}</div>`;
-    if (sub === 'datos') return `<div class="sub-page" data-sub="datos">${subHead('Datos y copia')}${datosRef}${copias}${privacidad}</div>`;
-    if (sub === 'cuenta') return `<div class="sub-page" data-sub="cuenta">${subHead('Cuenta y sincronización')}${cuenta}</div>`;
-    if (sub === 'avanzado') return `<div class="sub-page" data-sub="avanzado">${subHead('Avanzado')}${diagnostico}${registro}${acciones}</div>`;
     const indexRow = (v, ico, color, title, detail) =>
       `<button class="set-row set-link" data-action="push-view" data-v="${v}">${tile(ico, color)}${lines(title, detail)}${chev}</button>`;
     // v217 (S5): estado real arriba (sync + última copia) y Cuenta/Datos

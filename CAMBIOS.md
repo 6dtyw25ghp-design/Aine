@@ -1,5 +1,57 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v293
+
+## Fluidez arquitectónica: vistas retenidas/precalentadas y diagnóstico (Adri: «Las animaciones siguen sin ir fluidas»)
+
+Hecho:
+- Causa medida (Chromium, 402×874, raíz 23px, CPU ×6, datos
+  realistas +900 movimientos): cada apertura reconstruía la
+  página entera con innerHTML en el tap. Hoy→Calendario
+  218 ms síncronos y 984 nodos; Calendario→Finanzas 311 ms y
+  2.057 nodos (120 filas swipe ≈15 nodos cada una); Ajustes
+  construía las seis subpantallas aunque solo se viera una;
+  el título compacto escribía variables CSS por frame de
+  scroll y un render de sync podía caer en mitad de la
+  animación.
+- Vistas retenidas y precalentadas en reposo (nav-cache.js):
+  pestañas y subpantallas de Ajustes se preparan en idle, una
+  por slice y solo sin interacción reciente; abrir intercambia
+  el nodo ya pintado. Invalidación por época al guardar datos
+  y por firma de UI por pestaña: nunca resucita cifras viejas.
+- Ajustes construye solo la subpantalla visible; Finanzas abre
+  con 30 filas (amplía de 60 en 60) y gráfico/categorías/
+  resúmenes plegados se montan al abrir el plegable, igual que
+  el Resumen del año de Calendario. Índice día→turno/bote una
+  vez por pintado en vez de buscar por celda.
+- Durante la animación: cero render de datos (sync diferido y
+  coalescido sin perder el guardado durable), cero variables
+  CSS por frame (título compacto con opacity/transform
+  directos y dedupe), cristal de la barra apagado también al
+  hacer scroll, blur del menú contextual apagado mientras la
+  hoja se mueve y will-change solo durante el movimiento.
+- Diagnóstico «Fluidez» en Ajustes → Avanzado → Diagnóstico:
+  toque→primer frame, frames >16/>34 ms y peor frame por
+  ruta técnica, solo en este aparato y sin datos personales.
+- Medido después (mismo perfil): Calendario 396 nodos,
+  Finanzas 758 nodos/49 KB de HTML (antes 2.057/126 KB),
+  trabajo síncrono del tap reducido en todas las aperturas.
+  Chromium con CPU ×6 no certifica el iPhone: queda el
+  veredicto de Adri y, si sigue mal, la fila «Fluidez».
+- app.js vuelve bajo su límite extrayendo nav-cache.js,
+  chrome.js y el cableado del probe; test en rojo primero
+  (`tests/v293.test.mjs`, 6 casos). v285 archivada (≤8).
+
+Parcial:
+- Veredicto en iPhone pendiente. El cristal de la barra sobre
+  scroll y el degradado inferior aprobado siguen siendo el
+  coste de composición restante; cambiarlos sería cambiar el
+  aspecto que Adri fijó, no una optimización invisible.
+
+No hecho:
+- Datos, formato, cifras, sync, Supabase/SQL, ledger,
+  workflows y degradado superior sin tocar.
+
 # Cambios · aine-v292
 
 ## Abrir sin lag: nodo real en push/pop y hojas WAAPI (vídeo de Adri sobre v291: «se ve fatal», «la mayoría no son smooth», «cada vez que abro algo va como con lag»)
@@ -237,40 +289,3 @@ No hecho:
 - Vibración/notificaciones, 95 con/sin vacaciones y workflows:
   decisiones de Adri. Cifras, formato, Supabase/SQL producción,
   ledger y tombstones sin tocar.
-
-# Cambios · aine-v285
-
-## Degradado superior fuera (Adri: «Se sigue viendo degradado»)
-
-Hecho:
-- Causa exacta: no era una capa de la app (fondo uniforme, sin
-  degradado superior en el CSS; en su captura el fondo es #000
-  puro y «Hoy» sale nítido a 255/255). Es el «scroll edge
-  effect» de iOS 26/27 en la PWA instalada: blur/degradado
-  sobre la franja alta —la fecha salía difuminada a ~154/255—
-  con la barra de estado en black-translucent y sin elemento
-  fijo opaco que califique en el borde (la compacta oculta no
-  califica). Banda fija opaca #top-edge del color exacto de la
-  página sobre el área segura, solo en standalone: WebKit
-  sustituye el blur por color plano y el fondo queda uniforme
-  en reposo en las cuatro pestañas. Al hacer scroll manda la
-  barra compacta (z 48 > 47), material y animación intactos.
-- Barra de estado «default» en claro y oscuro (index y
-  theme-boot); fecha de cabecera con contraste pleno
-  (--contrast-dim) en vez del gris atenuado.
-- Test en rojo primero (`tests/v285.test.mjs`, 3 casos) y
-  capturas Hoy antes/después 320/402, raíz 23/28, claro/oscuro
-  con muestreo de píxeles de la franja superior. v277 archivada
-  (≤8 entradas).
-
-Parcial:
-- Veredicto en iPhone pendiente: el efecto es del sistema y
-  solo se ve en su iPhone. Si la instalación conserva el estilo
-  de barra de estado de cuando se añadió a inicio, puede hacer
-  falta quitarla y volver a añadirla (con copia/sync al día)
-  para que «default» entre; la banda actúa sin reinstalar.
-
-No hecho:
-- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
-  ledger, tombstones, scripts y workflows reales sin tocar.
-  Sin vibración ni notificaciones (decisión de Adri pendiente).

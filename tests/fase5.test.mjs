@@ -1,5 +1,5 @@
 // Fase 5 (rendimiento y cierre): la lista de Finanzas pinta como
-// mucho 120 filas y amplía con «Mostrar más»; y regresión del fallo
+// mucho 30 filas y amplía con «Mostrar más»; y regresión del fallo
 // que la vista previa concatenada enmascaraba: view-finanzas usaba
 // swipeRow sin desestructurarlo del contexto (ReferenceError con
 // cualquier movimiento o pago en la app modular publicada).
@@ -54,9 +54,9 @@ test('Fase 5 Finanzas: lista larga se limita a 120 filas con «Mostrar más»', 
   const todo = finanzasCon(300, 360);
   assert.equal((todo.match(/movement-row/g) || []).length, 300);
   assert.doesNotMatch(todo, /fin-more/);
-  // Cambiar filtro/mes reinicia el límite; «Mostrar más» amplía de 120 en 120.
-  assert.match(app, /'fin-more': el => dispatch\(\{ undo: false, persist: false, mutate: \(\) => \{ nav\.finShow \+= 120; \} \}\)/);
-  assert.match(app, /nav\.finFilter = \{ \.\.\.nav\.finFilter, \[key\]: e\.target\.value \}; nav\.finShow = 120;/);
+  // Cambiar filtro/mes reinicia el límite; «Mostrar más» amplía de 60 en 60.
+  assert.match(app, /'fin-more': el => dispatch\(\{ undo: false, persist: false, mutate: \(\) => \{ nav\.finShow \+= 60; \} \}\)/);
+  assert.match(app, /nav\.finFilter = \{ \.\.\.nav\.finFilter, \[key\]: e\.target\.value \}; nav\.finShow = 30;/);
 });
 
 test('Fase 5 modelo: filtrar 10.000 movimientos sigue siendo barato', () => {

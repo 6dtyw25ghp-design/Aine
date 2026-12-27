@@ -15,6 +15,7 @@ const { createViewHoy } = await imp('view-hoy.js');
 const { createViewFinanzas } = await imp('view-finanzas.js');
 const { createViewCalendario } = await imp('view-calendario.js');
 const { createViewAjustes } = await imp('view-ajustes.js');
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const TODAY = '2026-12-11';
 function seed() {
@@ -136,7 +137,7 @@ test('corrección final v9: «Sin copia» y píldora «sin fijar» sin truncar a
   // Finanzas: píldora corta «sin fijar» (la pista completa, en el
   // aria-label de la fila) y nombre en su propio span elipsable.
   const st = seed(); st.accounts[0].confirmed = false;
-  const html = finView(st).renderFinanzas();
+  const html = withFolds(finView(st));
   assert.match(html, /<span class="aname-main">Efectivo<\/span><span class="unfixed-pill">sin fijar<\/span>/);
   assert.doesNotMatch(html, /unfixed-pill">sin fijar ·/);
   assert.match(html, /aria-label="Efectivo: saldo sin fijar, toca para fijarlo\. 200,00\s€"/);
@@ -170,7 +171,7 @@ function finView(st, { filtersOpen = false, filter = {} } = {}) {
 
 test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   assert.doesNotMatch(app, /let finView/);
-  const html = finView(seed()).renderFinanzas();
+  const html = withFolds(finView(seed()));
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
   // v258: hero del mes primero; «Puedes gastar» tras acciones.
@@ -179,7 +180,7 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);
   assert.equal(count(html, '<summary>Por categoría'), 1); // v261 plegable
-  const comida = html.slice(html.indexOf('Comida'), html.indexOf('Transporte'));
+  const comida = html.slice(html.indexOf('>Comida</span>')); // v293: categorías perezosas al final del helper
   assert.match(comida, /envelope-track/);
   assert.match(comida, /Sobre: te quedan/);
   assert.match(html, /Ocio/);
@@ -187,7 +188,7 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
 });
 
 test('2.2 Movimientos: filtros plegados tras Filtrar y chip de pendientes', () => {
-  const closed = finView(seed()).renderFinanzas();
+  const closed = withFolds(finView(seed()));
   noUndefined(closed);
   assert.match(closed, /data-action="fin-filters" aria-expanded="false"/);
   assert.doesNotMatch(closed, /fin-f-account|fin-f-category|fin-f-range/);
@@ -195,17 +196,17 @@ test('2.2 Movimientos: filtros plegados tras Filtrar y chip de pendientes', () =
   // Lista por día.
   assert.match(closed, /day-group-title[^<]*<\/div>/);
   assert.match(closed, /Mercado/);
-  const open = finView(seed(), { filtersOpen: true }).renderFinanzas();
+  const open = withFolds(finView(seed(), { filtersOpen: true }));
   assert.match(open, /aria-expanded="true"/);
   assert.match(open, /id="fin-f-account"/);
   assert.match(open, /id="fin-f-category"/);
   assert.match(open, /id="fin-f-range"/);
-  const pend = finView(seed(), { filter: { pendingOnly: true } }).renderFinanzas();
+  const pend = withFolds(finView(seed(), { filter: { pendingOnly: true } }));
   assert.match(pend, /data-action="fin-pending" aria-pressed="true"/);
 });
 
 test('2.2 Pagos: vencidos y pendientes primero, apuntados y fecha fija después', () => {
-  const html = finView(seed()).renderFinanzas();
+  const html = withFolds(finView(seed()));
   noUndefined(html);
   order(html, ['>Vencidos<', '>Pendientes<', '>Ya apuntados<']);
   assert.doesNotMatch(html, /Con fecha fija|Otros pagos fijos/); // v282: representados no se repiten

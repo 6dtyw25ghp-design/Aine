@@ -70,9 +70,10 @@ test('v275-12 · gestos pintan una vez por frame (rAF) y calendario cachea ancho
 });
 
 test('v275-13 · barra compacta: scroll con rAF (v289: fundido ligado al scroll)', () => {
-  const app = src('app.js');
-  assert.match(app, /compactRaf/);
-  assert.match(app, /syncCompactTitle\(\{/); // v289: sin umbral binario
+  const app = src('app.js'), rr = src('render-restore.js');
+  assert.match(app, /createCompactScroll/);
+  assert.match(rr, /requestAnimationFrame\(\(\) => \{ raf = 0; syncCompact/);
+  assert.match(rr, /syncCompactTitle\(\{/); // v289: sin umbral binario
   assert.doesNotMatch(app, /scrollY > 72 \|\| \(on && scrollY > 24\)/);
 });
 

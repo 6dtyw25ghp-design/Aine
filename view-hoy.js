@@ -62,8 +62,16 @@ export function createViewHoy(ctx) {
         ? (setFinMonth(x.date.slice(0,7)), setTab('finanzas','fin-pagos'), render())
         : x.action==='bote' ? openBoteSheet(x.date) : openDaySheet(x.date) }));
   }
+  let dayIndex = null;
+  function prepareDayCells() {
+    const st = getState();
+    dayIndex = { at: Date.now(),
+      shifts: new Map((st.shifts || []).map(sh => [sh.date, sh])),
+      bote: new Map((st.bote || []).map(b => [b.date, b])) };
+  }
+  const freshDayIndex = () => dayIndex && Date.now() - dayIndex.at < 500 ? dayIndex : null;
   function dayType(date) {
-    const sh = getState().shifts.find(s => s.date === date);
+    const sh = freshDayIndex()?.shifts.get(date) || getState().shifts.find(s => s.date === date);
     if (sh) return sh.type;
     if (holidayName(date)) return 'festivo';
     return null;
@@ -281,6 +289,7 @@ export function createViewHoy(ctx) {
       <button class="backup-remind" data-action="backup-remind" aria-label="Recordármelo en 7 días">En 7 días</button></section>`;
   }
   function renderHoy() {
+    prepareDayCells();
     const hm = model();
     const dateLine = capFirst(fmtDate(hm.today,{weekday:'long',day:'numeric',month:'long'}));
     if (!getState().onboarded) return onboardingCard();
@@ -432,8 +441,9 @@ export function createViewHoy(ctx) {
   // su etiqueta corta (calMark solo lo pide Calendario).
   function dayCell(date, strip = false, calMark = false) {
     const type = dayType(date);
-    const sh = getState().shifts.find(s => s.date === date);
-    const bote = getState().bote.find(b => b.date === date);
+    const idx = freshDayIndex();
+    const sh = idx?.shifts.get(date) || getState().shifts.find(s => s.date === date);
+    const bote = idx?.bote.get(date) || getState().bote.find(b => b.date === date);
     const isToday = date === today();
     const hours = sh?.start
       ? `${(Math.round(M.shiftMinutes(sh) / 60 * 10) / 10).toString().replace('.', ',')} h` : '';
@@ -493,5 +503,5 @@ export function createViewHoy(ctx) {
       ${meta}
     </button>`;
   }
-  return { pendingItems, dayType, renderHoy, onboardingCard, openSetup, dayCell, overdueOn };
+  return { pendingItems, dayType, renderHoy, onboardingCard, openSetup, dayCell, overdueOn, prepareDayCells };
 }

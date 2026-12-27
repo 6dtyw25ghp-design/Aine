@@ -43,7 +43,8 @@ export const monthName = period => {
     : dateFormatter({ month: 'long', year: 'numeric' }).format(d);
 };
 export const capFirst = text => { const t = String(text ?? ''); return t ? t[0].toLocaleUpperCase('es-ES') + t.slice(1) : t; };
-export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let reducedMotionQuery = null;
+export const reducedMotion = () => (reducedMotionQuery ||= matchMedia('(prefers-reduced-motion: reduce)')).matches;
 export const announce = msg => { const a = $('#announcer'); if (a) { a.textContent = ''; setTimeout(() => { a.textContent = msg; }, 30); } };
 export const ICON_PATHS = {
   // v232 (Adri: «rediseña los iconos de la barra», trisquel intacto):

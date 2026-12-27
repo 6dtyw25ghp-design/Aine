@@ -16,12 +16,15 @@ import { createSheetsDinero } from './sheets-dinero.js';
 import { createSheetsMisc } from './sheets-misc.js';
 import { createActions } from './actions.js';
 import { VERSION, TAB_ORDER } from './constants.js';
-import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
+import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled, createShowRescue } from './diagnostics.js';
+import { createPerfLog, createFrameProbe, installFrameProbe } from './perf.js';
+import { createNavCache, createDeferredRender } from './nav-cache.js'; import { createApplyTheme, createChrome } from './chrome.js';
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
-  scrollAfterPaint, scrollAfterRestore, syncCompactTitle } from './render-restore.js';
+  scrollAfterPaint, scrollAfterRestore, syncCompactTitle, createCompactScroll } from './render-restore.js';
+let navCache = null;
 const store = createStore({
-  onLocalChange: () => syncUI.markLocalChange(),
+  onLocalChange: () => { navCache?.markDirty(); syncUI.markLocalChange(); },
   notify: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
   getTab: () => ui.tab,
 });
@@ -35,10 +38,13 @@ const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
 const errorNotice = createErrorNoticeGate({ origin: location.origin });
 const gesturesOff = () => !gesturesEnabled(localStorage);
+const perfLog = createPerfLog({ storage: localStorage, version: VERSION });
+const frameProbe = createFrameProbe({ record: row => perfLog.record(row) }); // diagnóstico Fluidez
+const renderForSync = createDeferredRender(() => render());
 const syncUI = createSyncUI({
   getState: store.getState, setState, save, saveDurable, awaitDurableState, ensureStateShape, saveAutoBackup,
   isCorruptDecisionPending: () => corrupt.decisionPending,
-  getTab: () => ui.tab, render,
+  getTab: () => ui.tab, render: renderForSync,
   toast: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
   field: (...args) => field(.../** @type {Parameters<typeof field>} */ (args)),
   openSheet: (...args) => openSheet(.../** @type {Parameters<typeof openSheet>} */ (args)),
@@ -119,14 +125,7 @@ const clampPeriod = period =>
 const shiftPeriod = (period, dir) => clampPeriod(dir > 0 ? M.nextPeriod(period) : M.prevPeriod(period));
 const fmtSignedEUR = (cents, sign) => cents ? `${sign}${M.fmtEUR(Math.abs(cents))}` : M.fmtEUR(0);
 const dias = n => `${n} ${n === 1 ? 'día' : 'días'}`;
-function applyTheme() {
-  const pref = prefs.theme || state.settings.theme || 'dark';
-  const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
-  try { if (/** @type {any} */ (navigator).standalone === true || matchMedia('(display-mode: standalone)').matches) document.documentElement.dataset.standalone = '1'; } catch { /* v288: re-marca standalone además de theme-boot; la banda se pinta igual sin ella */ }
-  /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7'; const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default'; // v286: default en ambos temas, sin degradado iOS
-}
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+const applyTheme = createApplyTheme({ getPrefs: () => prefs, getState: () => state });
 // Hojas (sheets.js): escudo anti-ghost-tap y open/close/chain verbatim;
 // render y el aviso de refresco se inyectan, sin capturar estado.
 const {
@@ -193,13 +192,7 @@ const categoryOptions = (sel, kind = 'gasto') => {
 const { amountKeypadHTML, bindAmountKeypad } = createAmountKeypad({
   getState: store.getState, vibrate,
 });
-// ---------- Cabecera ----------
-const TAB_TITLES = { hoy: 'Hoy', calendario: 'Calendario', finanzas: 'Finanzas', ajustes: 'Ajustes' };
-function header(title, { dateLine = '', hoy = false, search = true } = {}) {
-  return `<header class="top"><div>${dateLine ? `<p class="date-line">${esc(dateLine)}</p>` : ''}
-    <h1${hoy ? ' class="hoy-title"' : ''}>${esc(title)}</h1></div>
-    ${search ? `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>` : ''}</header>`;
-}
+const { TAB_TITLES, header } = createChrome();
 // Vistas por pestaña y hojas de acción (view-*.js, sheets-*.js; Pasos 8
 // y 9): factories con un único contexto inyectado. El estado se pide
 // fresco con getState(), la navegación con getters/setters y las
@@ -245,7 +238,7 @@ const appCtx = {
   getFinFilter: () => ui.finFilter, setFinFilter: next => { setUI({ finFilter: { ...ui.finFilter, ...next } }); },
   getFinFiltersOpen: () => ui.finFiltersOpen,
   getFinShow: () => ui.finShow, swipeRow,
-  readHistory, readErrorLog: errorLog.read, exportErrorLog: errorLog.exportText,
+  readHistory, readErrorLog: errorLog.read, readPerfLog: perfLog.read, exportErrorLog: errorLog.exportText,
   clearErrorLog: errorLog.clear, gesturesOff,
   setGesturesOff: off => setGesturesEnabled(localStorage, !off),
   syncClient, localHolidayEntries, saveAutoBackup, getAutoBackups, autoBackupInfo,
@@ -272,10 +265,10 @@ const appCtx = {
 /** @param {string[]} names @returns {import('./types.js').AppCtx} */
 const pickCtx = names => /** @type {import('./types.js').AppCtx} */ (
   Object.fromEntries(names.map(n => [n, appCtx[n]])));
-const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
+const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy', 'prepareDayCells', 'renderYearSummary',
   'onboardingCard', 'openSetup', 'dayCell', 'overdueOn', 'monthNav',
   'renderCalendario', 'miniLine', 'weekBars', 'openMonthJump',
-  'paymentRow', 'allPaymentsForMonth', 'renderFinanzas', 'renderAjustes',
+  'paymentRow', 'allPaymentsForMonth', 'renderFinanzas', 'renderFinanzasFold', 'renderAjustes',
   'openHoraAdjust', 'openBoteSheet', 'openShiftSheet', 'openCloseDay',
   'openDaySheet', 'openContextMenu', 'openDayContext', 'openTransferSheet',
   'openAddAccount', 'openMovementContext', 'deleteMovement',
@@ -287,9 +280,9 @@ const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy',
 for (const name of LATE_NAMES) appCtx[name] = late(name);
 Object.assign(extracted,
   createViewHoy(pickCtx('getState save dispatch render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState syncStatusText'.split(' '))),
-  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell getSubView prefs holidayName getCalWeek'.split(' '))),
+  createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell prepareDayCells getSubView prefs holidayName getCalWeek'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
+  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog readPerfLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu prefs savePrefs'.split(' '))),
   createSheetsMisc(pickCtx('getState setState save saveDurable render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet closeSheetIfCurrent chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));
@@ -300,8 +293,8 @@ for (const name of LATE_NAMES)
     throw new Error(`late("${name}"): el destino no es una función (${typeof extracted[name]}); ` +
       'las constantes se importan de constants.js, no pasan por late().');
 const {
-  pendingItems, renderHoy, openSetup, renderCalendario,
-  openMonthJump, renderFinanzas, renderAjustes, openHoraAdjust,
+  pendingItems, renderHoy, prepareDayCells, renderYearSummary, openSetup, renderCalendario,
+  openMonthJump, renderFinanzas, renderFinanzasFold, renderAjustes, openHoraAdjust,
   openBoteSheet, openShiftSheet, openCloseDay, openDaySheet,
   openDayContext, openContextMenu, openTransferSheet, openAddAccount, openMovementContext,
   deleteMovement, openMovementSheet, openRecurringSheet,
@@ -309,29 +302,32 @@ const {
   openCategoryMenu, openDeleteCategory, openAddMenu, openSearch,
   exportBackup, exportCSV, exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup,
 } = extracted;
+navCache = createNavCache({ getUI: () => ui, getPrefs: () => prefs,
+  getState: () => state, corrupt, today, syncStatusText,
+  sessionEmail: () => syncClient.session?.user?.email || '',
+  pageHTMLFor: (tab, sub) => pageHTMLFor(tab, sub), applyGeometry,
+  animateFolds, labelGroups, bindSwipes, bindCalendarSwipe, bindLongPress,
+  openDayContext, openMovementContext, openPaymentContext, savePrefs,
+  renderYearSummary, renderFinanzasFold, recordError });
+const { fillLazyFold, preparePage, makePage } = navCache;
 // ---------- Render y acciones ----------
-let rescueShown = false;
-function showRescue(err) {
-  if (rescueShown) return;
-  rescueShown = true;
-  const app = $('#app');
-  if (!app) return;
-  app.innerHTML = `<section class="card alert-card mt-24"><h2>Áine ha tropezado</h2>
-    <p class="muted">Algo ha fallado al pintar la pantalla. Tus datos guardados no se han tocado:
-    exporta el texto crudo tal cual está en este aparato o recarga la app.</p>
-    <div class="btn-row"><button class="btn" id="rescue-export">Exportar datos crudos</button>
-    <button class="btn secondary" id="rescue-reload">Recargar</button></div>
-    ${err?.message ? `<p class="muted small mt-12">${esc(err.message)}</p>` : ''}</section>`;
-  $('#rescue-reload', app).onclick = () => location.reload();
-  $('#rescue-export', app).onclick = () =>
-    exportRawText(safeGet(STORE_KEY) || safeGet(LEGACY_STORE_KEY) || corrupt.raw || '', `aine-datos-crudos-${today()}.json`);
-}
+const showRescue = createShowRescue({ exportRawText, safeGet, STORE_KEY, LEGACY_STORE_KEY, corrupt, today });
 function render() {
   // Clickjacking (v203 B5): boot.js ya pintó el aviso de marco.
   if (/** @type {import('./types.js').AineWindow} */ (window).__aineFramed) return;
-  try { renderInner(); rescueShown = false; /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
+  try { renderInner(); /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
   catch (err) { console.error(err); recordError(err, 'render'); showRescue(err); }
 }
+let lastPageKey = '';
+const pageHTMLFor = (tab, sub = null) => {
+  if (tab === 'hoy') return renderHoy();
+  if (tab === 'calendario') return renderCalendario();
+  if (tab === 'finanzas') return renderFinanzas();
+  const prevSub = ui.subView;
+  if (prevSub !== sub) setUI({ subView: sub });
+  try { return renderAjustes(); }
+  finally { if (prevSub !== sub) setUI({ subView: prevSub }); }
+};
 function renderInner() {
   const ae = /** @type {HTMLElement|null} */ (document.activeElement);
   const prevTabForScroll = ui.prevTabIdx;
@@ -370,19 +366,30 @@ function renderInner() {
     document.body.append(layer.wrap);
     return layer;
   };
+  const navigationOnly = !!tabDir || !!pushAnim;
+  navCache.invalidateIfDirty();
+  const incomingKey = navCache.keyFor();
+  const oldPage = app.firstElementChild;
+  if (navigationOnly && oldPage && lastPageKey && lastPageKey !== incomingKey)
+    navCache.put(lastPageKey, oldPage);
   const outgoing = pushAnim ? detachOutgoingPage() : null;
   if (ui.tab !== 'finanzas') setUI({ pushBack: null });
   const cb = $('#compact-bar');
   const SUB_TITLES = { dinero: 'Dinero', turnos: 'Turnos y bote', apariencia: 'Apariencia', datos: 'Datos y copia', cuenta: 'Cuenta y sincronización', avanzado: 'Avanzado' };
-  if (cb) cb.innerHTML = ui.subView
+  const compactKey = `${ui.tab}:${ui.subView || ''}`;
+  if (cb && cb.dataset.key !== compactKey) { cb.dataset.key = compactKey; cb.innerHTML = ui.subView
     ? `<button type="button" class="cb-back" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><span class="cb-title">${esc(SUB_TITLES[ui.subView] || 'Ajustes')}</span><span class="cb-spacer"></span>`
     : `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
-    ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
-  app.innerHTML = `<div class="page">${ // v224: página instantánea, sin cascada ni slide
-    ui.tab === 'hoy' ? renderHoy()
-    : ui.tab === 'calendario' ? renderCalendario()
-    : ui.tab === 'finanzas' ? renderFinanzas()
-    : renderAjustes()}</div>`;
+    ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`; }
+  const cachedPage = navigationOnly ? navCache.take(incomingKey) : null;
+  if (cachedPage) {
+    app.replaceChildren(cachedPage);
+  } else {
+    app.replaceChildren(makePage(pageHTMLFor(ui.tab, ui.subView)));
+  }
+  app.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
+    .forEach(fillLazyFold);
+  lastPageKey = incomingKey;
   scrollAfterPaint({ window, requestAnimationFrame,
     tabChanged: !!tabDir, tabScrollY: ui.tabScroll[ui.tab] || 0,
     subAnim: ui.subAnim, subScroll: ui.subScroll });
@@ -394,36 +401,30 @@ function renderInner() {
   if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
   if (ui.popFromX || ui.popVelocity) setUI({ popFromX: 0, popVelocity: 0 });
   else if (!pushAnim) clearPushGhost();
-  applyGeometry(app);
+  if (!app.firstElementChild.dataset.prepared) applyGeometry(app);
   document.title = `${TAB_TITLES[ui.tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
   restoreTypedValues({ document, app, typed: snapshot.typed });
   renderTabbar();
   const pageAtRender = app.firstElementChild;
-  const deferPostRender = fn => { if (!pushAnim && !tabDir) { fn(); return; }
+  const deferPostRender = fn => { if (prevTabForScroll === null) { fn(); return; }
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (app.firstElementChild === pageAtRender) fn(); })); };
   deferPostRender(() => {
-  bindSwipes(app);
-  if (ui.tab === 'calendario') bindCalendarSwipe(app);
-  app.querySelectorAll('[data-action="day"]').forEach(el =>
-    bindLongPress(el, () => openDayContext(el.dataset.date)));
-  app.querySelectorAll('[data-action="movement"]').forEach(el =>
-    bindLongPress(el, () => openMovementContext(el.dataset.id)));
-  app.querySelectorAll('[data-action="edit-payment"][data-period]').forEach(el => {
-    if (el.dataset.period) bindLongPress(el, () =>
-      openPaymentContext(el.dataset.type, el.dataset.id, el.dataset.period));
-  });
+  preparePage(pageAtRender);
   restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
   });
   // Segmentados: pastilla que desliza con muelle desde la opción anterior.
-  app.querySelectorAll('.segmented').forEach((seg, si) => {
+  if (samePage || !pageAtRender.dataset.prepared) app.querySelectorAll('.segmented').forEach((seg, si) => {
     const btns = [...seg.querySelectorAll('button')];
     const cur = btns.findIndex(b => b.classList.contains('active'));
     if (cur < 0 || btns.length < 2) return;
-    const thumb = document.createElement('span');
-    thumb.className = 'seg-thumb'; thumb.setAttribute('aria-hidden', 'true');
-    seg.prepend(thumb);
+    let thumb = seg.querySelector('.seg-thumb');
+    if (!thumb) {
+      thumb = document.createElement('span');
+      thumb.className = 'seg-thumb'; thumb.setAttribute('aria-hidden', 'true');
+      seg.prepend(thumb);
+    }
     thumb.style.width = `calc((100% - 4px) / ${btns.length})`;
     const from = prevSeg[si] >= 0 && prevSeg[si] < btns.length && prevSeg[si] !== cur ? prevSeg[si] : cur;
     thumb.style.transition = 'none';
@@ -432,7 +433,7 @@ function renderInner() {
     requestAnimationFrame(() => requestAnimationFrame(() => { thumb.style.transition = '';
       thumb.style.transform = `translateX(${cur * 100}%)`; }));
   });
-  app.querySelectorAll('.switch[data-action]').forEach(sw => { const was = prevSwitch[sw.dataset.action];
+  if (samePage) app.querySelectorAll('.switch[data-action]').forEach(sw => { const was = prevSwitch[sw.dataset.action];
     if (was !== undefined && was !== sw.classList.contains('on') && !reducedMotion())
       sw.classList.add(sw.classList.contains('on') ? 'switch-flip-on' : 'switch-flip-off'); });
   scrollAfterRestore({ window, document, snapshot,
@@ -475,6 +476,7 @@ function renderInner() {
             : pct >= 60 ? ' <strong class="text-amber">Ojo: pasa del 60 %; conviene exportar una copia.</strong>' : '');
       }).catch(() => {});
   }
+  navCache.schedulePrewarm();
 }
 // Tabla de acciones (actions.js, v11 Fase 5.3): creada una sola vez;
 // aquí solo se escucha el clic y se despacha por nombre.
@@ -506,6 +508,8 @@ document.addEventListener('click', e => {
   }
   handler(el, e); // e: solo lo usa chart-month (centro más cercano, v194)
 });
+installFrameProbe(document, frameProbe, fillLazyFold);
+let resizeRaf = 0; addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; repositionPill(); }); });
 document.addEventListener('change', handleChange);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { bumpChainToken(); closeSheet(); }
@@ -531,19 +535,7 @@ document.addEventListener('keydown', e => {
     else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
   }
 });
-$('#top-edge')?.addEventListener('click', () => scrollTopSmooth()); // v291: toque en barra de estado
-$('#compact-bar')?.addEventListener('click', e => {
-  if (!e.target.closest('[data-action="search"]') && !e.target.closest('[data-action="pop-view"]')) scrollTopSmooth();
-});
-// Al rotar o redimensionar, cápsula y pastillas se recolocan sin re-renderizar
-// (re-renderizar perdería el estado de una hoja abierta).
-let resizeRaf = 0; addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; repositionPill(); }); });
-let compactRaf = 0;
-const syncCompact = () => syncCompactTitle({ bar: $('#compact-bar'), head: document.querySelector('header.top'),
-  body: document.body, scrollY, reduced: reducedMotion() });
-const syncScrolled = () => { if (!compactRaf) compactRaf = requestAnimationFrame(() => { compactRaf = 0; syncCompact(); }); };
-addEventListener('scroll', syncScrolled, { passive: true });
-syncCompact();
+const syncCompact = createCompactScroll();
 const framed = /** @type {import('./types.js').AineWindow} */ (window).__aineFramed;
 if (!framed && !corrupt.decisionPending) save(); // v206: en marco ajeno, solo el aviso: ni save/hash/sync/SW
 render();

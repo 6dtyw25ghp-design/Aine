@@ -1,6 +1,7 @@
 // Diagnóstico local (v11 Fase 7): registro circular de errores sin datos
 // financieros y el interruptor interno de gestos avanzados. Todo vive
 // solo en este aparato; exportar es decisión de la persona.
+import { $, esc } from './util.js';
 export const ERROR_LOG_KEY = 'aine-error-log-v1';
 export const GESTURES_KEY = 'aine-gestures-v1';
 const MAX_ROWS = 50;
@@ -71,5 +72,25 @@ export function createErrorNoticeGate({ origin = '', now = () => Date.now() } = 
       lastAt = at;
       return true;
     },
+  };
+}
+
+// Pantalla de rescate si pintar falla: datos intactos, exportar crudo o recargar.
+export function createShowRescue({ exportRawText, safeGet, STORE_KEY, LEGACY_STORE_KEY, corrupt, today }) {
+  let rescueShown = false;
+  return err => {
+  if (rescueShown) return;
+  rescueShown = true;
+  const app = $('#app');
+  if (!app) return;
+  app.innerHTML = `<section class="card alert-card mt-24"><h2>Áine ha tropezado</h2>
+    <p class="muted">Algo ha fallado al pintar la pantalla. Tus datos guardados no se han tocado:
+    exporta el texto crudo tal cual está en este aparato o recarga la app.</p>
+    <div class="btn-row"><button class="btn" id="rescue-export">Exportar datos crudos</button>
+    <button class="btn secondary" id="rescue-reload">Recargar</button></div>
+    ${err?.message ? `<p class="muted small mt-12">${esc(err.message)}</p>` : ''}</section>`;
+  $('#rescue-reload', app).onclick = () => location.reload();
+  $('#rescue-export', app).onclick = () =>
+    exportRawText(safeGet(STORE_KEY) || safeGet(LEGACY_STORE_KEY) || corrupt.raw || '', `aine-datos-crudos-${today()}.json`);
   };
 }

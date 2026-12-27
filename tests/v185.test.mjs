@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import * as M from '../model.js';
 import { createViewHoy } from '../view-hoy.js';
 import { createViewFinanzas } from '../view-finanzas.js';
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const header=(t,o={})=>`<header><p>${o.dateLine||''}</p><h1>${t}</h1></header>`;
 function seed(){const st=M.emptyState();st.onboarded=true;
@@ -27,12 +28,12 @@ const hoyView=st=>createViewHoy({...base(st),save:()=>true,toast:()=>{},
   fmtSignedEUR:(c,s)=>c?`${s}${M.fmtEUR(Math.abs(c))}`:M.fmtEUR(0),
   setTab:()=>{},setFinMonth:()=>{},openBoteSheet:()=>{},openDaySheet:()=>{},
   swipeRow:i=>i,syncAlertState:()=>({})});
-const finanzasHtml=st=>createViewFinanzas({...base(st),
+const finanzasHtml=st=>withFolds(createViewFinanzas({...base(st),
   categorySummaryRows:()=>[],freqLabel:()=>'Día 5 de cada mes',
   fmtSignedEUR:(c,s)=>c?`${s}${M.fmtEUR(Math.abs(c))}`:M.fmtEUR(0),
   getFinMonth:()=>'2026-12',getFinCatKind:()=>'gasto',monthNav:()=>'',
   getFinFilter:()=>({accountId:'',category:'',range:'mes',pendingOnly:false}),
-  swipeRow:i=>i,getFinShow:()=>120,getFinFiltersOpen:()=>false}).renderFinanzas();
+  swipeRow:i=>i,getFinShow:()=>120,getFinFiltersOpen:()=>false}));
 
 test('v185: Hoy pinta el resumen «Este mes» con importes enteros',()=>{
   const html=hoyView(seed()).renderHoy();

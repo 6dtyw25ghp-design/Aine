@@ -14,6 +14,7 @@ import { buildSeed, buildPreviewSeed } from './seed.mjs';
 
 const plano = projectFileExists('app.js');
 const M = await import(plano ? '../model.js' : '../js/model.js');
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 const fixtureRaw = readFileSync(new URL('./fixture-v3.json', import.meta.url), 'utf8');
 
 test('4.1 compat v3→v9: saldos, resumen y filas sin pérdidas', () => {
@@ -104,7 +105,7 @@ test('4.1 Finanzas: categoría con sobre y sin gasto no pinta «−0,00 €»', 
     capFirst: s2 => s2.charAt(0).toUpperCase() + s2.slice(1),
     monthName: () => 'diciembre',
   });
-  const html = view.renderFinanzas();
+  const html = withFolds(view);
   assert.match(html, /Ocio/);
   assert.doesNotMatch(html, /[−+]0,00/);
 });

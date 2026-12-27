@@ -45,17 +45,16 @@ test('v289 título · movimiento reducido: cambio seco, sin fundido', () => {
 
 test('v289 título · CSS sin transición temporal en la compacta', () => {
   const ios = src('ios.css');
-  const bar = ios.match(/#compact-bar\{[^}]*--compact-p[^}]*\}/);
-  assert.ok(bar, 'compacta gobernada por --compact-p');
-  assert.match(bar[0], /opacity:var\(--compact-p,0\)/);
+  // v293: sin variables CSS por frame (invalidaban el subárbol);
+  // opacity/transform directos con dedupe en render-restore.js.
+  assert.doesNotMatch(ios, /--compact-p|--large-p/);
+  const bar = ios.match(/#compact-bar\{[^}]*\}/);
+  assert.ok(bar, 'compacta presente');
+  assert.match(bar[0], /opacity:0/);
   assert.match(bar[0], /transition:none/,
     'sin cola de 250ms: manda la posición de scroll');
   assert.doesNotMatch(bar[0], /backdrop-filter|gradient/,
     'sin blur ni degradado nuevos');
-  const head = ios.match(/header\.top\{[^}]*--large-p[^}]*\}/);
-  assert.ok(head, 'título grande gobernado por --large-p');
-  assert.match(head[0], /opacity:var\(--large-p,1\)/);
-  // La banda anti-degradado de v288 sigue intacta y opaca.
   assert.match(ios, /#top-edge\{display:block;position:fixed[^}]*background:#000[^}]*opacity:1/);
   assert.match(ios, /#compact-bar\{background:#000;border-bottom-color:var\(--hairline\);/,
     'compacta del color literal de la página, como v288');
@@ -63,22 +62,20 @@ test('v289 título · CSS sin transición temporal en la compacta', () => {
 
 test('v289 título · app sincroniza al scroll y al repintar', () => {
   const app = src('app.js');
-  assert.match(app, /syncCompactTitle\(\{[^}]*scrollY/,
-    'progreso calculado desde scrollY real');
+  assert.match(app, /createCompactScroll/);
   const rr = src('render-restore.js');
-  assert.match(rr, /setProperty\('--compact-p'/);
-  assert.match(rr, /setProperty\('--large-p'/);
+  assert.match(rr, /syncCompactTitle\(\{ bar: barEl, head: headEl,[^}]*scrollY/);
+  assert.doesNotMatch(rr, /setProperty\('--compact-p'|setProperty\('--large-p'/);
+  assert.match(rr, /style\.opacity/);
   assert.doesNotMatch(app, /scrollY > 72 \|\| \(on && scrollY > 24\)/,
     'fuera el umbral binario con histéresis');
-  // Al cambiar de pestaña el estado se sincroniza en el mismo
-  // repintado, no 250ms después sobre el título nuevo.
   const render = app.slice(app.indexOf('function renderInner()'));
   assert.match(render.slice(0, render.indexOf('\n}\n')), /syncCompact\(\)/,
     'renderInner sincroniza la compacta antes de entregar el frame');
 });
 
-test('v289 versión aine-v292', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v292'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
+test('v289 versión aine-v293', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v293'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v293$/m);
 });

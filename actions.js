@@ -51,10 +51,10 @@ export function createActions(ctx) {
   'export-csv-movements': el => exportCSV('movements'),
   'export-csv-bote': el => exportCSV('bote'),
   'fin-pending': el => dispatch({ undo: false, persist: false,
-    mutate: () => { nav.finFilter.pendingOnly = !nav.finFilter.pendingOnly; nav.finShow = 120; } }),
+    mutate: () => { nav.finFilter.pendingOnly = !nav.finFilter.pendingOnly; nav.finShow = 30; } }),
   'fin-clear-filters': el => dispatch({ undo: false, persist: false,
-    mutate: () => { nav.finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false }; nav.finShow = 120; } }),
-  'fin-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.finShow += 120; } }),
+    mutate: () => { nav.finFilter = { accountId: '', category: '', range: 'mes', pendingOnly: false }; nav.finShow = 30; } }),
+  'fin-more': el => dispatch({ undo: false, persist: false, mutate: () => { nav.finShow += 60; } }),
   'history-clear': el => dispatch({ undo: false, persist: false,
     msg: 'Histórico borrado.', mutate: () => clearHistory() }),
   'export-error-log': el => exportRawText(exportErrorLog(), `aine-errores-${today()}.txt`),
@@ -105,7 +105,7 @@ export function createActions(ctx) {
       }
       nav.tab = el.dataset.tab; nav.subView = null;
       // v280: Ajustes→Finanzas aterriza en el mes en curso.
-      if (el.dataset.finCurrent) { nav.finMonth = today().slice(0, 7); nav.finShow = 120; }
+      if (el.dataset.finCurrent) { nav.finMonth = today().slice(0, 7); nav.finShow = 30; }
       nav.pendingScroll = el.dataset.scroll || null; savePrefs(); },
     after: () => {} }),
   // v195: subpantalla push dentro de la pestaña (índice de Ajustes,
@@ -200,7 +200,7 @@ export function createActions(ctx) {
   }),
   'fin-month': el => dispatch({ undo: false, persist: false, mutate: () => {
       nav.monthSlide = Number(el.dataset.d) > 0 ? 1 : -1;
-      nav.finMonth = shiftPeriod(nav.finMonth, Number(el.dataset.d)); nav.finShow = 120;
+      nav.finMonth = shiftPeriod(nav.finMonth, Number(el.dataset.d)); nav.finShow = 30;
     }, after: () => announce(capFirst(monthName(nav.finMonth))) }),
   // v258 (Adri, captura): fuera el input nativo de mes de iOS, que con
   // texto grande dejaba el lado derecho vacío/recortado. Mismo patrón
@@ -227,7 +227,7 @@ export function createActions(ctx) {
           closeSheet();
           dispatch({ undo: false, persist: false, mutate: () => {
             nav.monthSlide = v > nav.finMonth ? 1 : v < nav.finMonth ? -1 : 0;
-            nav.finMonth = clampPeriod(v); nav.finShow = 120;
+            nav.finMonth = clampPeriod(v); nav.finShow = 30;
           }, after: () => announce(capFirst(monthName(nav.finMonth))) });
         });
       };
@@ -392,7 +392,7 @@ export function createActions(ctx) {
     if (['fin-f-account', 'fin-f-category', 'fin-f-range'].includes(e.target.id)) {
       const key = { 'fin-f-account': 'accountId', 'fin-f-category': 'category', 'fin-f-range': 'range' }[e.target.id];
       dispatch({ undo: false, persist: false, mutate: () => {
-        nav.finFilter = { ...nav.finFilter, [key]: e.target.value }; nav.finShow = 120;
+        nav.finFilter = { ...nav.finFilter, [key]: e.target.value }; nav.finShow = 30;
       } });
       return;
     }

@@ -9,6 +9,7 @@ import * as M from '../model.js';
 import { createViewAjustes } from '../view-ajustes.js';
 import { createViewFinanzas } from '../view-finanzas.js';
 import { createViewHoy } from '../view-hoy.js';
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const ios = read('ios.css');
@@ -37,13 +38,13 @@ const base = st => ({
   syncStatusText: () => '', syncClient: { session: null },
   localHolidayEntries: () => [], readHistory: () => [], readErrorLog: () => [],
 });
-const finanzasHtml = st => createViewFinanzas({ ...base(st),
+const finanzasHtml = st => withFolds(createViewFinanzas({ ...base(st),
   categorySummaryRows: () => [], freqLabel: () => '',
   fmtSignedEUR: (c, s) => c ? `${s}${M.fmtEUR(Math.abs(c))}` : M.fmtEUR(0),
   getFinMonth: () => '2026-12', getFinCatKind: () => 'gasto',
   monthNav: () => '', getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: inner => inner, getFinShow: () => 120,
-  getFinFiltersOpen: () => false }).renderFinanzas();
+  getFinFiltersOpen: () => false }));
 // v195: índice + subpantallas con segmentados (Dinero/Turnos/Apariencia).
 const ajustesHtml = st => ['dinero', 'turnos', 'apariencia']
   .map(sub => createViewAjustes({ ...base(st), getSubView: () => sub }).renderAjustes()).join('');
@@ -137,6 +138,6 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v293'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v293'/);
 });

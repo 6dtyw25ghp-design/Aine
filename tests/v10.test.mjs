@@ -114,7 +114,7 @@ test('6 Ajustes: privacidad plegada sin perder afirmaciones y placeholder corto'
   for (const s of ['quien administra el proyecto puede leerlos', 'demás cuentas no',
     'Exportar una copia', 'borrarlos de la nube', 'borrar la nube no borra tu cuenta de acceso'])
     assert.ok(html.includes(s), s);
-  const fin = createViewFinanzas(base(seed())).renderFinanzas();
+  const finView = createViewFinanzas(base(seed())); const fin = finView.renderFinanzas() + finView.renderFinanzasFold('categorias');
   assert.match(fin, /placeholder="Nueva categoría"/);
   assert.doesNotMatch(fin, /placeholder="Nueva categoría de/);
 });
@@ -126,7 +126,7 @@ test('7 detalles: celda, barras, eje, una barra, late al arrancar, README', () =
     /\.bars:not\(\.weeks\) \.bar-col\{min-width:0\}/.test(css) ||
     /\.bar-col\{[^}]*min-width:24px/.test(css),
     'bar-col: min-width:0 (WebKit) o min-width:24px');
-  const fin = createViewFinanzas(base(seed())).renderFinanzas();
+  const finView2 = createViewFinanzas(base(seed())); const fin = finView2.renderFinanzas() + finView2.renderFinanzasFold('categorias');
   const row = fin.slice(fin.indexOf('cat-row'), fin.indexOf('</button>', fin.indexOf('cat-row')));
   assert.equal((row.match(/cat-bar|envelope-track/g) || []).length, 1, row);
   assert.match(app, /for \(const name of LATE_NAMES\)\s*\n\s*if \(typeof extracted\[name\] !== 'function'\)/);

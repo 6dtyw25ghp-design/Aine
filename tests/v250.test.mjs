@@ -12,6 +12,7 @@ const { createViewAjustes } = await import('../view-ajustes.js');
 const { createSheetsDinero } = await import('../sheets-dinero.js');
 const { createActions } = await import('../actions.js');
 const syncUi = await import('../sync-ui.js');
+const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const TODAY = '2026-12-22';
 const header = (t, o = {}) => `<header>${o.dateLine ? `<p>${o.dateLine}</p>` : ''}<h1>${t}</h1></header>`;
@@ -39,12 +40,12 @@ function calendario(st, { calView = 'mes', calWeek = '' } = {}) {
     dayCell: d => `<span>${d}</span>`, getSubView: () => null,
     prefs: { calView }, holidayName: () => null, getCalWeek: () => calWeek });
 }
-const finanzasHtml = (st, monthNav) => createViewFinanzas({ getState: () => st, header,
+const finanzasHtml = (st, monthNav) => withFolds(createViewFinanzas({ getState: () => st, header,
   categorySummaryRows: () => [], freqLabel: () => 'Cada mes', today: () => TODAY,
   fmtSignedEUR, dias, getFinMonth: () => '2026-12', getFinCatKind: () => 'gasto',
   monthNav, getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: i => i, getFinShow: () => 120, getFinFiltersOpen: () => false,
-  getChartSel: () => null }).renderFinanzas();
+  getChartSel: () => null }));
 const ajustesHtml = (st, sub) => createViewAjustes({ getState: () => st, prefs: {}, header,
   vacMode: () => 'naturales', today: () => TODAY, dias, corrupt: {}, safeGet: () => null,
   syncStatusText: () => '', syncClient: { session: null }, localHolidayEntries: () => [],

@@ -77,11 +77,12 @@ export function createSheets(ctx) {
     const from = context ? 'translate3d(0,22px,0) scale(.985)'
       : chained ? 'translate3d(0,24px,0)' : 'translate3d(0,100%,0)';
     const to = context ? 'translate3d(0,0,0) scale(1)' : 'translate3d(0,0,0)';
+    document.body.classList.add('sheet-animating');
     sheetEl.style.transform = from;
     if (scrim && !chained) scrim.style.opacity = '0';
     sheetEl.animate([{ transform: from }, { transform: to }],
       { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' })
-      .finished.then(() => { sheetEl.style.transform = ''; }, () => {});
+      .finished.then(() => { sheetEl.style.transform = ''; document.body.classList.remove('sheet-animating'); }, () => document.body.classList.remove('sheet-animating'));
     if (scrim && !chained && scrim.animate)
       scrim.animate([{ opacity: 0 }, { opacity: 1 }],
         { duration: dur, easing: 'ease-out', fill: 'forwards' })
@@ -261,7 +262,7 @@ export function createSheets(ctx) {
           // horizontal: se abandona y manda scroll/otro gesto.
           if (my > 8 && my > Math.abs(mx)) {
             captured = true;
-            sheetEl.style.transition = 'none'; sheetEl.style.animation = 'none'; const sc0 = $('.scrim', root); if (sc0) sc0.style.animation = 'none';
+            sheetEl.style.transition = 'none'; document.body.classList.add('sheet-dragging'); sheetEl.style.animation = 'none'; const sc0 = $('.scrim', root); if (sc0) sc0.style.animation = 'none';
           } else if (my < -8 || Math.abs(mx) > 12) {
             dragAbandoned = true; return false;
           } else return false;
@@ -281,6 +282,7 @@ export function createSheets(ctx) {
         if (sheetRaf) { cancelAnimationFrame(sheetRaf); sheetRaf = 0;
           sheetEl.style.transform = `translate3d(0,${dy}px,0)`; }
         draggingSheet = false; dragId = null; dragSource = null;
+        document.body.classList.remove('sheet-dragging');
         if (!captured) { // fue un toque (p. ej. ✕ o fila): sin rastro
           sheetEl.style.transform = ''; sheetEl.style.opacity = '';
           if (scrimEl) scrimEl.style.opacity = '';
@@ -403,7 +405,7 @@ export function createSheets(ctx) {
     const finish = () => {
       sheetClosing = null;
       root.innerHTML = '';
-      document.body.classList.remove('sheet-open', 'sheet-medium', 'sheet-tall');
+      document.body.classList.remove('sheet-open', 'sheet-medium', 'sheet-tall', 'sheet-animating', 'sheet-dragging');
       // El fondo sigue inerte durante toda la salida: un toque a mitad de
       // cierre no atraviesa la hoja que se va ni activa lo de detrás.
       for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = false;
@@ -415,6 +417,7 @@ export function createSheets(ctx) {
     const sheet = $('.sheet', root), scrim = $('.scrim', root);
     if (immediate || !sheet || reducedMotion()) { finish(); return; }
     const y0 = Math.max(0, currentTranslate(sheet).y); const o0 = scrim ? getComputedStyle(scrim).opacity : '1'; const cs0 = getComputedStyle(sheet);
+    document.body.classList.add('sheet-animating');
     sheet.classList.add('closing'); scrim?.classList.add('closing');
     // Cierre rápido y smooth (Cerrar el día, Bote, Turno, Gasto…): parte de
     // la posición visual actual —interrumpir la entrada o la vuelta del
