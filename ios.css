@@ -1380,3 +1380,9 @@ body.scrolling #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:non
 html[data-theme="light"] body.scrolling #tabbar{background:rgba(248,248,248,.94)}
 body.sheet-dragging .context-menu,body.sheet-animating .context-menu{background:rgba(44,44,46,.97);-webkit-backdrop-filter:none;backdrop-filter:none}
 body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
+
+/* v294: vistas precalentadas montadas fuera de pantalla (layout ya hecho, inertes) */
+.nav-warm{position:fixed;inset:0;overflow:hidden;opacity:0;pointer-events:none;z-index:-1;contain:strict}
+.nav-warm .page{height:100%}
+/* v294: resaltado al tocar inmediato, como iOS (sin fundido de entrada) */
+.row:active,.menu-item:active,.set-row:active,#tabbar .tab:active{transition-duration:0s}

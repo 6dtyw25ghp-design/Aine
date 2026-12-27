@@ -1,9 +1,17 @@
-# Pruebas manuales de Áine (estado aine-v293)
+# Pruebas manuales de Áine (estado aine-v294)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v294 · primer frame sin espera
+
+- [ ] iPhone desde el icono: pestañas seguidas, Añadir, push a
+      Dinero y atrás; la respuesta al soltar debe ser inmediata.
+- [ ] Si sigue con lag: Ajustes → Avanzado → Diagnóstico →
+      «Fluidez» y pasar las filas nuevas (dedo→handler y
+      handler→frame) tal cual.
 
 ## v293 · fluidez arquitectónica
 

@@ -1,3 +1,35 @@
+## aine-v286 · Revisión finita tras v285: degradado completo y año nuevo
+
+Hecho:
+- Barra de estado «default» también en app.js: en oscuro el
+  render deshacía el arreglo de v285 y volvía a black-translucent.
+  Costura de la banda atenuada durante push/pop y primera fila
+  del resumen mensual sin línea muerta.
+- Madrugada de Año Nuevo: Añadir, pulsación larga y hash abren
+  Cerrar/Bote en el día del turno nocturno; Lo que viene no lo
+  duplica; bolsa de horas y contrato usan fecha efectiva.
+- Resumen anual/mensual y tile Trabajados ya no cuentan bote ni
+  turnos futuros como pasados; pago heredado sin ancla no pierde
+  vencidos al cambiar de mes/año; aviso de festivos según región.
+- Único Banco no se puede borrar; turno con bote no cambia de
+  tipo en silencio; pago fijo con último pago anterior al primer
+  mes se rechaza; búsqueda por importe con signo; ajustes sin
+  recorte silencioso; texto de gestos exacto.
+- Cuenta/sync: acciones async cierran solo su hoja, estado E2E
+  pendiente honesto sin re-activar sobre subida pendiente,
+  anti-doble-toque al activar cifrado y sync manual siempre
+  responde, también encolado.
+- Test en rojo primero (tests/v286.test.mjs, 11 casos).
+
+Parcial:
+- Veredicto en iPhone pendiente, incluido si el degradado ya no
+  se ve con v286. Splash en claro sigue negro.
+
+No hecho:
+- Vibración/notificaciones, 95 con/sin vacaciones y workflows:
+  decisiones de Adri. Cifras, formato, Supabase/SQL producción,
+  ledger y tombstones sin tocar.
+
 ## aine-v285 · Degradado superior fuera (Adri: «Se sigue viendo degradado»)
 
 Hecho:

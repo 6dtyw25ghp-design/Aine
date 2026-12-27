@@ -333,19 +333,22 @@ function renderInner() {
   const prevTabForScroll = ui.prevTabIdx;
   // Foco, valores tecleados y scroll: foto antes de repintar
   // (render-restore.js); importar/deshacer no resucita valores.
+  const tabIdxEarly = TAB_ORDER.indexOf(ui.tab);
+  const navigationOnly = (ui.prevTabIdx !== null && ui.prevTabIdx !== tabIdxEarly) ||
+    !!ui.pushFrom || !!ui.popTo || !!ui.subAnim;
   const snapshot = captureRenderState({ activeElement: ae, app: $('#app'),
-    scrollY: window.scrollY, skipTyped: ui.skipTypedOnce });
+    scrollY: window.scrollY, skipTyped: ui.skipTypedOnce || navigationOnly });
   if (ui.skipTypedOnce) setUI({ skipTypedOnce: false });
   applyTheme();
   document.body.classList.toggle('welcome-open', !state.onboarded);
   const app = $('#app');
   const samePage = ui.prevTabIdx === TAB_ORDER.indexOf(ui.tab);
-  const prevSeg = samePage ? [...app.querySelectorAll('.segmented')].map(seg =>
+  const prevSeg = samePage && !navigationOnly ? [...app.querySelectorAll('.segmented')].map(seg =>
     [...seg.querySelectorAll('button')].findIndex(b => b.classList.contains('active'))) : [];
   // Posición visual de cada pastilla: repintar a mitad de muelle continúa
   // desde donde se ve, no desde la opción anterior.
-  const prevSwitch = samePage ? Object.fromEntries([...app.querySelectorAll('.switch[data-action]')].map(sw => [sw.dataset.action, sw.classList.contains('on')])) : {};
-  const prevSegX = samePage ? [...app.querySelectorAll('.segmented')].map(seg => {
+  const prevSwitch = samePage && !navigationOnly ? Object.fromEntries([...app.querySelectorAll('.switch[data-action]')].map(sw => [sw.dataset.action, sw.classList.contains('on')])) : {};
+  const prevSegX = samePage && !navigationOnly ? [...app.querySelectorAll('.segmented')].map(seg => {
     const thumb = seg.querySelector('.seg-thumb');
     return thumb ? currentTranslate(thumb).x : null;
   }) : [];
@@ -366,7 +369,6 @@ function renderInner() {
     document.body.append(layer.wrap);
     return layer;
   };
-  const navigationOnly = !!tabDir || !!pushAnim;
   navCache.invalidateIfDirty();
   const incomingKey = navCache.keyFor();
   const oldPage = app.firstElementChild;
@@ -408,8 +410,11 @@ function renderInner() {
   renderTabbar();
   const pageAtRender = app.firstElementChild;
   const deferPostRender = fn => { if (prevTabForScroll === null) { fn(); return; }
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (app.firstElementChild === pageAtRender) fn(); })); };
+    // v294: binds tras la animación, no en el frame 2-3 compitiendo
+    // con el arranque que Adri nota como lag.
+    const run = () => { if (app.firstElementChild === pageAtRender) fn(); };
+    if (pushAnim || tabDir) setTimeout(run, 380);
+    else requestAnimationFrame(run); };
   deferPostRender(() => {
   preparePage(pageAtRender);
   restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
@@ -430,8 +435,8 @@ function renderInner() {
     thumb.style.transition = 'none';
     thumb.style.transform = prevSegX[si] !== null && prevSegX[si] !== undefined
       ? `translate3d(${prevSegX[si]}px,0,0)` : `translateX(${from * 100}%)`;
-    requestAnimationFrame(() => requestAnimationFrame(() => { thumb.style.transition = '';
-      thumb.style.transform = `translateX(${cur * 100}%)`; }));
+    requestAnimationFrame(() => { thumb.style.transition = '';
+      thumb.style.transform = `translateX(${cur * 100}%)`; });
   });
   if (samePage) app.querySelectorAll('.switch[data-action]').forEach(sw => { const was = prevSwitch[sw.dataset.action];
     if (was !== undefined && was !== sw.classList.contains('on') && !reducedMotion())

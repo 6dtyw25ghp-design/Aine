@@ -322,7 +322,7 @@ export function createGestures(ctx) {
         if (barState.dragging) return;
         if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
         const btn = e.target.closest?.('[data-tab]');
-        const g = measure(); // una sola lectura de layout, al agarrar
+        const g = geom(); // v294: geometría cacheada; medir en pointerdown forzaba layout antes del primer frame
         downIdx = btn ? Number(btn.dataset.index) : indexAt(e.clientX);
         downTab = TABS[downIdx]?.id || null;
         curIdx = downIdx;

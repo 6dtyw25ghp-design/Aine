@@ -387,13 +387,18 @@ export function createSheets(ctx) {
         placeThumb(true);
       }));
     });
-    animateFolds(sheetEl);
-    labelGroups(sheetEl);
     bindSignButtons(sheetEl);
-    onMount?.(sheetEl);
-    syncPressed(sheetEl);
-    sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
     animateSheetIn(sheetEl, root, { chained, slide, context: !!opts.context });
+    // v294: montar binds pesados tras el primer frame; la hoja ya se
+    // mueve por compositor y el tap no espera a todo el formulario.
+    requestAnimationFrame(() => {
+      if (!sheetEl.isConnected) return;
+      animateFolds(sheetEl);
+      labelGroups(sheetEl);
+      onMount?.(sheetEl);
+      syncPressed(sheetEl);
+    });
+    sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
   }
   let sheetClosing = null;
   function closeSheet(fromPop = false, immediate = false, keepHistory = false, fast = false) {

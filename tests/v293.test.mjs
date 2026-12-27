@@ -6,11 +6,11 @@ const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 test('v293: diagnóstico de fluidez resume frames sin datos personales', async () => {
   const { summarizeFrames, createPerfLog, perfRowsText } = await import('../perf.js');
   assert.deepEqual(summarizeFrames([0, 16, 50, 67, 120]),
-    { frames: 5, gt16: 3, gt34: 1, worstMs: 53 });
+    { frames: 5, gt16: 3, gt25: 2, gt34: 1, worstMs: 53, hz: 29 });
   const mem = new Map();
   const log = createPerfLog({ storage: {
     getItem: k => mem.get(k) || null, setItem: (k, v) => mem.set(k, v),
-    removeItem: k => mem.delete(k) }, version: 'aine-v293' });
+    removeItem: k => mem.delete(k) }, version: 'aine-v294' });
   log.record({ route: 'push:turnos € 1.234,56 correo@ejemplo.es', tapToFirstMs: 42.4,
     frames: 40, gt16: 3, gt34: 1, worstMs: 51.2 });
   const rows = log.read();
@@ -18,7 +18,7 @@ test('v293: diagnóstico de fluidez resume frames sin datos personales', async (
   assert.equal(rows[0].route, 'interaccion');
   assert.doesNotMatch(JSON.stringify(rows), /€|correo|1234/);
   log.record({ route: 'push:turnos', tapToFirstMs: 42, frames: 40, gt16: 3, gt34: 1, worstMs: 51 });
-  assert.match(perfRowsText(log.read()), /push:turnos · primer frame 42 ms · >16 ms: 3 · >34 ms: 1 · peor 51 ms/);
+  assert.match(perfRowsText(log.read()), /push:turnos · primer frame 42 ms/);
 });
 
 test('v293: Ajustes índice no construye todas las subpantallas', () => {
@@ -41,8 +41,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v293'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v293'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v294'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v294'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {

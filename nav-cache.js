@@ -37,7 +37,27 @@ export function createNavCache(ctx) {
   const markDirty = () => { dirty = true; };
   const invalidateIfDirty = () => {
     if (!dirty) return;
-    dirty = false; epoch++; cache.clear();
+    dirty = false; epoch++; cache.clear(); warmRoot?.replaceChildren();
+  };
+  let warmHost = null, warmRoot = null;
+  const hostWarm = node => {
+    // Shadow DOM: la vista hace layout con los mismos estilos sin
+    // duplicar ids ni contaminar selectores globales del documento.
+    try {
+      if (!warmHost?.isConnected) {
+        warmHost = document.createElement('div');
+        warmHost.className = 'nav-warm'; warmHost.setAttribute('aria-hidden', 'true');
+        warmHost.inert = true; document.body.append(warmHost);
+        warmRoot = warmHost.attachShadow({ mode: 'closed' });
+        warmRoot.adoptedStyleSheets = [...document.styleSheets].map(sheet => {
+          const css = new CSSStyleSheet();
+          css.replaceSync([...sheet.cssRules].map(r => r.cssText).join('\n'));
+          return css;
+        });
+      }
+      warmRoot.append(node);
+    } catch { /* sin shadow: queda desmontada, como v293 */ }
+    return node;
   };
   const take = key => {
     const node = cache.get(key) || null;
@@ -46,32 +66,36 @@ export function createNavCache(ctx) {
   };
   const put = (key, node) => { if (key && node) cache.set(key, clean(node)); };
 
-  function schedulePrewarm(delay = 1600) {
+  function schedulePrewarm(delay = 350) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (document.hidden || document.querySelector('.sheet') ||
           document.body.classList.contains('nav-animating') ||
-          performance.now() - lastInteractionAt < 600) {
-        schedulePrewarm(700); return;
+          performance.now() - lastInteractionAt < 250) {
+        schedulePrewarm(250); return;
       }
       const ui = getUI();
       const targets = [];
       for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes'])
         if (tab !== ui.tab) targets.push([tab, null]);
-      for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta'])
+      for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado'])
         targets.push(['ajustes', sub]);
       const next = targets.find(([tab, sub]) => !cache.has(keyFor(tab, sub)));
       if (!next) return;
       try { cache.set(keyFor(next[0], next[1]),
-        makePage(pageHTMLFor(next[0], next[1]), true)); }
+        hostWarm(makePage(pageHTMLFor(next[0], next[1]), true))); }
       catch (err) { recordError(err, 'prewarm'); return; }
-      while (cache.size > 14) cache.delete(cache.keys().next().value);
-      schedulePrewarm(300);
+      while (cache.size > 14) { const k = cache.keys().next().value; cache.get(k)?.remove(); cache.delete(k); }
+      schedulePrewarm(80);
     }, delay);
   }
+  // v294: tocar no cancela el prewarm. En uso seguido (Adri abriendo
+  // pantallas seguidas) cancelar en cada pointerdown dejaba la caché
+  // vacía justo cuando hacía falta; solo se pospone si el toque es
+  // muy reciente al disparar el slice.
   addEventListener('pointerdown', () => {
-    lastInteractionAt = performance.now(); clearTimeout(timer);
-  }, true);
+    lastInteractionAt = performance.now();
+  }, { capture: true, passive: true });
   addEventListener('click', () => { lastInteractionAt = performance.now(); }, true);
 
   // Plegables pesados (resumen del año, gráfico/categorías de

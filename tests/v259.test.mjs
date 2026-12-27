@@ -97,8 +97,8 @@ test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', 
   assert.equal(plan.countable, 5, 'el plan por rango también cuenta naturales');
 });
 
-test('v259-5 · versión aine-v293', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v293'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v293'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v293$/m);
+test('v259-5 · versión aine-v294', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v294'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v294'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v294$/m);
 });

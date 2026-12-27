@@ -1,3 +1,37 @@
+## aine-v294 · Primer frame sin espera (captura Fluidez de Adri en v293: «Yo lo sigo notando todo con lag»)
+
+Hecho:
+- Lectura de su iPhone: durante la animación casi no hay frames
+  graves (>34 ms: 0-1; peor 17-43 ms), el lag es el arranque:
+  primer frame 30-48 ms en pestañas, Añadir y push Dinero.
+- Causas: la sonda nacía en pointerup/click y esperaba al
+  segundo rAF (sumaba un frame); el prewarm se cancelaba en
+  cada pointerdown y tardaba 1,6 s en arrancar, así que en uso
+  seguido la caché estaba vacía; las vistas precalentadas vivían
+  desmontadas (layout/pintura al insertar); navegar capturaba
+  tecleados y segmentados de la vista saliente; los binds se
+  diferían al frame 2-3 compitiendo con el arranque; la barra
+  medía geometría (layout forzado) en cada pointerdown; las
+  hojas montaban binds pesados antes del primer frame.
+- Arreglo: sonda desde pointerdown separando dedo→handler y
+  handler→frame, primer rAF, >25 ms y Hz estimado; prewarm a
+  350 ms, slices de 80 ms, sin cancelarse al tocar e incluye
+  Avanzado; precalentadas montadas inertes fuera de pantalla;
+  navegación sin captura saliente; binds tras la animación;
+  geometría de barra cacheada; hojas animan y montan después;
+  resaltado al tocar inmediato.
+- Test en rojo primero (tests/v294.test.mjs, 4 casos). v286
+  archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente: debe bajar handler→frame y
+  el primer frame total; si sigue, las filas nuevas de
+  Fluidez dicen si manda dedo→handler o handler→frame.
+
+No hecho:
+- Datos, formato, cifras, sync, Supabase/SQL, ledger,
+  workflows y degradado superior sin tocar.
+
 ## aine-v293 · Fluidez arquitectónica: vistas retenidas/precalentadas y diagnóstico (Adri: «Las animaciones siguen sin ir fluidas»)
 
 Hecho:
@@ -239,36 +273,4 @@ Parcial:
 No hecho:
 - Cifras, formato, Supabase/SQL producción, cifrado, ledger y
   tombstones sin tocar.
-
-## aine-v286 · Revisión finita tras v285: degradado completo y año nuevo
-
-Hecho:
-- Barra de estado «default» también en app.js: en oscuro el
-  render deshacía el arreglo de v285 y volvía a black-translucent.
-  Costura de la banda atenuada durante push/pop y primera fila
-  del resumen mensual sin línea muerta.
-- Madrugada de Año Nuevo: Añadir, pulsación larga y hash abren
-  Cerrar/Bote en el día del turno nocturno; Lo que viene no lo
-  duplica; bolsa de horas y contrato usan fecha efectiva.
-- Resumen anual/mensual y tile Trabajados ya no cuentan bote ni
-  turnos futuros como pasados; pago heredado sin ancla no pierde
-  vencidos al cambiar de mes/año; aviso de festivos según región.
-- Único Banco no se puede borrar; turno con bote no cambia de
-  tipo en silencio; pago fijo con último pago anterior al primer
-  mes se rechaza; búsqueda por importe con signo; ajustes sin
-  recorte silencioso; texto de gestos exacto.
-- Cuenta/sync: acciones async cierran solo su hoja, estado E2E
-  pendiente honesto sin re-activar sobre subida pendiente,
-  anti-doble-toque al activar cifrado y sync manual siempre
-  responde, también encolado.
-- Test en rojo primero (tests/v286.test.mjs, 11 casos).
-
-Parcial:
-- Veredicto en iPhone pendiente, incluido si el degradado ya no
-  se ve con v286. Splash en claro sigue negro.
-
-No hecho:
-- Vibración/notificaciones, 95 con/sin vacaciones y workflows:
-  decisiones de Adri. Cifras, formato, Supabase/SQL producción,
-  ledger y tombstones sin tocar.
 
