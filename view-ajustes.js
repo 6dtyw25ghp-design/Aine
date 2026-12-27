@@ -279,7 +279,7 @@ export function createViewAjustes(ctx) {
         ${M.holidayTableWarning(M.todayStr()) ? row('pulse','gray','Festivos',M.holidayTableWarning(M.todayStr())) : ''}
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
           <summary>Modo diagnóstico${chev}</summary>
-          ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length} caracteres (sin purga)`)}
+          ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length + (getState().entryTombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length + JSON.stringify(getState().entryTombstones||[]).length} caracteres (sin purga)`)}
           ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
           ${hasLegacyCopy?.() ? action('delete-legacy-copy', 'Borrar copia antigua de Argent', 'danger') : ''}
         </details></div>`);

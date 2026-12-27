@@ -37,7 +37,7 @@ export function createStore(ctx) {
         // settings/categories que no son objeto): también es decisión de
         // Adri, no saneamiento silencioso que pise el texto al arrancar.
         const damaged = warnCorrupt && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
-          ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones']
+          ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones','entryTombstones']
             .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
           ('settings' in parsed && parsed.settings != null &&
             (typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) ||
@@ -367,6 +367,9 @@ export function createStore(ctx) {
     for (const k of ['movements','bote','shifts','recurring','scheduled','hora','accounts'])
       for (const r of st?.[k] || []) m = Math.max(m, Number(r?.updatedAt) || 0);
     for (const t of st?.tombstones || []) m = Math.max(m, Number(t?.at) || 0);
+    for (const t of st?.entryTombstones || []) m = Math.max(m, Number(t?.at) || 0);
+    for (const v of Object.values(st?.entryUpdatedAt || {}))
+      m = Math.max(m, Number(v) || 0);
     return m;
   };
   const initAutoBackups = () => {

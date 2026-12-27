@@ -1,3 +1,24 @@
+## aine-v291 · P0 de la auditoría de animaciones (atrás con scroll, borde obsoleto, hojas)
+
+Hecho:
+- Handler de gesto de borde limpio en cada render sin subvista:
+  en la raíz ya no arrastra la página ni dispara un pop fantasma.
+- Barra compacta en subpantalla de Ajustes con «‹ Ajustes» y el
+  título de la subpantalla: atrás visible y tocable con scroll.
+- Arrastre de hoja sin salto de enganche (se resta el slop) y
+  decisión por proyección con velocidad, como iOS; velocidad
+  hacia arriba cancela aunque se haya bajado mucho.
+- Cambiar de día en la hoja desliza en su dirección (300 ms);
+  encadenar hojas mantiene el scrim fijo, sin desvanecerse y
+  volver. Toque en la zona de la barra de estado sube arriba.
+
+Parcial:
+- Veredicto en iPhone pendiente; pila de hojas con push interno
+  y detents reales quedan anotados, no vendidos como iguales.
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL, ledger sin tocar.
+
 ## aine-v290 · Animaciones iguales a iOS nativo (Adri: «igual, no parecido»; sobre todo ir hacia atrás)
 
 Hecho:

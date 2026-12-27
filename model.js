@@ -308,6 +308,67 @@ export function normalizeBudgets(raw) {
   return out;
 }
 export const budgetsFor = st => normalizeBudgets(st?.settings?.budgets);
+// --- Tombstones por entrada (v299) ---
+// Campo opcional separado de `tombstones`: extender aquel con `c`
+// nuevos haría que una Áine antigua lo contara como dato dañado y
+// bloqueara el guardado. `entryTombstones` + `entryUpdatedAt` son
+// opcionales dentro de aine-data-v1/schema 2: la antigua los ignora
+// al reconstruir (degradación explicada en CHANGELOG), la nueva no
+// resucita lo borrado ni pierde una recreación posterior.
+export const ENTRY_TOMBSTONE_COLLECTIONS = Object.freeze([
+  'budgets', 'categories', 'localHolidays',
+  'skippedPeriods', 'paidPeriods', 'paidMovement',
+]);
+export const MAX_ENTRY_TOMBSTONES = 20000;
+export const MAX_ENTRY_STAMPS = 50000;
+const entryKeyOf = (c, id) => c + ':' + id;
+// Entradas fusionables que viven dentro de mapas/listas/filas y cuya
+// ausencia, sin marca, la unión entre aparatos resucitaba.
+function entryMapOf(st) {
+  const out = new Map();
+  const put = (c, id, value, legacyAt = 0) =>
+    out.set(entryKeyOf(c, id), { c, id: String(id), value, legacyAt });
+  const budgets = budgetsFor(st);
+  for (const kind of ['gasto', 'ingreso'])
+    for (const [cat, cents] of Object.entries(budgets[kind]))
+      put('budgets', kind + ':' + normalizeText(cat), cents,
+        Number(st?.settingsUpdatedAt?.budgets) || 0);
+  const categories = normalizeCategories(st?.categories);
+  for (const kind of ['gasto', 'ingreso'])
+    for (const name of categories[kind])
+      put('categories', kind + ':' + normalizeText(name), name,
+        Number(st?.settingsUpdatedAt?.categories) || 0);
+  const holidays = st?.settings?.localHolidays;
+  if (holidays && typeof holidays === 'object' && !Array.isArray(holidays))
+    for (const [date, name] of Object.entries(holidays))
+      if (isDateStr(date) && typeof name === 'string')
+        put('localHolidays', date, name,
+          Number(st?.settingsUpdatedAt?.localHolidays) || 0);
+  for (const rec of Array.isArray(st?.recurring) ? st.recurring : []) {
+    if (!rec || rec.id == null) continue;
+    for (const per of Array.isArray(rec.skippedPeriods) ? rec.skippedPeriods : [])
+      if (isPeriodStr(per))
+        put('skippedPeriods', String(rec.id) + ':' + per, true,
+          Number(rec.updatedAt) || 0);
+    const paid = rec.paidPeriods && typeof rec.paidPeriods === 'object' &&
+      !Array.isArray(rec.paidPeriods) ? rec.paidPeriods : {};
+    for (const [per, mid] of Object.entries(paid))
+      if (isPeriodStr(per) && mid)
+        put('paidPeriods', String(rec.id) + ':' + per, String(mid),
+          Number(rec.updatedAt) || 0);
+  }
+  for (const p of Array.isArray(st?.scheduled) ? st.scheduled : [])
+    if (p && p.id != null && p.paidMovementId)
+      put('paidMovement', String(p.id), String(p.paidMovementId),
+        Number(p.updatedAt) || 0);
+  return out;
+}
+const validEntryKey = key => {
+  if (typeof key !== 'string' || key.length > 560) return false;
+  const i = key.indexOf(':');
+  return i > 0 && ENTRY_TOMBSTONE_COLLECTIONS.includes(key.slice(0, i)) &&
+    key.length > i + 1;
+};
 // Fija o quita (cents null/0) el techo de una categoría. Devuelve el techo.
 function setBudgetImpl(st, kind, category, cents) {
   const k = kind === 'ingreso' ? 'ingreso' : 'gasto';
@@ -1778,6 +1839,18 @@ export function assertInvariants(st) {
     for (const t of Array.isArray(st.tombstones) ? st.tombstones : [])
       if (!t || !['accounts','movements','bote','shifts','recurring','scheduled','hora'].includes(t.c) ||
           !t.id || !(t.at > 0)) bad('Tombstone mal formado.');
+    if (st.entryTombstones != null && !Array.isArray(st.entryTombstones))
+      bad('entryTombstones no es una lista.');
+    for (const t of Array.isArray(st.entryTombstones) ? st.entryTombstones : [])
+      if (!t || !ENTRY_TOMBSTONE_COLLECTIONS.includes(t.c) ||
+          typeof t.id !== 'string' || !t.id || t.id.length > 512 || !(t.at > 0))
+        bad('Tombstone de entrada mal formado.');
+    if (st.entryUpdatedAt != null &&
+        (typeof st.entryUpdatedAt !== 'object' || Array.isArray(st.entryUpdatedAt)))
+      bad('entryUpdatedAt no es un mapa.');
+    else for (const [k, v] of Object.entries(st.entryUpdatedAt || {}))
+      if (!validEntryKey(k) || !(Number(v) > 0))
+        bad('Marca de entrada mal formada.');
     const accounts = Array.isArray(st.accounts) ? st.accounts : [];
     const movements = Array.isArray(st.movements) ? st.movements : [];
     const bote = Array.isArray(st.bote) ? st.bote : [];
@@ -1987,7 +2060,8 @@ export function migrateState(raw) {
 // lo válido, y devuelve además el informe de lo descartado/reparado
 // (v11 Fase 1): ninguna ruta de carga pierde filas en silencio.
 const emptyReport = () => ({ dropped: { accounts: 0, movements: 0, bote: 0,
-  shifts: 0, recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [], oversized: [] });
+  shifts: 0, recurring: 0, scheduled: 0, hora: 0, tombstones: 0,
+  entryTombstones: 0 }, repaired: [], oversized: [] });
 export function droppedTotal(report) {
   return report ? Object.values(report.dropped || {}).reduce((a, b) => a + (b || 0), 0) : 0;
 }
@@ -2011,12 +2085,21 @@ export function normalizeStateWithReport(raw) {
                    'turnos', 'days', 'dias', 'recurring', 'recurring_payments',
                    'recurringPayments', 'pagos_fijos', 'scheduled', 'scheduled_payments',
                    'scheduledPayments', 'pagos_programados', 'hora', 'hora_movements',
-                   'horaMovements', 'bolsa', 'horas', 'tombstones']) {
-    if (Array.isArray(raw[k]) && raw[k].length > LIMITS.MAX_ROWS_PER_COLLECTION) {
+                   'horaMovements', 'bolsa', 'horas', 'tombstones', 'entryTombstones']) {
+    const limit = k === 'entryTombstones'
+      ? MAX_ENTRY_TOMBSTONES : LIMITS.MAX_ROWS_PER_COLLECTION;
+    if (Array.isArray(raw[k]) && raw[k].length > limit) {
       const report = emptyReport();
       report.oversized.push(k);
       return done(raw, report);
     }
+  }
+  if (raw.entryUpdatedAt && typeof raw.entryUpdatedAt === 'object' &&
+      !Array.isArray(raw.entryUpdatedAt) &&
+      Object.keys(raw.entryUpdatedAt).length > MAX_ENTRY_STAMPS) {
+    const report = emptyReport();
+    report.oversized.push('entryUpdatedAt');
+    return done(raw, report);
   }
   try {
     const st = migrateState(raw);
@@ -2031,9 +2114,9 @@ export function normalizeStateWithReport(raw) {
       const report = emptyReport();
       const canon = { cuentas: 'accounts', movimientos: 'movements', turnos: 'shifts',
         pagos_fijos: 'recurring', pagos_programados: 'scheduled', horas: 'hora',
-        tombstones: 'tombstones' };
+        tombstones: 'tombstones', entryTombstones: 'entryTombstones' };
       for (const k of Object.keys(salvaged))
-        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora', 'tombstones',
+        if (['accounts', 'movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora', 'tombstones', 'entryTombstones',
              'cuentas', 'movimientos', 'turnos', 'pagos_fijos', 'pagos_programados', 'horas']
             .includes(k) && !Array.isArray(salvaged[k])) {
           report.dropped[canon[k] || k] += 1;
@@ -2147,7 +2230,7 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
     }
     return Math.sign(a.eff - b.eff);
   };
-  const rowMeta = new WeakMap(), settingsMeta = new Map();
+  const rowMeta = new WeakMap(), settingsMeta = new Map(), entryMeta = new Map();
   for (const S of [L, C]) {
     for (const c of MERGE_COLLECTIONS)
       for (const r of S[c] || []) if (r?.updatedAt) {
@@ -2160,6 +2243,13 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       if (meta) { byKey.set(k, meta); S.settingsUpdatedAt[k] = meta.eff; }
     }
     settingsMeta.set(S, byKey);
+    const byEntry = new Map();
+    for (const k of Object.keys(S.entryUpdatedAt || {})) {
+      if (!validEntryKey(k)) continue;
+      const meta = metaOf(S.entryUpdatedAt[k]);
+      if (meta) { byEntry.set(k, meta); S.entryUpdatedAt[k] = meta.eff; }
+    }
+    entryMeta.set(S, byEntry);
   }
   const conflicts = []; let changed = 0, discarded = 0;
   const out = { ...L }; // D2: sin tercer clon; L/C ya son clones
@@ -2178,6 +2268,29 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       tombMeta.set(key, meta);
     }
   }
+  const entryTomb = new Map(), entryTombMeta = new Map();
+  for (const t of [...(L.entryTombstones || []), ...(C.entryTombstones || [])]) {
+    if (!t || !ENTRY_TOMBSTONE_COLLECTIONS.includes(t.c) ||
+        typeof t.id !== 'string' || !t.id || t.id.length > 512 || !(t.at > 0)) continue;
+    const key = entryKeyOf(t.c, t.id), meta = metaOf(t.at);
+    if (!entryTomb.has(key) || cmpStamp(meta, entryTombMeta.get(key)) > 0) {
+      entryTomb.set(key, { c: t.c, id: t.id, at: Math.round(meta.eff) });
+      entryTombMeta.set(key, meta);
+    }
+  }
+  const entryStampMeta = (S, key, fallback = null) =>
+    entryMeta.get(S)?.get(key) || fallback;
+  // Borrado de entrada gana salvo recreación/edición posterior de esa
+  // misma entrada. Sin marca por entrada (legado) se usa la marca de
+  // la clave/fila como aproximación: copia vieja no resucita.
+  const entryDeleted = (key, metas) => {
+    const tm = entryTombMeta.get(key);
+    if (!tm) return false;
+    return !metas.some(m => m && cmpStamp(m, tm) > 0);
+  };
+  const entryBothAfterBase = (key, metas) => baseAt > 0 &&
+    (entryTombMeta.get(key)?.eff || 0) > baseAt &&
+    metas.some(m => m && m.eff > baseAt);
   // v248: edición coincidente = ambas marcas posteriores a la base
   // común. Sin baseAt no se cuenta (no se sabe si ambos editaron).
   const bothEdited = (lMeta, clMeta) => baseAt > 0 &&
@@ -2258,6 +2371,12 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       const periods = new Set([...Object.keys(paidOf(l)),
         ...Object.keys(paidOf(cl))]);
       for (const per of periods) {
+        const eKey = entryKeyOf('paidPeriods', String(l.id) + ':' + per);
+        if (entryDeleted(eKey, [entryStampMeta(L, eKey, rowMeta.get(l)),
+            entryStampMeta(C, eKey, rowMeta.get(cl))])) {
+          if (paidOf(l)[per] && !paidOf(cl)[per]) adopted = true;
+          continue;
+        }
         const lId = paidOf(l)[per], clId = paidOf(cl)[per];
         if (lId && clId && String(lId) !== String(clId)) {
           const pick = pickPaidId(lId, clId, cmp);
@@ -2275,12 +2394,16 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       }
       if (conflict) return finish(l, { conflict: true });
       winner.paidPeriods = paidPeriods;
-      // Omisiones: unión menos lo apuntado (apuntar manda sobre
-      // omitir). Quitar una omisión no deja rastro en el formato
-      // actual, así que desomitir en un aparato puede resucitar la
-      // omisión del otro: parcial v248, propuesta en el CHANGELOG.
+      // Omisiones: unión menos lo apuntado y menos lo desomitido con
+      // tombstone de entrada posterior a la marca de esa omisión.
       const skipped = [...new Set([...skippedOf(l), ...skippedOf(cl)])]
-        .filter(per => !paidPeriods[per]).sort();
+        .filter(per => !paidPeriods[per] && !entryDeleted(
+          entryKeyOf('skippedPeriods', String(l.id) + ':' + per),
+          [entryStampMeta(L, entryKeyOf('skippedPeriods', String(l.id) + ':' + per), rowMeta.get(l)),
+           entryStampMeta(C, entryKeyOf('skippedPeriods', String(l.id) + ':' + per), rowMeta.get(cl))]))
+        .sort();
+      if (skippedOf(l).some(per => !skipped.includes(per) &&
+          !paidPeriods[per] && !skippedOf(cl).includes(per))) adopted = true;
       if (skipped.length) winner.skippedPeriods = skipped;
       else delete winner.skippedPeriods;
       if (skippedOf(cl).some(per =>
@@ -2296,6 +2419,12 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
         return finish(l, { conflict: true });
       const winner = cmp > 0 ? cl : l;
       if (!otherEqual && bothEdited(rowMeta.get(l), rowMeta.get(cl))) discarded++;
+      const eKey = entryKeyOf('paidMovement', String(l.id));
+      if (entryDeleted(eKey, [entryStampMeta(L, eKey, rowMeta.get(l)),
+          entryStampMeta(C, eKey, rowMeta.get(cl))])) {
+        winner.paidMovementId = null;
+        return finish(winner, { adopted: !!l.paidMovementId && !cl.paidMovementId });
+      }
       const lId = l.paidMovementId, clId = cl.paidMovementId;
       let adopted = winner === cl && !otherEqual;
       if (lId && clId && String(lId) !== String(clId)) {
@@ -2372,9 +2501,38 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
     }
     out[c] = merged;
   }
+  // Filas que solo trae un lado (o idénticas, sin subfusión): sus
+  // entradas omitidas/apuntadas también obedecen al tombstone.
+  for (const rec of out.recurring || []) {
+    if (Array.isArray(rec.skippedPeriods)) {
+      const before = rec.skippedPeriods.length;
+      rec.skippedPeriods = rec.skippedPeriods.filter(per => {
+        const key = entryKeyOf('skippedPeriods', String(rec.id) + ':' + per);
+        return !entryDeleted(key, [entryStampMeta(L, key, rowMeta.get(rec)),
+          entryStampMeta(C, key, rowMeta.get(rec))]);
+      });
+      if (!rec.skippedPeriods.length) delete rec.skippedPeriods;
+      if (before && !rec.skippedPeriods?.length) { /* adopción contada por fila */ }
+    }
+    if (rec.paidPeriods && typeof rec.paidPeriods === 'object')
+      for (const per of Object.keys(rec.paidPeriods)) {
+        const key = entryKeyOf('paidPeriods', String(rec.id) + ':' + per);
+        if (entryDeleted(key, [entryStampMeta(L, key, rowMeta.get(rec)),
+            entryStampMeta(C, key, rowMeta.get(rec))]))
+          delete rec.paidPeriods[per];
+      }
+  }
+  for (const p of out.scheduled || []) {
+    const key = entryKeyOf('paidMovement', String(p.id));
+    if (p.paidMovementId && entryDeleted(key,
+        [entryStampMeta(L, key, rowMeta.get(p)),
+         entryStampMeta(C, key, rowMeta.get(p))]))
+      p.paidMovementId = null;
+  }
   const lAt = L.settingsUpdatedAt || {}, cAt = C.settingsUpdatedAt || {}; // ajustes por clave
   out.settings = { ...(L.settings || {}) }; out.settingsUpdatedAt = { ...lAt };
-  const settingKeys = new Set([...Object.keys(L.settings || {}), ...Object.keys(C.settings || {}), 'categories']);
+  const settingKeys = new Set([...Object.keys(L.settings || {}), ...Object.keys(C.settings || {}),
+    ...Object.keys(lAt), ...Object.keys(cAt), 'categories']);
   settingKeys.delete('theme'); // v172: tema local de cada aparato, no sync
   // v248: claves-mapa/lista se fusionan por entrada, no como bloque:
   // añadir un festivo/presupuesto/categoría en cada aparato une ambos.
@@ -2383,15 +2541,31 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
   // (parcial v248; propuesta de tombstones por entrada en CHANGELOG).
   const ENTRY_KEYS = new Set(['localHolidays', 'budgets', 'categories']);
   const mergeEntryKey = (k, lv, cv, cmp) => {
-    // Devuelve {value, adopted, conflict}. Misma entrada con valores
-    // distintos: manda la marca de la clave; empate o legado sin
-    // marcas es conflicto, como en el resto de ajustes.
+    // Por entrada: marca propia si existe; si no, marca de la clave
+    // (legado). Tombstone posterior a la marca presente borra;
+    // edición/recreación posterior de esa entrada gana.
     let adopted = false, conflict = false;
     const both = bothEdited(settingsMeta.get(L).get(k), settingsMeta.get(C).get(k));
-    const pickEntry = (lVal, cVal) => {
+    const pickEntry = (entryC, entryId, lVal, cVal) => {
+      const key = entryKeyOf(entryC, entryId);
+      const lMeta = entryStampMeta(L, key, settingsMeta.get(L).get(k));
+      const cMeta = entryStampMeta(C, key, settingsMeta.get(C).get(k));
+      const presentMetas = [lVal !== undefined ? lMeta : null,
+        cVal !== undefined ? cMeta : null];
+      if (entryDeleted(key, presentMetas)) {
+        if (lVal !== undefined && cVal === undefined) adopted = true;
+        if (entryBothAfterBase(key, presentMetas)) discarded++;
+        return undefined;
+      }
       if (stable(lVal) === stable(cVal)) return lVal;
       if (lVal === undefined) { adopted = true; return cVal; }
       if (cVal === undefined) return lVal;
+      const eCmp = cmpStamp(cMeta, lMeta);
+      if (entryMeta.get(L).has(key) && entryMeta.get(C).has(key) && eCmp !== 0) {
+        if (bothEdited(lMeta, cMeta)) discarded++;
+        if (eCmp > 0) adopted = true;
+        return eCmp > 0 ? cVal : lVal;
+      }
       if (!(lAt[k] && cAt[k] && cmp !== 0)) { conflict = true; return lVal; }
       if (both) discarded++;
       if (cmp > 0) adopted = true;
@@ -2400,48 +2574,59 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
     if (k === 'localHolidays') {
       const value = {};
       for (const date of new Set([...Object.keys(lv || {}), ...Object.keys(cv || {})])) {
-        const name = pickEntry(lv?.[date], cv?.[date]);
+        const name = pickEntry('localHolidays', date, lv?.[date], cv?.[date]);
         if (name !== undefined) value[date] = name;
       }
       return { value, adopted, conflict };
     }
     if (k === 'budgets') {
-      const value = {};
-      for (const kind of new Set([...Object.keys(lv || {}), ...Object.keys(cv || {})])) {
-        value[kind] = {};
-        const cats = new Set([...Object.keys(lv?.[kind] || {}),
-          ...Object.keys(cv?.[kind] || {})]);
-        for (const cat of cats) {
-          const cents = pickEntry(lv?.[kind]?.[cat], cv?.[kind]?.[cat]);
-          if (cents !== undefined) value[kind][cat] = cents;
+      const value = { gasto: {}, ingreso: {} };
+      for (const kind of ['gasto', 'ingreso']) {
+        const byNorm = side => new Map(Object.entries(side?.[kind] || {})
+          .map(([cat, cents]) => [normalizeText(cat), { cat, cents }]));
+        const lMap = byNorm(lv), cMap = byNorm(cv);
+        for (const norm of new Set([...lMap.keys(), ...cMap.keys()])) {
+          const lHit = lMap.get(norm), cHit = cMap.get(norm);
+          const cents = pickEntry('budgets', kind + ':' + norm,
+            lHit?.cents, cHit?.cents);
+          if (cents !== undefined)
+            value[kind][(cents === cHit?.cents && cHit ? cHit.cat : lHit.cat)] = cents;
         }
       }
       return { value, adopted, conflict };
     }
-    // categories: unión por nombre normalizado (la normalización ya
-    // trata «Comida»/«COMIDA» como una); orden del lado ganador y
-    // extras del otro detrás. Sin conflicto por añadir.
-    const value = {};
-    for (const kind of new Set([...Object.keys(lv || {}), ...Object.keys(cv || {})])) {
+    // categories: unión por nombre normalizado, filtrada por
+    // tombstone; grafía de la marca de entrada más reciente y orden
+    // del lado ganador de la clave, extras detrás.
+    const value = { gasto: [], ingreso: [] };
+    for (const kind of ['gasto', 'ingreso']) {
+      const byNorm = side => new Map((side?.[kind] || [])
+        .map(name => [normalizeText(name), name]));
+      const lMap = byNorm(lv), cMap = byNorm(cv);
       const first = cmp > 0 ? cv?.[kind] : lv?.[kind];
       const second = cmp > 0 ? lv?.[kind] : cv?.[kind];
       const seen = new Set(), list = [];
-      for (const name of [...(first || []), ...(second || [])]) {
-        const key = normalizeText(name);
-        if (!key || seen.has(key)) continue;
-        seen.add(key); list.push(name);
+      for (const rawName of [...(first || []), ...(second || [])]) {
+        const norm = normalizeText(rawName);
+        if (!norm || seen.has(norm)) continue;
+        seen.add(norm);
+        const name = pickEntry('categories', kind + ':' + norm,
+          lMap.get(norm), cMap.get(norm));
+        if (name !== undefined) list.push(name);
+        else if (lMap.has(norm) && !cMap.has(norm)) adopted = true;
       }
       value[kind] = list;
-      if ((cv?.[kind] || []).some(name =>
-          !(lv?.[kind] || []).some(n => normalizeText(n) === normalizeText(name))))
-        adopted = true;
+      if ((cv?.[kind] || []).some(name => {
+        const norm = normalizeText(name);
+        return !lMap.has(norm) && list.some(n => normalizeText(n) === norm);
+      })) adopted = true;
     }
     return { value, adopted, conflict };
   };
   for (const k of settingKeys) {
     const lv = k === 'categories' ? L.categories : L.settings?.[k];
     const cv = k === 'categories' ? C.categories : C.settings?.[k];
-    if (stable(lv) === stable(cv)) {
+    if (stable(lv) === stable(cv) && !ENTRY_KEYS.has(k)) {
       const at = Math.max(lAt[k] || 0, cAt[k] || 0);
       if (at) out.settingsUpdatedAt[k] = at;
       continue;
@@ -2481,6 +2666,16 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
   out.onboarded = !!(L.onboarded || C.onboarded);
   out.tombstones = [...tomb.values()].sort((a, b) => a.at - b.at);
   if (!out.tombstones.length) delete out.tombstones;
+  out.entryTombstones = [...entryTomb.values()].sort((a, b) => a.at - b.at);
+  if (!out.entryTombstones.length) delete out.entryTombstones;
+  {
+    const stamps = {};
+    for (const S of [L, C])
+      for (const [key, meta] of entryMeta.get(S) || [])
+        if (!stamps[key] || meta.eff > stamps[key]) stamps[key] = Math.round(meta.eff);
+    if (Object.keys(stamps).length) out.entryUpdatedAt = stamps;
+    else delete out.entryUpdatedAt;
+  }
   // Podar movimientos enlazados que la fila ganadora ya no referencia:
   // el mismo bote/pago apuntado en dos aparatos deja dos patas con ids
   // distintos y la normalización las sumaría (bote) o reabriría el pago
@@ -2515,10 +2710,22 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
   // normalización de siempre, conservando marcas y tombstones.
   const normalized = normalizeState(out);
   normalized.onboarded = out.onboarded;
+  // Marcas de entradas ya ausentes no aportan: recrearlas las resella.
+  if (normalized.entryUpdatedAt) {
+    const present = entryMapOf(normalized);
+    for (const key of Object.keys(normalized.entryUpdatedAt))
+      if (!present.has(key)) delete normalized.entryUpdatedAt[key];
+    if (!Object.keys(normalized.entryUpdatedAt).length)
+      delete normalized.entryUpdatedAt;
+  }
   // La unión de dos aparatos puede superar el límite aunque cada lado
   // sea válido por separado. Exponerlo para que sync-ui no aplique ni
   // suba una fusión que luego no se pueda cargar/importar con seguridad.
-  const oversized = normalized.normalizeReport?.oversized || [];
+  const oversized = [...(normalized.normalizeReport?.oversized || [])];
+  if (entryTomb.size > MAX_ENTRY_TOMBSTONES &&
+      !oversized.includes('entryTombstones')) oversized.push('entryTombstones');
+  if (Object.keys(out.entryUpdatedAt || {}).length > MAX_ENTRY_STAMPS &&
+      !oversized.includes('entryUpdatedAt')) oversized.push('entryUpdatedAt');
   return { state: normalized, conflicts, changed, oversized, discarded };
 }
 
@@ -2573,7 +2780,9 @@ export function stampStateChanges(prev, next, now = Date.now(), touched = null) 
     for (const c of MERGE_COLLECTIONS)
       for (const r of st[c] || []) seen = Math.max(seen, Number(r?.updatedAt) || 0);
     for (const t of st.tombstones || []) seen = Math.max(seen, Number(t?.at) || 0);
+    for (const t of st.entryTombstones || []) seen = Math.max(seen, Number(t?.at) || 0);
     for (const v of Object.values(st.settingsUpdatedAt || {})) seen = Math.max(seen, Number(v) || 0);
+    for (const v of Object.values(st.entryUpdatedAt || {})) seen = Math.max(seen, Number(v) || 0);
   }
   now = Math.max(now, seen + 1); let changed = 0;
   const tomb = new Map((next.tombstones || []).map(t => [t.c + ':' + t.id, t]));
@@ -2609,6 +2818,40 @@ export function stampStateChanges(prev, next, now = Date.now(), touched = null) 
     if (stable(prevSettings[k]) === stable(nextSettings[k])) continue;
     next.settingsUpdatedAt = next.settingsUpdatedAt || {};
     next.settingsUpdatedAt[k] = now; changed++;
+  }
+  // Entradas (v299): alta/edición sella solo esa entrada; baja crea
+  // tombstone. Legado presente sin marca se rellena con la marca de
+  // su clave/fila (o 1), nunca con «ahora»: actualizar un aparato
+  // viejo no debe convertir sus copias antiguas en recreaciones.
+  {
+    const prevEntries = entryMapOf(prev), nextEntries = entryMapOf(next);
+    const entryTomb = new Map((next.entryTombstones || [])
+      .filter(t => t && ENTRY_TOMBSTONE_COLLECTIONS.includes(t.c) && t.id)
+      .map(t => [entryKeyOf(t.c, t.id), t]));
+    const stamps = { ...(next.entryUpdatedAt || {}) };
+    const backfill = changed > 0 || Object.keys(stamps).length > 0 ||
+      entryTomb.size > 0;
+    for (const [key, entry] of nextEntries) {
+      const old = prevEntries.get(key);
+      if (!old || stable(old.value) !== stable(entry.value)) {
+        stamps[key] = now; changed++;
+      } else if (backfill && !(Number(stamps[key]) > 0)) {
+        const legacy = Number(prev.entryUpdatedAt?.[key]) || old.legacyAt || 1;
+        stamps[key] = Math.max(1, Math.round(legacy));
+      }
+    }
+    for (const [key, entry] of prevEntries) {
+      if (nextEntries.has(key)) continue;
+      entryTomb.set(key, { c: entry.c, id: entry.id, at: now });
+      delete stamps[key]; changed++;
+    }
+    for (const key of Object.keys(stamps))
+      if (!nextEntries.has(key) || !validEntryKey(key)) delete stamps[key];
+    const keptEntry = [...entryTomb.values()].sort((a, b) => a.at - b.at);
+    if (keptEntry.length) next.entryTombstones = keptEntry;
+    else delete next.entryTombstones;
+    if (Object.keys(stamps).length) next.entryUpdatedAt = stamps;
+    else delete next.entryUpdatedAt;
   }
   // Sin purga por antigüedad también al guardar (v12 Fase 1.6).
   const kept = [...tomb.values()];

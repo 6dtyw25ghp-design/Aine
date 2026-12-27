@@ -3,7 +3,8 @@
 // comportamiento. Importa utilidades del modelo y el modelo re-exporta
 // importLegacy/importBackup/buildState: el ciclo es solo de funciones
 // que se llaman en tiempo de ejecución, nunca al cargar el módulo.
-import { HOLIDAY_REGIONS, LIMITS, PROFILE, SCHEMA_VERSION, bankAccount,
+import { ENTRY_TOMBSTONE_COLLECTIONS, HOLIDAY_REGIONS, LIMITS,
+  MAX_ENTRY_STAMPS, MAX_ENTRY_TOMBSTONES, PROFILE, SCHEMA_VERSION, bankAccount,
   emptyState, isDateStr, isLastDayRecurring, isPeriodStr, isTimeStr,
   normalizeBudgets, normalizeCategories, normalizeEveryMonths,
   normalizeText, numericValue, parseEUR, recurringDueDate, roundHalfAway,
@@ -31,7 +32,7 @@ const COLLECTIONS = ['accounts','cuentas','movements','money_movements','moneyMo
   'bote','bote_entries','boteEntries','tips','shifts','turnos','days','dias',
   'recurring','recurring_payments','recurringPayments','pagos_fijos',
   'scheduled','scheduled_payments','scheduledPayments','pagos_programados',
-  'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso','tombstones'];
+  'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso','tombstones','entryTombstones'];
 const KNOWN = [...COLLECTIONS, 'categories','categorias','settings'];
 export function importLegacy(jsonText) {
   let parsed;
@@ -77,7 +78,8 @@ export function buildState(src) {
   // para que ninguna ruta pierda datos en silencio. No se persiste:
   // viaja como propiedad no enumerable del estado devuelto.
   const report = { dropped: { accounts: 0, movements: 0, bote: 0, shifts: 0,
-    recurring: 0, scheduled: 0, hora: 0, tombstones: 0 }, repaired: [] };
+    recurring: 0, scheduled: 0, hora: 0, tombstones: 0,
+    entryTombstones: 0 }, repaired: [] };
   const countDropped = (key, rows, keep) => {
     report.dropped[key] += rows.filter(r => !keep(r)).length;
   };
@@ -903,6 +905,46 @@ export function buildState(src) {
       report.dropped.tombstones += newest.length - LIMITS.MAX_ROWS_PER_COLLECTION;
     const kept = newest.slice(0, LIMITS.MAX_ROWS_PER_COLLECTION).sort((a, b) => a.at - b.at);
     if (kept.length) st.tombstones = kept;
+  }
+
+  // Tombstones/marcas por entrada (v299): opcionales y separados de
+  // `tombstones` para que una Áine antigua no los lea como daño.
+  // Sin purga por antigüedad; solo tope duro conservando los más
+  // recientes y contando lo descartado en el informe.
+  if (Array.isArray(src.entryTombstones)) {
+    const seenEntry = new Map();
+    for (const t of src.entryTombstones) {
+      if (!t || typeof t !== 'object') { report.dropped.entryTombstones++; continue; }
+      const c = str(t.c, LIMITS.MAX_NAME_CHARS);
+      const id = typeof t.id === 'string' ? t.id : '';
+      const at = numericValue(t.at);
+      if (!ENTRY_TOMBSTONE_COLLECTIONS.includes(c) || !id || id.length > 512 ||
+          at === null || at <= 0) { report.dropped.entryTombstones++; continue; }
+      const key = c + ':' + id, prev = seenEntry.get(key);
+      if (!prev || at > prev.at) seenEntry.set(key, { c, id, at: Math.round(at) });
+      else report.dropped.entryTombstones++;
+    }
+    const newest = [...seenEntry.values()].sort((a, b) => b.at - a.at);
+    if (newest.length > MAX_ENTRY_TOMBSTONES)
+      report.dropped.entryTombstones += newest.length - MAX_ENTRY_TOMBSTONES;
+    const kept = newest.slice(0, MAX_ENTRY_TOMBSTONES).sort((a, b) => a.at - b.at);
+    if (kept.length) st.entryTombstones = kept;
+  }
+  const rawEntryAt = src.entryUpdatedAt;
+  if (rawEntryAt && typeof rawEntryAt === 'object' && !Array.isArray(rawEntryAt)) {
+    /** @type {Record<string, number>} */ const clean = {};
+    /** @type {Array<[string, number]>} */ const rows = [];
+    for (const [k, v] of Object.entries(rawEntryAt)) {
+      const i = k.indexOf(':'), n = numericValue(v);
+      if (i > 0 && ENTRY_TOMBSTONE_COLLECTIONS.includes(k.slice(0, i)) &&
+          k.length <= 560 && n !== null && n > 0) rows.push([k, Math.round(n)]);
+      else report.dropped.entryTombstones++;
+    }
+    rows.sort((a, b) => b[1] - a[1]);
+    if (rows.length > MAX_ENTRY_STAMPS)
+      report.dropped.entryTombstones += rows.length - MAX_ENTRY_STAMPS;
+    for (const [k, n] of rows.slice(0, MAX_ENTRY_STAMPS)) clean[k] = n;
+    if (Object.keys(clean).length) st.entryUpdatedAt = clean;
   }
   st.onboarded = src.onboarded !== false;
   st.version = SCHEMA_VERSION; // migrado a la versión actual

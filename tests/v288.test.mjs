@@ -97,8 +97,8 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
     'fondo computado de la banda');
 });
 
-test('v288 versión aine-v298', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v298'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v298'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
+test('v288 versión aine-v299', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v299'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v299'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v299$/m);
 });

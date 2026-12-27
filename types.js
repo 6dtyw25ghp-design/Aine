@@ -43,7 +43,9 @@
  * @property {AineSettings} settings
  * @property {boolean} onboarded
  * @property {Record<string, number>} [settingsUpdatedAt] marcas por clave para sync
- * @property {Array<object>} [tombstones] borrados propagados por sync
+ * @property {Array<object>} [tombstones] borrados de filas propagados por sync
+ * @property {Array<object>} [entryTombstones] borrados de entradas (v299)
+ * @property {Record<string, number>} [entryUpdatedAt] marcas por entrada (v299)
  * @property {object} [normalizeReport] informe transitorio de la última normalización (no se persiste como dato)
  */
 

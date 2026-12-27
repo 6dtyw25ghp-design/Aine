@@ -20,7 +20,7 @@ test('v268-2 · tira semanal a 320 con celdas ≥44', () => {
   assert.match(block, /#app \.home-week\{margin-inline:-6px;padding-inline:0\}/);
 });
 
-test('v268-3 · versión aine-v298', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v298'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v298$/m);
+test('v268-3 · versión aine-v299', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v299'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v299$/m);
 });

@@ -1,3 +1,52 @@
+## aine-v299 · Lo borrado no resucita al sincronizar (Adri: «Arregla que lo borrado no resucite al sincronizar»)
+
+Hecho:
+- Tombstones por entrada (`entryTombstones`) + marca por
+  entrada (`entryUpdatedAt`), campos opcionales separados
+  de `tombstones` dentro de aine-data-v1/schema 2: una
+  Áine antigua no los lee como dato dañado ni bloquea el
+  guardado, y no se toca SQL, producción, workflows ni
+  ledger (sigue en observación, sin activar).
+- Cubren presupuestos, categorías (renombrar borra nombre
+  y sobre antiguos), festivos locales, meses omitidos,
+  meses apuntados y pago programado apuntado; cuentas,
+  movimientos, bote, turnos, recurrentes, programados y
+  bolsa ya tenían tombstone de fila, y los ajustes
+  escalares borrados se propagan por su marca de clave.
+- Al guardar, el diff sella solo la entrada creada/editada
+  y crea tombstone al borrarla. Legado sin marca se
+  rellena con la marca antigua de su clave/fila, nunca con
+  «ahora». Al fusionar, el borrado gana a la copia vieja y
+  a ediciones de otra entrada; recrear/editar esa misma
+  entrada después, o deshacer el borrado, gana al
+  tombstone. Importar una copia antigua no la marca como
+  editada ahora, así que no gana a un borrado posterior.
+- Copias/import/export/cifrado E2E conservan los campos
+  (viajan dentro del estado); validación con informe de
+  descartes, topes duros (20.000 tombstones de entrada,
+  50.000 marcas) y sin purga por antigüedad: purgar por
+  edad reabriría la resurrección en un aparato que vuelve
+  tarde. Si una fusión supera el tope, sync la marca
+  oversized y no la aplica en silencio.
+
+Parcial:
+- Aparato viejo sin soporte (v298 o anterior): ignora los
+  campos nuevos al reconstruir y, si sube, la nube los
+  pierde; una entrada borrada en el nuevo puede reaparecer
+  hasta que un aparato nuevo vuelva a fusionar con su
+  tombstone y lo reaplique. No borra datos ni bloquea,
+  pero la garantía completa exige actualizar todos los
+  aparatos. Restaurar explícitamente una copia antigua
+  («este aparato») también puede traer de vuelta lo
+  borrado después de esa copia: es la elección de
+  restaurar, con copia previa de lo sustituido.
+- Veredicto iPhone de fluidez/animaciones v298 sigue
+  pendiente de Adri; esta versión no toca interfaz.
+
+No hecho:
+- Ledger, SQL/producción y workflows: sin tocar, como
+  estaba decidido. Cifras y reglas financieras: intactas.
+
 ## aine-v298 · Vuelta a animaciones iOS + pulido de código + auditoría general (Adri: «Vuelve a las animaciones de iOS», «Déjalas perfectas», «Y pule el código», «Y busca fallos en general», «Deja la app perfecta»)
 
 Hecho:
@@ -252,25 +301,3 @@ Parcial:
 
 No hecho:
 - Datos, formato, sync, Supabase/SQL, ledger sin tocar.
-
-## aine-v291 · P0 de la auditoría de animaciones (atrás con scroll, borde obsoleto, hojas)
-
-Hecho:
-- Handler de gesto de borde limpio en cada render sin subvista:
-  en la raíz ya no arrastra la página ni dispara un pop fantasma.
-- Barra compacta en subpantalla de Ajustes con «‹ Ajustes» y el
-  título de la subpantalla: atrás visible y tocable con scroll.
-- Arrastre de hoja sin salto de enganche (se resta el slop) y
-  decisión por proyección con velocidad, como iOS; velocidad
-  hacia arriba cancela aunque se haya bajado mucho.
-- Cambiar de día en la hoja desliza en su dirección (300 ms);
-  encadenar hojas mantiene el scrim fijo, sin desvanecerse y
-  volver. Toque en la zona de la barra de estado sube arriba.
-
-Parcial:
-- Veredicto en iPhone pendiente; pila de hojas con push interno
-  y detents reales quedan anotados, no vendidos como iguales.
-
-No hecho:
-- Datos, formato, sync, Supabase/SQL, ledger sin tocar.
-

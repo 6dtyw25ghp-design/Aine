@@ -90,6 +90,7 @@ const hasDataSettingsOrAccounts = st => {
 export const hasData = st => !!st && (
   hasDataSettingsOrAccounts(st) ||
   (Array.isArray(st.tombstones) && st.tombstones.length > 0) ||
+  (Array.isArray(st.entryTombstones) && st.entryTombstones.length > 0) ||
   ['movements', 'bote', 'shifts', 'recurring', 'scheduled', 'hora']
     .some(k => Array.isArray(st[k]) && st[k].length > 0) ||
   (Array.isArray(st.accounts) && (st.accounts.length > 2 ||
