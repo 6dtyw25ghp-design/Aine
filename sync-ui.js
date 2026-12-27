@@ -33,11 +33,12 @@ export function syncChoiceSummary(state, at) {
 export function createSyncUI(ctx) {
   const {
     getState, setState, save, ensureStateShape, saveAutoBackup, isCorruptDecisionPending,
-    getTab, render, toast, field, openSheet, closeSheet, closeSheetIfCurrent, clearUndo,
+    getTab, render, toast, field, openSheet, closeSheet, clearUndo,
     setSkipTypedOnce, shareOrDownload,
   } = ctx;
   // v281: confirmación durable local inyectada desde store.js. Sin ella
   // (tests viejos) se cae a save() síncrono, nunca a dar por durable.
+  const closeSheetIfCurrent = ctx.closeSheetIfCurrent || (() => closeSheet());
   const saveDurable = ctx.saveDurable || (async options => save(options));
   const awaitDurableState = ctx.awaitDurableState || (async () => save({ stamp: false }));
   const localSavePendingError = () => {
@@ -77,7 +78,7 @@ export function createSyncUI(ctx) {
   let syncStatus = syncClient.session ? 'idle' : 'local';
   let lastSyncRetry = true; // v271: el último error, ¿se reintenta solo?
   let syncAlertKind = ''; // cloud-deleted | conflict (aviso crítico de Hoy) // local|idle|syncing|pending|offline|error
-  let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false;
+  let syncTimer = null, syncRetryAttempt = 0, syncRunning = false, syncQueued = false, syncQueuedManual = false;
   // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
   // hay que desbloquear. e2eEnvelope conserva `rec` entre subidas.
   let e2ePassphrase = '', e2eEnvelope = null, e2eSession = null;
@@ -143,7 +144,7 @@ export function createSyncUI(ctx) {
   async function runSync(reason = 'auto') {
     if (!syncClient.session || isCorruptDecisionPending()) return;
     observeLedger();
-    if (syncRunning) { syncQueued = true; return; }
+    if (syncRunning) { syncQueued = true; if (reason === 'manual') syncQueuedManual = true; return; }
     const gen = syncGeneration;
     const startStamp = Number(syncMeta().localUpdatedAt) || 0;
     let mergeLimitExceeded = false;
@@ -651,6 +652,8 @@ export function createSyncUI(ctx) {
       if (reason === 'manual' && decision === 'none' && !sameAsCloud && cloud?.data)
         toast('Hay diferencias entre este aparato y tu cuenta sin resolver: no se ha dado por sincronizado.', null, { kind: 'error', duration: 7000 });
       if (reason === 'manual' && decision === 'upload') toast('Datos subidos a tu cuenta.', null, { kind: 'ok' });
+      if (reason === 'manual' && decision === 'none' && !sameAsCloud && !cloud?.data)
+        toast('Aún no hay datos que sincronizar en este aparato ni en tu cuenta.', null, { kind: 'info' });
     } catch (e) {
       if (e?.code === 'AINE_SYNC_CANCELLED') return;
       if (e?.code === 'AINE_SYNC_RACE') {
@@ -681,7 +684,8 @@ export function createSyncUI(ctx) {
       // frase errónea.
       if (getTab() === 'ajustes' && (!$('.sheet') || syncStatus === 'locked')
         && !typingInSettings) render();
-      if (syncQueued) { syncQueued = false; scheduleSync(300); }
+      if (syncQueued) { const manual = syncQueuedManual; syncQueued = false; syncQueuedManual = false;
+        if (manual) setTimeout(() => runSync('manual'), 300); else scheduleSync(300); }
     }
   }
   function openAuthSheet(mode = 'in') {
@@ -712,7 +716,7 @@ export function createSyncUI(ctx) {
         btn.disabled = true; btn.textContent = 'Enviando…';
         try {
           await syncClient.recoverPassword(email, location.origin + location.pathname);
-          closeSheet();
+          closeSheetIfCurrent(sheet);
           toast('Te hemos enviado un correo para poner una contraseña nueva.', null, { kind: 'info', duration: 9000 });
         } catch (e) {
           btn.disabled = false; btn.textContent = 'He olvidado mi contraseña';
@@ -738,13 +742,13 @@ export function createSyncUI(ctx) {
             const r = await syncClient.signUp(email, pass, location.origin + location.pathname);
             if (r.needsConfirmation) {
               if (wantE2E) syncClient.setMeta({ e2eOfferPending: true });
-              closeSheet(); render();
+              closeSheetIfCurrent(sheet); render();
               toast('Cuenta creada: confirma el correo que te hemos enviado y luego entra con tu contraseña.', null, { kind: 'info', duration: 9000 });
               return;
             }
           } else await syncClient.signIn(email, pass);
           syncStatus = 'pending';
-          closeSheet(); render();
+          closeSheetIfCurrent(sheet); render();
           toast('Sesión iniciada. Sincronizando…', null, { kind: 'info' });
           await runSync('auth');
           // Cifrado ofrecido al crear la cuenta (o pendiente de la
@@ -796,7 +800,7 @@ export function createSyncUI(ctx) {
         try {
           await syncClient.updatePassword(pass);
           syncStatus = 'pending';
-          closeSheet(); render();
+          closeSheetIfCurrent(sheet); render();
           toast('Contraseña cambiada. Sincronizando…', null, { kind: 'info' });
           runSync('auth');
         } catch (e) {
@@ -814,7 +818,7 @@ export function createSyncUI(ctx) {
       en Ajustes con «Borrar mi cuenta».</p>
       <button class="btn danger" id="dc-yes">Sí, borrar de la nube</button>
       <button class="btn secondary mt-10" id="dc-no">Cancelar</button>`, sheet => {
-      $('#dc-no', sheet).onclick = () => closeSheet();
+      $('#dc-no', sheet).onclick = () => closeSheetIfCurrent(sheet);
       $('#dc-yes', sheet).onclick = async () => {
         const btn = $('#dc-yes', sheet);
         btn.disabled = true; btn.textContent = 'Borrando…';
@@ -824,7 +828,7 @@ export function createSyncUI(ctx) {
           await syncClient.signOut();
           syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
           syncStatus = 'local';
-          closeSheet(); render();
+          closeSheetIfCurrent(sheet); render();
           toast('Datos borrados de la nube. En este dispositivo siguen intactos.', null, { kind: 'ok', duration: 7000 });
         } catch (e) {
           btn.disabled = false; btn.textContent = 'Sí, borrar de la nube';
@@ -842,7 +846,7 @@ export function createSyncUI(ctx) {
       conservar tus datos. Esto no se puede deshacer.</p>
       <button class="btn danger" id="da-yes">Sí, borrar mi cuenta</button>
       <button class="btn secondary mt-10" id="da-no">Cancelar</button>`, sheet => {
-      $('#da-no', sheet).onclick = () => closeSheet();
+      $('#da-no', sheet).onclick = () => closeSheetIfCurrent(sheet);
       $('#da-yes', sheet).onclick = async () => {
         const btn = $('#da-yes', sheet);
         btn.disabled = true; btn.textContent = 'Borrando…';
@@ -852,7 +856,7 @@ export function createSyncUI(ctx) {
           await syncClient.signOut().catch(() => {});
           syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
           syncStatus = 'local';
-          closeSheet(); render();
+          closeSheetIfCurrent(sheet); render();
           toast('Cuenta borrada. En este dispositivo tus datos siguen intactos.', null, { kind: 'ok', duration: 7000 });
         } catch (e) {
           btn.disabled = false; btn.textContent = 'Sí, borrar mi cuenta';
@@ -864,6 +868,7 @@ export function createSyncUI(ctx) {
 
   // ---------- Cifrado de extremo a extremo (Fase 3.3) ----------
   const e2eState = () => !syncClient.session ? 'local'
+    : pendingEncryptUpload ? 'pending'
     : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked';
   function openUnlockSheet() {
     openSheet(`<h2>Desbloquear tus datos cifrados</h2>
@@ -877,12 +882,16 @@ export function createSyncUI(ctx) {
         const secret = $('#e2e-secret', sheet).value.trim();
         if (!secret) { $('#e2e-error', sheet).textContent = 'Pon tu frase o tu código.'; return; }
         e2ePassphrase = secret; e2eSession = null; // frase/código nuevo: sesión vieja fuera
-        closeSheet(); render();
+        closeSheetIfCurrent(sheet); render();
         runSync('auth');
       };
     });
   }
   function openE2ESheet() {
+    if (pendingEncryptUpload) { // v286: no re-activar sobre una subida pendiente
+      toast('El cambio de cifrado aún está pendiente de subir: sincroniza antes de tocarlo.', null, { kind: 'info', duration: 8000 });
+      runSync('manual'); return;
+    }
     if (e2eEnabled()) {
       openSheet(`<h2>Cifrado de extremo a extremo</h2>
         <p class="muted">Está activado: lo de la nube va cifrado con tu frase y quien
@@ -895,7 +904,7 @@ export function createSyncUI(ctx) {
         ${e2ePassphrase ? '' : '<button class="btn" id="e2e-unlock">Desbloquear con mi frase</button>'}
         <button class="btn secondary mt-10" id="e2e-off">Desactivar el cifrado</button>
         <button class="btn secondary mt-10" id="e2e-close">Cerrar</button>`, sheet => {
-        $('#e2e-close', sheet).onclick = () => closeSheet();
+        $('#e2e-close', sheet).onclick = () => closeSheetIfCurrent(sheet);
         $('#e2e-unlock', sheet)?.addEventListener('click', () => openUnlockSheet());
         $('#e2e-off', sheet).onclick = () => {
           if (!e2ePassphrase) { openUnlockSheet(); return; }
@@ -904,7 +913,7 @@ export function createSyncUI(ctx) {
           // (v248 P0-4): recargar no la revierte.
           syncClient.setMeta({ e2e: false });
           setPendingEncryptUpload(true);
-          closeSheet(); render();
+          closeSheetIfCurrent(sheet); render();
           toast('Desactivando el cifrado: lo de la nube se resube en claro…', null, { kind: 'info' });
           runSync('auth');
         };
@@ -938,11 +947,14 @@ export function createSyncUI(ctx) {
         $('#e2e-pass', sheet).type = 'text';
         strengthText();
       };
+      let e2eBusy = false;
       $('#e2e-on-go', sheet).onclick = async () => {
+        if (e2eBusy) return; e2eBusy = true;
+        const goBtn = $('#e2e-on-go', sheet); goBtn.disabled = true; goBtn.textContent = 'Cifrando…';
         const pass = $('#e2e-pass', sheet).value, pass2 = $('#e2e-pass2', sheet).value;
         const err = $('#e2e-error', sheet);
-        if (pass.trim().normalize('NFKC').length < MIN_PASSPHRASE) { err.textContent = 'La frase necesita al menos 12 caracteres; mejor seis palabras.'; return; }
-        if (pass !== pass2) { err.textContent = 'Las dos frases no coinciden.'; return; }
+        if (pass.trim().normalize('NFKC').length < MIN_PASSPHRASE) { e2eBusy = false; goBtn.disabled = false; goBtn.textContent = 'Activar el cifrado'; err.textContent = 'La frase necesita al menos 12 caracteres; mejor seis palabras.'; return; }
+        if (pass !== pass2) { e2eBusy = false; goBtn.disabled = false; goBtn.textContent = 'Activar el cifrado'; err.textContent = 'Las dos frases no coinciden.'; return; }
         // v248 (P0-3): todavía no se activa nada. La frase y el sobre
         // viven solo en esta hoja hasta que la persona confirma que
         // ha guardado el código tecleando su primer grupo; cerrar la
@@ -953,7 +965,7 @@ export function createSyncUI(ctx) {
         let envelope;
         try {
           envelope = await encryptState(getState(), passphrase, recovery);
-        } catch (e) { err.textContent = syncErrorText(e); return; }
+        } catch (e) { e2eBusy = false; goBtn.disabled = false; goBtn.textContent = 'Activar el cifrado'; err.textContent = syncErrorText(e); return; }
         openSheet(`<h2>Tu código de recuperación</h2>
           <p class="muted">Apúntalo o expórtalo ahora: solo se muestra esta vez. Con él
           puedes abrir tus datos si olvidas la frase. Sin frase ni código no hay
@@ -985,7 +997,7 @@ export function createSyncUI(ctx) {
             setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
           };
           $('#e2e-rec-cancel', sheet2).onclick = () => {
-            closeSheet(); render();
+            closeSheetIfCurrent(sheet2); render();
             toast('Activación cancelada: el cifrado no se ha activado y tu nube sigue como estaba.', null, { kind: 'info', duration: 7000 });
           };
           $('#e2e-rec-done', sheet2).onclick = () => {
@@ -1004,7 +1016,7 @@ export function createSyncUI(ctx) {
             syncClient.setMeta({ e2e: true,
               pendingE2ERecovery: envelope.rec || null });
             setPendingEncryptUpload(true);
-            closeSheet(); render();
+            closeSheetIfCurrent(sheet2); render();
             toast('Cifrando lo de la nube…', null, { kind: 'info' });
             runSync('auth');
           };

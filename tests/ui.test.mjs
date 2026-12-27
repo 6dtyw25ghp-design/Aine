@@ -268,7 +268,7 @@ test('[texto] residual v4: roles de pestaña, anuncios, previsión y festivos', 
   assert.match(app, /Saldo de \$\{name\} ajustado/);
   assert.doesNotMatch(app, /Cierre previsto|Cómo se calcula/); // v220: fuera tarjeta y cálculo
   assert.match(app, /Puedes gastar/); // v220: bajo Banco
-  assert.match(app, /calculados por reglas \(nacionales y valencianos\)/);
+  assert.match(app, /calculados por reglas \(\$\{M\.holidayRegion/);
   assert.match(app, /pendientes del DOGV oficial/);
 });
 

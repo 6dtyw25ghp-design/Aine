@@ -210,7 +210,7 @@ export function createSheetsDia(ctx) {
         if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
         const withTime = type === 'trabajado' || type === 'previsto';
         if (getState().bote.some(b => b.date === d) && type !== 'trabajado') {
-          toast('Ese día tiene bote: queda marcado como trabajado.', null, { kind: 'error' }); type = 'trabajado';
+          toast('Ese día tiene bote y queda como trabajado: elige Trabajado o borra el bote antes.', null, { kind: 'error' }); return;
         }
         if (d !== date && getState().shifts.some(x => x.date === d)) {
           toast('Ese día ya tiene una marca: edítala o bórrala antes de mover esta.', null, { kind: 'error' }); return;

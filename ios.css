@@ -1327,7 +1327,7 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
    texto grande en 320, detalle que envuelve sin solapar. */
 .year-months{padding-top:16px;padding-bottom:8px}
 .year-month-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;padding:10px 0;border-top:1px solid var(--hairline)}
-.year-month-row:first-of-type{border-top:0}
+.chart-head + .year-month-row{border-top:0}
 .year-month-name{font-weight:600;font-size:max(12px,min(1rem,5vw));min-width:0;overflow-wrap:anywhere}
 .year-month-amount{font-weight:700;font-variant-numeric:tabular-nums;font-size:max(12px,min(1.0625rem,5.2vw));white-space:nowrap;text-align:right}
 .year-month-detail{grid-column:1/-1;color:var(--dim);font-size:max(12px,min(.875rem,4.4vw));line-height:1.35;overflow-wrap:anywhere}
@@ -1354,3 +1354,4 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
    gris atenuado por contraste pleno. */
 #top-edge{height:0;overflow:hidden}
 html[data-standalone="1"] #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),12px);background:var(--bg);z-index:47}
+body.nav-animating #top-edge{opacity:.76}

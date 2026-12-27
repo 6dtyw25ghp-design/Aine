@@ -1,3 +1,35 @@
+## aine-v286 · Revisión finita tras v285: degradado completo y año nuevo
+
+Hecho:
+- Barra de estado «default» también en app.js: en oscuro el
+  render deshacía el arreglo de v285 y volvía a black-translucent.
+  Costura de la banda atenuada durante push/pop y primera fila
+  del resumen mensual sin línea muerta.
+- Madrugada de Año Nuevo: Añadir, pulsación larga y hash abren
+  Cerrar/Bote en el día del turno nocturno; Lo que viene no lo
+  duplica; bolsa de horas y contrato usan fecha efectiva.
+- Resumen anual/mensual y tile Trabajados ya no cuentan bote ni
+  turnos futuros como pasados; pago heredado sin ancla no pierde
+  vencidos al cambiar de mes/año; aviso de festivos según región.
+- Único Banco no se puede borrar; turno con bote no cambia de
+  tipo en silencio; pago fijo con último pago anterior al primer
+  mes se rechaza; búsqueda por importe con signo; ajustes sin
+  recorte silencioso; texto de gestos exacto.
+- Cuenta/sync: acciones async cierran solo su hoja, estado E2E
+  pendiente honesto sin re-activar sobre subida pendiente,
+  anti-doble-toque al activar cifrado y sync manual siempre
+  responde, también encolado.
+- Test en rojo primero (tests/v286.test.mjs, 11 casos).
+
+Parcial:
+- Veredicto en iPhone pendiente, incluido si el degradado ya no
+  se ve con v286. Splash en claro sigue negro.
+
+No hecho:
+- Vibración/notificaciones, 95 con/sin vacaciones y workflows:
+  decisiones de Adri. Cifras, formato, Supabase/SQL producción,
+  ledger y tombstones sin tocar.
+
 ## aine-v285 · Degradado superior fuera (Adri: «Se sigue viendo degradado»)
 
 Hecho:
@@ -206,39 +238,4 @@ No hecho:
   las vacaciones): sin tocar; tampoco el scroll por pestaña.
 - Cifras/formato, sync Supabase/SQL, ledger, tombstones y scripts
   intactos. Sin vibración ni notificaciones nuevas.
-
-## aine-v279 · Etiqueta «Día X de Y» en Este mes (2026-12-26)
-
-Hecho:
-- Hoy → Este mes: la barra azul del mes transcurrido lleva etiqueta
-  visible y dinámica «Día X de Y» (26 de 31 hoy; febrero 28/29 y
-  meses de 30 incluidos), discreta sobre la barra. La lectura
-  accesible sigue solo en el progressbar, sin duplicar.
-- Test en rojo primero (`tests/v279.test.mjs`).
-
-Parcial:
-- Verificación en el iPhone de Adri: pendiente de su veredicto.
-
-No hecho:
-- Cifras, sync, Supabase/SQL, formato y ledger intactos.
-
-## aine-v278 · Llave suelta en Datos y CSV bancario por concepto (2026-12-26)
-
-Hecho:
-- Ajustes → Datos y copia: quitada una llave `}` suelta de la plantilla
-  que se pintaba en blanco bajo la fila «CSV bote» y estiraba la tarjeta.
-- Importar CSV del banco: la deduplicación mira el concepto (y las
-  referencias largas). Mismo importe y fecha o fecha cercana con otro
-  concepto ya no se marca «ya lo tienes»/«parecido»: entra como nuevo.
-  Reimportar el mismo extracto sigue sin duplicar nada.
-- Si ningún movimiento viene marcado, el resumen lo explica y dice que
-  se pueden marcar a mano los nuevos de verdad.
-
-Parcial:
-- Sin concepto en el movimiento apuntado o en la fila, se conserva el
-  criterio anterior (mismo importe/fecha = parecido) para no duplicar
-  dinero en silencio; la fila queda visible para marcarla.
-
-No hecho:
-- Verificación en el iPhone de Adri: pendiente de su veredicto.
 

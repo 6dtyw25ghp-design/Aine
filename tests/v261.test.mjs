@@ -139,7 +139,7 @@ test('v261-7 · pulsación larga en el botón central abre Bote de hoy', () => {
   const g = src('gestures.js');
   assert.match(g, /openBoteToday/, 'gestures recibe la acción');
   assert.match(g, /longPress|long-press|pulsación larga/i);
-  assert.match(src('app.js'), /openBoteToday:\s*\(\)\s*=>\s*openBoteSheet\(today\(\)\)/);
+  assert.match(src('app.js'), /openBoteToday:\s*\(\)\s*=>\s*openBoteSheet\(workDate\(\)\)/);
   assert.match(g, /aria-label="[^"]*Pulsación larga[^"]*bote/i, 'alternativa accesible nombrada');
 });
 
@@ -169,8 +169,8 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
   assert.match(block, /\.home-month-progress/);
 });
 
-test('v261-10 · versión aine-v285', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v285'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v285'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v285$/m);
+test('v261-10 · versión aine-v286', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v286'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v286'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v286$/m);
 });

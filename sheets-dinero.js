@@ -308,6 +308,8 @@ export function createSheetsDinero(ctx) {
         const anchor = $('#r-anchor', sheet).value;
         if (!(cents > 0) || !$('#r-name', sheet).value.trim() || (!lastDay && !(day >= 1 && day <= 31))) { toast('Revisa el nombre, el importe y el día del mes.', null, { kind: 'error' }); return; }
         if (!M.isPeriodStr(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); return; }
+        const endDate = $('#r-end', sheet).value || null;
+        if (endDate && endDate.slice(0, 7) < anchor) { toast('El último pago es anterior al primer mes: revisa las fechas.', null, { kind: 'error' }); return; }
         // Cambiar gasto↔ingreso con meses apuntados dejaba esos movimientos
         // del tipo contrario y al recargar se desapuntaban solos: el pago
         // volvía a pendiente y se podía apuntar dos veces.
@@ -319,7 +321,7 @@ export function createSheetsDinero(ctx) {
           toast('Ese pago ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
         }
         dispatch({ msg: M.recurringAnchorWarning(existing, anchor, today()) || 'Pago fijo guardado.', mutate: () => {
-          const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day: day ?? r.day ?? 1, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate: $('#r-end', sheet).value || null, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
+          const data = { name: $('#r-name', sheet).value.trim(), amountCents: cents, day: day ?? r.day ?? 1, lastDay, kind, accountId: $('#r-account', sheet).value, category: $('#r-category', sheet).value, endDate, everyMonths: Number($('#r-every', sheet).value) || 1, anchorPeriod: anchor };
           const row = existing ? getState().recurring.find(r => r.id === existing.id) : null;
           if (row) Object.assign(row, data);
           else if (!existing) getState().recurring.push({ id: M.uid(), ...data, createdAt: today(), paidPeriods: {} });

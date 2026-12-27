@@ -1,3 +1,38 @@
+## aine-v279 · Etiqueta «Día X de Y» en Este mes (2026-12-26)
+
+Hecho:
+- Hoy → Este mes: la barra azul del mes transcurrido lleva etiqueta
+  visible y dinámica «Día X de Y» (26 de 31 hoy; febrero 28/29 y
+  meses de 30 incluidos), discreta sobre la barra. La lectura
+  accesible sigue solo en el progressbar, sin duplicar.
+- Test en rojo primero (`tests/v279.test.mjs`).
+
+Parcial:
+- Verificación en el iPhone de Adri: pendiente de su veredicto.
+
+No hecho:
+- Cifras, sync, Supabase/SQL, formato y ledger intactos.
+
+## aine-v278 · Llave suelta en Datos y CSV bancario por concepto (2026-12-26)
+
+Hecho:
+- Ajustes → Datos y copia: quitada una llave `}` suelta de la plantilla
+  que se pintaba en blanco bajo la fila «CSV bote» y estiraba la tarjeta.
+- Importar CSV del banco: la deduplicación mira el concepto (y las
+  referencias largas). Mismo importe y fecha o fecha cercana con otro
+  concepto ya no se marca «ya lo tienes»/«parecido»: entra como nuevo.
+  Reimportar el mismo extracto sigue sin duplicar nada.
+- Si ningún movimiento viene marcado, el resumen lo explica y dice que
+  se pueden marcar a mano los nuevos de verdad.
+
+Parcial:
+- Sin concepto en el movimiento apuntado o en la fila, se conserva el
+  criterio anterior (mismo importe/fecha = parecido) para no duplicar
+  dinero en silencio; la fila queda visible para marcarla.
+
+No hecho:
+- Verificación en el iPhone de Adri: pendiente de su veredicto.
+
 ## aine-v277 · Segmentado Apariencia sin partir (cierre animaciones)
 
 - **Hecho:** la regla v276 apuntaba a `.seg` y el segmentado real es

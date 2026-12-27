@@ -17,7 +17,7 @@ import { createSheetsMisc } from './sheets-misc.js';
 import { createActions } from './actions.js';
 import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
-import { createUIState } from './ui-state.js';
+import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
   scrollAfterPaint, scrollAfterRestore } from './render-restore.js';
 
@@ -130,6 +130,8 @@ const vibrate = (kind = 'tap') => {
   if (state.settings.vibration && navigator.vibrate) navigator.vibrate(HAPTIC[kind] ?? 10);
 };
 const today = () => M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0); // fecha efectiva en toda la app (v13 A/regla 7)
+// v286: en madrugada tras turno nocturno, Cerrar/Bote apuntan al día del turno.
+const workDate = () => { try { return homeModel(state, new Date(), { holidayName }).work.date || today(); } catch { return today(); } };
 // Navegación de meses dentro de años representables: ni 0000 ni 10000.
 const clampPeriod = period =>
   !/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period < '0001-01' ? '0001-01'
@@ -143,7 +145,7 @@ function applyTheme() {
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
-  /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7'; const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = dark ? 'black-translucent' : 'default';
+  /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7'; const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default'; // v286: default en ambos temas, sin degradado iOS
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
@@ -169,7 +171,7 @@ const {
   getTab: () => ui.tab,
   setTab: next => setUI({ tab: next, subView: null }),
   savePrefs, render, openAddMenu: (...args) => openAddMenu(...args),
-  openBoteToday: () => openBoteSheet(today()), vibrate,
+  openBoteToday: () => openBoteSheet(workDate()), vibrate,
   onRetap: () => ui.subView ? (setUI({ subView: null, subAnim: 'pop' }), render(), true) : false,
   armGhostClickShield, bumpChainToken, gesturesOff,
   onSwipeMonth: (dir, opts) => {
@@ -480,7 +482,7 @@ function renderInner() {
 const { actions, handleChange } = createActions(pickCtx((
   'getState savePrefs render toast dispatch nav prefs corrupt today ' +
   'clampPeriod shiftPeriod vacMode vacUsedCount holidayName dias vibrate ' +
-  'pendingItems openSheet closeSheet openSheetAfterClose openSearch ' +
+  'pendingItems openSheet closeSheet closeSheetIfCurrent openSheetAfterClose openSearch ' +
   'openSetup openAdjustSheet openBoteSheet openCloseDay openDaySheet ' +
   'openShiftSheet openMovementSheet openTransferSheet openAddAccount ' +
   'openRecurringSheet openScheduledSheet openCategoryMenu ' +
@@ -550,8 +552,8 @@ render();
 // el origen); si Ajustes está a la vista, repintar con el resultado.
 if (!framed) initAutoBackups().then(() => { state = store.getState(); if (store.consumePrimaryRecovery() || ui.tab === 'ajustes') render(); }).catch(() => {}); // v206: refrescar espejo tras recuperación IndexedDB
 const openHashShortcut = () => {
-  if (location.hash === '#cerrar-dia') openCloseDay(today());
-  else if (location.hash === '#bote') openBoteSheet(today());
+  if (location.hash === '#cerrar-dia') openCloseDay(workDate());
+  else if (location.hash === '#bote') openBoteSheet(workDate());
   else return;
   history.replaceState(null, '', location.pathname + location.search);
 };

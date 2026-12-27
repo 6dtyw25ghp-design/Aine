@@ -11,7 +11,7 @@ import { $, fmtDate, monthName, capFirst, announce, diasConModo, parseHoursText,
 export function createActions(ctx) {
   const { getState, savePrefs, render, toast, dispatch, nav, prefs,
     corrupt, today, clampPeriod, shiftPeriod, vacMode, vacUsedCount,
-    holidayName, dias, vibrate, pendingItems, openSheet, closeSheet,
+    holidayName, dias, vibrate, pendingItems, openSheet, closeSheet, closeSheetIfCurrent,
     openSheetAfterClose, openSearch, openSetup, openAdjustSheet,
     openBoteSheet, openCloseDay, openDaySheet, openShiftSheet,
     openMovementSheet, openTransferSheet, openAddAccount,
@@ -355,7 +355,7 @@ export function createActions(ctx) {
     $('#logout-global-yes', sheet).onclick = async () => {
       bumpSyncGeneration();
       const globalOk = await syncClient.signOut('global');
-      setSyncStatus('local'); closeSheet();
+      setSyncStatus('local'); closeSheetIfCurrent(sheet);
       toast(globalOk
         ? 'Sesión cerrada en todos los aparatos. Tus datos siguen en este dispositivo.'
         : 'Sesión cerrada aquí, pero sin conexión no se pudo cerrar en los demás aparatos: inténtalo cuando tengas cobertura.',
@@ -412,13 +412,12 @@ export function createActions(ctx) {
     let apply = null;
     if (id === 'set-work') {
       const minutes = parseHoursText(v);
-      if (minutes === null || minutes <= 0) { invalid('Jornada no válida: no se ha guardado.'); return; }
-      apply = () => { getState().settings.workdayMinutes =
-        Math.min(1440, Math.max(1, minutes)); };
+      if (minutes === null || minutes <= 0 || minutes > 1440) { invalid('Jornada no válida (máximo 24 h): no se ha guardado.'); return; }
+      apply = () => { getState().settings.workdayMinutes = minutes; };
     } else if (id === 'set-vac') {
       const n = parseIntStrict(v);
-      if (n === null) { invalid('Vacaciones no válidas: no se ha guardado.'); return; }
-      apply = () => { getState().settings.vacationDays = Math.min(366, n); };
+      if (n === null || n < 0 || n > 366) { invalid('Vacaciones no válidas (0-366): no se ha guardado.'); return; }
+      apply = () => { getState().settings.vacationDays = n; };
     } else if (id === 'set-salary') {
       const cents = v.trim() ? M.parseEUR(v) : null;
       if (v.trim() && (cents === null || cents < 0)) {

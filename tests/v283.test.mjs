@@ -102,11 +102,12 @@ test('v283 signOut global · si el servidor no confirma, no se anuncia', () => {
 
 test('v283 Hoy · día cerrado sin repetir horas y bote', () => {
   const st = seed();
-  st.shifts.push({ id: 's1', date: '2026-12-26', type: 'trabajado', start: '09:00', end: '17:00' });
-  st.bote.push({ id: 'b1', date: '2026-12-26', amountCents: 5860, status: 'cobrado', method: 'efectivo' });
+  const hoy = M.todayStr(); // v286: no depender del día en que se escribió
+  st.shifts.push({ id: 's1', date: hoy, type: 'trabajado', start: '09:00', end: '17:00' });
+  st.bote.push({ id: 'b1', date: hoy, amountCents: 5860, status: 'cobrado', method: 'efectivo' });
   const html = createViewHoy({
     getState: () => st, render: () => {}, openSheet: () => {}, closeSheet: () => {},
-    header: t => `<h1>${t}</h1>`, holidayName: () => null, today: () => '2026-12-26',
+    header: t => `<h1>${t}</h1>`, holidayName: () => null, today: () => hoy,
     fmtSignedEUR: signed, prefs: {}, corrupt: {}, safeGet: () => null, setTab: () => {},
     setFinMonth: () => {}, openBoteSheet: () => {}, openDaySheet: () => {},
     syncClient: { session: null }, swipeRow: i => i, syncAlertState: () => ({}),

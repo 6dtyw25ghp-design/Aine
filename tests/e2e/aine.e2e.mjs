@@ -399,9 +399,11 @@ export const scenarios = [
   ['v10 puntos 2-4 y barridos a 320/375/390/430', async (browser, baseURL) => {
     for (const width of [320, 375, 390, 430]) {
       const seed = seedState();
+      const vacDate = today.slice(0, 8) + '15'; // v286: dentro del mes visible cualquier día
+      seed.shifts = seed.shifts.filter(sh => sh.date !== vacDate);
       seed.shifts.push(
         { id: 'v10-lib', date: M.addDays(today, -2), type: 'libre' },
-        { id: 'v10-vac', date: M.addDays(today, 5), type: 'vacaciones' },
+        { id: 'v10-vac', date: vacDate, type: 'vacaciones' },
         { id: 'v10-baja', date: M.addDays(today, -5), type: 'baja' });
       seed.hora.push({ id: 'v10-hora', date: today, minutes: 36 * 60 + 30, note: 'extremo' });
       const { ctx, page, errors } = await newPage(browser, baseURL, { seed, width });
@@ -1814,7 +1816,7 @@ export const scenarios = [
       assert.match(pill.transform, /matrix/, 'un solo transform');
       assert.equal(await page.evaluate(() => document.querySelector(
         'meta[name="apple-mobile-web-app-status-bar-style"]').content),
-        'black-translucent', 'barra de estado en oscuro');
+        'default', 'barra de estado default también en oscuro v286');
       const hero = await cs(page, '.spend-hero', ['paddingTop', 'paddingBottom']);
       // v219 B: Patrimonio compacto, aire 10/2.
       assert.equal(hero.paddingTop, '10px'); assert.equal(hero.paddingBottom, '2px');

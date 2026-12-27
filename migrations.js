@@ -7,7 +7,7 @@ import { HOLIDAY_REGIONS, LIMITS, PROFILE, SCHEMA_VERSION, bankAccount,
   emptyState, isDateStr, isLastDayRecurring, isPeriodStr, isTimeStr,
   normalizeBudgets, normalizeCategories, normalizeEveryMonths,
   normalizeText, numericValue, parseEUR, recurringDueDate, roundHalfAway,
-  signedCents, todayStr, uid } from './model.js';
+  prevPeriod, signedCents, todayStr, uid } from './model.js';
 
 const clampCents = v => Math.min(LIMITS.MAX_CENTS, Math.max(-LIMITS.MAX_CENTS, roundHalfAway(v)));
 const centsOf = row => {
@@ -480,6 +480,12 @@ export function buildState(src) {
       };
     });
   dedupe(st.recurring);
+  // v286: pago heredado sin creación/ancla/pagados: materializar el
+  // arranque (mes anterior, como siempre) para que la ventana no ruede
+  // y un vencido no desaparezca al cambiar de mes/año.
+  for (const r of st.recurring)
+    if (!r.createdAt && !r.anchorPeriod && !Object.keys(r.paidPeriods || {}).length && !(r.skippedPeriods || []).length)
+      r.anchorPeriod = prevPeriod(todayStr().slice(0, 7));
   const recGroups = origGroups(st.recurring);
   for (const m of st.movements) {
     if (m.link?.type !== 'recurring') continue;

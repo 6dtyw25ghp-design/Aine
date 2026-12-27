@@ -76,11 +76,13 @@ export function createViewAjustes(ctx) {
         ${row('user', 'blue', 'Sesión iniciada', esc(session.user.email || 'tu cuenta'))}
         <div class="set-row">${tile('cloud', 'green')}<span class="grow"><span class="set-title">Sincronización</span>
           <span class="set-detail" aria-live="polite">${esc(syncStatusText())}</span></span></div>
-        <div class="set-row enc-line">${tile('lock', 'purple')}${lines('Cifrado de extremo a extremo', e2e !== 'off'
+        <div class="set-row enc-line">${tile('lock', 'purple')}${lines('Cifrado de extremo a extremo', e2e === 'pending'
+          ? '<strong>Pendiente de subir:</strong> el cambio de cifrado aún no está confirmado en la nube.'
+          : e2e !== 'off'
           ? '<strong>Activado:</strong> la nube va cifrada con tu frase.'
           : '<strong>Sin cifrar:</strong> puedes activarlo abajo con tu frase.')}</div>
         ${action('sync-now', 'Sincronizar ahora')}
-        ${action('sync-e2e', e2e === 'locked' ? 'Desbloquear el cifrado' : e2e === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo')}
+        ${action('sync-e2e', e2e === 'locked' ? 'Desbloquear el cifrado' : e2e === 'pending' ? 'Cifrado pendiente de subir' : e2e === 'on' ? 'Cifrado activado' : 'Activar cifrado de extremo a extremo')}
         ${action('sync-logout', 'Cerrar sesión', 'danger')}
         ${action('sync-logout-global', 'Cerrar sesión en todos los aparatos', 'danger')}
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
@@ -180,7 +182,7 @@ export function createViewAjustes(ctx) {
           `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}" aria-pressed="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v}">${l}</button>`).join(''))}
         ${'vibrate' in navigator ? switchRow('vibrate', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}
         ${switchRow('sliders', 'blue', 'Gestos avanzados',
-          'Cerrar hojas desde el cuerpo y deslizar filas.',
+          'Cerrar hojas desde el cuerpo, deslizar filas y volver desde el borde. La barra y el calendario siguen igual.',
           'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`,
     foot('Oscuro es el modo principal de Áine.'));
 

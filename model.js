@@ -202,6 +202,8 @@ export function accountDeleteBlocker(st, accountId) {
   if (!a) return 'Cuenta no encontrada.';
   if (a.type === 'efectivo' && !st.accounts.some(x => x.id !== accountId && x.type === 'efectivo'))
     return 'Efectivo no se puede borrar: ahí entra el bote.';
+  if (a.type === 'banco' && !st.accounts.some(x => x.id !== accountId && x.type === 'banco'))
+    return 'Banco no se puede borrar: es tu única cuenta banco y ahí caen nómina y tarjeta.';
   if (st.accounts.length <= 1) return 'Es tu única cuenta: no se puede borrar.';
   if (st.movements.some(m => m.accountId === accountId)) return 'Tiene movimientos apuntados: no se puede borrar sin perderlos.';
   if (st.recurring.some(r => r.accountId === accountId) || st.scheduled.some(x => x.accountId === accountId))
@@ -772,7 +774,9 @@ function confirmShiftImpl(st, date) {
 // Contrato semanal (v12 Fase 2): minutos trabajados en la semana
 // (lunes a domingo) frente al contrato, si está puesto. La bolsa
 // total sigue siendo la de siempre; esto es la foto de la semana.
-export function weeklyContractSummary(st, anyDate = todayStr(), today = todayStr()) {
+export function weeklyContractSummary(st, anyDate = null, today = null) {
+  anyDate = isDateStr(anyDate) ? anyDate : effectiveToday(new Date(), st.settings?.dayCutoffHour || 0);
+  today = isDateStr(today) ? today : anyDate;
   const dow = (new Date(anyDate + 'T12:00:00').getDay() + 6) % 7;
   const weekStart = addDays(anyDate, -dow);
   const weekEnd = addDays(weekStart, 6);
@@ -819,8 +823,8 @@ export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
     botePending: days.filter(d => d.bote?.status === 'pendiente').length };
 }
 // Bolsa (v273): «trabajado» futuro no mueve la bolsa hasta su fecha.
-export function hoursBankMinutes(st, today = todayStr()) {
-  const ref = isDateStr(today) ? today : todayStr();
+export function hoursBankMinutes(st, today = null) {
+  const ref = isDateStr(today) ? today : effectiveToday(new Date(), st.settings?.dayCutoffHour || 0);
   let total = st.hora.reduce((s, h) => s +
     ((!isDateStr(h.date) || h.date <= ref) && Number.isFinite(h.minutes) ? h.minutes : 0), 0);
   for (const sh of st.shifts) if (!isDateStr(sh.date) || sh.date <= ref) total += shiftImpact(st, sh);
@@ -1565,9 +1569,10 @@ export function sameSpanComparison(st, today) {
   const pct = prevSpan.totalCents ? Math.round((cur.totalCents - prevSpan.totalCents) / prevSpan.totalCents * 100) : null;
   return { cur, prevSpan, pct, day };
 }
-export function yearStats(st, year) {
+export function yearStats(st, year, today = todayStr()) {
+  const ref = isDateStr(today) ? today : todayStr();
   const rows = (Array.isArray(st.bote) ? st.bote : [])
-    .filter(b => b && isDateStr(b.date) && b.date.startsWith(`${year}-`) && b.status !== 'pendiente' && b.amountCents > 0);
+    .filter(b => b && isDateStr(b.date) && b.date.startsWith(`${year}-`) && b.date <= ref && b.status !== 'pendiente' && b.amountCents > 0);
   const totalCents = rows.reduce((s, b) => s + b.amountCents, 0);
   const best = rows.reduce((a, b) => (!a || b.amountCents > a.amountCents ? b : a), null);
   const byWeekday = Array.from({ length: 7 }, () => ({ total: 0, days: 0 }));

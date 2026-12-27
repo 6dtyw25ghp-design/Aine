@@ -1,9 +1,16 @@
-# Pruebas manuales de Áine (estado aine-v285)
+# Pruebas manuales de Áine (estado aine-v286)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v286 · degradado y Año Nuevo
+
+- [ ] iPhone instalada, oscuro: fecha de Hoy y título compacto de
+      Finanzas sin degradado en reposo y con scroll.
+- [ ] Madrugada tras turno nocturno: Añadir → Cerrar el día/Bote
+      abren el día del turno, no el nuevo.
 
 ## Antes de empezar: datos y cuenta
 

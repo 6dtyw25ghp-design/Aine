@@ -85,7 +85,7 @@ export function createViewCalendario(ctx) {
         <div class="cal"${side ? '' : ' id="cal-grid"'}>${cells}</div></div>`;
     };
     const isCurrent = getCalMonth() === today().slice(0, 7);
-    const bank = M.hoursBankMinutes(getState());
+    const bank = M.hoursBankMinutes(getState(), today());
     // Vacaciones del año mostrado (v193/v260: bolsa en la tarjeta de
     // bolsas, workYearSummary): aviso si solo hay en el año siguiente.
     const vacSoloSiguiente = !getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y)))
@@ -93,8 +93,8 @@ export function createViewCalendario(ctx) {
     const festivos = holidaysForYear(y).filter(([d]) => d.startsWith(getCalMonth()));
     const yearLoaded = M.isHolidayYearOfficial(y, getState().settings);
     const monthBote = M.boteInRange(getState(), first, `${getCalMonth()}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`);
-    const workedDays = getState().shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(getCalMonth())).length;
-    const year = M.yearStats(getState(), y);
+    const workedDays = new Set([...getState().shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(getCalMonth()) && s.date <= today()).map(s => s.date), ...getState().bote.filter(b => b.date.startsWith(getCalMonth()) && b.date <= today() && b.status !== 'pendiente' && b.amountCents > 0).map(b => b.date)]).size;
+    const year = M.yearStats(getState(), y, today());
     const sel = getChartSel() && getChartSel().startsWith(String(y)) ? getChartSel() : (isCurrent ? getCalMonth() : null);
     const selMonth = year.months.find(x => x.period === sel);
     const weeks = isCurrent ? weekBars() : null;
@@ -147,7 +147,7 @@ export function createViewCalendario(ctx) {
         <span class="grow"><span class="title lg">${esc(n)}</span>
         <span class="detail lg">${capFirst(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
         <span class="chev" aria-hidden="true">›</span></button>`).join(''), '') : '';
-    const festivosAviso = !yearLoaded ? `<p class="history-line">Festivos de ${y} calculados por reglas (nacionales y valencianos), sin calendario oficial cargado; los locales se editan en Ajustes.</p>`
+    const festivosAviso = !yearLoaded ? `<p class="history-line">Festivos de ${y} calculados por reglas (${M.holidayRegion(getState().settings) === 'nacionales' ? 'solo nacionales' : 'nacionales y valencianos'}), sin calendario oficial cargado; los locales se editan en Ajustes.</p>`
       : y >= 2028 ? `<p class="history-line">Festivos de ${y} estimados por reglas, pendientes del DOGV oficial; los locales se editan en Ajustes.</p>` : '';
     // v260: el resumen del año vive plegable al final de la página
     // (antes push). Los mini-stats de trabajados/bote del mes pasan a

@@ -154,7 +154,12 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const work = { date: workDate, today, shift, type, holiday, closed, elevated,
     todayBote, weekOpen: !!opts.weekOpen,
     week: Array.from({length:7},(_,i)=>M.addDays(monday,i)), monday,
-    hoursBankMinutes: M.hoursBankMinutes(st) };
+    hoursBankMinutes: M.hoursBankMinutes(st, today) };
+  // v286: el turno nocturno de ayer ya está en la franja; no duplicarlo
+  // en Lo que viene mientras siga siendo el día de trabajo.
+  if (workDate < calendarToday)
+    for (let i = comingAll.length - 1; i >= 0; i--)
+      if (comingAll[i].date === workDate && ['previsto','bote-falta'].includes(comingAll[i].group)) comingAll.splice(i, 1);
 
   const next7Cents = M.paymentsUntil(st, today, M.addDays(today,7))
     .filter(p=>p.kind==='gasto' && p.date>=today)

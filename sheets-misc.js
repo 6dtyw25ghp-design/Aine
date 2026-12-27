@@ -35,8 +35,8 @@ export function createSheetsMisc(ctx) {
       <span class="ico">${icon(ico)}</span><span class="add-tile-label">${label}</span></button>`;
     const small = (action, ico, label) => `<button class="menu-item add-small-row" data-menu="${action}">
       <span class="ico">${icon(ico)}</span><span class="grow">${label}</span><span class="chev" aria-hidden="true">›</span></button>`;
-    let closeDue = false;
-    try { closeDue = !!homeModel(getState(), new Date(), { holidayName }).work.elevated; }
+    let closeDue = false; let workDate = today();
+    try { const w = homeModel(getState(), new Date(), { holidayName }).work; closeDue = !!w.elevated; workDate = w.date || workDate; }
     catch { closeDue = false; }
     const hero = closeDue
       ? `<button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>
@@ -53,8 +53,8 @@ export function createSheetsMisc(ctx) {
       <div class="sheet-group">${small('shift', 'calendarClock', 'Turno')}${closeDue ? small('bote', 'coins', 'Bote de hoy') : small('close-day', 'bolt', 'Cerrar el día')}${small('hora', 'clock', 'Ajuste de bolsa')}</div>`, sheet => {
       sheet.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
         chainSheet(() => ({
-          'close-day': () => openCloseDay(today()),
-          bote: () => openBoteSheet(today()),
+          'close-day': () => openCloseDay(workDate),
+          bote: () => openBoteSheet(workDate),
           shift: () => openShiftSheet(today()),
           gasto: () => openMovementSheet(null, 'gasto'),
           ingreso: () => openMovementSheet(null, 'ingreso'),
@@ -82,7 +82,7 @@ export function createSheetsMisc(ctx) {
         const words = q.split(/\s+/).filter(Boolean);
         const match = (text, amountCents) => {
           const hay = M.normalizeText(text);
-          return words.every(w => hay.includes(w)) || (cents > 0 && amountCents === Math.abs(cents));
+          return words.every(w => hay.includes(w)) || (cents !== 0 && cents !== null && amountCents === Math.abs(cents));
         };
         const byDateDesc = (a, b) => b.date.localeCompare(a.date);
         /** @type {Array<[string, string[]]>} */ const groups = [];
