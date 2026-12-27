@@ -317,7 +317,7 @@ export const budgetsFor = st => normalizeBudgets(st?.settings?.budgets);
 // resucita lo borrado ni pierde una recreación posterior.
 export const ENTRY_TOMBSTONE_COLLECTIONS = Object.freeze([
   'budgets', 'categories', 'localHolidays',
-  'skippedPeriods', 'paidPeriods', 'paidMovement',
+  'skippedPeriods', 'paidPeriods', 'paidMovement', 'anchorPeriod',
 ]);
 export const MAX_ENTRY_TOMBSTONES = 20000;
 export const MAX_ENTRY_STAMPS = 50000;
@@ -350,6 +350,9 @@ function entryMapOf(st) {
       if (isPeriodStr(per))
         put('skippedPeriods', String(rec.id) + ':' + per, true,
           Number(rec.updatedAt) || 0);
+    if (isPeriodStr(rec.anchorPeriod))
+      put('anchorPeriod', String(rec.id), rec.anchorPeriod,
+        Number(rec.updatedAt) || 0);
     const paid = rec.paidPeriods && typeof rec.paidPeriods === 'object' &&
       !Array.isArray(rec.paidPeriods) ? rec.paidPeriods : {};
     for (const [per, mid] of Object.entries(paid))
@@ -2514,6 +2517,13 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       if (!rec.skippedPeriods.length) delete rec.skippedPeriods;
       if (before && !rec.skippedPeriods?.length) { /* adopción contada por fila */ }
     }
+    {
+      const key = entryKeyOf('anchorPeriod', String(rec.id));
+      if (rec.anchorPeriod && entryDeleted(key,
+          [entryStampMeta(L, key, rowMeta.get(rec)),
+           entryStampMeta(C, key, rowMeta.get(rec))]))
+        rec.anchorPeriod = null;
+    }
     if (rec.paidPeriods && typeof rec.paidPeriods === 'object')
       for (const per of Object.keys(rec.paidPeriods)) {
         const key = entryKeyOf('paidPeriods', String(rec.id) + ':' + per);
@@ -2676,11 +2686,13 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
     if (Object.keys(stamps).length) out.entryUpdatedAt = stamps;
     else delete out.entryUpdatedAt;
   }
-  // Podar movimientos enlazados que la fila ganadora ya no referencia:
-  // el mismo bote/pago apuntado en dos aparatos deja dos patas con ids
-  // distintos y la normalización las sumaría (bote) o reabriría el pago
-  // desapuntado en el otro aparato. Solo sobreviven las patas que la
-  // fila ganadora (bote por fecha, recurrente, programado) referencia.
+  // Movimientos enlazados que la fila ganadora ya no referencia:
+  // solo se poda el duplicado demostrado (mismo propietario/periodo
+  // o fecha de bote y mismo dinero que el referenciado, p. ej. el
+  // mismo pago apuntado en dos aparatos). Si el propietario o la
+  // entrada se borraron y el movimiento sigue vivo (editado después),
+  // el dinero queda suelto sin enlace, como deletePayment en local:
+  // podarlo entero haría desaparecer dinero.
   {
     const keep = new Set();
     for (const b of out.bote || []) {
@@ -2691,19 +2703,31 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       for (const id of Object.values(r.paidPeriods || {})) if (id) keep.add(String(id));
     for (const p of out.scheduled || [])
       if (p.paidMovementId) keep.add(String(p.paidMovementId));
+    const keptMovs = (out.movements || []).filter(m => keep.has(String(m.id)));
+    const isDuplicate = m => keptMovs.some(k => String(k.id) !== String(m.id) &&
+      k.link?.type === m.link?.type &&
+      (m.link?.type === 'bote' || String(k.link?.id) === String(m.link?.id)) &&
+      (k.link?.period || null) === (m.link?.period || null) &&
+      k.amountCents === m.amountCents && k.kind === m.kind &&
+      String(k.accountId) === String(m.accountId) &&
+      (m.link?.type !== 'bote' || k.date === m.date));
     const boteIds = new Set((out.bote || []).map(b => String(b.id)));
     out.movements = (out.movements || []).filter(m => {
       const t = m?.link?.type;
       if (t !== 'bote' && t !== 'recurring' && t !== 'scheduled') return true;
       if (keep.has(String(m.id))) return true;
-      // Legado: pata de bote sin movementIds pero enlazada al bote ganador
-      // cobrado y con ingreso: la normalización reconstruye la referencia.
       if (t === 'bote' && boteIds.has(String(m.link.id))) {
         const b = (out.bote || []).find(x => String(x.id) === String(m.link.id));
         if (b && b.status !== 'pendiente' && !b.incomeOff &&
             !(b.movementIds?.length || b.movementId)) return true;
       }
-      return false;
+      if (isDuplicate(m)) return false;
+      // Bote vivo esa fecha con otras patas (o pendiente): la pata
+      // no referenciada está superada, no es dinero suelto.
+      if (t === 'bote' && (out.bote || []).some(b => b.date === m.date))
+        return false;
+      m.link = null; // dinero vivo suelto, no podado
+      return true;
     });
   }
   // Reconciliar enlaces (patas de bote, pagos apuntados) con la misma

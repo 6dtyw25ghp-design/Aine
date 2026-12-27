@@ -1,3 +1,28 @@
+## aine-v300 · Enlaces y ancla: el dinero vivo no se poda
+
+Hecho:
+- Auditoría de la v299: si un aparato borraba un pago (o
+  desapuntaba) y otro editaba después su movimiento, la
+  poda de enlaces de la fusión borraba el movimiento
+  entero y el dinero desaparecía. Ahora solo se poda el
+  duplicado demostrado (mismo propietario/periodo o fecha
+  de bote y mismo dinero que el referenciado) y la pata
+  superada de un bote vivo; el movimiento vivo cuyo
+  propietario/entrada se borró queda suelto sin enlace,
+  como al borrar el pago en local.
+- `anchorPeriod` entra como entrada con tombstone/marca:
+  borrar el ancla ya no resucita desde el aparato viejo
+  ni la recrea la normalización.
+
+Parcial:
+- Igual que v299: aparato viejo sin soporte puede perder
+  la meta nueva al subir; garantía completa exige
+  actualizar todos los aparatos. Veredicto iPhone de
+  fluidez sigue pendiente; sin cambios de interfaz.
+
+No hecho:
+- Ledger, SQL/producción, workflows y cifras: intactos.
+
 ## aine-v299 · Lo borrado no resucita al sincronizar (Adri: «Arregla que lo borrado no resucite al sincronizar»)
 
 Hecho:
@@ -271,33 +296,3 @@ Parcial:
 No hecho:
 - Datos, formato, cifras, sync, Supabase/SQL, ledger,
   workflows y degradado superior sin tocar.
-
-## aine-v292 · Abrir sin lag: nodo real en push/pop y hojas WAAPI (vídeo de Adri sobre v291: «se ve fatal», «la mayoría no son smooth», «cada vez que abro algo va como con lag»)
-
-Hecho:
-- Causa raíz del vacío negro y del lag al abrir: push/pop clonaba
-  el DOM entero de la vista saliente en el tap (y otra vez para el
-  gesto atrás); el clon nacía sin rasterizar en Safari y el primer
-  frame enseñaba negro a la izquierda mientras la entrante ya
-  corría. Ahora la saliente es el nodo real ya pintado, movido a
-  la capa de navegación, y queda retenido para el gesto atrás.
-- La animación de navegación arranca nada más existir la entrante,
-  antes de atar gestos/plegables/grupos, que se difieren a tras el
-  primer frame con guarda de generación.
-- Hojas: entrada WAAPI lanzada al final del montaje (antes CSS
-  animation desde el innerHTML: el reloj corría durante el montaje
-  y el primer frame ya iba a mitad). Scrim igual. Cierre solo WAAPI.
-- Muelle de la barra arranca antes del render de la pestaña nueva.
-- Sin backdrop-filter de la barra mientras hay push/pop, hoja o
-  plegable en movimiento (fondo opaco del mismo tono): Safari no
-  repinta el cristal sobre contenido móvil en cada frame.
-- Segmentado: la etiqueta ya no desborda sobre la opción vecina
-  (ellipsis, como iOS). Fuera contain:paint de las capas nav.
-
-Parcial:
-- Veredicto en iPhone de Adri pendiente: Chromium no certifica la
-  sensación en su aparato. No se afirma igual/smooth hasta que él
-  lo pruebe.
-
-No hecho:
-- Datos, formato, sync, Supabase/SQL, ledger sin tocar.

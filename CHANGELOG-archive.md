@@ -1,3 +1,33 @@
+## aine-v292 · Abrir sin lag: nodo real en push/pop y hojas WAAPI (vídeo de Adri sobre v291: «se ve fatal», «la mayoría no son smooth», «cada vez que abro algo va como con lag»)
+
+Hecho:
+- Causa raíz del vacío negro y del lag al abrir: push/pop clonaba
+  el DOM entero de la vista saliente en el tap (y otra vez para el
+  gesto atrás); el clon nacía sin rasterizar en Safari y el primer
+  frame enseñaba negro a la izquierda mientras la entrante ya
+  corría. Ahora la saliente es el nodo real ya pintado, movido a
+  la capa de navegación, y queda retenido para el gesto atrás.
+- La animación de navegación arranca nada más existir la entrante,
+  antes de atar gestos/plegables/grupos, que se difieren a tras el
+  primer frame con guarda de generación.
+- Hojas: entrada WAAPI lanzada al final del montaje (antes CSS
+  animation desde el innerHTML: el reloj corría durante el montaje
+  y el primer frame ya iba a mitad). Scrim igual. Cierre solo WAAPI.
+- Muelle de la barra arranca antes del render de la pestaña nueva.
+- Sin backdrop-filter de la barra mientras hay push/pop, hoja o
+  plegable en movimiento (fondo opaco del mismo tono): Safari no
+  repinta el cristal sobre contenido móvil en cada frame.
+- Segmentado: la etiqueta ya no desborda sobre la opción vecina
+  (ellipsis, como iOS). Fuera contain:paint de las capas nav.
+
+Parcial:
+- Veredicto en iPhone de Adri pendiente: Chromium no certifica la
+  sensación en su aparato. No se afirma igual/smooth hasta que él
+  lo pruebe.
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL, ledger sin tocar.
+
 ## aine-v291 · P0 de la auditoría de animaciones (atrás con scroll, borde obsoleto, hojas)
 
 Hecho:

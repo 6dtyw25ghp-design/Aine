@@ -946,6 +946,14 @@ export function buildState(src) {
     for (const [k, n] of rows.slice(0, MAX_ENTRY_STAMPS)) clean[k] = n;
     if (Object.keys(clean).length) st.entryUpdatedAt = clean;
   }
+  // Ancla borrada con tombstone (v300): la materialización de arriba
+  // no debe recrearla al cargar/fusionar.
+  for (const rec of st.recurring) {
+    const tomb = (st.entryTombstones || []).find(t =>
+      t.c === 'anchorPeriod' && t.id === String(rec.id));
+    const stamp = st.entryUpdatedAt?.['anchorPeriod:' + rec.id] || 0;
+    if (tomb && tomb.at >= stamp) rec.anchorPeriod = null;
+  }
   st.onboarded = src.onboarded !== false;
   st.version = SCHEMA_VERSION; // migrado a la versión actual
   st.schemaVersion = SCHEMA_VERSION;
