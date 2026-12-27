@@ -37,8 +37,8 @@ test('v240 la geometría mide los centros de los botones', () => {
   assert.doesNotMatch(g, /idx \* tabW\(\) \+ \(tabW\(\) - pillW\(\)\) \/ 2/);
 });
 
-test('v240 versión aine-v290', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v290'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v290'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v290$/m);
+test('v240 versión aine-v291', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v291'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v291'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v291$/m);
 });

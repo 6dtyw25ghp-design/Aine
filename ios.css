@@ -1358,3 +1358,10 @@ body.compact-in header.top{pointer-events:none}
 @keyframes activity-spin{to{transform:rotate(360deg)}}
 .sync-pill::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--dim);animation:activity-spin .8s linear infinite}
 @media (prefers-reduced-motion:reduce){.sync-pill::before{animation:none}}
+.cb-back{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:600;min-height:44px}
+.cb-spacer{width:76px;flex:none}
+@keyframes day-in-next{from{opacity:.35;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes day-in-prev{from{opacity:.35;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+.sheet.day-swap-next .sheet-scroll{animation:day-in-next 300ms var(--ease-ios)}
+.sheet.day-swap-prev .sheet-scroll{animation:day-in-prev 300ms var(--ease-ios)}
+@media (prefers-reduced-motion:reduce){.sheet.day-swap-next .sheet-scroll,.sheet.day-swap-prev .sheet-scroll{animation:none}}

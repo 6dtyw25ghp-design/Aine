@@ -64,7 +64,6 @@ const {
   syncStatusText, syncAlertState,
   syncMeta, setSyncStatus, bumpSyncGeneration, ledgerObservationText,
 } = syncUI;
-
 // --- Adaptadores finos sobre el modelo (sin respaldo: el modelo viaja en
 // la misma caché atómica que app.js, así que las ramas «por si falta»
 // eran inalcanzables; verificado en la auditoría v54) ---
@@ -136,7 +135,6 @@ const clampPeriod = period =>
 const shiftPeriod = (period, dir) => clampPeriod(dir > 0 ? M.nextPeriod(period) : M.prevPeriod(period));
 const fmtSignedEUR = (cents, sign) => cents ? `${sign}${M.fmtEUR(Math.abs(cents))}` : M.fmtEUR(0);
 const dias = n => `${n} ${n === 1 ? 'día' : 'días'}`;
-
 function applyTheme() {
   const pref = prefs.theme || state.settings.theme || 'dark';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -145,7 +143,6 @@ function applyTheme() {
   /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7'; const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default'; // v286: default en ambos temas, sin degradado iOS
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
-
 // Hojas (sheets.js): escudo anti-ghost-tap y open/close/chain verbatim;
 // render y el aviso de refresco se inyectan, sin capturar estado.
 const {
@@ -157,7 +154,6 @@ const {
     const pending = ui.dayRefreshPending; setUI({ dayRefreshPending: false }); return pending;
   },
 });
-
 // Gestos (gestures.js): barra con cápsula, pulsación larga, filas
 // deslizables y swipe de calendario; de sheets solo usa el escudo y
 // bumpChainToken, inyectados. La pestaña se lee/escribe sin capturarla.
@@ -178,7 +174,6 @@ const {
     announce(capFirst(monthName(ui.calMonth)));
   },
 });
-
 // Toasts + deshacer (toast.js): contexto inyectado, estado siempre
 // fresco vía getState/setState; bumpChain invalida encadenados y
 // valores tecleados al deshacer, como hacía el código en línea.
@@ -386,7 +381,10 @@ function renderInner() {
   if (outgoing) outgoing.dataset.scrollY = String(Math.round(window.scrollY));
   if (ui.tab !== 'finanzas') setUI({ pushBack: null });
   const cb = $('#compact-bar');
-  if (cb) cb.innerHTML = `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
+  const SUB_TITLES = { dinero: 'Dinero', turnos: 'Turnos y bote', apariencia: 'Apariencia', datos: 'Datos y copia', cuenta: 'Cuenta y sincronización', avanzado: 'Avanzado' };
+  if (cb) cb.innerHTML = ui.subView
+    ? `<button type="button" class="cb-back" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><span class="cb-title">${esc(SUB_TITLES[ui.subView] || 'Ajustes')}</span><span class="cb-spacer"></span>`
+    : `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
     ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`;
   app.innerHTML = `<div class="page">${ // v224: página instantánea, sin cascada ni slide
     ui.tab === 'hoy' ? renderHoy()
@@ -398,7 +396,8 @@ function renderInner() {
     subAnim: ui.subAnim, subScroll: ui.subScroll });
   setUI({ pushFrom: null, popTo: null, subAnim: null });
   if (ui.pushBack && ui.tab === 'finanzas') bindEdgeBack(app, (o = {}) => { setUI({ popTo: ui.pushBack, pushBack: null, tab: ui.pushBack, subView: ui.pushBackSub, pushBackSub: null, popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); savePrefs(); render(); });
-  if (ui.subView) bindEdgeBack(app, (o = {}) => { setUI({ subView: null, subAnim: 'pop', popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); render(); });
+  else if (ui.subView) bindEdgeBack(app, (o = {}) => { setUI({ subView: null, subAnim: 'pop', popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); render(); });
+  else bindEdgeBack(app, null); // v291: sin atrás, sin handler obsoleto
   applyGeometry(app);
   document.title = `${TAB_TITLES[ui.tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
@@ -533,8 +532,9 @@ document.addEventListener('keydown', e => {
     else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
   }
 });
+$('#top-edge')?.addEventListener('click', () => scrollTopSmooth()); // v291: toque en barra de estado
 $('#compact-bar')?.addEventListener('click', e => {
-  if (!e.target.closest('[data-action="search"]')) scrollTopSmooth();
+  if (!e.target.closest('[data-action="search"]') && !e.target.closest('[data-action="pop-view"]')) scrollTopSmooth();
 });
 // Al rotar o redimensionar, cápsula y pastillas se recolocan sin re-renderizar
 // (re-renderizar perdería el estado de una hoja abierta).

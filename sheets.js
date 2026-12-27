@@ -102,7 +102,7 @@ export function createSheets(ctx) {
       ? m[1].replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g,
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))
       : 'Menú');
-    root.innerHTML = `<div class="scrim${slide ? ' static' : ''}"></div><section class="sheet${/^[a-z][a-z-]*$/.test(opts.className || '') ? ' ' + opts.className : ''}${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${slide ? ' day-swap' : chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
+    root.innerHTML = `<div class="scrim${slide || chained ? ' static' : ''}"></div><section class="sheet${/^[a-z][a-z-]*$/.test(opts.className || '') ? ' ' + opts.className : ''}${opts.context ? ' context' : ''}${opts.detent ? ` detent-${opts.detent}` : ''}${opts.nav ? ' nav-sheet' : ''}${slide ? ` day-swap day-swap-${slide > 0 ? 'next' : 'prev'}` : chained && !opts.context ? ' chained' : ''}" role="dialog" aria-modal="true" aria-label="${esc(sheetLabel)}"><div class="grab"></div>${head}${body}</section>`;
     applyGeometry(root);
     $('.scrim', root).onclick = () => closeSheet();
     $('.scrim', root).addEventListener('touchmove', e => e.preventDefault(), { passive: false });
@@ -247,7 +247,7 @@ export function createSheets(ctx) {
         const now = performance.now();
         if (now > dragT) dragVel = dragVel * .65 + ((y - lastY) / (now - dragT)) * .35;
         dragT = now; lastY = y;
-        const rawDy = baseDy + my;
+        const rawDy = baseDy + my - 8; // v291: sin salto de enganche
         dy = rawDy >= 0 ? rawDy : -18 * (1 - Math.exp(rawDy / 18)); // goma hacia arriba
         if (!sheetRaf) sheetRaf = requestAnimationFrame(() => { sheetRaf = 0;
           sheetEl.style.transform = `translate3d(0,${dy}px,0)`;
@@ -268,7 +268,7 @@ export function createSheets(ctx) {
         // de debajo (se arrastra desde la propia fila del menú).
         if (x !== undefined) armGhostClickShield(x, y);
         const vel = performance.now() - dragT > 90 ? 0 : dragVel; // flick + pausa no cierra
-        if (type !== 'cancel' && (dy > 110 || (dy > 45 && vel > 0.55))) {
+        if (type !== 'cancel' && vel > -0.35 && (dy + vel * 160 > Math.min(180, sheetEl.offsetHeight * .35) || (dy > 45 && vel > 0.55))) { // v291: proyección iOS
           // v283: en salida ya no es tocable (antes Guardar/Borrar del
           // pie respondían durante el flick de descarte).
           sheetEl.classList.add('closing'); scrimEl?.classList.add('closing');
@@ -408,7 +408,7 @@ export function createSheets(ctx) {
         [{ transform: `translate3d(0,${y}px,0) scale(${scale})`, opacity: cs.opacity },
          { transform: context ? `translate3d(0,${y + 16}px,0) scale(.985)` : `translate3d(0,calc(100% + ${y + 24}px),0)`, opacity: context ? 0 : 1 }],
         { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
-      if (scrim?.animate) {
+      if (scrim?.animate && !fast) {
         scrim.style.animation = 'none';
         scrim.animate([{ opacity: o0 }, { opacity: 0 }],
           { duration: Math.max(120, dur - 30), easing: 'ease-out', fill: 'forwards' });

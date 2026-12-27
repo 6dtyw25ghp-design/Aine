@@ -1,3 +1,24 @@
+## aine-v291 · P0 de la auditoría de animaciones (atrás con scroll, borde obsoleto, hojas)
+
+Hecho:
+- Handler de gesto de borde limpio en cada render sin subvista:
+  en la raíz ya no arrastra la página ni dispara un pop fantasma.
+- Barra compacta en subpantalla de Ajustes con «‹ Ajustes» y el
+  título de la subpantalla: atrás visible y tocable con scroll.
+- Arrastre de hoja sin salto de enganche (se resta el slop) y
+  decisión por proyección con velocidad, como iOS; velocidad
+  hacia arriba cancela aunque se haya bajado mucho.
+- Cambiar de día en la hoja desliza en su dirección (300 ms);
+  encadenar hojas mantiene el scrim fijo, sin desvanecerse y
+  volver. Toque en la zona de la barra de estado sube arriba.
+
+Parcial:
+- Veredicto en iPhone pendiente; pila de hojas con push interno
+  y detents reales quedan anotados, no vendidos como iguales.
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL, ledger sin tocar.
+
 ## aine-v290 · Animaciones iguales a iOS nativo (Adri: «igual, no parecido»; sobre todo ir hacia atrás)
 
 Hecho:
@@ -233,42 +254,4 @@ No hecho:
 - Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
   ledger, tombstones, scripts y workflows reales sin tocar.
   Sin vibración ni notificaciones (decisión de Adri pendiente).
-
-## aine-v283 · Revisión finita tras v282 (Adri: «Más cosas a mejorar?»)
-
-Hecho:
-- Datos: saveDurable ya no reutiliza un intento viejo si hubo otro
-  distinto en medio (X→Y→X con cuota sellaba sin guardar); apuntar
-  bote cambiando la fecha a un día con bote ya no lo sobrescribe;
-  el gasto precargado de Cerrar el día no viaja a otra fecha sin
-  tocarlo; el único Banco no se convierte a Otra (el bote por
-  tarjeta caía en otra cuenta); reimportar el CSV propio
-  reconstruye el bote con sus patas y marca de trabajado.
-- Sync/hojas: la fusión cierra la hoja que editaba el estado
-  anterior; una acción async (importar, elecciones sync) ya no
-  cierra la hoja siguiente; error al importar CSV se anuncia y el
-  botón revive; cifrar de nuevo y entrar sin doble envío; cerrar
-  sesión en todos solo se anuncia si el servidor confirma.
-- Gestos: hoja que sale por flick no es tocable; re-agarrarla en
-  su vuelta no salta; pulsación larga + deslizar no repinta otra
-  pestaña; deslizar la barra en vertical cancela; pointercancel
-  en el borde no hace pop; Deshacer sin doble toque.
-- Interfaz: ayuda ⓘ de Ajustes dentro de pantalla; fecha de la
-  hoja de día sin solapar Anterior/Siguiente; Hoy día cerrado y
-  héroe de Finanzas sin repetir bote (y sin «aparte de tu nómina»
-  sin nómina); total del año una vez menos en Calendario; aviso
-  de instalar no se quema en segundo plano; doble anuncio de
-  exportar/importar fuera.
-- Test en rojo primero (`tests/v283.test.mjs`, 19 casos). v275
-  archivada (≤8 entradas).
-
-Parcial:
-- Texto grande extremo 320/r28: palabras sin partir y etiquetas
-  de semanas acotadas; veredicto en iPhone pendiente, como
-  v261–v282. Splash en claro sigue negro (decisión de Adri).
-
-No hecho:
-- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
-  ledger, tombstones, scripts y workflows reales sin tocar. Sin
-  vibración ni notificaciones (decisión de Adri pendiente).
 

@@ -16,15 +16,15 @@ test('v224->v225 plegables fluidos, sin cascadas', () => {
   const css = read('styles.css') + read('ios.css');
   assert.match(css, /summary \.chev\{transition:transform/);
 });
-test('v224 cambiar de día instantáneo: sin slide ni morph de altura', () => {
+test('v224/v291 cambiar de día: desliza en dirección, sin morph de altura', () => {
   const sheets = read('sheets.js');
   assert.doesNotMatch(sheets, /day-slide/);
   assert.doesNotMatch(sheets, /prevSheetH/);
   const css = read('styles.css');
-  assert.doesNotMatch(css, /@keyframes day-in-/);
+  assert.match(read('ios.css'), /@keyframes day-in-next/); // v291
   // Scrim fijo al cambiar de día: sin parpadeo.
   assert.match(css, /\.scrim\.static\{animation:none\}/);
-  assert.match(sheets, /scrim\$\{slide \? ' static'/);
+  assert.match(sheets, /scrim\$\{slide \|\| chained \? ' static'/); // v291
   assert.match(sheets, /day-swap/);
   assert.match(css, /\.sheet\.day-swap\{animation:none\}/);
 });
@@ -41,7 +41,7 @@ test('v224 la app tras la hoja ya no se escala entera', () => {
   assert.doesNotMatch(ios, /body\.sheet-tall #app\{transform:scale/);
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
-test('v224 versión aine-v290 (actualizada en v225)', () => {
-  assert.match(read('constants.js'), /aine-v290/);
-  assert.match(read('sw.js'), /aine-v290/);
+test('v224 versión aine-v291 (actualizada en v225)', () => {
+  assert.match(read('constants.js'), /aine-v291/);
+  assert.match(read('sw.js'), /aine-v291/);
 });

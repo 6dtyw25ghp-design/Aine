@@ -1,9 +1,15 @@
-# Pruebas manuales de Áine (estado aine-v290)
+# Pruebas manuales de Áine (estado aine-v291)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v291 · atrás con scroll y hojas
+
+- [ ] En una subpantalla de Ajustes con scroll, «‹ Ajustes» sigue visible en la barra compacta y vuelve.
+- [ ] En la raíz, arrastrar desde el borde izquierdo no hace nada.
+- [ ] Hoja del día: Anterior/Siguiente desliza en su dirección; encadenar Añadir → formulario sin parpadeo del fondo.
 
 ## v290 · animaciones iguales a iOS nativo
 
