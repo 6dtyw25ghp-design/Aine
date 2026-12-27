@@ -21,10 +21,10 @@ test('v284 Hoy · la fecha nace bajo la sombra del borde y la barra compacta no 
   // que asome sobre la fecha.
   assert.match(css, /#compact-bar\{[^}]*transform:translate3d\(0,-120%,0\)[^}]*box-shadow:none/,
     'compacta oculta: fuera del todo y sin sombra');
-  // Al volver arriba se retira pronto (antes aguantaba hasta 72px
-  // tapando fecha y título); al bajar aparece tras el título.
-  assert.match(app, /scrollY > 72 \|\| \(on && scrollY > 24\)/,
-    'histéresis: entra a 72, sale a 24');
+  // v289: fundido ligado al scroll; al volver arriba se retira al
+  // ritmo del dedo, sin tapar fecha ni título con cola temporal.
+  assert.match(app, /syncCompactTitle\(\{/,
+    'progreso desde scrollY, sin histéresis binaria');
 });
 
 function seed() {

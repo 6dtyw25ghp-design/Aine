@@ -28,12 +28,8 @@ html[data-theme="light"]{
 }
 
 header.top h1{font-weight:700;letter-spacing:.01em}
-/* v288: compacta del color literal de la página (antes
-   rgb(28,28,30), distinto de --bg #000): al hacer scroll es el
-   elemento de borde que WebKit hit-testea, y tiene que ser
-   coherente con el fondo, sin blur, sombra ni degradado. La de
-   pestañas sigue con su cristal. */
-#compact-bar{background:#000;border-bottom-color:var(--hairline)}
+/* v288/v289: compacta literal de página, opaca, sin blur/degradado; fundido por --compact-p. */
+#compact-bar{background:#000;border-bottom-color:var(--hairline);opacity:var(--compact-p,0);transform:translate3d(0,calc((1 - var(--compact-p,0)) * -10px),0);transition:none}
 html[data-theme="light"] #compact-bar{background:#f2f2f7}
 
 html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
@@ -336,7 +332,7 @@ body{font-size:1.0625rem;line-height:1.25;-webkit-font-smoothing:antialiased;
 
 button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
 input,select,textarea{font-size:max(16px,1rem)}
-header.top{margin:0 0 16px;align-items:flex-start}
+header.top{margin:0 0 16px;align-items:flex-start;opacity:var(--large-p,1);transform:translate3d(0,calc((1 - var(--large-p,1)) * -6px),0)}
 header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--contrast-dim);margin:0 0 2px}
 header.top h1,header.top h1.hoy-title{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
 header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
@@ -1341,19 +1337,12 @@ button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700
 .year-months .chart-head h2{font-size:max(12px,min(1.25rem,6vw));overflow-wrap:normal;word-break:normal}
 .year-months .chart-total{font-size:max(12px,min(.875rem,4.4vw))}
 
-/* v285/v288 · degradado superior (Adri, iOS 27.2.1: reinstaló
-   el icono y sigue desde el icono, no en Safari). Es el «scroll
-   edge effect» de iOS 26/27 en la PWA instalada: WebKit pinta
-   blur/degradado en la franja alta salvo que el hit-test en el
-   centro a 4px llegue a un elemento fijo/sticky a todo ancho,
-   alto >10px, opaco y sin backdrop. En v285-v287 ese elemento
-   era esta banda, pero solo con html[data-standalone=1], marca
-   puesta una vez en theme-boot dentro de un try/catch sin
-   fallback: sin marca, la banda medía 0 y nada calificaba.
-   v288: la banda se pinta siempre, también en Safari, sobre el
-   padding vacío (el contenido empieza a safe+22 y el mínimo es
-   18px), con color literal opaco por tema en vez de var(--bg),
-   bajo la compacta (48) y las hojas. Al hacer scroll manda la
-   compacta, ahora también del color literal de la página. */
+/* v285/v288 · banda anti-degradado: fija, todo ancho, opaca,
+   sin gate standalone; WebKit no pinta su blur de borde. */
 #top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),18px);background:#000;z-index:47;pointer-events:auto;visibility:visible;opacity:1;transform:none}
 html[data-theme="light"] #top-edge{background:#f2f2f7}
+
+/* v289 · fundido por --compact-p/--large-p. */
+body.compact-in #compact-bar,body.scrolled #compact-bar{visibility:visible}
+body.scrolled #compact-bar{transform:none;pointer-events:auto}
+body.compact-in header.top{pointer-events:none}

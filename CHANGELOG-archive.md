@@ -1,3 +1,33 @@
+## aine-v281 · Guardado durable de sync (2026-12-26)
+
+Hecho:
+- Cada guardado tiene confirmación durable local (`saveDurable` /
+  `awaitDurableState`): espejo localStorage síncrono o IndexedDB con
+  transacción completa y relectura. Con el espejo lleno por cuota ya
+  no se sella «Sincronizado» mientras IndexedDB decide o tras fallar.
+- Subida con foto inmutable: el sello ok espera nube + durable local +
+  hash; si lo local falla queda dirty/pendiente con reintento y la
+  nube como respaldo, sin duplicar. Descarga y fusión esperan durable
+  antes de aplicarse/sellarse (descarga revierte si no queda guardada);
+  mismo hash sin durable no sella; edición durante la subida queda
+  dirty. La marca ok solo cuenta si la meta de sync persistió.
+- Doble toque: importar/restaurar, CSV y elecciones de sync con
+  guarda de acción en curso; importar solo se da por hecho tras
+  durable y revierte si no.
+- Test en rojo primero (`tests/v281.test.mjs`, 9 casos: IndexedDB
+  diferido, cuota, fallo y reintento, antes de init, snapshot
+  cubierto por edición posterior, subida/descarga/mismo-hash sin
+  durable, edición en vuelo, meta sin persistir, doble toque).
+  v273 archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente; nada declarado «verificado en iPhone».
+
+No hecho:
+- Cifras, formato, Supabase/SQL producción, cifrado, ledger,
+  tombstones, scripts y workflows reales sin tocar. Sin vibración ni
+  notificaciones (decisión de Adri pendiente).
+
 ## aine-v280 · Tanda finita de auditoría fresca: datos, gestos e interfaz (2026-12-26)
 
 Hecho:

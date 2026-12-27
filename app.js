@@ -19,7 +19,7 @@ import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled } from './diagnostics.js';
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
-  scrollAfterPaint, scrollAfterRestore } from './render-restore.js';
+  scrollAfterPaint, scrollAfterRestore, syncCompactTitle } from './render-restore.js';
 
 // Almacén local (store.js): carga el estado y respalda el texto dañado
 // antes que nada, como antes. onLocalChange/notify enlazan tarde con
@@ -440,6 +440,7 @@ function renderInner() {
   scrollAfterRestore({ window, document, snapshot,
     sameTab: prevTabForScroll === tabIdx, pendingScroll: ui.pendingScroll,
     reducedMotion });
+  syncCompact(); // v289: en este frame
   if (ui.pendingScroll) setUI({ pendingScroll: null });
   if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim);
   else clearPushGhost();
@@ -539,12 +540,11 @@ $('#compact-bar')?.addEventListener('click', e => {
 // (re-renderizar perdería el estado de una hoja abierta).
 let resizeRaf = 0; addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; repositionPill(); }); });
 let compactRaf = 0;
-const syncScrolled = () => { if (!compactRaf) compactRaf = requestAnimationFrame(() => {
-  compactRaf = 0; const on = document.body.classList.contains('scrolled');
-  // v284: sale pronto al volver arriba, no tapa la fecha
-  document.body.classList.toggle('scrolled', scrollY > 72 || (on && scrollY > 24)); }); };
+const syncCompact = () => syncCompactTitle({ bar: $('#compact-bar'), head: document.querySelector('header.top'),
+  body: document.body, scrollY, reduced: reducedMotion() });
+const syncScrolled = () => { if (!compactRaf) compactRaf = requestAnimationFrame(() => { compactRaf = 0; syncCompact(); }); };
 addEventListener('scroll', syncScrolled, { passive: true });
-syncScrolled();
+syncCompact();
 const framed = /** @type {import('./types.js').AineWindow} */ (window).__aineFramed;
 if (!framed && !corrupt.decisionPending) save(); // v206: en marco ajeno, solo el aviso: ni save/hash/sync/SW
 render();

@@ -422,7 +422,7 @@ test('[texto] auditoría interfaz/animaciones/accesibilidad: gestos, foco, contr
   // Barra compacta: lupa a la derecha y salida deslizándose.
   assert.match(css, /#compact-bar \.icon-btn\{[^}]*margin-left:auto/);
   assert.match(css, /visibility 0s linear 250ms/);
-  assert.match(app, /syncScrolled\(\);/);
+  assert.match(app, /syncCompact\(\);/); // v289: fundido ligado al scroll
   // Estrecho/ancho: cifras y rejillas sin desborde, semana y Finanzas con dirección.
   assert.match(css, /\.mini-stats \.value\{[^}]*font-size:var\(--fs-[a-z0-9-]+\)/);
   assert.match(css, /\.grid2\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);

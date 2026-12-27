@@ -1,9 +1,19 @@
-# Pruebas manuales de Áine (estado aine-v288)
+# Pruebas manuales de Áine (estado aine-v289)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v289 · animación del título al scroll
+
+- [ ] iPhone desde el icono, texto grande: en Finanzas y Hoy,
+      scroll lento y rápido arriba/abajo sin hueco sin título,
+      sin título grande y compacto plenos a la vez y sin recorte
+      al volver arriba; el fundido sigue al dedo.
+- [ ] Cambio de pestaña con scroll (Finanzas abajo → Hoy y al
+      revés): la compacta no sale sobre el título nuevo.
+- [ ] Sin degradado superior en reposo ni con scroll (v288).
 
 ## v288 · degradado superior sin reinstalar
 

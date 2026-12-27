@@ -1,5 +1,30 @@
 // Restauración tras repintado innerHTML (v196): foco, scroll y tecleados.
 // Todo inyectado; ningún módulo captura estado global ni DOM al importar.
+
+// v289 · Fundido título↔compacto ligado al scroll: grande 12–48px, compacto 36–72px.
+export function compactTitleProgress(scrollY, reduced = false) {
+  const y = Number.isFinite(scrollY) ? scrollY : 0;
+  if (reduced) return y > 56
+    ? { compact: 1, large: 0 } : { compact: 0, large: 1 };
+  const ramp = (from, to) => {
+    const t = Math.min(1, Math.max(0, (y - from) / (to - from)));
+    return t * t * (3 - 2 * t); // smoothstep: entra y asienta suave
+  };
+  return { compact: ramp(36, 72), large: 1 - ramp(12, 48) };
+}
+
+// v289
+export function syncCompactTitle({ bar, head, body, scrollY, reduced }) {
+  const { compact, large } = compactTitleProgress(scrollY, reduced);
+  if (bar) { bar.style.setProperty('--compact-p', compact.toFixed(3));
+    const inert = compact < 0.99;
+    if (bar.inert !== inert) bar.inert = inert; }
+  head?.style.setProperty('--large-p', large.toFixed(3));
+  body.classList.toggle('compact-in', compact > 0.01);
+  body.classList.toggle('scrolled', compact >= 0.99);
+  return { compact, large };
+}
+
 export const FOCUS_DATASET_KEYS = Object.freeze([
   'action', 'id', 'v', 'date', 'period', 'd', 'c', 'i', 'tab', 'type',
   'scroll', 'kind',
@@ -14,14 +39,10 @@ export function captureRenderState({ activeElement: ae, app, scrollY, skipTyped 
   const focusKey = ae?.dataset?.action ? Object.fromEntries(
     FOCUS_DATASET_KEYS
       .filter(k => ae.dataset[k] !== undefined).map(k => [k, ae.dataset[k]])) : null;
-  // La barra y la cabecera compacta también se repintan: sin esto,
-  // activar una pestaña con teclado dejaba el foco en el body.
   const focusTab = ae?.closest?.('#tabbar') ? ae.dataset.tab : null;
   const focusCompact = !!ae?.closest?.('#compact-bar');
   const focusInputId = ae?.id && app?.contains(ae) ? ae.id : null;
-  // Valores tecleados sin guardar (ajustes, categoría nueva) sobreviven
-  // a un repintado por cambiar tema/vibración/tipo: no se pierden en
-  // silencio. Al importar/deshacer no se resucitan (skipTyped).
+  // Tecleados sin guardar sobreviven al repintado (no al importar).
   const typed = {};
   if (!skipTyped)
     app?.querySelectorAll('input[id]:not([type="file"]),select[id],textarea[id]')

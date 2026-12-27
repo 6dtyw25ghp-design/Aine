@@ -47,7 +47,7 @@ test('v288 borde · banda siempre pintada, sin gate standalone', () => {
 
 test('v288 borde · compacta del color literal de la página', () => {
   const ios = src('ios.css'), css = src('styles.css');
-  assert.match(ios, /#compact-bar\{background:#000;border-bottom-color:var\(--hairline\)\}/,
+  assert.match(ios, /#compact-bar\{background:#000;border-bottom-color:var\(--hairline\);/,
     'compacta oscura = fondo de página, con su hairline');
   assert.match(ios,
     /html\[data-theme="light"\] #compact-bar\{background:#f2f2f7\}/,
@@ -98,8 +98,8 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
     'fondo computado de la banda');
 });
 
-test('v288 versión aine-v288', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v288'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v288'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v288$/m);
+test('v288 versión aine-v289', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v289'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v289'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v289$/m);
 });
