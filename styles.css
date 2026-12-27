@@ -525,7 +525,7 @@ body.sheet-open #app,body.sheet-open #tabbar,body.sheet-open #compact-bar{pointe
 html,body{max-width:100%;overflow-x:clip}
 body.sheet-open{overflow:hidden;overscroll-behavior:none}
 
-.sheet{position:fixed;bottom:0;z-index:var(--z-sheet);background:var(--sheet-bg);border-top:1px solid var(--hairline);border-radius:var(--radius-32) var(--radius-32) 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -6px 24px var(--sheet-shadow);max-height:94vh;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);scroll-padding-bottom:120px;--sheet-pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:sheet-in 350ms var(--ease-ios) backwards}
+.sheet{position:fixed;bottom:0;z-index:var(--z-sheet);background:var(--sheet-bg);border-top:1px solid var(--hairline);border-radius:var(--radius-32) var(--radius-32) 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -6px 24px var(--sheet-shadow);max-height:94vh;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);scroll-padding-bottom:120px;--sheet-pad:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));padding-left:var(--sheet-pad);padding-right:var(--sheet-pad);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 
 .sheet>*,.context-menu,.context-cancel{max-width:100%;min-width:0}
 .sheet .field,.sheet .grid2,.sheet .segmented,
@@ -754,12 +754,12 @@ button:active{opacity:.72;transition-duration:.12s;transition-timing-function:ea
 #tabbar .tab .ico,#tabbar .tab.add .ico{transition:transform .24s var(--spring-soft)}
 /* Páginas y tarjetas: sin doble transform */
 /* Hojas, menús y scrim: entrada iOS, cierre rápido sin cola muerta */
-.sheet.chained{animation:sheet-in-chained 300ms var(--ease-ios) backwards}
-.sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;touch-action:none;animation:context-in 300ms var(--ease-ios) backwards}
-.sheet.closing{animation:sheet-out 300ms var(--ease-ios) both}
-.sheet.context.closing{animation:context-out 250ms var(--ease-ios) both}
-.scrim{position:fixed;inset:0;background:var(--scrim-dark);z-index:var(--z-scrim);left:0;right:0;width:auto;max-width:100%;animation:fade 350ms ease-out backwards}
-.scrim.closing{animation:fade-out 300ms ease-out both}
+.sheet.chained{}
+.sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;touch-action:none}
+.sheet.closing{pointer-events:none}
+.sheet.context.closing{pointer-events:none}
+.scrim{position:fixed;inset:0;background:var(--scrim-dark);z-index:var(--z-scrim);left:0;right:0;width:auto;max-width:100%}
+.scrim.closing{pointer-events:none}
 /* Segmentados, interruptor, onboarding */
 
 .segmented button{border-radius:var(--radius-pill);font-weight:600;color:var(--dim);min-height:44px;font-size:var(--fs-body);position:relative;z-index:var(--z-base);min-width:0;overflow-wrap:anywhere;transition:color .18s ease-out,transform .16s var(--spring-soft)}

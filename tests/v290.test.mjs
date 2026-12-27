@@ -29,7 +29,7 @@ test('v290: el asentamiento del pop dura lo que queda, no la animación entera',
 test('v290: el gesto atrás entrega posición y velocidad al pop (sin salto)', () => {
   const g = read('gestures.js');
   assert.match(g, /onBack\(\{ fromX: dx, velocity \}\)/);
-  assert.match(g, /animatePush\(page, outgoing, kind, opts/);
+  assert.match(g, /animatePush\(page, layer, kind, opts/); // v292: nodo real, sin clon
   assert.match(g, /fromX/);
 });
 
@@ -40,6 +40,6 @@ test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no en
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v291'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v291'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
 });

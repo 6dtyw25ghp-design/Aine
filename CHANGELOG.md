@@ -1,3 +1,33 @@
+## aine-v292 · Abrir sin lag: nodo real en push/pop y hojas WAAPI (vídeo de Adri sobre v291: «se ve fatal», «la mayoría no son smooth», «cada vez que abro algo va como con lag»)
+
+Hecho:
+- Causa raíz del vacío negro y del lag al abrir: push/pop clonaba
+  el DOM entero de la vista saliente en el tap (y otra vez para el
+  gesto atrás); el clon nacía sin rasterizar en Safari y el primer
+  frame enseñaba negro a la izquierda mientras la entrante ya
+  corría. Ahora la saliente es el nodo real ya pintado, movido a
+  la capa de navegación, y queda retenido para el gesto atrás.
+- La animación de navegación arranca nada más existir la entrante,
+  antes de atar gestos/plegables/grupos, que se difieren a tras el
+  primer frame con guarda de generación.
+- Hojas: entrada WAAPI lanzada al final del montaje (antes CSS
+  animation desde el innerHTML: el reloj corría durante el montaje
+  y el primer frame ya iba a mitad). Scrim igual. Cierre solo WAAPI.
+- Muelle de la barra arranca antes del render de la pestaña nueva.
+- Sin backdrop-filter de la barra mientras hay push/pop, hoja o
+  plegable en movimiento (fondo opaco del mismo tono): Safari no
+  repinta el cristal sobre contenido móvil en cada frame.
+- Segmentado: la etiqueta ya no desborda sobre la opción vecina
+  (ellipsis, como iOS). Fuera contain:paint de las capas nav.
+
+Parcial:
+- Veredicto en iPhone de Adri pendiente: Chromium no certifica la
+  sensación en su aparato. No se afirma igual/smooth hasta que él
+  lo pruebe.
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL, ledger sin tocar.
+
 ## aine-v291 · P0 de la auditoría de animaciones (atrás con scroll, borde obsoleto, hojas)
 
 Hecho:
@@ -221,34 +251,6 @@ Parcial:
   de barra de estado de cuando se añadió a inicio, puede hacer
   falta quitarla y volver a añadirla (con copia/sync al día)
   para que «default» entre; la banda actúa sin reinstalar.
-
-No hecho:
-- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
-  ledger, tombstones, scripts y workflows reales sin tocar.
-  Sin vibración ni notificaciones (decisión de Adri pendiente).
-
-## aine-v284 · Fecha de Hoy sin sombra encima + resumen mensual (Adri)
-
-Hecho:
-- Hoy: la fecha ya no nace pegada a la sombra del borde superior
-  (cabecera 22px bajo el área segura en todas las pestañas); la
-  barra compacta oculta sale entera y sin sombra, y al volver
-  arriba se retira a 24px en vez de aguantar tapando fecha y
-  título hasta 72px. Al bajar aparece tras el título (72px).
-- Calendario → Resumen del año: «Resumen mensual» entre la
-  gráfica de meses y «El año en cifras», los 12 meses del año
-  visto con bote cobrado, días con bote, trabajados, media por
-  día con bote y mejor día. Mes en curso parcial nombrado,
-  meses sin datos y futuros honestos; sin nóminas ni pendiente,
-  como el resto del resumen del año.
-- Test en rojo primero (`tests/v284.test.mjs`, 4 casos) y
-  capturas Hoy antes/después + resumen mensual 320/402,
-  raíz 23/28, claro/oscuro. v276 archivada (≤8 entradas).
-
-Parcial:
-- Veredicto en iPhone pendiente: la sombra del borde solo se ve
-  en su iPhone; en Chromium la fecha nace a 22px y la compacta
-  oculta queda fuera de pantalla.
 
 No hecho:
 - Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,

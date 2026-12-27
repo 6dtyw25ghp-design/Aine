@@ -20,11 +20,6 @@ import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnab
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
   scrollAfterPaint, scrollAfterRestore, syncCompactTitle } from './render-restore.js';
-// Almacén local (store.js): carga el estado y respalda el texto dañado
-// antes que nada, como antes. onLocalChange/notify enlazan tarde con
-// sync-ui/toast, que aún no existen; save() solo se llama después.
-// `state` es el espejo local del estado del store: toda reasignación
-// pasa por setState para que espejo y store digan siempre lo mismo.
 const store = createStore({
   onLocalChange: () => syncUI.markLocalChange(),
   notify: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),
@@ -40,9 +35,6 @@ const errorLog = createErrorLog({ storage: localStorage, version: VERSION });
 const recordError = (err, source = '') => errorLog.record(err, source);
 const errorNotice = createErrorNoticeGate({ origin: location.origin });
 const gesturesOff = () => !gesturesEnabled(localStorage);
-// Cuenta y sincronización (sync-ui.js): se crea en el mismo punto del
-// arranque que antes; lo que aún no existe (toast, field, hojas) se
-// enlaza tarde por inyección, sin capturar estado.
 const syncUI = createSyncUI({
   getState: store.getState, setState, save, saveDurable, awaitDurableState, ensureStateShape, saveAutoBackup,
   isCorruptDecisionPending: () => corrupt.decisionPending,
@@ -54,8 +46,6 @@ const syncUI = createSyncUI({
   closeSheetIfCurrent: sheetEl => closeSheetIfCurrent(sheetEl),
   clearUndo: (...args) => clearUndo(.../** @type {Parameters<typeof clearUndo>} */ (args)),
   setSkipTypedOnce: value => setUI({ skipTypedOnce: value }),
-  // v248: exportar el código de recuperación usa el mismo camino que
-  // las copias (sheets-misc, aún sin crear: enlace tardío).
   shareOrDownload: (...args) => extracted.shareOrDownload(...args),
 });
 const {
@@ -65,7 +55,6 @@ const {
   syncMeta, setSyncStatus, bumpSyncGeneration, ledgerObservationText,
 } = syncUI;
 // --- Adaptadores finos sobre el modelo (sin respaldo: el modelo viaja en
-// la misma caché atómica que app.js, así que las ramas «por si falta»
 // eran inalcanzables; verificado en la auditoría v54) ---
 const localHolidayEntries = () => {
   const lh = state.settings.localHolidays;
@@ -85,15 +74,12 @@ const renameCategoryEverywhere = (kind, oldName, newName) =>
 const deleteCategoryReassignEverywhere = (kind, name, target) =>
   M.deleteCategoryReassign(state, kind, name, target);
 const recurringStart = rec =>
-  // Ancla del ciclo everyMonths; recurringStartPeriod es el suelo de vencidos.
   (rec.anchorPeriod || rec.createdAt || Object.keys(rec.paidPeriods || {}).sort()[0] || today()).slice(0, 7);
 const freqLabel = rec => {
   const n = Math.max(1, Number(rec.everyMonths) || 1);
   const when = M.isLastDayRecurring(rec) ? 'Último día' : `Día ${rec.day}`;
   return n === 1 ? `${when} de cada mes` : `${when} cada ${n} meses`;
 };
-// Histórico ligero local de últimas acciones (solo etiquetas y fecha, sin
-// cifras): vive en localStorage aparte, no entra en aine-data-v1 ni sync.
 const HISTORY_KEY = 'aine-history';
 const readHistory = () => {
   try { const rows = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
@@ -111,8 +97,6 @@ const clearHistory = () => {
   try { localStorage.removeItem(HISTORY_KEY); } catch { /* opcional */ }
 };
 const prefs = store.loadPrefs();
-// Estado de interfaz en un solo objeto (v196): setUI() es el único
-// punto de escritura; render() sigue siendo explícito.
 const { ui, setUI } = createUIState({
   tab: prefs.tab || 'hoy',
   calMonth: M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0).slice(0, 7),
@@ -158,7 +142,7 @@ const {
 // deslizables y swipe de calendario; de sheets solo usa el escudo y
 // bumpChainToken, inyectados. La pestaña se lee/escribe sin capturarla.
 const {
-  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush, clearPushGhost,
+  renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush, clearPushGhost, createNavLayer,
   repositionPill, resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
 } = createGestures({
   getTab: () => ui.tab,
@@ -375,10 +359,18 @@ function renderInner() {
     ui.tabScroll[TAB_ORDER[ui.prevTabIdx]] = snapshot.scrollY;
   setUI({ prevTabIdx: tabIdx });
   setUI({ monthSlide: 0 }); // v224: mes instantáneo, sin clase de entrada
-  // Push/pop iOS: clon visual de la saliente para el paralaje −30%.
+  // movido a la capa de navegación (antes se clonaba el DOM entero en
+  // Adri y primer frame tardío). detachOutgoingPage lo saca de #app
   const pushAnim = !reducedMotion() && ((ui.pushFrom || ui.popTo) && tabDir ? (ui.popTo ? 'pop' : 'push') : ui.subAnim);
-  const outgoing = pushAnim ? app.firstElementChild?.cloneNode(true) : null;
-  if (outgoing) outgoing.dataset.scrollY = String(Math.round(window.scrollY));
+  const detachOutgoingPage = () => {
+    const old = app.firstElementChild;
+    if (!old) return null;
+    old.dataset.scrollY = String(Math.round(window.scrollY));
+    const layer = createNavLayer(old, Math.round(window.scrollY));
+    document.body.append(layer.wrap);
+    return layer;
+  };
+  const outgoing = pushAnim ? detachOutgoingPage() : null;
   if (ui.tab !== 'finanzas') setUI({ pushBack: null });
   const cb = $('#compact-bar');
   const SUB_TITLES = { dinero: 'Dinero', turnos: 'Turnos y bote', apariencia: 'Apariencia', datos: 'Datos y copia', cuenta: 'Cuenta y sincronización', avanzado: 'Avanzado' };
@@ -398,24 +390,32 @@ function renderInner() {
   if (ui.pushBack && ui.tab === 'finanzas') bindEdgeBack(app, (o = {}) => { setUI({ popTo: ui.pushBack, pushBack: null, tab: ui.pushBack, subView: ui.pushBackSub, pushBackSub: null, popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); savePrefs(); render(); });
   else if (ui.subView) bindEdgeBack(app, (o = {}) => { setUI({ subView: null, subAnim: 'pop', popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); render(); });
   else bindEdgeBack(app, null); // v291: sin atrás, sin handler obsoleto
+  // el primer frame (deferPostRender) para no retrasar el arranque.
+  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
+  if (ui.popFromX || ui.popVelocity) setUI({ popFromX: 0, popVelocity: 0 });
+  else if (!pushAnim) clearPushGhost();
   applyGeometry(app);
   document.title = `${TAB_TITLES[ui.tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
   restoreTypedValues({ document, app, typed: snapshot.typed });
   renderTabbar();
+  const pageAtRender = app.firstElementChild;
+  const deferPostRender = fn => { if (!pushAnim && !tabDir) { fn(); return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (app.firstElementChild === pageAtRender) fn(); })); };
+  deferPostRender(() => {
   bindSwipes(app);
   if (ui.tab === 'calendario') bindCalendarSwipe(app);
-  app.querySelectorAll('[data-action="day"]').forEach(el => {
-    bindLongPress(el, () => openDayContext(el.dataset.date));
-  });
-  app.querySelectorAll('[data-action="movement"]').forEach(el => {
-    bindLongPress(el, () => openMovementContext(el.dataset.id));
-  });
+  app.querySelectorAll('[data-action="day"]').forEach(el =>
+    bindLongPress(el, () => openDayContext(el.dataset.date)));
+  app.querySelectorAll('[data-action="movement"]').forEach(el =>
+    bindLongPress(el, () => openMovementContext(el.dataset.id)));
   app.querySelectorAll('[data-action="edit-payment"][data-period]').forEach(el => {
     if (el.dataset.period) bindLongPress(el, () =>
       openPaymentContext(el.dataset.type, el.dataset.id, el.dataset.period));
   });
   restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
+  });
   // Segmentados: pastilla que desliza con muelle desde la opción anterior.
   app.querySelectorAll('.segmented').forEach((seg, si) => {
     const btns = [...seg.querySelectorAll('button')];
@@ -440,9 +440,7 @@ function renderInner() {
     reducedMotion });
   syncCompact(); // v289: en este frame
   if (ui.pendingScroll) setUI({ pendingScroll: null });
-  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
-  if (ui.popFromX || ui.popVelocity) setUI({ popFromX: 0, popVelocity: 0 }); // v290
-  else clearPushGhost();
+  deferPostRender(() => {
   labelGroups(app);
   // Estado accesible en segmentados y chips
   app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
@@ -457,6 +455,7 @@ function renderInner() {
   animateFolds(app, (det, opening) => {
     if (det.id === 'week-details') { prefs.weekOpen = opening; savePrefs(); }
     if (det.id === 'cal-year-details') { prefs.calYearOpen = opening; savePrefs(); }
+  });
   });
   const usage = $('#storage-usage', app);
   if (usage) {

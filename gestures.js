@@ -313,8 +313,10 @@ export function createGestures(ctx) {
         // hilo principal ya no frena el viaje. renderTabbar hereda
         // el viaje y no lo reinicia (mismo destino).
         paintTabs(TABS.findIndex(t => t.id === target), true);
-        setTab(target); savePrefs(); render();
+        // v292: el muelle arranca ANTES del render (WAAPI compositor);
+        // renderTabbar hereda el viaje sin reiniciarlo.
         springTo(restingX(TABS.findIndex(t => t.id === target)), vel);
+        setTab(target); savePrefs(); render();
       };
       bar.onpointerdown = e => {
         if (barState.dragging) return;
@@ -693,22 +695,29 @@ export function createGestures(ctx) {
   let edgeBackHandler = null;
   let edgePointerId = null; // v280: un solo puntero manda en el borde
   const edgeBackBound = new WeakSet();
-  let navSnapshot = null; // vista anterior para el gesto atrás
-  function buildUnder(snapshot) {
+  let navSnapshot = null; // v292: nodo real anterior retenido para el gesto atrás (sin clon)
+  // v292: la capa de navegación MUEVE el nodo anterior real, ya
+  // rasterizado por Safari. Antes se clonaba el DOM entero en el tap:
+  // el clon nacía sin pintar y en el iPhone de Adri el push enseñaba
+  // un vacío negro a la izquierda (vídeo v291) además de pagar el
+  // clonado antes del primer frame (lag al abrir).
+  function createNavLayer(pageNode, scrollY = 0) {
     const wrap = document.createElement('div');
-    wrap.className = 'push-out edge-under'; wrap.setAttribute('aria-hidden', 'true');
+    wrap.className = 'push-out'; wrap.setAttribute('aria-hidden', 'true');
     wrap.inert = true; wrap.style.pointerEvents = 'none';
-    const page = snapshot.cloneNode(true);
-    page.removeAttribute('id');
-    page.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-    const scrollY = Number(page.dataset.scrollY || 0);
-    if (scrollY) page.style.transform = `translate3d(0,${-scrollY}px,0)`;
     const inner = document.createElement('div');
-    inner.className = 'push-out-inner'; inner.append(page);
+    inner.className = 'push-out-inner';
+    if (scrollY) inner.style.transform = `translate3d(0,${-scrollY}px,0)`;
+    inner.append(pageNode);
     const dim = document.createElement('div');
     dim.className = 'push-dim'; dim.setAttribute('aria-hidden', 'true');
     wrap.append(inner, dim);
-    return { wrap, dim };
+    return { wrap, dim, inner, page: pageNode };
+  }
+  function buildUnder(snapshot) {
+    const layer = createNavLayer(snapshot, Number(snapshot.dataset.scrollY || 0));
+    layer.wrap.classList.add('edge-under');
+    return layer;
   }
   function bindEdgeBack(root, onBack) {
     edgeBackHandler = onBack;
@@ -791,26 +800,16 @@ export function createGestures(ctx) {
     document.querySelectorAll('.push-out').forEach(el => el.remove());
     document.body.classList.remove('nav-animating');
   }
-  function animatePush(page, outgoing, kind, opts = {}) {
-    document.querySelectorAll('.push-out').forEach(el => el.remove());
+  function animatePush(page, layer, kind, opts = {}) {
+    document.querySelectorAll('.push-out').forEach(el => { if (el !== layer.wrap) el.remove(); });
     page.getAnimations?.().forEach(a => a.cancel());
-    if (kind === 'push') navSnapshot = outgoing.cloneNode(true);
+    const { wrap, dim } = layer;
+    // Tras un push, el nodo raíz queda retenido (detached) para que el
+    // gesto atrás lo enseñe ya pintado; tras un pop se suelta.
+    if (kind === 'push') navSnapshot = layer.page;
     else navSnapshot = null;
-    const wrap = document.createElement('div');
-    wrap.className = 'push-out'; wrap.setAttribute('aria-hidden', 'true');
-    wrap.inert = true; wrap.style.pointerEvents = 'none';
-    outgoing.removeAttribute('id');
-    outgoing.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-    const scrollY = Number(outgoing.dataset.scrollY || 0);
-    if (scrollY) outgoing.style.transform = `translate3d(0,${-scrollY}px,0)`;
-    const inner = document.createElement('div');
-    inner.className = 'push-out-inner';
-    inner.append(outgoing);
-    const dim = document.createElement('div');
-    dim.className = 'push-dim'; dim.setAttribute('aria-hidden', 'true');
-    wrap.append(inner, dim);
     document.body.classList.add('nav-animating');
-    document.body.append(wrap);
+    if (!wrap.isConnected) document.body.append(wrap);
     page.classList.add(kind === 'push' ? 'push-in' : 'pop-in');
     if (kind === 'pop') wrap.classList.add('pop-out');
     const width = page.clientWidth || window.innerWidth || 402;
@@ -822,20 +821,23 @@ export function createGestures(ctx) {
     const wrapTo = kind === 'push' ? -NAV_PARALLAX * width : width;
     const dimFrom = kind === 'push' ? 0 : NAV_DIM * (1 - progress);
     const dimTo = kind === 'push' ? NAV_DIM : 0;
-    // En el pop la que entra es la anterior: su velo va sobre ella.
+    // Posiciones iniciales síncronas: el primer frame pintado ya es el
+    // inicio de la animación, nunca la página en reposo ni un vacío.
+    page.style.transform = `translate3d(${pageFrom}px,0,0)`;
+    wrap.style.transform = `translate3d(${wrapFrom}px,0,0)`;
     if (kind === 'pop') { dim.remove(); page.append(dim); dim.style.position = 'absolute'; }
+    dim.style.opacity = String(dimFrom);
+    const animOpts = { duration: dur, easing: NAV_EASE, fill: 'forwards' };
     page.animate(
-      [{ transform: `translate3d(${pageFrom}px,0,0)` }, { transform: 'translate3d(0,0,0)' }],
-      { duration: dur, easing: NAV_EASE, fill: 'backwards' });
+      [{ transform: `translate3d(${pageFrom}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], animOpts);
     const out = wrap.animate(
-      [{ transform: `translate3d(${wrapFrom}px,0,0)` }, { transform: `translate3d(${wrapTo}px,0,0)` }],
-      { duration: dur, easing: NAV_EASE, fill: 'backwards' });
-    dim.animate([{ opacity: dimFrom }, { opacity: dimTo }],
-      { duration: dur, easing: NAV_EASE, fill: 'forwards' });
+      [{ transform: `translate3d(${wrapFrom}px,0,0)` }, { transform: `translate3d(${wrapTo}px,0,0)` }], animOpts);
+    dim.animate([{ opacity: dimFrom }, { opacity: dimTo }], animOpts);
     let doneFlag = false;
     const done = () => {
       if (doneFlag) return; doneFlag = true;
       wrap.remove(); dim.remove();
+      page.style.transform = '';
       page.classList.remove('push-in', 'pop-in');
       if (!document.querySelector('.push-out'))
         document.body.classList.remove('nav-animating');
@@ -857,7 +859,7 @@ export function createGestures(ctx) {
     }
   };
   return {
-    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush, clearPushGhost,
+    renderTabbar, bindLongPress, swipeRow, bindSwipes, bindCalendarSwipe, bindEdgeBack, animatePush, clearPushGhost, createNavLayer,
     repositionPill: () => repositionPill?.(),
     resetOpenSwipe, isClickSuppressed, closeOpenSwipeOutside,
   };

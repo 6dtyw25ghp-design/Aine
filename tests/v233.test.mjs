@@ -35,8 +35,8 @@ test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => 
   assert.doesNotMatch(css, /--bar-bg/); // v288: fuera el rgb(28,28,30) distinto de --bg
 });
 
-test('v233 versión aine-v291', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v291'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v291'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v291$/m);
+test('v233 versión aine-v292', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
 });

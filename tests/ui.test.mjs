@@ -57,9 +57,9 @@ test('[texto] animaciones: muelle de cápsula; página instantánea sin slide (v
 });
 
 test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Argent', () => {
-  assert.match(app, /sheet\.classList\.add\('closing'\)/);
-  assert.match(css, /\.sheet\.closing\{animation:sheet-out/);
-  assert.match(css, /\.sheet\.context\{[^}]*animation:context-in 300ms/);
+  assert.match(readProject('sheets.js'), /sheet\.classList\.add\('closing'\)/);
+  assert.match(css, /\.sheet\.closing\{pointer-events:none/); // v292 cierre WAAPI
+  assert.match(readProject('sheets.js'), /context \? 300/); // v292 contexto WAAPI 300ms
   assert.match(app, /Math\.abs\(projected\) > pageW\(\) \* \.5/); // v290: paging iOS por mitad o velocidad
   assert.doesNotMatch(css, /transition:height/);
 });
@@ -368,7 +368,7 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
   assert.match(app, /rubber\(baseDx \+ mx, -width, 0, 26\)/); // filas 1:1 con goma iOS, sin tope seco
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s+\*,\*::before,\*::after\{animation:none!important;transition:none!important\}/);
   // Duraciones ágiles (v50): sin cola de asentamiento que el dedo espere.
-  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 350ms var\(--ease-ios\)/); // v276
+  assert.match(readProject('sheets.js'), /animateSheetIn/); // v292: entrada WAAPI tras montar
   assert.match(css, /\.toast\{[^}]*animation:toast-in 350ms/);
   assert.doesNotMatch(css, /\.bar\{animation:bar-grow/); // v224: barras instantáneas
   assert.doesNotMatch(css, /animation:(sheet-in \.55|bar-grow \.85)s|transition:transform \.(45|56)s/);
@@ -676,8 +676,8 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   assert.doesNotMatch(smooth, /transition:(width|height|top|left|margin|padding)/);
   assert.match(smooth, /@media \(prefers-reduced-motion:reduce\)/);
   // Cierre de hojas rápido: 190/160 ms, timer exacto, encadenado a 80 ms.
-  assert.match(css, /\.sheet\.closing\{animation:sheet-out 300ms/); // v290
-  assert.match(css, /\.sheet\.context\.closing\{animation:context-out 250ms/);
+  assert.match(readProject('sheets.js'), /sheet\.animate\(/); // v292 cierre WAAPI 300ms
+  assert.match(css, /\.sheet\.context\.closing\{pointer-events:none/); // v292
   assert.match(app, /const dur = context \? 250 : fast \? 250 : 300/); // v276
   assert.match(app, /sheetClosing = setTimeout\(finish, dur\)/);
   assert.match(app, /reducedMotion\(\) \? 0 : 255/);

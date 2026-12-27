@@ -29,7 +29,7 @@ test('v234/v243 barra: un solo material de cristal en todo estado', () => {
       if (!/\.pill-bg|\.tab\b|\.tabs\b|\.ico/.test(sel)) {
         for (const m of body.matchAll(/background:([^;}]+)/g)) {
           for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-            assert.ok([.48,.55].includes(Number(a[1])), `${file} ${sel}: cristal YouTube (${m[1]})`);
+            assert.ok([.48,.55,.94].includes(Number(a[1])), `${file} ${sel}: cristal YouTube (${m[1]})`);
           assert.doesNotMatch(m[1], /var\(--bar-bg\)/,
             `${file} ${sel}: sin --bar-bg translúcido`);
         }
@@ -44,7 +44,7 @@ test('v234/v243 barra: un solo material de cristal en todo estado', () => {
   for (const { sel, body } of tabbarRules(v234))
     for (const m of body.matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.ok([.20,.08,.48,.55].includes(Number(a[1])), `v243 ${sel}: cristal (${m[1]})`);
+        assert.ok([.20,.08,.48,.55,.94].includes(Number(a[1])), `v243 ${sel}: cristal (${m[1]})`);
   // Sin clase de material que cambie al moverse.
   assert.doesNotMatch(read('gestures.js'), /classList\.(add|remove)\('moving'\)/);
 });
@@ -76,8 +76,8 @@ test('v234 muelle: keyframes WAAPI en compositor, interrumpible, antes del rende
     .transform.match(/translate3d\((-?[\d.]+)px/)[1]), 100);
 });
 
-test('v234 versión aine-v291', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v291'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v291'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v291$/m);
+test('v234 versión aine-v292', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
 });

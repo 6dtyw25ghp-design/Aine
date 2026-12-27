@@ -133,7 +133,7 @@ test('v280 gestos · borde volver: pan-y, un solo puntero y click suprimido', ()
 test('v280 gestos · render sin push limpia clon .push-out y nav-animating', () => {
   const app = src('app.js'), g = src('gestures.js');
   assert.match(g, /clearPushGhost/, 'helper de limpieza del fantasma');
-  assert.match(app, /if \(!\(pushAnim && outgoing\)\) clearPushGhost\(\)|else clearPushGhost\(\)/,
+  assert.match(app, /else if \(!pushAnim\) clearPushGhost\(\)/, // v292
     'render sin push no deja fantasma al cambiar de pestaña a mitad');
 });
 

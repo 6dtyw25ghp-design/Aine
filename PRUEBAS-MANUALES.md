@@ -1,9 +1,19 @@
-# Pruebas manuales de Áine (estado aine-v291)
+# Pruebas manuales de Áine (estado aine-v292)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v292 · abrir sin lag (vídeo v291: vacío negro y tirones)
+
+- [ ] Ajustes → Turnos y bote / Dinero / Cuenta: la vista anterior se
+      ve debajo durante todo el push, sin vacío negro ni recorte.
+- [ ] Atrás con botón y gesto: sin salto al soltar; cancelar a mitad
+      vuelve suave.
+- [ ] Añadir, hoja del día y formularios: la hoja arranca al tocar,
+      sin espera muerta ni salto a mitad de recorrido.
+- [ ] Cambio de pestaña: la pastilla viaja sin frenarse al repintar.
 
 ## v291 · atrás con scroll y hojas
 

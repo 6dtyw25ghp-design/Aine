@@ -6,7 +6,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v276-1 · push/pop sin opacity de página entera; dim separado', () => {
   const g = src('gestures.js');
-  const push = g.slice(g.indexOf('function animatePush'));
+  const push = g.slice(g.indexOf('function createNavLayer')); // v292
   assert.doesNotMatch(push, /opacity: \.6/);
   assert.match(push, /push-dim/);
 });

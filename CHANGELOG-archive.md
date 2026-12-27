@@ -1,3 +1,32 @@
+## aine-v284 · Fecha de Hoy sin sombra encima + resumen mensual (Adri)
+
+Hecho:
+- Hoy: la fecha ya no nace pegada a la sombra del borde superior
+  (cabecera 22px bajo el área segura en todas las pestañas); la
+  barra compacta oculta sale entera y sin sombra, y al volver
+  arriba se retira a 24px en vez de aguantar tapando fecha y
+  título hasta 72px. Al bajar aparece tras el título (72px).
+- Calendario → Resumen del año: «Resumen mensual» entre la
+  gráfica de meses y «El año en cifras», los 12 meses del año
+  visto con bote cobrado, días con bote, trabajados, media por
+  día con bote y mejor día. Mes en curso parcial nombrado,
+  meses sin datos y futuros honestos; sin nóminas ni pendiente,
+  como el resto del resumen del año.
+- Test en rojo primero (`tests/v284.test.mjs`, 4 casos) y
+  capturas Hoy antes/después + resumen mensual 320/402,
+  raíz 23/28, claro/oscuro. v276 archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente: la sombra del borde solo se ve
+  en su iPhone; en Chromium la fecha nace a 22px y la compacta
+  oculta queda fuera de pantalla.
+
+No hecho:
+- Cifras, fórmulas, formato, Supabase/SQL producción, cifrado,
+  ledger, tombstones, scripts y workflows reales sin tocar.
+  Sin vibración ni notificaciones (decisión de Adri pendiente).
+
+
 ## aine-v281 · Guardado durable de sync (2026-12-26)
 
 

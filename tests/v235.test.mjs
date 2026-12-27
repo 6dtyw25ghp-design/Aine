@@ -25,7 +25,7 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   for (const rule of v235.matchAll(/([^{}]*#tabbar[^{}]*)\{([^}]*)\}/g))
     for (const m of rule[2].matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.ok([.20,.08,.48,.55].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
+        assert.ok([.20,.08,.48,.55,.94].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
   assert.match(v235, /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal único
   // Etiqueta visible en el DOM y ripple Material al tocar.
   const g = read('gestures.js');
@@ -35,8 +35,8 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
   assert.match(g, /bw \/ TABS\.length \+ 4/);
 });
 
-test('v235 versión aine-v291', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v291'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v291'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v291$/m);
+test('v235 versión aine-v292', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
 });

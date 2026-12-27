@@ -36,12 +36,12 @@ test('v236 barra flotante Material con iconos iOS', () => {
     if (/backdrop-filter/.test(rule[2])) assert.match(rule[2], /backdrop-filter:blur\(18px\)|backdrop-filter:none/);
     for (const m of rule[2].matchAll(/background:([^;}]+)/g))
       for (const a of m[1].matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g))
-        assert.ok([.20,.08,.48,.55].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
+        assert.ok([.20,.08,.48,.55,.94].includes(Number(a[1])), `v243 cristal (${rule[1].trim()}: ${m[1]})`);
   }
 });
 
-test('v236 versión aine-v291', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v291'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v291'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v291$/m);
+test('v236 versión aine-v292', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v292'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
 });

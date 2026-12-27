@@ -287,7 +287,7 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
 });
 
 test('v249 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v291'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v291'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v291$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v292'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v292'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v292$/m);
 });

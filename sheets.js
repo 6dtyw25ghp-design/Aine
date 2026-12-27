@@ -65,6 +65,28 @@ export function createSheets(ctx) {
   const syncPressed = root => root.querySelectorAll(
     '.segmented button,.chip[data-type],.chip[data-method],.quick-amounts button[data-quick],[data-hora-quick]')
     .forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('active'))));
+  // v292: entrada WAAPI lanzada al FINAL del montaje. Antes era CSS
+  // animation desde el innerHTML: el reloj corría mientras JS ataba
+  // gestos y montaba el formulario, y el primer frame pintado ya iba
+  // a mitad de recorrido (lag/salto al abrir, vídeo de Adri). Ahora
+  // el primer frame es el inicio exacto, solo transform/opacity.
+  function animateSheetIn(sheetEl, root, { chained, slide, context }) {
+    if (reducedMotion() || slide || !sheetEl.animate) return;
+    const scrim = $('.scrim', root);
+    const dur = context ? 300 : chained ? 300 : 350;
+    const from = context ? 'translate3d(0,22px,0) scale(.985)'
+      : chained ? 'translate3d(0,24px,0)' : 'translate3d(0,100%,0)';
+    const to = context ? 'translate3d(0,0,0) scale(1)' : 'translate3d(0,0,0)';
+    sheetEl.style.transform = from;
+    if (scrim && !chained) scrim.style.opacity = '0';
+    sheetEl.animate([{ transform: from }, { transform: to }],
+      { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' })
+      .finished.then(() => { sheetEl.style.transform = ''; }, () => {});
+    if (scrim && !chained && scrim.animate)
+      scrim.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: dur, easing: 'ease-out', fill: 'forwards' })
+        .finished.then(() => { scrim.style.opacity = ''; }, () => {});
+  }
   function openSheet(html, onMount, opts = {}) {
     markSheetChangedForActivePointers();
     chainToken++; // abrir otra hoja cancela un encadenado pendiente
@@ -369,6 +391,7 @@ export function createSheets(ctx) {
     onMount?.(sheetEl);
     syncPressed(sheetEl);
     sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
+    animateSheetIn(sheetEl, root, { chained, slide, context: !!opts.context });
   }
   let sheetClosing = null;
   function closeSheet(fromPop = false, immediate = false, keepHistory = false, fast = false) {

@@ -29,7 +29,7 @@ test('v275-6 · hoja sin opacity (solo translate) y entradas sin fill retenido',
   const css = src('styles.css');
   assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(100%\)\}to\{transform:translateY\(0\)\}\}/); // v276: entra desde abajo del todo, sin aparecer a 56px
   assert.doesNotMatch(css, /@keyframes sheet-(in|out|in-chained)\{[^}]*opacity/);
-  assert.match(css, /\.sheet\{[^}]*animation:sheet-in 350ms var\(--ease-ios\) backwards/);
+  assert.doesNotMatch(css, /\.sheet\{[^}]*animation:sheet-in/); // v292
   assert.match(css, /\.toast\{[^}]*animation:toast-in 350ms var\(--spring-soft\) backwards/);
 });
 
@@ -39,8 +39,8 @@ test('v275-7 · oscurecido de hoja: solo el scrim, #app no anima opacity', () =>
   assert.doesNotMatch(css, /#app\{[^}]*transition:opacity/);
 });
 
-test('v275-8 · cristal de la barra: un solo material, no se apaga al plegar ni abrir hoja', () => {
-  assert.doesNotMatch(src('ios.css'), /body\.(sheet-open|fold-animating) #tabbar\{-webkit-backdrop-filter:none/);
+test('v275-8 · cristal de la barra: v292 lo apaga solo en movimiento, fondo opaco mismo tono', () => {
+  assert.match(src('ios.css'), /body\.nav-animating #tabbar,body\.sheet-open #tabbar,body\.fold-animating #tabbar\{background:rgba\(15,15,15,\.94\);-webkit-backdrop-filter:none;backdrop-filter:none\}/);
 });
 
 test('v275-9 · menú contextual: blur ligero y fuera con reduced-transparency', () => {

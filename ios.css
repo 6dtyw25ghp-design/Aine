@@ -398,7 +398,7 @@ html:not([data-cal="relleno"]) .day .meta::before{
 .set-seg-inline .segmented{width:min(200px,52vw);flex:none;margin-left:auto}
 .set-seg-inline .segmented:has(>button:nth-of-type(3)){width:min(248px,68vw)}
 
-.segmented button{min-height:44px;font-size:max(12px,min(.9375rem,4.2vw));border-radius:8px;white-space:nowrap;overflow-wrap:normal;min-width:0;padding-left:6px;padding-right:6px}
+.segmented button{min-height:44px;font-size:max(12px,min(.9375rem,4.2vw));border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;min-width:0;padding-left:6px;padding-right:6px}
 .segmented .seg-thumb{background:var(--seg-sel);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
 .set-foot{line-height:1.4;font-size:0.8125rem;color:var(--dim);margin:6px 16px 0}
@@ -535,10 +535,10 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
 /* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
    paralaje −30% (clon visual .push-out). Solo transform/opacity. */
 body.nav-animating #app{padding:0}
-.page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));contain:paint;will-change:transform}
+.page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));will-change:transform}
 .page.push-in,.page.edge-drag{z-index:2;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
 .page.pop-in{z-index:1}
-.push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform;contain:paint}
+.push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform}
 .push-out.pop-out{z-index:3;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
 .push-out-inner{max-width:672px;margin:0 auto;height:100%;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .push-out-inner .page{min-height:100%;background:var(--bg);pointer-events:none}
@@ -1365,3 +1365,9 @@ body.compact-in header.top{pointer-events:none}
 .sheet.day-swap-next .sheet-scroll{animation:day-in-next 300ms var(--ease-ios)}
 .sheet.day-swap-prev .sheet-scroll{animation:day-in-prev 300ms var(--ease-ios)}
 @media (prefers-reduced-motion:reduce){.sheet.day-swap-next .sheet-scroll,.sheet.day-swap-prev .sheet-scroll{animation:none}}
+
+/* v292: mientras algo se mueve (push/pop, hoja, plegable) la barra no
+   repinta backdrop-filter sobre contenido en movimiento en cada frame;
+   fondo casi opaco del mismo tono, sin cambio visible de material. */
+body.nav-animating #tabbar,body.sheet-open #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] body.nav-animating #tabbar,html[data-theme="light"] body.sheet-open #tabbar,html[data-theme="light"] body.fold-animating #tabbar{background:rgba(248,248,248,.94)}
