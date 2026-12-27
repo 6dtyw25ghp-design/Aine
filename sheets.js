@@ -5,6 +5,7 @@
 // leer/limpiar ese aviso sin capturar estado de app.js. chainToken vive
 // aquí; fuera solo se invalida con bumpChainToken().
 import { $, esc, reducedMotion, icon, currentTranslate, applyGeometry, animateFolds } from './util.js';
+import { MOTION, containerTransform } from './motion.js';
 
 export function createSheets(ctx) {
   const { render, consumeDayRefresh, gesturesOff = () => false, frameProbe } = ctx;
@@ -15,7 +16,7 @@ export function createSheets(ctx) {
   // bajo el dedo (p. ej. Ingreso/Transferencia bajo el +) y encadena otra hoja
   // sin que Adri la toque. Se consume solo ese primer click, en captura y
   // antes que cualquier handler, si llega pronto y cerca del punto de suelta.
-  let sheetGeneration = 0;
+  let sheetGeneration = 0; let lastOriginRect = null;
   const activePointers = new Map();
   let ghostClickShield = null;
   const armGhostClickShield = (x, y) => {
@@ -26,6 +27,8 @@ export function createSheets(ctx) {
     for (const p of activePointers.values()) p.sheetChanged = true;
   };
   document.addEventListener('pointerdown', e => {
+    const origin = /** @type {any} */(e.target)?.closest?.('button,.row,.menu-item,.set-row,[data-action],[data-tab]');
+    if (origin) lastOriginRect = origin.getBoundingClientRect();
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     activePointers.set(e.pointerId, {
       x: e.clientX, y: e.clientY, sheetGeneration, sheetChanged: false,
@@ -70,10 +73,17 @@ export function createSheets(ctx) {
   // gestos y montaba el formulario, y el primer frame pintado ya iba
   // a mitad de recorrido (lag/salto al abrir, vídeo de Adri). Ahora
   // el primer frame es el inicio exacto, solo transform/opacity.
-  function animateSheetIn(sheetEl, root, { chained, slide, context }) {
+  function animateSheetIn(sheetEl, root, { chained, slide, context, originRect }) {
     if (reducedMotion() || slide || !sheetEl.animate) return;
+    if (!context && originRect && containerTransform(sheetEl, originRect)) {
+      document.body.classList.add('sheet-animating','motion-animating');
+      const scrim0=$('.scrim',root);
+      scrim0?.animate([{opacity:0},{opacity:1}],{duration:300,easing:MOTION.emphasized,fill:'backwards'});
+      setTimeout(()=>document.body.classList.remove('sheet-animating','motion-animating'),420);
+      return;
+    }
     const scrim = $('.scrim', root);
-    const dur = context ? 300 : chained ? 300 : 350;
+    const dur = context ? 250 : chained ? 300 : 400;
     const from = context ? 'translate3d(0,22px,0) scale(.985)'
       : chained ? 'translate3d(0,24px,0)' : 'translate3d(0,100%,0)';
     const to = context ? 'translate3d(0,0,0) scale(1)' : 'translate3d(0,0,0)';
@@ -81,7 +91,7 @@ export function createSheets(ctx) {
     sheetEl.style.transform = from;
     if (scrim && !chained) scrim.style.opacity = '0';
     sheetEl.animate([{ transform: from }, { transform: to }],
-      { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' })
+      { duration: dur, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' })
       .finished.then(() => { sheetEl.style.transform = ''; document.body.classList.remove('sheet-animating'); }, () => document.body.classList.remove('sheet-animating'));
     if (scrim && !chained && scrim.animate)
       scrim.animate([{ opacity: 0 }, { opacity: 1 }],
@@ -304,7 +314,7 @@ export function createSheets(ctx) {
           const anim = sheetEl.animate(
             [{ transform: `translate3d(0,${dy}px,0)` },
              { transform: 'translate3d(0,105%,0)' }],
-            { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+            { duration: dur, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' });
           if (sheetClosing) clearTimeout(sheetClosing);
           sheetClosing = setTimeout(() => closeSheet(false, true), dur + 30); // si onfinish no llega, no queda retenida
           anim.onfinish = () => closeSheet(false, true);
@@ -313,7 +323,7 @@ export function createSheets(ctx) {
         }
         // Cancelar el arrastre: vuelve sin rebote, duración según recorrido.
         const backMs = reducedMotion() ? 0 : Math.round(Math.min(350, Math.max(220, 220 + Math.abs(dy) * .45)));
-        sheetEl.style.transition = `transform ${backMs}ms cubic-bezier(.32,.72,0,1)`;
+        sheetEl.style.transition = `transform ${backMs}ms cubic-bezier(0.2, 0, 0, 1)`;
         sheetEl.style.opacity = '';
         if (scrimEl) { scrimEl.style.transition = `opacity ${Math.min(backMs, 200)}ms ease-out`; scrimEl.style.opacity = ''; }
         sheetEl.style.transform = 'translate3d(0,0,0)';
@@ -389,7 +399,7 @@ export function createSheets(ctx) {
       }));
     });
     bindSignButtons(sheetEl);
-    animateSheetIn(sheetEl, root, { chained, slide, context: !!opts.context });
+    animateSheetIn(sheetEl, root, { chained, slide, context: !!opts.context, originRect: opts.originRect || lastOriginRect });
     // v294: montar binds pesados tras el primer frame; la hoja ya se
     // mueve por compositor y el tap no espera a todo el formulario.
     requestAnimationFrame(() => {
@@ -415,7 +425,7 @@ export function createSheets(ctx) {
       // El fondo sigue inerte durante toda la salida: un toque a mitad de
       // cierre no atraviesa la hoja que se va ni activa lo de detrás.
       for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = false;
-      if (consumeDayRefresh()) render();
+      consumeDayRefresh(); render();
       sheetCleanup?.(); sheetCleanup = null;
     };
     if (fromPop) sheetHistoryOpen = false;
@@ -431,7 +441,7 @@ export function createSheets(ctx) {
     // timer dura exactamente la animación: nada retenido al final.
     const context = sheet.classList.contains('context');
     const y = y0;
-    const dur = context ? 250 : fast ? 250 : 300; // v290: cierre modal iOS; encadenada sale y la siguiente entra sin solape
+    const dur = context ? 200 : fast ? 250 : 300; // Material emphasized accelerate
     if (sheet.animate) {
       sheet.style.animation = 'none';
       const cs = cs0;
@@ -439,7 +449,7 @@ export function createSheets(ctx) {
       sheet.animate(
         [{ transform: `translate3d(0,${y}px,0) scale(${scale})`, opacity: cs.opacity },
          { transform: context ? `translate3d(0,${y + 16}px,0) scale(.985)` : `translate3d(0,calc(100% + ${y + 24}px),0)`, opacity: context ? 0 : 1 }],
-        { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+        { duration: dur, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' });
       if (scrim?.animate && !fast) {
         scrim.style.animation = 'none';
         scrim.animate([{ opacity: o0 }, { opacity: 0 }],
@@ -462,20 +472,16 @@ export function createSheets(ctx) {
   // Encadenar hojas (menú -> formulario) reutilizando la entrada de historial.
   function chainSheet(fn) {
     if (!$('#sheet-root').innerHTML) { fn(); return; }
-    closeSheet(false, false, true, true);
     const my = ++chainToken;
-    setTimeout(() => {
-      if (my !== chainToken) return; // el usuario salió (atrás/Escape) a mitad
-      chainToken++;
-      nextSheetChained = true;
-      fn();
-      nextSheetChained = false;
-      // Si la acción no abrió otra hoja (p. ej. borrar), se cierra la entrada
-      // de historial en vez de dejarla huérfana para el botón atrás.
-      if (!$('#sheet-root').innerHTML && sheetHistoryOpen) {
-        sheetHistoryOpen = false; history.back();
-      }
-    }, reducedMotion() ? 0 : 255);
+    const beforeSheet = $('.sheet', $('#sheet-root'));
+    nextSheetChained = true;
+    fn(); // container transform inmediato, sin espera muerta 255ms
+    nextSheetChained = false;
+    if ($('.sheet', $('#sheet-root')) === beforeSheet) closeSheet();
+    if (my !== chainToken) return;
+    if (!$('#sheet-root').innerHTML && sheetHistoryOpen) {
+      sheetHistoryOpen = false; history.back();
+    }
   }
   // Segmentados/chips: grupo con nombre para VoiceOver (la etiqueta visible
   // del campo no se asocia sola a un div de botones).

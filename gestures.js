@@ -101,10 +101,10 @@ export function springFrames(x0, v0, target, minX, maxX) {
 
 // v290 · Navegación iOS: 350 ms, paralaje 30 %, velo 25 %; el pop
 // interactivo decide por proyección y asienta en lo que queda.
-export const NAV_MS = 350;
-export const NAV_PARALLAX = 0.3;
-export const NAV_DIM = 0.25;
-export const NAV_EASE = 'cubic-bezier(.32,.72,0,1)';
+export const NAV_MS = 300; // Material shared-axis medium2
+export const NAV_PARALLAX = 0.08; // shared-axis 30px aprox
+export const NAV_DIM = 0.12;
+export const NAV_EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 export function navPopDecision(dx, velPxMs, width) {
   const w = Number.isFinite(width) && width > 0 ? width : 402;
   return dx + (Number.isFinite(velPxMs) ? velPxMs : 0) * 180 > w / 2;
@@ -531,12 +531,12 @@ export function createGestures(ctx) {
             : false;
         if (open && openSwipeWrap && openSwipeWrap !== wrap) {
           const prev = $('.content', openSwipeWrap);
-          if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+          if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(0.2, 0, 0, 1)'; prev.style.transform = 'translate3d(0,0,0)'; }
         }
         openSwipeWrap = open ? wrap : (openSwipeWrap === wrap ? null : openSwipeWrap);
         const targetX = open ? -width : 0;
         content.style.transition = reducedMotion() ? 'none'
-          : `transform ${settleMs(targetX - dx, flick)}ms cubic-bezier(.32,.72,0,1)`;
+          : `transform ${settleMs(targetX - dx, flick)}ms cubic-bezier(0.2, 0, 0, 1)`;
         content.style.transform = `translate3d(${targetX}px,0,0)`;
         wrap.querySelector('.actions')?.setAttribute('aria-hidden', String(!open));
         wrap.querySelectorAll('.actions button').forEach(b => {
@@ -596,7 +596,7 @@ export function createGestures(ctx) {
       const settleTo = (targetX, dur, done) => {
         clearTimeout(settleTimer);
         if (reducedMotion() || dur <= 0) { clearInline(); done?.(); return; }
-        track.style.transition = `transform ${dur}ms cubic-bezier(.32,.72,0,1)`;
+        track.style.transition = `transform ${dur}ms cubic-bezier(0.2, 0, 0, 1)`;
         paint(targetX);
         settleTimer = setTimeout(() => { settleTimer = null; done?.(); }, dur);
       };
@@ -605,7 +605,7 @@ export function createGestures(ctx) {
         const from = currentTranslate(track).x;
         const dur = Math.round(Math.min(300, Math.max(170, 190 + Math.abs(from) * .35)));
         if (viewport && viewport.style.height) {
-          viewport.style.transition = `height ${dur}ms cubic-bezier(.32,.72,0,1)`;
+          viewport.style.transition = 'none';
           const current = track.querySelector('.current');
           if (current) viewport.style.height = `${current.offsetHeight}px`;
         }
@@ -619,7 +619,7 @@ export function createGestures(ctx) {
         // meses de 5/6 semanas no dan un salto al repintar.
         const side = track.querySelector(dir > 0 ? '.side.next' : '.side.prev');
         if (viewport && side && viewport.style.height) {
-          viewport.style.transition = `height ${dur}ms cubic-bezier(.32,.72,0,1)`;
+          viewport.style.transition = 'none';
           viewport.style.height = `${side.offsetHeight}px`;
         }
         settleTo(targetX, dur, () => onSwipe(dir, { paged: true })); // repinta ya en su sitio, sin entrada
@@ -740,9 +740,11 @@ export function createGestures(ctx) {
       const paint = () => {
         edgeRaf = 0;
         const p = Math.min(1, dx / width);
-        page.style.transform = `translate3d(${dx}px,0,0)`;
+        const scale = 1 - .1*p, tx = Math.min(48,width*.12)*p;
+        page.style.transform = `translate3d(${tx}px,0,0) scale(${scale})`;
+        page.style.borderRadius = `${28*p}px`; page.style.opacity = String(1-.15*p);
         if (under) {
-          under.wrap.style.transform = `translate3d(${-NAV_PARALLAX * width * (1 - p)}px,0,0)`;
+          under.wrap.style.transform = `translate3d(${-30*(1-p)}px,0,0) scale(${.92+.08*p})`;
           under.dim.style.opacity = String(NAV_DIM * (1 - p));
         }
       };
@@ -779,10 +781,10 @@ export function createGestures(ctx) {
         } else {
           const dur = Math.round(Math.min(NAV_MS, Math.max(160, 140 + dx / width * NAV_MS)));
           page.style.transition = `transform ${dur}ms ${NAV_EASE}`;
-          page.style.transform = 'translate3d(0,0,0)';
+          page.style.transform = 'translate3d(0,0,0) scale(1)'; page.style.opacity='1'; page.style.borderRadius='';
           if (under) {
             under.wrap.style.transition = `transform ${dur}ms ${NAV_EASE}`;
-            under.wrap.style.transform = `translate3d(${-NAV_PARALLAX * width}px,0,0)`;
+            under.wrap.style.transform = 'translate3d(-30px,0,0) scale(.92)';
             under.dim.style.transition = `opacity ${dur}ms ${NAV_EASE}`;
             under.dim.style.opacity = String(NAV_DIM);
           }
@@ -819,9 +821,9 @@ export function createGestures(ctx) {
     const fromX = kind === 'pop' ? Math.min(width, Math.max(0, opts.fromX || 0)) : 0;
     const progress = fromX / width;
     const dur = fromX ? navSettleMs(fromX, opts.velocity || 0, width) : NAV_MS;
-    const pageFrom = kind === 'push' ? width : -NAV_PARALLAX * width * (1 - progress);
-    const wrapFrom = kind === 'push' ? 0 : fromX;
-    const wrapTo = kind === 'push' ? -NAV_PARALLAX * width : width;
+    const pageFrom = kind === 'push' ? 30 : -30 * (1 - progress);
+    const wrapFrom = kind === 'push' ? 0 : Math.min(48,width*.12)*progress;
+    const wrapTo = kind === 'push' ? -30 : Math.min(48,width*.12);
     const dimFrom = kind === 'push' ? 0 : NAV_DIM * (1 - progress);
     const dimTo = kind === 'push' ? NAV_DIM : 0;
     // Posiciones iniciales síncronas: el primer frame pintado ya es el
@@ -831,10 +833,14 @@ export function createGestures(ctx) {
     if (kind === 'pop') { dim.remove(); page.append(dim); dim.style.position = 'absolute'; }
     dim.style.opacity = String(dimFrom);
     const animOpts = { duration: dur, easing: NAV_EASE, fill: 'forwards' };
-    page.animate(
-      [{ transform: `translate3d(${pageFrom}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], animOpts);
-    const out = wrap.animate(
-      [{ transform: `translate3d(${wrapFrom}px,0,0)` }, { transform: `translate3d(${wrapTo}px,0,0)` }], animOpts);
+    page.animate(kind==='push'
+      ? [{transform:`translate3d(${pageFrom}px,0,0)`,opacity:0},{transform:'translate3d(0,0,0)',opacity:1}]
+      : [{transform:`translate3d(${pageFrom}px,0,0) scale(${.92+.08*progress})`,opacity:.85},
+         {transform:'translate3d(0,0,0) scale(1)',opacity:1}], animOpts);
+    const out = wrap.animate(kind==='push'
+      ? [{transform:'translate3d(0,0,0)',opacity:1},{transform:`translate3d(${wrapTo}px,0,0)`,opacity:0}]
+      : [{transform:`translate3d(${wrapFrom}px,0,0) scale(${1-.1*progress})`,opacity:1-.15*progress},
+         {transform:`translate3d(${wrapTo}px,0,0) scale(.9)`,opacity:.85}], animOpts);
     dim.animate([{ opacity: dimFrom }, { opacity: dimTo }], animOpts);
     let doneFlag = false;
     const done = () => {
@@ -853,7 +859,7 @@ export function createGestures(ctx) {
   const closeOpenSwipeOutside = target => {
     if (openSwipeWrap && !openSwipeWrap.contains(target)) {
       const prev = $('.content', openSwipeWrap);
-      if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(.32,.72,0,1)'; prev.style.transform = 'translate3d(0,0,0)'; }
+      if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(0.2, 0, 0, 1)'; prev.style.transform = 'translate3d(0,0,0)'; }
       openSwipeWrap.querySelector('.actions')?.setAttribute('aria-hidden', 'true');
       openSwipeWrap.querySelectorAll('.actions button').forEach(b => {
         b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');

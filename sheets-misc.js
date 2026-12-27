@@ -3,7 +3,7 @@ import * as M from './model.js';
 import { $, esc, fmtDate, capFirst, announce, icon } from './util.js';
 import { TYPE_LABEL, typeLabelFor } from './constants.js';
 import * as I from './import-csv.js';
-import { homeModel } from './home-model.js';
+import { workElevation } from './home-model.js';
 
 // Problemas graves tras importar: importBackup ya reconcilia casi todo
 // (patas, enlaces, duplicados…), así que lo que quede aquí es una copia
@@ -36,7 +36,7 @@ export function createSheetsMisc(ctx) {
     const small = (action, ico, label) => `<button class="menu-item add-small-row" data-menu="${action}">
       <span class="ico">${icon(ico)}</span><span class="grow">${label}</span><span class="chev" aria-hidden="true">›</span></button>`;
     let closeDue = false; let workDate = today();
-    try { const w = homeModel(getState(), new Date(), { holidayName }).work; closeDue = !!w.elevated; workDate = w.date || workDate; }
+    try { const w = workElevation(getState(), new Date()); closeDue = !!w.elevated; workDate = w.date || workDate; }
     catch { closeDue = false; }
     const hero = closeDue
       ? `<button class="add-hero" data-menu="close-day"><span class="ico">${icon('bolt')}</span>

@@ -13,6 +13,7 @@ export function createNavCache(ctx) {
     openMovementContext, openPaymentContext, savePrefs } = ctx;
   const cache = new Map();
   let epoch = 0, dirty = false, timer = 0, lastInteractionAt = 0;
+  const pageEpoch = new Map(); // época por página: no vaciado total
 
   const signature = tab => {
     const ui = getUI(), prefs = getPrefs();
@@ -27,7 +28,7 @@ export function createNavCache(ctx) {
     ]);
   };
   const keyFor = (tab = getUI().tab, sub = getUI().subView) =>
-    `${tab}:${sub || ''}:${epoch}:${signature(tab)}`;
+    `${tab}:${sub || ''}:${signature(tab)}`;
   const clean = node => {
     if (!node) return node;
     node.classList.remove('push-in', 'pop-in', 'edge-drag');
@@ -37,32 +38,43 @@ export function createNavCache(ctx) {
   const markDirty = () => { dirty = true; };
   const invalidateIfDirty = () => {
     if (!dirty) return;
-    dirty = false; epoch++; cache.clear(); warmRoot?.replaceChildren();
+    dirty = false; epoch++;
+    // Época por página: las retenidas quedan stale y se reconstruyen
+    // en idle una a una; nunca se sirven ni se vacía todo de golpe.
+    for (const [key,node] of cache) if (node.dataset.epoch !== String(epoch)) node.dataset.stale='1';
+    schedulePrewarm(40);
   };
-  let warmHost = null, warmRoot = null;
+  let warmHost = null;
+  const ensureHost = () => {
+    const app = document.querySelector('#app');
+    if (!app) return null;
+    if (!warmHost?.isConnected || warmHost.parentElement !== app) {
+      warmHost = document.createElement('div');
+      warmHost.className = 'nav-keepalive'; warmHost.setAttribute('aria-hidden','true');
+      warmHost.inert = true; app.append(warmHost);
+    }
+    return warmHost;
+  };
   const hostWarm = node => {
-    // Shadow DOM: la vista hace layout con los mismos estilos sin
-    // duplicar ids ni contaminar selectores globales del documento.
-    try {
-      if (!warmHost?.isConnected) {
-        warmHost = document.createElement('div');
-        warmHost.className = 'nav-warm'; warmHost.setAttribute('aria-hidden', 'true');
-        warmHost.inert = true; document.body.append(warmHost);
-        warmRoot = warmHost.attachShadow({ mode: 'closed' });
-        warmRoot.adoptedStyleSheets = [...document.styleSheets].map(sheet => {
-          const css = new CSSStyleSheet();
-          css.replaceSync([...sheet.cssRules].map(r => r.cssText).join('\n'));
-          return css;
-        });
-      }
-      warmRoot.append(node);
-    } catch { /* sin shadow: queda desmontada, como v293 */ }
+    const host = ensureHost();
+    node.classList.add('keepalive-page'); node.classList.remove('active-page');
+    node.inert = true; node.setAttribute('aria-hidden','true');
+    node.querySelectorAll('[id]').forEach(el=>{el.dataset.kaId=el.id;el.removeAttribute('id');});
+    if (host && node.parentElement !== host) host.append(node);
     return node;
   };
+  const trim = () => { while (cache.size > 10) {
+    const k = cache.keys().next().value; cache.get(k)?.remove(); cache.delete(k); } };
   const take = key => {
     const node = cache.get(key) || null;
-    if (node) cache.delete(key);
-    if (!node) return null;
+    if (!node || node.dataset.stale || node.dataset.epoch !== String(epoch)) {
+      if (node) { node.remove(); cache.delete(key); }
+      return null;
+    }
+    cache.delete(key); cache.set(key,node); // LRU touch
+    node.classList.remove('keepalive-page'); node.classList.add('active-page');
+    node.inert = false; node.removeAttribute('aria-hidden');
+    node.querySelectorAll('[data-ka-id]').forEach(el=>{el.id=el.dataset.kaId;delete el.dataset.kaId;});
     // El texto de sync no entra en la firma (cambia sin tocar datos y
     // formatearlo en cada keyFor costaba): se refresca al sacar.
     node.querySelectorAll('[data-sync-text]').forEach(el => {
@@ -70,14 +82,17 @@ export function createNavCache(ctx) {
     });
     return clean(node);
   };
-  const put = (key, node) => { if (key && node) cache.set(key, clean(node)); };
+  const put = (key, node) => { if (!key || !node) return;
+    node.dataset.epoch = String(epoch); delete node.dataset.stale;
+    cache.delete(key); cache.set(key, hostWarm(clean(node))); trim(); };
 
   function schedulePrewarm(delay = 80) {
     // v295: cada render llamaba aquí y clearTimeout reiniciaba la
     // espera; navegando seguido el prewarm no llegaba nunca.
     if (timer) return;
-    timer = setTimeout(() => {
+    const run = deadline => {
       timer = 0;
+      if (deadline && deadline.timeRemaining && deadline.timeRemaining() < 4) { schedulePrewarm(80); return; }
       if (document.hidden || document.querySelector('.sheet') ||
           document.body.classList.contains('nav-animating') ||
           performance.now() - lastInteractionAt < 80) {
@@ -89,19 +104,24 @@ export function createNavCache(ctx) {
         if (tab !== ui.tab) targets.push([tab, null]);
       for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado'])
         targets.push(['ajustes', sub]);
-      const next = targets.find(([tab, sub]) => !cache.has(keyFor(tab, sub)));
+      const next = targets.find(([tab, sub]) => { const n=cache.get(keyFor(tab,sub)); return !n || n.dataset.stale; });
       if (!next) return;
       try {
-        const node = hostWarm(makePage(pageHTMLFor(next[0], next[1]), true));
-        cache.set(keyFor(next[0], next[1]), node);
+        const key = keyFor(next[0], next[1]);
+        cache.get(key)?.remove(); cache.delete(key);
+        const node = makePage(pageHTMLFor(next[0], next[1]), true);
+        node.querySelectorAll('details[data-lazy-year],details[data-lazy-fin]').forEach(fillLazyFold);
+        node.dataset.epoch = String(epoch); delete node.dataset.stale;
+        cache.set(key, hostWarm(node));
         // Paint verificado: dos rAF tras montar en la capa caliente.
         requestAnimationFrame(() => requestAnimationFrame(() => {
           node.dataset.painted = '1';
         }));
       } catch (err) { recordError(err, 'prewarm'); return; }
-      while (cache.size > 14) { const k = cache.keys().next().value; cache.get(k)?.remove(); cache.delete(k); }
+      trim();
       schedulePrewarm(16);
-    }, delay);
+    };
+    timer = window.requestIdleCallback ? requestIdleCallback(run,{timeout:Math.max(120,delay)}) : setTimeout(()=>run(null),delay);
   }
   // v294: tocar no cancela el prewarm. En uso seguido (Adri abriendo
   // pantallas seguidas) cancelar en cada pointerdown dejaba la caché
@@ -147,7 +167,7 @@ function preparePage(page) {
   animateFolds(page, (det, opening) => {
     if (det.id === 'week-details') { getPrefs().weekOpen = opening; savePrefs(); }
     if (det.id === 'cal-year-details') { getPrefs().calYearOpen = opening; savePrefs(); }
-  });
+  }, fillLazyFold);
   bindSwipes(page);
   if (page.querySelector('#cal-track')) bindCalendarSwipe(page);
   page.querySelectorAll('[data-action="day"]').forEach(el =>
@@ -170,7 +190,19 @@ function makePage(html, full = false) {
   applyGeometry(page);
   return page;
 }
-  return { keyFor, take, put, markDirty, invalidateIfDirty,
+  const prefetch = (tab, sub=null) => {
+    const key=keyFor(tab,sub), node=cache.get(key);
+    if (node && !node.dataset.stale) { cache.delete(key); cache.set(key,node); return true; }
+    schedulePrewarm(0); return false;
+  };
+  addEventListener('pointerdown', e => {
+    const tabEl=/** @type {any} */(e.target).closest?.('[data-tab]');
+    if (tabEl && tabEl.dataset.tab !== 'anadir') prefetch(tabEl.dataset.tab,null);
+    const act=/** @type {any} */(e.target).closest?.('[data-action="push-view"],[data-action="goto"]');
+    if (act?.dataset.view) prefetch('ajustes',act.dataset.view);
+    if (act?.dataset.tab) prefetch(act.dataset.tab,null);
+  }, {capture:true,passive:true});
+  return { keyFor, take, put, markDirty, invalidateIfDirty, prefetch, ensureHost,
     schedulePrewarm, fillLazyFold, preparePage, makePage };
 }
 

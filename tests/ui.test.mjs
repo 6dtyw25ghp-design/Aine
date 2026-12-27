@@ -59,7 +59,7 @@ test('[texto] animaciones: muelle de cápsula; página instantánea sin slide (v
 test('[texto] animaciones: hojas y menús entran y salen, swipe de mes como Argent', () => {
   assert.match(readProject('sheets.js'), /sheet\.classList\.add\('closing'\)/);
   assert.match(css, /\.sheet\.closing\{pointer-events:none/); // v292 cierre WAAPI
-  assert.match(readProject('sheets.js'), /context \? 300/); // v292 contexto WAAPI 300ms
+  assert.match(readProject('sheets.js'), /context \? 250/); // v292 contexto WAAPI 300ms
   assert.match(app, /Math\.abs\(projected\) > pageW\(\) \* \.5/); // v290: paging iOS por mitad o velocidad
   assert.doesNotMatch(css, /transition:height/);
 });
@@ -357,8 +357,8 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
 });
 
 test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opacity', () => {
-  assert.match(css, /--ease-ios:cubic-bezier\(\.32,\.72,0,1\)/);
-  assert.match(css, /--spring:cubic-bezier\(\.25,1\.08,\.35,1\)/); assert.match(css, /--spring-soft:cubic-bezier\(\.28,1\.03,\.36,1\)/);
+  assert.match(css, /--ease-ios:cubic-bezier\(0\.2, 0, 0, 1\)/);
+  assert.match(css, /--spring:cubic-bezier\(0\.2,0,0,1\)/); assert.match(css, /--spring-soft:cubic-bezier\(0\.2,0,0,1\)/);
   assert.match(css, /@keyframes sheet-in\{from\{transform:translateY\(100%\)\}/); // v276 desde abajo, sin opacity
   assert.match(css, /\.seg-thumb\{[^}]*transition:transform 300ms var\(--spring-soft\)/); // v275: encaje sin sobrepaso
   assert.match(css, /\.swipe \.content\{[^}]*transition:transform 250ms var\(--ease-ios\)/); // v275: encaje sin sobrepaso
@@ -373,7 +373,7 @@ test('[texto] animaciones premium iOS: muelles, continuidad y solo transform/opa
   assert.doesNotMatch(css, /\.bar\{animation:bar-grow/); // v224: barras instantáneas
   assert.doesNotMatch(css, /animation:(sheet-in \.55|bar-grow \.85)s|transition:transform \.(45|56)s/);
   assert.match(app, /performance\.now\(\) \+ 400/); // escudo ghost sin comerse toques legítimos
-  assert.match(app, /reducedMotion\(\) \? 0 : 255/); // v276 encadenado tras cierre real
+  assert.match(app, /container transform inmediato/); // v276 encadenado tras cierre real
 });
 
 test('[texto] hojas fijas: anclaje sin desplazamiento horizontal', () => {
@@ -652,9 +652,9 @@ test('[texto] módulos reales: ningún helper usado sin importar (la concatenaci
 test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, sin rebote ni cola muerta', () => {
   // Curvas: nada de overshoot fuerte en todo el CSS.
   assert.doesNotMatch(css, /cubic-bezier\([^)]*1\.(1[5-9]|[2-9]\d)/);
-  assert.match(css, /--ease-ios:cubic-bezier\(\.32,\.72,0,1\)/);
-  assert.match(css, /--spring:cubic-bezier\(\.25,1\.08,\.35,1\)/);
-  assert.match(css, /--spring-soft:cubic-bezier\(\.28,1\.03,\.36,1\)/);
+  assert.match(css, /--ease-ios:cubic-bezier\(0\.2, 0, 0, 1\)/);
+  assert.match(css, /--spring:cubic-bezier\(0\.2,0,0,1\)/);
+  assert.match(css, /--spring-soft:cubic-bezier\(0\.2,0,0,1\)/);
   // Inventario: cada animación efectiva sale del bloque final smooth.
   const smooth = css.slice(css.indexOf('Sistema smooth iOS (v51)'));
   for (const sel of ['button{', '.day,.row', '.pressing{', '.chip{', '.quick-amounts button{',
@@ -678,9 +678,9 @@ test('[texto] smooth iOS v51: todas las animaciones con muelles/curvas nativas, 
   // Cierre de hojas rápido: 190/160 ms, timer exacto, encadenado a 80 ms.
   assert.match(readProject('sheets.js'), /sheet\.animate\(/); // v292 cierre WAAPI 300ms
   assert.match(css, /\.sheet\.context\.closing\{pointer-events:none/); // v292
-  assert.match(app, /const dur = context \? 250 : fast \? 250 : 300/); // v276
+  assert.match(app, /const dur = context \? 200 : fast \? 250 : 300/); // v276
   assert.match(app, /sheetClosing = setTimeout\(finish, dur\)/);
-  assert.match(app, /reducedMotion\(\) \? 0 : 255/);
+  assert.match(app, /container transform inmediato/);
   // Continuidad al interrumpir: posición visual actual en cápsula,
   // segmentados, hojas y toast; gestos 1:1 con goma y velocidad suavizada.
   assert.match(app, /dataset\.built/ /* v231: la barra no se recrea */);

@@ -156,7 +156,7 @@ test('v280 gestos · barra ignora pointerup ajeno sin pintar', () => {
 test('v280 gestos · fold-animating no queda atascada al interrumpir', () => {
   const u = src('util.js');
   assert.doesNotMatch(u, /gen === foldGen/, 'el contador no depende de una generación global');
-  assert.match(u, /setTimeout\(done, dur \+ \d+\)/, 'red de seguridad si finished no llega');
+  assert.match(u, /setTimeout\(done,dur\+80\)/, 'red de seguridad si finished no llega');
 });
 
 // ---------- INTERFAZ / TEXTOS ----------

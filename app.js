@@ -18,7 +18,7 @@ import { createActions } from './actions.js';
 import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled, createShowRescue } from './diagnostics.js';
 import { createPerfLog, createFrameProbe, installFrameProbe } from './perf.js';
-import { createNavCache, createDeferredRender } from './nav-cache.js'; import { createApplyTheme, createChrome } from './chrome.js';
+import { createNavCache, createDeferredRender } from './nav-cache.js'; import { installRipple } from './motion.js'; import { createApplyTheme, createChrome } from './chrome.js';
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
   scrollAfterPaint, scrollAfterRestore, syncCompactTitle, createCompactScroll } from './render-restore.js';
@@ -312,7 +312,7 @@ navCache = createNavCache({ getUI: () => ui, getPrefs: () => prefs,
 const { fillLazyFold, preparePage, makePage } = navCache;
 // ---------- Render y acciones ----------
 const showRescue = createShowRescue({ exportRawText, safeGet, STORE_KEY, LEGACY_STORE_KEY, corrupt, today });
-function render() {
+installRipple(document); function render() { if (document.querySelector('.sheet:not(.closing)')) return; // guardar no repinta antes de cerrar
   // Clickjacking (v203 B5): boot.js ya pintó el aviso de marco.
   if (/** @type {import('./types.js').AineWindow} */ (window).__aineFramed) return;
   try { renderInner(); /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
@@ -331,8 +331,6 @@ const pageHTMLFor = (tab, sub = null) => {
 function renderInner() {
   const ae = /** @type {HTMLElement|null} */ (document.activeElement);
   const prevTabForScroll = ui.prevTabIdx;
-  // Foco, valores tecleados y scroll: foto antes de repintar
-  // (render-restore.js); importar/deshacer no resucita valores.
   const tabIdxEarly = TAB_ORDER.indexOf(ui.tab);
   const navigationOnly = (ui.prevTabIdx !== null && ui.prevTabIdx !== tabIdxEarly) ||
     !!ui.pushFrom || !!ui.popTo || !!ui.subAnim;
@@ -343,12 +341,11 @@ function renderInner() {
   document.body.classList.toggle('welcome-open', !state.onboarded);
   const app = $('#app');
   const samePage = ui.prevTabIdx === TAB_ORDER.indexOf(ui.tab);
-  const prevSeg = samePage && !navigationOnly ? [...app.querySelectorAll('.segmented')].map(seg =>
+  const prevSeg = samePage && !navigationOnly ? [...(app.querySelector(':scope > .page.active-page')?.querySelectorAll('.segmented')||[])].map(seg =>
     [...seg.querySelectorAll('button')].findIndex(b => b.classList.contains('active'))) : [];
-  // Posición visual de cada pastilla: repintar a mitad de muelle continúa
-  // desde donde se ve, no desde la opción anterior.
-  const prevSwitch = samePage && !navigationOnly ? Object.fromEntries([...app.querySelectorAll('.switch[data-action]')].map(sw => [sw.dataset.action, sw.classList.contains('on')])) : {};
-  const prevSegX = samePage && !navigationOnly ? [...app.querySelectorAll('.segmented')].map(seg => {
+  // Posición visual de pastilla: continuar desde donde se ve.
+  const prevSwitch = samePage && !navigationOnly ? Object.fromEntries([...(app.querySelector(':scope > .page.active-page')?.querySelectorAll('.switch[data-action]')||[])].map(sw => [sw.dataset.action, sw.classList.contains('on')])) : {};
+  const prevSegX = samePage && !navigationOnly ? [...(app.querySelector(':scope > .page.active-page')?.querySelectorAll('.segmented')||[])].map(seg => {
     const thumb = seg.querySelector('.seg-thumb');
     return thumb ? currentTranslate(thumb).x : null;
   }) : [];
@@ -361,8 +358,9 @@ function renderInner() {
   // movido a la capa de navegación (antes se clonaba el DOM entero en
   // Adri y primer frame tardío). detachOutgoingPage lo saca de #app
   const pushAnim = !reducedMotion() && ((ui.pushFrom || ui.popTo) && tabDir ? (ui.popTo ? 'pop' : 'push') : ui.subAnim);
+  const activePage = () => app.querySelector(':scope > .page.active-page') || app.querySelector(':scope > .page');
   const detachOutgoingPage = () => {
-    const old = app.firstElementChild;
+    const old = activePage();
     if (!old) return null;
     old.dataset.scrollY = String(Math.round(window.scrollY));
     const layer = createNavLayer(old, Math.round(window.scrollY));
@@ -371,8 +369,8 @@ function renderInner() {
   };
   navCache.invalidateIfDirty();
   const incomingKey = navCache.keyFor();
-  const oldPage = app.firstElementChild;
-  if (navigationOnly && oldPage && lastPageKey && lastPageKey !== incomingKey)
+  const oldPage = activePage();
+  if (!pushAnim && navigationOnly && oldPage && lastPageKey && lastPageKey !== incomingKey)
     navCache.put(lastPageKey, oldPage);
   const outgoing = pushAnim ? detachOutgoingPage() : null;
   if (ui.tab !== 'finanzas') setUI({ pushBack: null });
@@ -384,13 +382,15 @@ function renderInner() {
     : `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
     ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`; }
   const cachedPage = navigationOnly ? navCache.take(incomingKey) : null;
-  if (cachedPage) {
-    app.replaceChildren(cachedPage);
-  } else {
-    app.replaceChildren(makePage(pageHTMLFor(ui.tab, ui.subView)));
-  }
-  frameProbe.dom({ cache: navigationOnly ? (cachedPage ? 'hit' : 'miss') : 'na', nodes: Number(app.firstElementChild?.dataset.nodes || 0) });
-  app.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
+  const host = navCache.ensureHost();
+  if (oldPage && oldPage !== cachedPage && !pushAnim && !(navigationOnly && lastPageKey)) oldPage.remove();
+  const incomingPage = cachedPage || makePage(pageHTMLFor(ui.tab, ui.subView));
+  incomingPage.classList.add('active-page'); incomingPage.inert=false;
+  incomingPage.removeAttribute('aria-hidden');
+  app.insertBefore(incomingPage, host);
+  if (tabDir && !pushAnim && !reducedMotion() && incomingPage.animate) { document.body.classList.add('motion-animating','tab-switching'); incomingPage.animate([{transform:'scale(.92)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:300,easing:'cubic-bezier(0.2, 0, 0, 1)',fill:'backwards'}).finished.then(()=>document.body.classList.remove('motion-animating','tab-switching'),()=>document.body.classList.remove('motion-animating','tab-switching')); }
+  frameProbe.dom({ cache: navigationOnly ? (cachedPage ? 'hit' : 'miss') : 'na', nodes: Number(incomingPage.dataset.nodes || 0) });
+  incomingPage.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
     .forEach(fillLazyFold);
   lastPageKey = incomingKey;
   scrollAfterPaint({ window, requestAnimationFrame,
@@ -401,19 +401,19 @@ function renderInner() {
   else if (ui.subView) bindEdgeBack(app, (o = {}) => { setUI({ subView: null, subAnim: 'pop', popFromX: o.fromX || 0, popVelocity: o.velocity || 0 }); render(); });
   else bindEdgeBack(app, null); // v291: sin atrás, sin handler obsoleto
   // el primer frame (deferPostRender) para no retrasar el arranque.
-  if (pushAnim && outgoing) animatePush(app.firstElementChild, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
+  if (pushAnim && outgoing) animatePush(incomingPage, outgoing, pushAnim, { fromX: ui.popFromX, velocity: ui.popVelocity });
   if (ui.popFromX || ui.popVelocity) setUI({ popFromX: 0, popVelocity: 0 });
   else if (!pushAnim) clearPushGhost();
-  if (!app.firstElementChild.dataset.prepared) applyGeometry(app);
+  if (!incomingPage.dataset.prepared) applyGeometry(incomingPage);
   document.title = `${TAB_TITLES[ui.tab]} · Áine`;
   resetOpenSwipe(); // las filas abiertas eran del DOM anterior
   restoreTypedValues({ document, app, typed: snapshot.typed });
   renderTabbar();
-  const pageAtRender = app.firstElementChild;
+  const pageAtRender = incomingPage;
   const deferPostRender = fn => { if (prevTabForScroll === null) { fn(); return; }
     // v294: binds tras la animación, no en el frame 2-3 compitiendo
     // con el arranque que Adri nota como lag.
-    const run = () => { if (app.firstElementChild === pageAtRender) fn(); };
+    const run = () => { if (pageAtRender.classList.contains('active-page')) fn(); };
     // Binds en idle tras la animación: a 380 ms robaban un frame.
     if (pushAnim || tabDir) window.requestIdleCallback
       ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 900);
@@ -423,7 +423,7 @@ function renderInner() {
   restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
   });
   // Segmentados: pastilla que desliza con muelle desde la opción anterior.
-  if (samePage || !pageAtRender.dataset.prepared) app.querySelectorAll('.segmented').forEach((seg, si) => {
+  if (samePage || !pageAtRender.dataset.prepared) pageAtRender.querySelectorAll('.segmented').forEach((seg, si) => {
     const btns = [...seg.querySelectorAll('button')];
     const cur = btns.findIndex(b => b.classList.contains('active'));
     if (cur < 0 || btns.length < 2) return;
@@ -441,7 +441,7 @@ function renderInner() {
     requestAnimationFrame(() => { thumb.style.transition = '';
       thumb.style.transform = `translateX(${cur * 100}%)`; });
   });
-  if (samePage) app.querySelectorAll('.switch[data-action]').forEach(sw => { const was = prevSwitch[sw.dataset.action];
+  if (samePage) pageAtRender.querySelectorAll('.switch[data-action]').forEach(sw => { const was = prevSwitch[sw.dataset.action];
     if (was !== undefined && was !== sw.classList.contains('on') && !reducedMotion())
       sw.classList.add(sw.classList.contains('on') ? 'switch-flip-on' : 'switch-flip-off'); });
   scrollAfterRestore({ window, document, snapshot,
@@ -450,23 +450,23 @@ function renderInner() {
   syncCompact(); // v289: en este frame
   if (ui.pendingScroll) setUI({ pendingScroll: null });
   deferPostRender(() => {
-  labelGroups(app);
+  labelGroups(pageAtRender);
   // Estado accesible en segmentados y chips
-  app.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
+  pageAtRender.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   });
-  const weekFold = $('#week-details', app);
+  const weekFold = $('#week-details', pageAtRender);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
-  const yearFold = $('#cal-year-details', app);
+  const yearFold = $('#cal-year-details', pageAtRender);
   if (yearFold) yearFold.ontoggle = () => { prefs.calYearOpen = yearFold.open; savePrefs(); };
   // v225: plegables fluidos; la semana guarda su estado al tocar,
   // sin esperar a que acabe la animación de cierre.
-  animateFolds(app, (det, opening) => {
+  animateFolds(pageAtRender, (det, opening) => {
     if (det.id === 'week-details') { prefs.weekOpen = opening; savePrefs(); }
     if (det.id === 'cal-year-details') { prefs.calYearOpen = opening; savePrefs(); }
+  }, fillLazyFold);
   });
-  });
-  const usage = $('#storage-usage', app);
+  const usage = $('#storage-usage', pageAtRender);
   if (usage) {
     // Medidor honesto: tope real medido y copias IndexedDB aparte.
     const LIMIT = 5_000_000;

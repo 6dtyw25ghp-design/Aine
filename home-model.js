@@ -61,6 +61,32 @@ export function monthlyTotals(st, n = 6, today = M.todayStr()) {
   return null;
 }
 
+/** Elevación de cierre sin construir homeModel entero (v296). */
+export function workElevation(st, now = new Date()) {
+  const cutoff = Math.min(12, Math.max(0, Math.round(Number(st.settings?.dayCutoffHour)||0)));
+  const today = M.effectiveToday(now, cutoff), calendarToday = M.todayStr(now);
+  const madrugada = cutoff>0 && now.getHours() < cutoff;
+  let date = today, shift = (st.shifts||[]).find(s=>s.date===today) || null;
+  const yesterday = M.addDays(calendarToday,-1);
+  const yShift = (st.shifts||[]).find(s=>s.date===yesterday) || null;
+  const closedFor = d => (st.bote||[]).some(b=>b.date===d);
+  const shiftEnd = sh => { if(!sh) return null; const partido=sh.shiftMode==='partido';
+    const end=mins(partido?sh.end2:sh.end), start=mins(partido?sh.start2:sh.start);
+    return end!==null && start!==null && end<=start ? end : null; };
+  const nightEnd = now.getHours()<12 && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday) ? shiftEnd(yShift) : null;
+  if ((madrugada || nightEnd!==null) && yShift && ['previsto','trabajado'].includes(yShift.type) && !closedFor(yesterday)) { date=yesterday; shift=yShift; }
+  const closed = closedFor(date), nowMins = now.getHours()*60+now.getMinutes();
+  let elevated = false;
+  if (shift && ['previsto','trabajado'].includes(shift.type) && !closed) {
+    if (date < calendarToday) elevated = nightEnd!==null ? nowMins>=nightEnd : madrugada;
+    else { const partido=shift.shiftMode==='partido';
+      const end=mins(partido?shift.end2:shift.end), start=mins(partido?shift.start2:shift.start);
+      elevated = end===null ? now.getHours()>=HOME_ELEVATION.noEndHour
+        : start!==null && end<=start ? false : nowMins>=end; }
+  }
+  return { date, today, shift, closed, elevated };
+}
+
 /**
  * @param {any} st estado completo
  * @param {Date} [now]

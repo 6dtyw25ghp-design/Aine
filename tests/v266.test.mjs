@@ -20,7 +20,7 @@ test('v266-2 · plegables anuncian estado y segmentados aria-pressed', () => {
   assert.match(hoy, /<details class="week-fold" id="week-details"/);
 });
 
-test('v266-3 · versión aine-v295', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v295'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v295$/m);
+test('v266-3 · versión aine-v296', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v296'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v296$/m);
 });

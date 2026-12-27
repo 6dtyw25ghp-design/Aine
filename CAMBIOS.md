@@ -1,5 +1,43 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v296
+
+## Keep-alive + movimiento Pixel/Material 3 (Adri: «cuando despliegas algo va a tirones»; «animaciones de android puro, como si fuera un pixel»)
+
+Hecho:
+- Causa de tirones al desplegar: plegables animaban height/layout
+  por frame, cuerpos pesados se montaban al abrir, la barra
+  repintaba backdrop-filter y binds/render competían con la
+  animación.
+- Keep-alive en DOM ligero dentro de #app (sin shadow DOM):
+  visibility:hidden + inert + aria-hidden, misma caja, LRU 10,
+  época por página/stale sin vaciado total, scheduler idle con
+  deadline, intent-prefetch en pointerdown y sync refrescado
+  sin rebuild. Queries de render acotadas a página activa.
+- Plegables compositables: clip-path + transform + opacity,
+  FLIP de hermanos, interrumpibles, contenido lazy pre-montado
+  en idle; cero height/layout por frame (también viewport de
+  Calendario). content-visibility bajo pliegue/listas.
+- dispatch persist:false sin snapshot JSON entero; Añadir usa
+  workElevation puro sin homeModel; guardar no repinta antes
+  de cerrar hoja; encadenadas sin espera muerta de 255 ms.
+- Pixel/Material 3: emphasized cubic-bezier(0.2,0,0,1) y
+  variantes, duraciones Material, fade-through 300 ms en
+  pestañas, shared-axis X 30 px push/pop, predictive back con
+  escala 1→0.90/traslación/radio, container transform de hojas
+  desde origen, ripple delegado fuera de barra YouTube.
+  Blur de barra apagado en todo movimiento/despliegue.
+
+Parcial:
+- Veredicto iPhone pendiente; Chromium no certifica Safari.
+  Hojas reutilizan shell por apertura (contenido se reemplaza)
+  y container transform aproxima Material en PWA: sin
+  predictive-back del sistema ni ripple nativo Android.
+
+No hecho:
+- Datos, formato, cifras, sync, Supabase/SQL, ledger,
+  workflows y degradado superior sin tocar.
+
 # Cambios · aine-v295
 
 ## Sonda coherente y prewarm que llega (captura Fluidez v294: Hoy 104 ms con componentes a cero)
@@ -259,47 +297,6 @@ Parcial:
   scroll en Finanzas y Hoy y cambio de pestaña con scroll. Los
   fotogramas del vídeo se reprodujeron en local; Chromium no
   certifica la sensación en su iPhone.
-
-No hecho:
-- Datos, formato, sync, Supabase/SQL producción, cifrado,
-  ledger y tombstones sin tocar.
-
-# Cambios · aine-v288
-
-## Banda superior sin gate frágil y diagnóstico del borde (Adri: reinstaló el icono y el degradado sigue)
-
-Hecho:
-- La banda #top-edge se pinta siempre, también en Safari, sobre
-  el padding vacío (contenido a safe+22): ya no depende de la
-  marca html[data-standalone=1] puesta una vez en theme-boot
-  dentro de un try/catch sin fallback, que sin marca la dejaba
-  a alto 0 y WebKit pintaba su blur de borde. Alto
-  max(safe-area-inset-top,18px), fondo literal opaco por tema
-  (#000 oscuro, #f2f2f7 claro, no var(--bg)), pointer-events
-  auto, opacity 1, visibility visible, transform none, z 47
-  bajo la compacta y las hojas.
-- Barra compacta al scroll del color literal de la página por
-  tema, sin backdrop, sombra ni degradado (antes rgb(28,28,30),
-  distinto de --bg #000); hairline y animación intactas, oculta
-  en reposo.
-- Re-marca standalone en app.js (applyTheme, cada render)
-  además de theme-boot.
-- Diagnóstico en Ajustes → Avanzado → Diagnóstico, fila «Borde
-  superior»: versión, data-standalone, navigator.standalone,
-  display-mode standalone, safe-area-inset-top medido con
-  sonda env(), meta status-bar-style, rect y fondo computado
-  de #top-edge, elementFromPoint en el centro a 4px e
-  innerHeight. Sin datos personales.
-- Test en rojo primero (tests/v288.test.mjs, 5 casos);
-  adaptados v285/v287/v233/v94 a la banda sin gate y a la
-  compacta literal.
-
-Parcial:
-- Veredicto en su iPhone (iOS 27.2.1) pendiente: solo tiene
-  que actualizar a v288, sin reinstalar el icono otra vez. Si
-  el degradado sigue, la fila «Borde superior» dice qué detecta
-  la app en su aparato; el siguiente paso sería actualizar iOS
-  (27.3 reduce el blur pronunciado, sin garantía de cero).
 
 No hecho:
 - Datos, formato, sync, Supabase/SQL producción, cifrado,

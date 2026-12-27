@@ -8,7 +8,7 @@ test('v225 plegables cierran/abren fluidos e interrumpibles', () => {
   assert.match(util, /export function animateFolds/);
   assert.match(util, /fold-animating/);
   assert.match(util, /aria-expanded/);
-  assert.match(read('app.js'), /animateFolds\(app/);
+  assert.match(read('app.js'), /animateFolds\(pageAtRender/);
   assert.match(read('sheets.js'), /animateFolds\(sheetEl\)/);
   const css = read('styles.css') + read('ios.css');
   // v234: la barra inferior ya no tiene cristal que apagar (material
@@ -31,7 +31,7 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v295', () => {
-  assert.match(read('constants.js'), /aine-v295/);
-  assert.match(read('sw.js'), /aine-v295/);
+test('v225 versión aine-v296', () => {
+  assert.match(read('constants.js'), /aine-v296/);
+  assert.match(read('sw.js'), /aine-v296/);
 });

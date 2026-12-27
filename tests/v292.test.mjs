@@ -12,7 +12,7 @@ test('v292: push/pop mueve el nodo anterior real, sin clonarlo', () => {
 
 test('v292: la animación de navegación arranca antes que los binds del render', () => {
   const app = read('app.js');
-  const anim = app.indexOf('animatePush(app.firstElementChild');
+  const anim = app.indexOf('animatePush(incomingPage');
   const binds = app.indexOf('deferPostRender(() => {\n  preparePage(pageAtRender)');
   assert.ok(anim > 0 && binds > anim, 'animatePush debe ir antes de preparar/bindear');
   assert.match(app, /deferPostRender/);
@@ -35,6 +35,6 @@ test('v292: segmentado no desborda sobre la opción vecina', () => {
 });
 
 test('v292: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v295'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v295'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v296'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v296'/);
 });

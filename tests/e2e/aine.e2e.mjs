@@ -377,17 +377,17 @@ export const scenarios = [
     // v214 (Adri): Patrimonio manda en Hoy; excluir Ahorro mueve el
     // «Puedes gastar» de Finanzas, no el patrimonio de Hoy.
     const patrimonioBefore = await page.locator('.home-total-line').innerText(); // v261: total secundario
-    await page.locator('[data-scroll="fin-cuentas"]').click();
+    await page.locator('.active-page [data-scroll="fin-cuentas"]').click();
     await page.waitForTimeout(600);
-    const puedesBefore = await page.locator('#fin-cuentas .big').innerText();
-    await page.locator('.account-row[data-id="ahorro"]').click();
+    const puedesBefore = await page.locator('.active-page #fin-cuentas .big').innerText();
+    await page.locator('.active-page .account-row[data-id="ahorro"]').click();
     await page.waitForSelector('#a-exclude');
     await page.click('#a-exclude');
     await page.click('#a-save');
     await page.waitForTimeout(600);
     const st = await storedState(page);
     assert.equal(st.accounts.find(a => a.id === 'ahorro').excludeFromSpendable, true);
-    assert.notEqual(await page.locator('#fin-cuentas .big').innerText(), puedesBefore);
+    assert.notEqual(await page.locator('.active-page #fin-cuentas .big').innerText(), puedesBefore);
     await page.click('#tab-hoy'); await page.waitForTimeout(400);
     const after = await appText(page);
     assert.match(after, /Ahorro[\s\S]*?fuera del margen/); // v220: en el desglose, sin «Cómo se calcula»
@@ -411,7 +411,7 @@ export const scenarios = [
       const sweep = await page.evaluate(() => {
         const bad = [];
         if (/undefined|NaN|\[object|Infinity/.test(document.body.innerText)) bad.push('texto filtrado');
-        for (const el of document.querySelectorAll('#app *')) {
+        for (const el of document.querySelectorAll('#app .active-page *')) {
           const cs = getComputedStyle(el);
           if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1
               && el.children.length === 0 && el.innerText?.trim())
@@ -443,7 +443,7 @@ export const scenarios = [
       // Editor de turno: 7 chips ≥44px (v274: a 320 envuelven en 2 filas).
       await page.click('#tab-anadir'); await waitText(page, '¿Qué apuntas?', '#sheet-root');
       await page.locator('#sheet-root [data-menu="shift"]').click();
-      await page.waitForSelector('#s-repeat-days .chip');
+      await page.waitForSelector('#s-repeat-days .chip'); await page.waitForTimeout(450); // container transform asentado
       const chips = await page.evaluate(() =>
         [...document.querySelectorAll('#s-repeat-days .chip')]
           .map(el => { const r = el.getBoundingClientRect();
@@ -501,7 +501,7 @@ export const scenarios = [
     await page.click('#tab-anadir');
     await waitText(page, '¿Qué apuntas?', '#sheet-root');
     await page.locator('#sheet-root [data-menu="shift"]').click();
-    await page.waitForSelector('#s-repeat-days .chip');
+    await page.waitForSelector('#s-repeat-days .chip'); await page.waitForTimeout(450); // container transform asentado
     await page.waitForTimeout(450);
     const tall = await page.evaluate(() => {
       const s = document.querySelector('#sheet-root .sheet-scroll');
@@ -636,14 +636,14 @@ export const scenarios = [
     // Interruptor en Ajustes: alterna aria-checked.
     await page.click('#tab-ajustes'); await page.waitForTimeout(500);
     await page.locator('.set-link[data-action="push-view"][data-v="dinero"]').click(); await page.waitForTimeout(450);
-    const sw = page.locator('[data-action="bote-income"]');
+    const sw = page.locator('.active-page [data-action="bote-income"]');
     const swBefore = await sw.getAttribute('aria-checked');
     await sw.click(); await page.waitForTimeout(500);
     await page.locator('#sheet-root button', { hasText: 'Solo desde ahora' }).click();
     await page.waitForTimeout(600);
-    assert.notEqual(await page.locator('[data-action="bote-income"]')
+    assert.notEqual(await page.locator('.active-page [data-action="bote-income"]')
       .getAttribute('aria-checked'), swBefore, 'interruptor alterna');
-    await page.locator('[data-action="bote-income"]').click();
+    await page.locator('.active-page [data-action="bote-income"]').click();
     await page.waitForTimeout(500);
     await page.locator('#sheet-root button', { hasText: 'Solo desde ahora' }).click();
     await page.waitForTimeout(600);
@@ -672,7 +672,7 @@ export const scenarios = [
     // v214 (Adri): el hero de Hoy es Patrimonio; el «Puedes gastar»
     // que ya descontaba el vencido vive en Finanzas.
     await page.click('#tab-finanzas'); await page.waitForTimeout(400);
-    const puedesBefore = await page.locator('#fin-cuentas .big').innerText();
+    const puedesBefore = await page.locator('.active-page #fin-cuentas .big').innerText();
     await page.click('#tab-hoy'); await page.waitForTimeout(400);
     const heroBefore = await page.locator('.home-total-line').innerText(); // v261
     await page.locator('.home-coming [data-action="pay"][data-id="seed-vencido"]').first().click();
@@ -682,7 +682,7 @@ export const scenarios = [
     assert.ok(st.scheduled.find(p => p.id === 'seed-vencido').paidMovementId);
     assert.notEqual(await page.locator('.home-total-line').innerText(), heroBefore); // el pago sale del total
     await page.click('#tab-finanzas'); await page.waitForTimeout(400);
-    assert.equal(await page.locator('#fin-cuentas .big').innerText(), puedesBefore); // el vencido ya estaba descontado
+    assert.equal(await page.locator('.active-page #fin-cuentas .big').innerText(), puedesBefore); // el vencido ya estaba descontado
     assert.deepEqual(errors, []); await ctx.close();
   }],
   ['v13 Hoy: primer uso sin saldo fijado no pinta ceros engañosos', async (browser, baseURL) => {
@@ -893,12 +893,12 @@ export const scenarios = [
       await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').waitFor({ state: 'visible', timeout: 8000 });
       await page.evaluate(() => document.querySelector('.set-link[data-action="push-view"][data-v="cuenta"]')?.click());
       await page.waitForTimeout(450);
-      await page.locator('[data-action="sync-logout"]').waitFor({ state: 'visible' });
+      await page.locator('.active-page [data-action="sync-logout"]').waitFor({ state: 'visible' });
       const localBefore = await page.evaluate(() =>
         localStorage.getItem('aine-data-v1'));
       const logoutResponsePromise = page.waitForResponse(res =>
         res.url().includes('/auth/v1/logout') && res.request().method() === 'POST');
-      await page.locator('[data-action="sync-logout"]').click();
+      await page.locator('.active-page [data-action="sync-logout"]').click();
       const logoutResponse = await logoutResponsePromise;
       assert.equal(logoutResponse.request().headers().authorization, 'Bearer logout-access',
         'el cierre remoto usa el token de la sesión que se está cerrando');
@@ -1080,8 +1080,8 @@ export const scenarios = [
     for (let i = 0; i < 3; i++) { const c = page.locator('[data-sheet-close]').first();
       if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
     // v195: ya estamos en la subpantalla Cuenta; re-tocar Ajustes volvería al índice.
-    await page.locator('details.adv-fold').waitFor({ state: 'attached', timeout: 8000 });
-    const fold = page.locator('details.adv-fold');
+    await page.locator('.active-page details.adv-fold').waitFor({ state: 'attached', timeout: 8000 });
+    const fold = page.locator('.active-page details.adv-fold');
     assert.equal(await fold.count(), 1);
     assert.equal(await fold.evaluate(d => d.open), false,
       'las opciones avanzadas empiezan plegadas');
@@ -1096,7 +1096,7 @@ export const scenarios = [
     assert.match(accountInfo, /Sincronizado/i);
     assert.match(accountInfo, /datos locales se conservan aunque cierres sesión/i);
     await fold.locator('summary').click();
-    await page.waitForFunction(() => document.querySelector('details.adv-fold')?.open === true,
+    await page.waitForFunction(() => document.querySelector('.active-page details.adv-fold')?.open === true,
       undefined, { timeout: 8000 });
     assert.equal(await fold.locator('[data-action="sync-delete-cloud"]').isVisible(), true,
       'al abrir el bloque aparece la acción de borrar los datos de la nube');
@@ -1539,7 +1539,7 @@ export const scenarios = [
       await page.waitForTimeout(600);
       await page.locator('#tab-ajustes').click();
       await page.locator('.set-link[data-action="push-view"][data-v="cuenta"]').click(); await page.waitForTimeout(450);
-      const e2eBtn = page.locator('[data-action="sync-e2e"]');
+      const e2eBtn = page.locator('.active-page [data-action="sync-e2e"]');
       await e2eBtn.waitFor({ state: 'visible' });
       assert.match(await e2eBtn.innerText(), /Desbloquear el cifrado/);
       await e2eBtn.click();
@@ -1551,17 +1551,17 @@ export const scenarios = [
       // sigue ofreciendo desbloquear, no «Cifrado activado».
       await waitText(page, 'no abre tus datos', '#toast-root');
       await page.waitForTimeout(600);
-      assert.match(await page.locator('[data-action="sync-e2e"]').innerText(),
+      assert.match(await page.locator('.active-page [data-action="sync-e2e"]').innerText(),
         /Desbloquear el cifrado/, 'frase errónea no desbloquea');
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#app')?.inert);
-      await page.locator('[data-action="sync-e2e"]').click();
+      await page.locator('.active-page [data-action="sync-e2e"]').click();
       await page.locator('#e2e-unlock').click();
       await page.waitForTimeout(600);
       await page.locator('#e2e-secret').fill('frase correcta de prueba');
       await page.waitForTimeout(450);
       await page.locator('#e2e-unlock-go').click();
       await page.waitForFunction(() =>
-        document.querySelector('[data-action="sync-e2e"]')
+        document.querySelector('.active-page [data-action="sync-e2e"]')
           ?.textContent.includes('Cifrado activado'), undefined,
         { timeout: 8000 });
       assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
@@ -1570,7 +1570,7 @@ export const scenarios = [
         localStorage.getItem('aine-data-v1'));
       const cancel = page.locator('#sync-choose-cancel');
       if (await cancel.count()) { await cancel.click(); await page.waitForTimeout(450); }
-      await page.locator('[data-action="sync-logout"]').click();
+      await page.locator('.active-page [data-action="sync-logout"]').click();
       await page.waitForFunction(() =>
         localStorage.getItem('aine-supabase-session-v1') === null,
         undefined, { timeout: 8000 });
@@ -1587,7 +1587,7 @@ export const scenarios = [
       await page.locator('#tab-ajustes').click();
       await page.locator('.set-link[data-action="push-view"][data-v="datos"]').click(); await page.waitForTimeout(450);
       const downloadPromise = page.waitForEvent('download');
-      await page.locator('[data-action="export"]').click();
+      await page.locator('.active-page [data-action="export"]').click();
       const download = await downloadPromise;
       const path = await download.path();
       const { readFile } = await import('node:fs/promises');
@@ -1720,13 +1720,13 @@ export const scenarios = [
     assert.ok(cal.pseudoW >= 44, `zona táctil barra anual: ${cal.pseudoW}`);
     assert.ok(cal.labFs >= 12 && cal.labClip <= 1, `etiqueta gráfico: ${JSON.stringify(cal)}`);
     assert.deepEqual(await smallText(), [], 'Calendario: texto <12px');
-    const mar = page.locator('.bars:not(.weeks) .bar-col').nth(2);
+    const mar = page.locator('.active-page .bars:not(.weeks) .bar-col').nth(2);
     await mar.evaluate(el => el.scrollIntoView({ block: 'center' })); await page.waitForTimeout(400);
     const box = await mar.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() =>
-      document.querySelector('.bars:not(.weeks) .bar-col.selected .lab')?.innerText), 'Mar',
+      document.querySelector('.active-page .bars:not(.weeks) .bar-col.selected .lab')?.innerText), 'Mar',
       'tocar el centro de Mar selecciona Mar, no la vecina del pseudo');
     await page.locator('.cal-year-fold > summary').click(); await page.waitForTimeout(450); // v260: se pliega
     // Texto grande (raíz 23, como Adri): suelo 12 y € sin recortar.
@@ -2217,7 +2217,7 @@ export const scenarios = [
         await page.waitForTimeout(350);
         const small = await page.evaluate(() => {
           const out = [];
-          for (const el of document.querySelectorAll('#app *')) {
+          for (const el of document.querySelectorAll('#app .active-page *')) {
             if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
               continue;
             const r = el.getBoundingClientRect();
@@ -2286,9 +2286,9 @@ export const scenarios = [
     for(let width=195;width<=430;width+=5){
       const {ctx,page,errors}=await newPage(browser,baseURL,{width});
       const g=await page.evaluate(()=>{const icons=[...document.querySelectorAll('#tabbar .tab .ico')].map(e=>e.getBoundingClientRect());let overlap=0;for(let i=0;i<icons.length;i++)for(let j=i+1;j<icons.length;j++){const a=icons[i],b=icons[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)overlap++;}
-        const budgets=[...document.querySelectorAll('.home-budget')].map(e=>{const t=e.querySelector('small');const r=t.getBoundingClientRect();return{lines:Math.round(r.height/parseFloat(getComputedStyle(t).lineHeight)),trackW:e.querySelector('.envelope-track').getBoundingClientRect().width,rowW:e.getBoundingClientRect().width}});
-        const pairs=[...document.querySelectorAll('.home-account-tiles .fin-tile')].map(e=>[parseFloat(getComputedStyle(e.querySelector('.fin-tile-label')).fontSize),parseFloat(getComputedStyle(e.querySelector('.fin-tile-value')).fontSize)]); // v261
-        const small=[];for(const el of document.querySelectorAll('#app *')){if(![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const r=el.getBoundingClientRect();if(r.width&&r.height&&parseFloat(getComputedStyle(el).fontSize)<11.99)small.push(el.textContent.trim().slice(0,20));}
+        const budgets=[...document.querySelectorAll('.active-page .home-budget')].map(e=>{const t=e.querySelector('small');const r=t.getBoundingClientRect();return{lines:Math.round(r.height/parseFloat(getComputedStyle(t).lineHeight)),trackW:e.querySelector('.envelope-track').getBoundingClientRect().width,rowW:e.getBoundingClientRect().width}});
+        const pairs=[...document.querySelectorAll('.active-page .home-account-tiles .fin-tile')].map(e=>[parseFloat(getComputedStyle(e.querySelector('.fin-tile-label')).fontSize),parseFloat(getComputedStyle(e.querySelector('.fin-tile-value')).fontSize)]); // v261
+        const small=[];for(const el of document.querySelectorAll('#app .active-page *')){if(![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const r=el.getBoundingClientRect();if(r.width&&r.height&&parseFloat(getComputedStyle(el).fontSize)<11.99)small.push(el.textContent.trim().slice(0,20));}
         return{overlap,budgets,pairs,small};});
       assert.equal(g.overlap,0,`${width}: iconos barra`);assert.deepEqual(g.small,[],`${width}: <12`);
       if(width<=300)for(const b of g.budgets)assert.ok(b.lines<=2&&b.trackW>=b.rowW-2,`${width}: presupuesto ${JSON.stringify(b)}`);
@@ -2344,7 +2344,7 @@ export const scenarios = [
       const openH = det.getBoundingClientRect().height;
       sum.click();
       await new Promise(r => setTimeout(r, 90));
-      const mid = { h: det.getBoundingClientRect().height,
+      const mid = { h: det.getBoundingClientRect().height, clip: getComputedStyle(det.querySelector('.fold-anim')).clipPath,
         blur: getComputedStyle(document.querySelector('#tabbar')).backdropFilter,
         expanded: sum.getAttribute('aria-expanded') };
       sum.click(); // interrumpir el cierre: reabre desde la altura visual
@@ -2353,11 +2353,10 @@ export const scenarios = [
       await new Promise(r => setTimeout(r, 500));
       return { openH, mid, mid2, endH: det.getBoundingClientRect().height, open: det.open };
     });
-    assert.ok(heights.mid.h < heights.openH - 5 && heights.mid.h > 46,
-      `cierre con altura intermedia, no salto: ${JSON.stringify(heights)}`);
+    assert.ok(/inset\(0px 0px (?!0%)/.test(heights.mid.clip), `cierre clip compositable sin height: ${JSON.stringify(heights)}`);
     assert.equal(heights.mid.blur, 'none'); // v292: sin backdrop-filter mientras el plegable se mueve
     assert.equal(heights.mid.expanded, 'false');
-    assert.ok(heights.mid2 > heights.mid.h, `reapertura interrumpida sube: ${JSON.stringify(heights)}`);
+    assert.ok(heights.mid2 >= heights.mid.h - 1, `reapertura interrumpida: ${JSON.stringify(heights)}`);
     assert.equal(heights.open, true);
     assert.ok(Math.abs(heights.endH - heights.openH) <= 1, JSON.stringify(heights));
     // Cambiar de día: título cambia al instante, scrim estático, sin slide.

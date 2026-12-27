@@ -1,3 +1,42 @@
+## aine-v288 · Banda superior sin gate frágil y diagnóstico del borde (Adri: reinstaló el icono y el degradado sigue)
+
+Hecho:
+- La banda #top-edge se pinta siempre, también en Safari, sobre
+  el padding vacío (contenido a safe+22): ya no depende de la
+  marca html[data-standalone=1] puesta una vez en theme-boot
+  dentro de un try/catch sin fallback, que sin marca la dejaba
+  a alto 0 y WebKit pintaba su blur de borde. Alto
+  max(safe-area-inset-top,18px), fondo literal opaco por tema
+  (#000 oscuro, #f2f2f7 claro, no var(--bg)), pointer-events
+  auto, opacity 1, visibility visible, transform none, z 47
+  bajo la compacta y las hojas.
+- Barra compacta al scroll del color literal de la página por
+  tema, sin backdrop, sombra ni degradado (antes rgb(28,28,30),
+  distinto de --bg #000); hairline y animación intactas, oculta
+  en reposo.
+- Re-marca standalone en app.js (applyTheme, cada render)
+  además de theme-boot.
+- Diagnóstico en Ajustes → Avanzado → Diagnóstico, fila «Borde
+  superior»: versión, data-standalone, navigator.standalone,
+  display-mode standalone, safe-area-inset-top medido con
+  sonda env(), meta status-bar-style, rect y fondo computado
+  de #top-edge, elementFromPoint en el centro a 4px e
+  innerHeight. Sin datos personales.
+- Test en rojo primero (tests/v288.test.mjs, 5 casos);
+  adaptados v285/v287/v233/v94 a la banda sin gate y a la
+  compacta literal.
+
+Parcial:
+- Veredicto en su iPhone (iOS 27.2.1) pendiente: solo tiene
+  que actualizar a v288, sin reinstalar el icono otra vez. Si
+  el degradado sigue, la fila «Borde superior» dice qué detecta
+  la app en su aparato; el siguiente paso sería actualizar iOS
+  (27.3 reduce el blur pronunciado, sin garantía de cero).
+
+No hecho:
+- Datos, formato, sync, Supabase/SQL producción, cifrado,
+  ledger y tombstones sin tocar.
+
 ## aine-v287 · Banda superior siempre opaca (Adri: degradado en v286)
 
 Hecho:

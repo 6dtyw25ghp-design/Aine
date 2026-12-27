@@ -133,7 +133,7 @@ export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reduced
 // (en Safari repintaba el cristal en cada frame: era el tirón).
 // Reduced-motion: nativo instantáneo.
 let foldAnimating = 0;
-export function animateFolds(root, onToggle) {
+export function animateFolds(root, onToggle, onBeforeOpen) {
   if (!root?.querySelectorAll) return;
   root.querySelectorAll('details').forEach(det => {
     if (det.dataset.foldBound) return;
@@ -142,68 +142,59 @@ export function animateFolds(root, onToggle) {
     det.dataset.foldBound = '1';
     summary.setAttribute('aria-expanded', String(det.open));
     let wrap = det.querySelector(':scope > .fold-anim');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.className = 'fold-anim';
-      [...det.childNodes].forEach(n => { if (n !== summary) wrap.append(n); });
-      det.append(wrap);
-    }
-    let anim = null, target = det.open;
+    if (!wrap) { wrap=document.createElement('div'); wrap.className='fold-anim';
+      [...det.childNodes].forEach(n=>{if(n!==summary)wrap.append(n)}); det.append(wrap); }
+    let anims=[], target=det.open, progress=det.open?1:0;
     summary.addEventListener('click', e => {
       if (e.target.closest('a,button,input,select,textarea')) return;
       if (reducedMotion() || !wrap.animate) {
-        requestAnimationFrame(() => summary.setAttribute('aria-expanded', String(det.open)));
-        return;
+        if (!det.open) onBeforeOpen?.(det);
+        requestAnimationFrame(()=>summary.setAttribute('aria-expanded',String(det.open))); return;
       }
       e.preventDefault();
-      const opening = !target;
-      target = opening;
-      onToggle?.(det, opening);
-      summary.setAttribute('aria-expanded', String(opening));
-      det.classList.toggle('fold-closing', !opening);
-      det.classList.toggle('fold-opening', opening);
-      if (!opening && wrap.contains(document.activeElement))
-        summary.focus({ preventScroll: true });
-      // En reposo el envoltorio es display:contents y su rect mide 0:
-      // medir tras poner fold-animating (block) o el cierre salta.
-      const wasAnimating = det.classList.contains('fold-animating');
-      det.open = true;
-      det.classList.add('fold-animating');
-      wrap.style.height = 'auto';
-      const full = wrap.scrollHeight;
-      const from = wasAnimating ? wrap.getBoundingClientRect().height
-        : opening ? 0 : full;
-      const to = opening ? full : 0;
-      if (Math.abs(to - from) < 1) {
-        anim?.cancel(); anim = null;
-        det.open = opening; wrap.style.height = '';
-        det.classList.remove('fold-closing', 'fold-opening', 'fold-animating');
-        return;
+      const opening=!target; target=opening;
+      if (opening) onBeforeOpen?.(det); // premontado en idle; fallback síncrono solo primera vez
+      onToggle?.(det,opening);
+      summary.setAttribute('aria-expanded',String(opening));
+      det.classList.toggle('fold-closing',!opening);
+      det.classList.toggle('fold-opening',opening);
+      if (!opening && wrap.contains(document.activeElement)) summary.focus({preventScroll:true});
+      const wasAnimating=det.classList.contains('fold-animating');
+      det.open=true; det.classList.add('fold-animating');
+      const full=wrap.scrollHeight;
+      const from=wasAnimating?progress:(opening?0:1), to=opening?1:0;
+      anims.forEach(a=>a.cancel()); anims=[];
+      if (!full || Math.abs(to-from)<.01) { progress=to; det.open=opening;
+        det.classList.remove('fold-closing','fold-opening','fold-animating'); return; }
+      foldAnimating++; document.body.classList.add('fold-animating','motion-animating');
+      const dur=Math.round(Math.min(400,Math.max(250,250+full*.18)));
+      const ease='cubic-bezier(0.2, 0, 0, 1)'; // Material emphasized
+      const clip=p=>`inset(0 0 ${(1-p)*100}% 0 round 0 0 20px 20px)`;
+      // Shared-axis Y + clip: layout final una vez; por frame solo
+      // clip/transform/opacity. Hermanos FLIP para que lo de abajo
+      // acompañe sin animar height ni relayout por frame.
+      anims.push(wrap.animate([
+        {clipPath:clip(from),opacity:String(.35+.65*from),transform:`translate3d(0,${(1-from)*-12}px,0)`},
+        {clipPath:clip(to),opacity:String(.35+.65*to),transform:`translate3d(0,${(1-to)*-12}px,0)`}],
+        {duration:dur,easing:ease,fill:'forwards'}));
+      let sib=det.nextElementSibling;
+      while(sib){ const el=sib; sib=sib.nextElementSibling;
+        el.classList.add('fold-flip');
+        anims.push(el.animate([
+          {transform:`translate3d(0,${(from-to)*full}px,0)`},
+          {transform:'translate3d(0,0,0)'}],{duration:dur,easing:ease,fill:'forwards'}));
       }
-      anim?.cancel(); // su done descuenta lo suyo al interrumpir
-      foldAnimating++;
-      document.body.classList.add('fold-animating');
-      const dist = Math.abs(to - from);
-      const dur = Math.round(Math.min(380, Math.max(250, 250 + dist * .28)));
-      anim = wrap.animate(
-        [{ height: `${from}px` }, { height: `${to}px` }],
-        { duration: dur, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
-      const mine = anim;
-      let settled = false;
-      const done = () => {
-        if (settled) return; settled = true;
-        // v280: cada animación descuenta la suya.
-        foldAnimating = Math.max(0, foldAnimating - 1);
-        if (!foldAnimating) document.body.classList.remove('fold-animating');
-        if (anim !== mine) return;
-        anim = null;
-        det.classList.remove('fold-closing', 'fold-opening', 'fold-animating');
-        wrap.style.height = '';
-        mine.cancel();
-        det.open = target;
-      };
-      mine.finished.then(done, done);
-      setTimeout(done, dur + 80); // red de seguridad: nunca atascada
+      progress=to;
+      const mine=anims; let settled=false;
+      const done=()=>{ if(settled)return; settled=true;
+        foldAnimating=Math.max(0,foldAnimating-1);
+        if(!foldAnimating)document.body.classList.remove('fold-animating','motion-animating');
+        if(anims!==mine)return; anims=[];
+        det.classList.remove('fold-closing','fold-opening','fold-animating');
+        det.querySelectorAll('.fold-flip').forEach(el=>el.classList.remove('fold-flip'));
+        let sib2=det.nextElementSibling; while(sib2){sib2.classList.remove('fold-flip');sib2=sib2.nextElementSibling;}
+        mine.forEach(a=>a.cancel()); det.open=target; };
+      mine[0].finished.then(done,done); setTimeout(done,dur+80);
     });
   });
 }
