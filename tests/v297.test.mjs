@@ -6,4 +6,4 @@ test('v297 keepalive misma caja y época validada al usar',()=>{const n=read('na
  assert.match(c,/\.nav-keepalive\{position:absolute/); assert.doesNotMatch(n,/schedulePrewarm\(40\)/); assert.match(n,/dataset\.epoch !== String\(epoch\)/);});
 test('v297 push saliente vuelve a keepalive',()=>{assert.match(read('app.js'),/onDone:.*navCache\.put/); assert.match(read('gestures.js'),/opts\.onDone/);});
 test('v298 atrás iOS 1:1 sin predictive Pixel',()=>{const g=read('gestures.js'); assert.match(g,/NAV_PARALLAX = 0\.30/); assert.doesNotMatch(g,/width \/ 20 - 8/);});
-test('v297 versión',()=>{assert.match(read('constants.js'),/aine-v300/);assert.match(read('sw.js'),/aine-v300/);});
+test('v297 versión',()=>{assert.match(read('constants.js'),/aine-v301/);assert.match(read('sw.js'),/aine-v301/);});

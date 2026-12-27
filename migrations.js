@@ -4,7 +4,8 @@
 // importLegacy/importBackup/buildState: el ciclo es solo de funciones
 // que se llaman en tiempo de ejecución, nunca al cargar el módulo.
 import { ENTRY_TOMBSTONE_COLLECTIONS, HOLIDAY_REGIONS, LIMITS,
-  MAX_ENTRY_STAMPS, MAX_ENTRY_TOMBSTONES, PROFILE, SCHEMA_VERSION, bankAccount,
+  MAX_CATEGORY_RENAMES, MAX_ENTRY_STAMPS, MAX_ENTRY_TOMBSTONES,
+  MAX_ROW_FIELD_STAMPS, PROFILE, SCHEMA_VERSION, bankAccount,
   emptyState, isDateStr, isLastDayRecurring, isPeriodStr, isTimeStr,
   normalizeBudgets, normalizeCategories, normalizeEveryMonths,
   normalizeText, numericValue, parseEUR, recurringDueDate, roundHalfAway,
@@ -32,7 +33,7 @@ const COLLECTIONS = ['accounts','cuentas','movements','money_movements','moneyMo
   'bote','bote_entries','boteEntries','tips','shifts','turnos','days','dias',
   'recurring','recurring_payments','recurringPayments','pagos_fijos',
   'scheduled','scheduled_payments','scheduledPayments','pagos_programados',
-  'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso','tombstones','entryTombstones'];
+  'hora','horas','hora_movements','horaMovements','bolsa','categories_gasto','categories_ingreso','tombstones','entryTombstones','categoryRenames'];
 const KNOWN = [...COLLECTIONS, 'categories','categorias','settings'];
 export function importLegacy(jsonText) {
   let parsed;
@@ -953,6 +954,76 @@ export function buildState(src) {
       t.c === 'anchorPeriod' && t.id === String(rec.id));
     const stamp = st.entryUpdatedAt?.['anchorPeriod:' + rec.id] || 0;
     if (tomb && tomb.at >= stamp) rec.anchorPeriod = null;
+  }
+
+  // Metadata opcional v301: marcas por campo, renombres y onboarding.
+  // Una Áine antigua la ignora al reconstruir; la nueva la conserva en
+  // copias/import/cifrado porque viaja dentro del estado.
+  if (src.rowFieldUpdatedAt && typeof src.rowFieldUpdatedAt === 'object' &&
+      !Array.isArray(src.rowFieldUpdatedAt)) {
+    /** @type {Record<string, Record<string, number>>} */ const clean = {}; let count = 0;
+    /** @type {Array<[string,string,number]>} */ const rows = [];
+    for (const [key, fields] of Object.entries(src.rowFieldUpdatedAt)) {
+      const i = key.indexOf(':');
+      if (i <= 0 || !['accounts','movements','bote','shifts','recurring','scheduled','hora'].includes(key.slice(0,i)) ||
+          key.length > 560 || !fields || typeof fields !== 'object' || Array.isArray(fields)) {
+        report.dropped.entryTombstones++; continue;
+      }
+      for (const [field, v] of Object.entries(fields)) {
+        const n = numericValue(v);
+        if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(field) || field === 'updatedAt' || n === null || n <= 0)
+          report.dropped.entryTombstones++;
+        else rows.push([key, field, Math.round(n)]);
+      }
+    }
+    rows.sort((a,b)=>Number(b[2])-Number(a[2]));
+    if (rows.length > MAX_ROW_FIELD_STAMPS)
+      report.dropped.entryTombstones += rows.length - MAX_ROW_FIELD_STAMPS;
+    for (const [key, field, n] of rows.slice(0, MAX_ROW_FIELD_STAMPS)) {
+      (clean[key] ||= {})[field] = n; count++;
+    }
+    if (count) st.rowFieldUpdatedAt = clean;
+  }
+  if (Array.isArray(src.categoryRenames)) {
+    const byKey = new Map();
+    for (const r of src.categoryRenames) {
+      const kind = r?.kind === 'ingreso' ? 'ingreso' : r?.kind === 'gasto' ? 'gasto' : null;
+      const from = str(r?.from, LIMITS.MAX_NAME_CHARS).trim();
+      const to = str(r?.to, LIMITS.MAX_NAME_CHARS).trim();
+      const atRaw = numericValue(r?.at);
+      if (!kind || !from || !to || normalizeText(from) === normalizeText(to)) {
+        report.dropped.entryTombstones++; continue;
+      }
+      const at = atRaw !== null && atRaw > 0 ? Math.round(atRaw) : null;
+      const key = kind + ':' + normalizeText(from), prev = byKey.get(key);
+      if (!prev || (at || 0) >= (prev.at || 0)) byKey.set(key, {kind, from, to, at});
+    }
+    const kept = [...byKey.values()].sort((a,b)=>(a.at||0)-(b.at||0));
+    if (kept.length > MAX_CATEGORY_RENAMES)
+      report.dropped.entryTombstones += kept.length - MAX_CATEGORY_RENAMES;
+    if (kept.length) st.categoryRenames = kept.slice(-MAX_CATEGORY_RENAMES);
+    // Aplicar al importar/cargar: filas con nombre antiguo pasan al
+    // destino solo si el antiguo ya no está en la lista.
+    for (const r of st.categoryRenames || []) {
+      if (st.categories[r.kind].some(c => normalizeText(c) === normalizeText(r.from))) continue;
+      const canonical = st.categories[r.kind].find(c => normalizeText(c) === normalizeText(r.to)) || r.to;
+      for (const row of [...st.movements, ...st.recurring, ...st.scheduled])
+        if ((row.kind === 'ingreso' ? 'ingreso' : 'gasto') === r.kind &&
+            normalizeText(row.category || 'Otros') === normalizeText(r.from))
+          row.category = canonical;
+      const budgets = st.settings?.budgets?.[r.kind];
+      if (budgets) {
+        const key = Object.keys(budgets).find(c => normalizeText(c) === normalizeText(r.from));
+        if (key) {
+          const cents = budgets[key]; delete budgets[key];
+          if (!Object.hasOwn(budgets, canonical)) budgets[canonical] = cents;
+        }
+      }
+    }
+  }
+  {
+    const n = numericValue(src.onboardedUpdatedAt);
+    if (n !== null && n > 0) st.onboardedUpdatedAt = Math.round(n);
   }
   st.onboarded = src.onboarded !== false;
   st.version = SCHEMA_VERSION; // migrado a la versión actual

@@ -80,7 +80,7 @@ test('v274-10 · E2E puede servir dist/ por entorno', () => {
   assert.match(src('README.md'), /AINE_E2E_ROOT=dist/);
 });
 
-test('v274-11 · versión aine-v300', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v300'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v300$/m);
+test('v274-11 · versión aine-v301', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v301'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

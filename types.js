@@ -46,6 +46,9 @@
  * @property {Array<object>} [tombstones] borrados de filas propagados por sync
  * @property {Array<object>} [entryTombstones] borrados de entradas (v299)
  * @property {Record<string, number>} [entryUpdatedAt] marcas por entrada (v299)
+ * @property {Record<string, Record<string, number>>} [rowFieldUpdatedAt] marcas por campo (v301)
+ * @property {Array<object>} [categoryRenames] renombres de categoría (v301)
+ * @property {number} [onboardedUpdatedAt] marca de onboarding (v301)
  * @property {object} [normalizeReport] informe transitorio de la última normalización (no se persiste como dato)
  */
 

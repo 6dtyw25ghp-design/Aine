@@ -1,5 +1,42 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v301
+
+## Bordes de sincronización: campos, renombres, cuentas y onboarding
+
+Hecho:
+- Marcas opcionales por campo (`rowFieldUpdatedAt`) dentro de
+  aine-data-v1/schema 2. Campos o unidades atómicas distintas de la
+  misma fila editados en dos aparatos se unen; el dinero no se mezcla
+  por mitades (importe/tipo/cuenta/fecha/enlace van juntos, igual que
+  saldo de cuenta y núcleo de bote/turno/pago). La misma unidad
+  cambiada en ambos manda la reciente y se cuenta en el aviso de
+  edición coincidente; empate o falta de marca sigue conflicto.
+- Renombres/borrados reasignados de categoría dejan mapa opcional
+  (`categoryRenames`): un movimiento o pago creado en otro aparato con
+  el nombre antiguo pasa al destino sin resucitar la categoría ni
+  cambiar importe; cadena de renombres y recreación posterior se
+  respetan. Presupuesto antiguo sigue al destino.
+- Si la fusión deja cero cuentas, ninguna Efectivo/Banco o referencias a una cuenta borrada, ya no se inventa
+  una cuenta sintética ni se remapean referencias huérfanas: queda
+  conflicto de cuentas y problema grave, así que sync no lo aplica en
+  silencio y la persona decide con copias previas.
+- `onboarded` lleva marca opcional: volver a false puede propagarse y
+  un true viejo no lo pisa; legado sin marca conserva el OR anterior.
+- Copias/import/export y cifrado conservan la metadata porque viaja
+  dentro del estado; validación, topes y oversized sin purga por edad.
+
+Parcial:
+- Aparato antiguo ignora la metadata nueva y al subir puede perderla;
+  degrada al comportamiento v300, sin dañar datos. Garantía completa
+  exige actualizar todos los aparatos.
+- Sin base común, la misma unidad de dinero sigue mandando la edición
+  reciente y contándose; no se inventa una base que no existe.
+- Veredicto iPhone de fluidez sigue pendiente; sin cambios de interfaz.
+
+No hecho:
+- Ledger, SQL/producción, workflows y cifras: intactos.
+
 # Cambios · aine-v300
 
 ## Enlaces y ancla: el dinero vivo no se poda
@@ -258,58 +295,6 @@ Parcial:
 - Veredicto en iPhone pendiente: debe bajar handler→frame y
   el primer frame total; si sigue, las filas nuevas de
   Fluidez dicen si manda dedo→handler o handler→frame.
-
-No hecho:
-- Datos, formato, cifras, sync, Supabase/SQL, ledger,
-  workflows y degradado superior sin tocar.
-
-# Cambios · aine-v293
-
-## Fluidez arquitectónica: vistas retenidas/precalentadas y diagnóstico (Adri: «Las animaciones siguen sin ir fluidas»)
-
-Hecho:
-- Causa medida (Chromium, 402×874, raíz 23px, CPU ×6, datos
-  realistas +900 movimientos): cada apertura reconstruía la
-  página entera con innerHTML en el tap. Hoy→Calendario
-  218 ms síncronos y 984 nodos; Calendario→Finanzas 311 ms y
-  2.057 nodos (120 filas swipe ≈15 nodos cada una); Ajustes
-  construía las seis subpantallas aunque solo se viera una;
-  el título compacto escribía variables CSS por frame de
-  scroll y un render de sync podía caer en mitad de la
-  animación.
-- Vistas retenidas y precalentadas en reposo (nav-cache.js):
-  pestañas y subpantallas de Ajustes se preparan en idle, una
-  por slice y solo sin interacción reciente; abrir intercambia
-  el nodo ya pintado. Invalidación por época al guardar datos
-  y por firma de UI por pestaña: nunca resucita cifras viejas.
-- Ajustes construye solo la subpantalla visible; Finanzas abre
-  con 30 filas (amplía de 60 en 60) y gráfico/categorías/
-  resúmenes plegados se montan al abrir el plegable, igual que
-  el Resumen del año de Calendario. Índice día→turno/bote una
-  vez por pintado en vez de buscar por celda.
-- Durante la animación: cero render de datos (sync diferido y
-  coalescido sin perder el guardado durable), cero variables
-  CSS por frame (título compacto con opacity/transform
-  directos y dedupe), cristal de la barra apagado también al
-  hacer scroll, blur del menú contextual apagado mientras la
-  hoja se mueve y will-change solo durante el movimiento.
-- Diagnóstico «Fluidez» en Ajustes → Avanzado → Diagnóstico:
-  toque→primer frame, frames >16/>34 ms y peor frame por
-  ruta técnica, solo en este aparato y sin datos personales.
-- Medido después (mismo perfil): Calendario 396 nodos,
-  Finanzas 758 nodos/49 KB de HTML (antes 2.057/126 KB),
-  trabajo síncrono del tap reducido en todas las aperturas.
-  Chromium con CPU ×6 no certifica el iPhone: queda el
-  veredicto de Adri y, si sigue mal, la fila «Fluidez».
-- app.js vuelve bajo su límite extrayendo nav-cache.js,
-  chrome.js y el cableado del probe; test en rojo primero
-  (`tests/v293.test.mjs`, 6 casos). v285 archivada (≤8).
-
-Parcial:
-- Veredicto en iPhone pendiente. El cristal de la barra sobre
-  scroll y el degradado inferior aprobado siguen siendo el
-  coste de composición restante; cambiarlos sería cambiar el
-  aspecto que Adri fijó, no una optimización invisible.
 
 No hecho:
 - Datos, formato, cifras, sync, Supabase/SQL, ledger,

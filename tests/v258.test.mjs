@@ -97,8 +97,8 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
   assert.match(css, /\.month-grid \.chip\{[^}]*min-width:0/);
 });
 
-test('v258-7 · versión aine-v300', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v300'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v300'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v300$/m);
+test('v258-7 · versión aine-v301', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v301'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

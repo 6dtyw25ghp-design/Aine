@@ -37,12 +37,14 @@ export function createStore(ctx) {
         // settings/categories que no son objeto): también es decisión de
         // Adri, no saneamiento silencioso que pise el texto al arrancar.
         const damaged = warnCorrupt && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
-          ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones','entryTombstones']
+          ['accounts','movements','bote','shifts','recurring','scheduled','hora','tombstones','entryTombstones','categoryRenames']
             .some(k => k in parsed && parsed[k] !== undefined && !Array.isArray(parsed[k])) ||
           ('settings' in parsed && parsed.settings != null &&
             (typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) ||
           ('categories' in parsed && parsed.categories != null &&
-            (typeof parsed.categories !== 'object' || Array.isArray(parsed.categories))));
+            (typeof parsed.categories !== 'object' || Array.isArray(parsed.categories))) ||
+          ('rowFieldUpdatedAt' in parsed && parsed.rowFieldUpdatedAt != null &&
+            (typeof parsed.rowFieldUpdatedAt !== 'object' || Array.isArray(parsed.rowFieldUpdatedAt))));
         if (warnCorrupt && !corrupt.raw && (damaged ||
             (parsed && typeof parsed === 'object' &&
              (Number(parsed.version) > M.SCHEMA_VERSION ||
