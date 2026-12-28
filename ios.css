@@ -509,7 +509,7 @@ html[data-theme="light"] .day-block{background:var(--white)}
 /* v218 S1: el trisquel va a 26px dentro del círculo (regla v218 arriba). */
 
 .segmented{border:0;background:var(--surface2);border-radius:10px;padding:2px;grid-auto-flow:column;grid-auto-columns:1fr}
-.movement-kind{grid-template-columns:repeat(3,1fr)}
+.movement-kind{grid-template-columns:1fr 1fr 1.22fr}
 .sheet-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;padding:0 16px;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px}
 .sheet-nav h2{font-size:1.0625rem;font-weight:600;text-align:center;margin:0;overflow-wrap:anywhere;text-wrap:balance}
 .day-nav-head .sheet-nav-btn{font-size:0.9375rem;white-space:nowrap}
@@ -919,7 +919,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 .sheet-head:not(.sheet-nav) .sheet-close{grid-column:3;justify-self:end}
 /* A2: «Transferencia» en una línea de 320 a 430, suelo 12px (A5). */
 @media (min-width:300px){
-  .movement-kind button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,4vw,0.9375rem);padding-inline:4px}
+  .movement-kind button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,3.75vw,0.9375rem);padding-inline:2px;letter-spacing:-.02em}
   .quick-actions button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,3.9vw,1rem)}
 }
 /* A1: hoja de dinero — bloques y teclas separados ≥8px. */
@@ -976,7 +976,7 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 @media (max-width:260px){
  #tabbar{left:8px;right:8px}
  #tabbar .tabs{padding-inline:2px}
- #tabbar .tab{min-width:44px;padding-inline:0}
+ #tabbar .tab{min-width:0;padding-inline:0}
 }
 @media (min-height:741px){
  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount)}
