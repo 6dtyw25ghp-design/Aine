@@ -36,11 +36,19 @@ export function spendEvolution(st, today, f = M.forecast(st, today)) {
 
 /** Totales de ingresos/gastos de los últimos n meses (Bloque D1).
  *  Pura, reutiliza monthSummary; meses vacíos salen a cero.
- *  @param {any} st @param {number} n @param {string} today */
-export function monthlyTotals(st, n = 6, today = M.todayStr()) {
-  const period = today.slice(0,7), out = [];
+ *  El mes final del gráfico y la fecha efectiva de corte van
+ *  separados: ver un mes pasado no adelanta ni retrasa «hoy», y lo
+ *  futuro respecto a hoy sigue sin contar. La llamada antigua con
+ *  una fecha completa conserva su significado (ese mes, ese corte).
+ *  @param {any} st @param {number} n
+ *  @param {string} [endPeriod] periodo YYYY-MM o fecha legacy
+ *  @param {string} [today] fecha efectiva YYYY-MM-DD */
+export function monthlyTotals(st, n = 6, endPeriod = M.todayStr(), today) {
+  const period = endPeriod.slice(0,7);
+  const effectiveToday = today || (endPeriod.length > 7 ? endPeriod : M.todayStr());
+  const out = [];
   for (let i = Math.max(1,n)-1; i >= 0; i--) {
-    const p = M.addPeriods(period, -i), ms = M.monthSummary(st, p, today);
+    const p = M.addPeriods(period, -i), ms = M.monthSummary(st, p, effectiveToday);
     out.push({ period: p, entra: ms.entra, sale: ms.sale, queda: ms.queda,
       boteCents: ms.bote.totalCents });
   }

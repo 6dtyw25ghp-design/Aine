@@ -77,7 +77,7 @@ test('v234 muelle: keyframes WAAPI en compositor, interrumpible, antes del rende
 });
 
 test('v234 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v310'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v310'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v303$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v311'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v311'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v311$/m);
 });

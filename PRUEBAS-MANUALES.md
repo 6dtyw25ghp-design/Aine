@@ -1,9 +1,16 @@
-# Pruebas manuales de Áine (estado aine-v310)
+# Pruebas manuales de Áine (estado aine-v311)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v311 · Fase 1 gráfico (pendiente veredicto iPhone de Adri)
+
+- [ ] Finanzas → Ingresos y gastos · 6 meses: el mes actual suma
+      lo ocurrido después del día 15 y no suma movimientos futuros.
+- [ ] Al ver un mes pasado, el gráfico termina en ese mes y sus
+      cifras están completas.
 
 ## v303 · arranque al apoyar (pendiente veredicto iPhone de Adri)
 

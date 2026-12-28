@@ -27,6 +27,6 @@ test('v269-2 · los módulos que faltaban en main llevan su cambio', () => {
 });
 
 test('v269-3 · versión aine-v301 en constants y service worker', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v310'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v310'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v311'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v311'/);
 });

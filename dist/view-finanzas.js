@@ -184,7 +184,7 @@ export function createViewFinanzas(ctx) {
       <div class="fold-body" data-lazy-body></div></details>
     </section>
 `;
-    const chartRows = monthlyTotals(getState(), 6, `${getFinMonth()}-15`);
+    const chartRows = monthlyTotals(getState(), 6, getFinMonth(), today());
     const chartMax = Math.max(1, ...chartRows.flatMap(r=>[r.entra,r.sale]));
     // v195 (fase 3): un mes atípico aplastaba el resto. Si el máximo
     // supera el doble de la mediana de los valores no nulos, la escala

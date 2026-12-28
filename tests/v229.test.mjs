@@ -16,7 +16,7 @@ test('v229 Tipo: rejilla 3×2 uniforme con letra acotada por ancho', () => {
 });
 
 test('v229 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v310'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v310'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v303$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v311'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v311'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v311$/m);
 });
