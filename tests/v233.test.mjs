@@ -36,7 +36,7 @@ test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => 
 });
 
 test('v233 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v308'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v308'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v309'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v309'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v302$/m);
 });

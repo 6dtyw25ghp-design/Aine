@@ -1,3 +1,17 @@
+## aine-v309 · Calendario siempre con relleno
+
+Hecho:
+- Decisión de Adri: el calendario se ve con relleno por defecto y
+  la opción «Puntos» desaparece de Ajustes → Apariencia.
+- Una preferencia local guardada en «puntos» se migra a «relleno»
+  al arrancar y al guardar preferencias; sin tocar datos, cifras,
+  sincronización ni cifrado. Finde marcado sin atenuar y formas de
+  leyenda se conservan.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 ## aine-v308 · Aviso de copia estrecho sin desborde
 
 Hecho:
@@ -191,38 +205,3 @@ Parcial:
 No hecho:
 - Ledger, SQL/producción Supabase y workflows: sin tocar, como
   estaba acordado. Barra inferior y degradado superior: intactos.
-
-## aine-v301 · Bordes de sincronización: campos, renombres, cuentas y onboarding
-
-Hecho:
-- Marcas opcionales por campo (`rowFieldUpdatedAt`) dentro de
-  aine-data-v1/schema 2. Campos o unidades atómicas distintas de la
-  misma fila editados en dos aparatos se unen; el dinero no se mezcla
-  por mitades (importe/tipo/cuenta/fecha/enlace van juntos, igual que
-  saldo de cuenta y núcleo de bote/turno/pago). La misma unidad
-  cambiada en ambos manda la reciente y se cuenta en el aviso de
-  edición coincidente; empate o falta de marca sigue conflicto.
-- Renombres/borrados reasignados de categoría dejan mapa opcional
-  (`categoryRenames`): un movimiento o pago creado en otro aparato con
-  el nombre antiguo pasa al destino sin resucitar la categoría ni
-  cambiar importe; cadena de renombres y recreación posterior se
-  respetan. Presupuesto antiguo sigue al destino.
-- Si la fusión deja cero cuentas, ninguna Efectivo/Banco o referencias a una cuenta borrada, ya no se inventa
-  una cuenta sintética ni se remapean referencias huérfanas: queda
-  conflicto de cuentas y problema grave, así que sync no lo aplica en
-  silencio y la persona decide con copias previas.
-- `onboarded` lleva marca opcional: volver a false puede propagarse y
-  un true viejo no lo pisa; legado sin marca conserva el OR anterior.
-- Copias/import/export y cifrado conservan la metadata porque viaja
-  dentro del estado; validación, topes y oversized sin purga por edad.
-
-Parcial:
-- Aparato antiguo ignora la metadata nueva y al subir puede perderla;
-  degrada al comportamiento v300, sin dañar datos. Garantía completa
-  exige actualizar todos los aparatos.
-- Sin base común, la misma unidad de dinero sigue mandando la edición
-  reciente y contándose; no se inventa una base que no existe.
-- Veredicto iPhone de fluidez sigue pendiente; sin cambios de interfaz.
-
-No hecho:
-- Ledger, SQL/producción, workflows y cifras: intactos.

@@ -287,9 +287,6 @@ export function createActions(ctx) {
   theme: el => dispatch({ undo: false, persist: false, mutate: () => {
     prefs.theme = ['dark','light','system'].includes(el.dataset.v) ? el.dataset.v : 'dark';
     savePrefs(); } }),
-  'cal-style': el => dispatch({ undo: false, persist: false, mutate: () => {
-    prefs.calStyle = el.dataset.v === 'relleno' ? 'relleno' : 'puntos'; savePrefs();
-    document.documentElement.dataset.cal = prefs.calStyle; } }),
   vibration: el => dispatch({ undo: false,
     mutate: () => { getState().settings.vibration = !getState().settings.vibration; },
     after: () => vibrate() }),

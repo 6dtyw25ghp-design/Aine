@@ -16,7 +16,7 @@
 // (detail 0) nunca se suprime y sigue actuando como siempre.
 export const EARLY_ACTIONS = new Set([
   'push-view', 'pop-view', 'goto', 'search',
-  'cal-view', 'cal-style', 'theme', 'fin-cat-kind',
+  'cal-view', 'theme', 'fin-cat-kind',
   'month', 'fin-month', 'today', 'cal-week', 'cal-week-today',
   'chart-month', 'fin-chart-month',
   'fin-filters', 'fin-pending', 'fin-clear-filters', 'fin-more', 'hora-more',

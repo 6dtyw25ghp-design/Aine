@@ -63,8 +63,8 @@ function arranque({ data = null, prefs = null, oscuro = true, localStorageRoto =
   return { ...dataset, themeColor: meta.content, statusBar: statusMeta.content };
 }
 
-test('v100 · theme-boot: sin datos ni preferencias arranca en oscuro con el calendario en «Puntos»', () => {
-  assert.deepEqual(arranque(), { theme: 'dark', cal: 'puntos', themeColor: '#000000', statusBar: 'default' });
+test('v100 · theme-boot: sin datos ni preferencias arranca en oscuro con el calendario en «Relleno» (v309)', () => {
+  assert.deepEqual(arranque(), { theme: 'dark', cal: 'relleno', themeColor: '#000000', statusBar: 'default' });
 });
 
 test('v100 · theme-boot: la preferencia «Relleno» y el tema claro se aplican a la vez, cada uno por su lado', () => {
@@ -77,22 +77,20 @@ test('v100 · theme-boot: la preferencia «Relleno» y el tema claro se aplican 
 test('v100 · theme-boot: datos o preferencias dañados no impiden aplicar lo demás', () => {
   assert.deepEqual(arranque({ data: '{roto', prefs: JSON.stringify({ calStyle: 'relleno' }) }),
     { theme: 'dark', cal: 'relleno', themeColor: '#000000', statusBar: 'default' });
-  assert.equal(arranque({ prefs: '{roto' }).cal, 'puntos');
-  assert.equal(arranque({ prefs: JSON.stringify({ calStyle: 'otra-cosa' }) }).cal, 'puntos');
+  assert.equal(arranque({ prefs: '{roto' }).cal, 'relleno');
+  assert.equal(arranque({ prefs: JSON.stringify({ calStyle: 'puntos' }) }).cal, 'relleno'); // v309 migra
   // Sin acceso al almacén también se escribe el valor por defecto, no se deja el atributo sin fijar.
   const sinAlmacen = arranque({ localStorageRoto: true });
-  assert.equal(sinAlmacen.cal, 'puntos');
+  assert.equal(sinAlmacen.cal, 'relleno');
   assert.equal(sinAlmacen.theme, 'dark'); // el tema cae a su valor por defecto aunque el almacén falle
 });
 
-test('[texto] v100 · el bloque del calendario va después del tema y fuera del bucle de lectura', () => {
-  assert.ok(boot.indexOf('aine-prefs-v1') > boot.indexOf('dataset.theme'));
-  assert.doesNotMatch(boot.slice(boot.indexOf('for (var i'), boot.indexOf('var t = ')), /aine-prefs-v1/);
+test('[texto] v100 · el calendario relleno se fija tras el tema (v309)', () => {
+  assert.ok(boot.indexOf("dataset.cal = 'relleno'") > boot.indexOf('dataset.theme'));
 });
 
-test('[texto] v100 · capturas.mjs también saca Hoy y Calendario en «Relleno» desde el selector real de Ajustes', () => {
+test('[texto] v100 · capturas.mjs saca Hoy y Calendario en «Relleno» sin selector (v309)', () => {
   const c = read('tests/e2e/capturas.mjs');
-  assert.match(c, /\[data-action="cal-style"\]\[data-v="relleno"\]/);
-  assert.match(c, /\[data-action="cal-style"\]\[data-v="puntos"\]/);
+  assert.doesNotMatch(c, /cal-style/);
   assert.match(c, /-relleno\.png/);
 });

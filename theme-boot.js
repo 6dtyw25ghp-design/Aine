@@ -39,11 +39,6 @@
     if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default';
   } catch (e) {}
 })();
-(function () {
-  let cal = 'puntos';
-  try {
-    const p = JSON.parse(localStorage.getItem('aine-prefs-v1') || 'null');
-    if (p && p.calStyle === 'relleno') cal = 'relleno';
-  } catch (e) {}
-  document.documentElement.dataset.cal = cal;
-})();
+// v309 (Adri): calendario siempre con relleno; una preferencia
+// antigua «puntos» se migra al leerla, sin tocar datos ni sync.
+document.documentElement.dataset.cal = 'relleno';

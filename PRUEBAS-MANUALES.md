@@ -1,4 +1,4 @@
-# Pruebas manuales de Áine (estado aine-v308)
+# Pruebas manuales de Áine (estado aine-v309)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:

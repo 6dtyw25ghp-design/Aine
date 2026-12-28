@@ -1851,11 +1851,12 @@ export const scenarios = [
       assert.equal(card.paddingLeft, '4px'); // v201: la tarjeta cede aire lateral (8px 4px)
       const day = await cs(page, '.cal .day', ['paddingLeft', 'paddingRight']);
       assert.equal(day.paddingLeft, '2px'); assert.equal(day.paddingRight, '2px'); // v260 celdas con aire
+      // v309: relleno fijo, sin selector Puntos/Relleno en Ajustes.
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.cal), 'relleno');
       await page.click('#tab-ajustes'); await page.waitForTimeout(350);
       await page.locator('.set-link[data-action="push-view"][data-v="apariencia"]').click();
       await page.waitForTimeout(450);
-      await page.click('[data-action="cal-style"][data-v="relleno"]');
-      await page.waitForTimeout(300);
+      assert.equal(await page.locator('[data-action="cal-style"]').count(), 0);
       await page.evaluate(() => document.querySelector('#tab-calendario')?.click());
       await page.waitForTimeout(400);
       const todayNum = await cs(page, '.cal .day.today .num', ['backgroundColor', 'boxShadow']);

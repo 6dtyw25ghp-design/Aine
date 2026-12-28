@@ -41,8 +41,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v308'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v308'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v309'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v309'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {

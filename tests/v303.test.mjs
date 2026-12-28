@@ -43,7 +43,7 @@ test('v303 sonda schema 3: dwell y segmentos separados, sin ceros fabricados', a
     { route: 'plegable', tapToFirstMs: 0 },
   ])]]);
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v308' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v309' });
   assert.deepEqual(log.read(), []);
   log.record(r);
   assert.equal(log.read()[0].schema, 3);
@@ -62,7 +62,7 @@ test('v303 plegable: primer frame real (handler y DOM marcados al togglear)', ()
 test('v303 early-tap: solo acciones seguras idempotentes, sin guardar/borrar/switch', async () => {
   const { EARLY_ACTIONS, isEarlyAction } = await import('../early-tap.js');
   for (const a of ['push-view', 'pop-view', 'goto', 'search', 'cal-view',
-    'cal-style', 'theme', 'fin-cat-kind', 'month', 'fin-month', 'today'])
+    'theme', 'fin-cat-kind', 'month', 'fin-month', 'today'])
     assert.equal(isEarlyAction(a), true, a);
   for (const a of ['vibration', 'gestures-toggle', 'bote-income', 'spend-horizon',
     'delete-movement', 'delete-payment', 'unpay', 'skip-payment', 'pay',
@@ -185,8 +185,8 @@ test('v303 punto 8: scripts/capturas antiguos fuera, runtime/tests vivos intacto
 });
 
 test('v303 versión y registros', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v308'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v308'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v309'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v309'/);
   assert.match(read('index.html'), /early-tap\.js/);
   assert.match(read('sw.js'), /'early-tap\.js'/);
 });

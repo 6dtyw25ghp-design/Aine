@@ -191,7 +191,7 @@ export function installFrameProbe(doc, frameProbe, fillLazyFold) {
     if (!el) return '';
     if (el.tagName === 'SUMMARY') return 'plegable';
     if (el.hasAttribute('data-sheet-close')) return 'hoja:cerrar';
-    if (['push-view','pop-view','cal-view','theme','cal-style','fin-cat-kind','goto','search'].includes(el.dataset.action))
+    if (['push-view','pop-view','cal-view','theme','fin-cat-kind','goto','search'].includes(el.dataset.action))
       return `${el.dataset.action}:${el.dataset.v || el.dataset.scroll || ''}`;
     return '';
   };

@@ -98,25 +98,19 @@ const ctxAjustes = prefs => ({ getState: () => { const s = M.emptyState(); s.onb
   safeGet: () => String(Date.now()), syncPill: () => '', syncStatusText: () => 'Al día', syncClient: { session: null },
   getCatKind: () => 'gasto', readHistory: () => [], localHolidayEntries: () => [], e2eState: () => 'off',
   getSubView: () => 'apariencia' }); // v195: subpantalla Apariencia
-const activo = (html, v) => new RegExp(`data-action="cal-style" data-v="${v}" class="active"`).test(html);
 
-test('v94 · Ajustes ofrece Puntos y Relleno; Puntos es el valor por defecto y Relleno se recuerda', () => {
-  for (const prefs of [{}, { calStyle: 'puntos' }, { calStyle: 'cualquier-cosa' }, undefined]) {
+test('v94 · Ajustes ya no ofrece Puntos/Relleno: relleno fijo desde v309', () => {
+  for (const prefs of [{}, { calStyle: 'puntos' }, { calStyle: 'relleno' }, undefined]) {
     const html = createViewAjustes(ctxAjustes(prefs)).renderAjustes();
-    assert.ok(activo(html, 'puntos') && !activo(html, 'relleno'), JSON.stringify(prefs));
+    assert.doesNotMatch(html, /data-action="cal-style"|>Puntos<|>Relleno</, JSON.stringify(prefs));
   }
-  const html = createViewAjustes(ctxAjustes({ calStyle: 'relleno' })).renderAjustes();
-  assert.ok(activo(html, 'relleno') && !activo(html, 'puntos'));
-  assert.doesNotMatch(html, /\bundefined\b|\bNaN\b/);
 });
 
-test('[texto] v94 · la preferencia es local y se aplica antes del primer pintado y al cambiarla', () => {
-  assert.ok(read('theme-boot.js').includes("localStorage.getItem('aine-prefs-v1')"));
-  assert.ok(read('theme-boot.js').includes('document.documentElement.dataset.cal = cal'));
-  assert.match(read('chrome.js'), /document\.documentElement\.dataset\.cal = prefs\.calStyle === 'relleno'/);
-  assert.match(read('actions.js'), /'cal-style': el => dispatch\(\{ undo: false, persist: false/);
-  assert.match(read('store.js'), /calStyle: prefs\.calStyle === 'relleno' \? 'relleno' : 'puntos'/);
-  // No es un dato de la app: no entra en settings ni en el esquema que se sincroniza.
+test('[texto] v94 · la preferencia local migra a relleno antes del primer pintado (v309)', () => {
+  assert.match(read('theme-boot.js'), /dataset\.cal = 'relleno'/);
+  assert.match(read('chrome.js'), /dataset\.cal = 'relleno'/);
+  assert.doesNotMatch(read('actions.js'), /'cal-style'/);
+  assert.match(read('store.js'), /prefs\.calStyle = 'relleno'/);
   assert.doesNotMatch(read('model.js'), /calStyle/);
 });
 

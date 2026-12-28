@@ -172,8 +172,9 @@ export function createStore(ctx) {
     // weekOpen:false era el defecto viejo guardado sin elegir, así que se
     // ignora; solo cierra quien la cierra desde v213 (weekClosed).
     prefs.weekOpen = prefs.weekClosed !== true; prefs.calcOpen = !!prefs.calcOpen;
-    // v94: aspecto del calendario, pref de este aparato (no dato ni sync): 'puntos' o 'relleno'.
-    prefs.calStyle = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
+    // v309: calendario siempre con relleno; «puntos» guardado se
+    // migra en esta pref local (no dato ni sync).
+    prefs.calStyle = 'relleno';
     const localTheme = safeGet('aine-theme');
     prefs.theme = ['dark','light','system'].includes(localTheme) ? localTheme
       : ['dark','light','system'].includes(prefs.theme) ? prefs.theme
@@ -591,7 +592,7 @@ export function createStore(ctx) {
       warning: [autoWarning, mirrorWarning].filter(Boolean).join(' '), mirrorWarning,
       localLimit: Math.max(estimateLocalStorageLimit(estimate), localChars), estimate };
   };
-  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: prefs.calStyle === 'relleno' ? 'relleno' : 'puntos', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, lastMovement: prefs.lastMovement || {}, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
+  const savePrefs = () => { try { const theme=['dark','light','system'].includes(prefs.theme)?prefs.theme:'dark'; localStorage.setItem('aine-theme',theme); localStorage.setItem(PREF_KEY, JSON.stringify({ tab: getTab(), calcOpen: prefs.calcOpen, weekClosed: !prefs.weekOpen, calStyle: 'relleno', calView: prefs.calView === 'semana' ? 'semana' : 'mes', backupRemindAt: prefs.backupRemindAt || 0, lastMovement: prefs.lastMovement || {}, theme })); localStorage.removeItem(LEGACY_PREF_KEY); } catch { /* preferencias no críticas */ } };
   return {
     STORE_KEY, LEGACY_STORE_KEY, safeGet, loadJSON, ensureStateShape, saveAutoBackup, autoBackupMeta,
     initAutoBackups, getAutoBackups, autoBackupInfo, storageUsage,
