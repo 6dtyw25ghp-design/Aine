@@ -130,17 +130,36 @@ export const appText = page => page.locator('#app').innerText();
 export const sheetText = page => page.locator('#sheet-root').innerText();
 export const storedState = page => page.evaluate(() =>
   JSON.parse(localStorage.getItem('aine-data-v1')));
+// v302: espera por condición (waitForFunction), nunca timeout ciego
+// para afirmar; si expira, el error trae lo observado en pantalla.
+export async function waitForObserved(page, fn, arg, { timeout = 8000,
+    description = 'condición' } = {}) {
+  try {
+    await page.waitForFunction(fn, arg, { timeout });
+  } catch (e) {
+    let observed = '';
+    try {
+      observed = await page.evaluate(() =>
+        (document.body?.innerText || '').replace(/\s+/g, ' ').slice(0, 600));
+    } catch { observed = '(sin texto observable)'; }
+    throw new Error(
+      `Esperando ${description} (${timeout} ms). Observado: «${observed}»`);
+  }
+}
 export async function waitText(page, text, where = '#app') {
-  await page.waitForFunction(({ t, w }) =>
+  await waitForObserved(page, ({ t, w }) =>
     document.querySelector(w)?.innerText.includes(t), { t: text, w: where },
-    { timeout: 8000 });
+    { description: `texto «${text}» en ${where}` });
 }
 // Barrido anti-undefined: ninguna pestaña puede pintar undefined/NaN
 // (el P0 de la Fase 0 v9) ni lanzar errores de página.
 export async function sweepUndefined(page, errors) {
   for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes']) {
     await page.click(`#tab-${tab}`);
-    await page.waitForTimeout(350);
+    await waitForObserved(page, t =>
+      document.querySelector(`#tab-${t}`)?.classList.contains('active') ||
+      document.querySelector(`#tab-${t}`)?.getAttribute('aria-selected') === 'true',
+      tab, { description: `pestaña ${tab} activa` });
     const text = await page.locator('body').innerText();
     if (/\bundefined\b|\bNaN\b/.test(text))
       throw new Error(`undefined/NaN visible en la pestaña ${tab}`);

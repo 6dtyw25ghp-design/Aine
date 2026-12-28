@@ -1,3 +1,37 @@
+## aine-v294 · Primer frame sin espera (captura Fluidez de Adri en v293: «Yo lo sigo notando todo con lag»)
+
+Hecho:
+- Lectura de su iPhone: durante la animación casi no hay frames
+  graves (>34 ms: 0-1; peor 17-43 ms), el lag es el arranque:
+  primer frame 30-48 ms en pestañas, Añadir y push Dinero.
+- Causas: la sonda nacía en pointerup/click y esperaba al
+  segundo rAF (sumaba un frame); el prewarm se cancelaba en
+  cada pointerdown y tardaba 1,6 s en arrancar, así que en uso
+  seguido la caché estaba vacía; las vistas precalentadas vivían
+  desmontadas (layout/pintura al insertar); navegar capturaba
+  tecleados y segmentados de la vista saliente; los binds se
+  diferían al frame 2-3 compitiendo con el arranque; la barra
+  medía geometría (layout forzado) en cada pointerdown; las
+  hojas montaban binds pesados antes del primer frame.
+- Arreglo: sonda desde pointerdown separando dedo→handler y
+  handler→frame, primer rAF, >25 ms y Hz estimado; prewarm a
+  350 ms, slices de 80 ms, sin cancelarse al tocar e incluye
+  Avanzado; precalentadas montadas inertes fuera de pantalla;
+  navegación sin captura saliente; binds tras la animación;
+  geometría de barra cacheada; hojas animan y montan después;
+  resaltado al tocar inmediato.
+- Test en rojo primero (tests/v294.test.mjs, 4 casos). v286
+  archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente: debe bajar handler→frame y
+  el primer frame total; si sigue, las filas nuevas de
+  Fluidez dicen si manda dedo→handler o handler→frame.
+
+No hecho:
+- Datos, formato, cifras, sync, Supabase/SQL, ledger,
+  workflows y degradado superior sin tocar.
+
 ## aine-v293 · Fluidez arquitectónica: vistas retenidas/precalentadas y diagnóstico (Adri: «Las animaciones siguen sin ir fluidas»)
 
 Hecho:

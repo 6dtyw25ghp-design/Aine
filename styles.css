@@ -191,9 +191,9 @@ html[data-theme="light"] .segmented button.active{background:var(--white);box-sh
 .month-nav.standalone .title{font-size:var(--fs-base);font-weight:600}
 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;touch-action:pan-y}
-.day-blank{display:block;height:56px}
+.day-blank{display:block;min-height:56px} /* v302: crece con la fila */
 .day{
-  position:relative;height:56px;min-height:56px;border-radius:var(--radius-16);padding:6px 2px;text-align:center;
+  position:relative;min-height:56px;border-radius:var(--radius-16);padding:6px 2px;text-align:center;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;
   background:color-mix(in srgb,var(--surface2) 40%,transparent);color:var(--text);overflow:hidden;
   border:1.5px solid transparent;
@@ -203,7 +203,7 @@ html[data-theme="light"] .segmented button.active{background:var(--white);box-sh
   white-space:nowrap;letter-spacing:-.03em;max-width:100%}
 .day .meta.amt{font-size:var(--fs-xs);font-weight:800;opacity:1}
 .day .meta.word{font-size:var(--fs-xs);font-weight:700}
-.week-strip .day{height:74px;min-height:74px;padding:6px 2px;background:var(--surface2)}
+.week-strip .day{min-height:74px;padding:6px 2px;background:var(--surface2)}
 
 .week-strip .day .num{font-size:var(--fs-xl);font-weight:800;width:28px;height:28px}
 

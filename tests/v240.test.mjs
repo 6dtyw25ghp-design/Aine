@@ -38,7 +38,7 @@ test('v240 la geometría mide los centros de los botones', () => {
 });
 
 test('v240 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v301'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v302'/);
   assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

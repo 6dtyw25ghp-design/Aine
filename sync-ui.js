@@ -4,7 +4,8 @@ import * as M from './model.js';
 import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eCloudProblem,
   syncRetryDelay, syncErrorInfo } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
-  encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, passphraseBits, MIN_PASSPHRASE } from './crypto.js';
+  encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, passphraseBits, MIN_PASSPHRASE,
+  createPassphraseVerifier, verifyPassphraseVerifier, recoverPassphraseFromRec } from './crypto.js';
 import { $, esc, announce, icon, sepCorto } from './util.js';
 import { createLedgerObservation } from './ledger-observe.js';
 import { createLedgerQueue } from './ledger-queue.js';
@@ -82,6 +83,7 @@ export function createSyncUI(ctx) {
   // Cifrado E2E (Fase 3.3): la frase vive solo en memoria; al recargar
   // hay que desbloquear. e2eEnvelope conserva `rec` entre subidas.
   let e2ePassphrase = '', e2eEnvelope = null, e2eSession = null;
+  let e2eProvenPassphrase = ''; // v302 A4: frase ya demostrada en memoria
   // v248 (P0-4): la intención de activar/desactivar el cifrado vive en
   // los metadatos locales de sync (aine-sync-meta-v1, no viajan en el
   // formato de datos) hasta que la subida en el nuevo formato se
@@ -100,10 +102,43 @@ export function createSyncUI(ctx) {
   // de recuperación) de la anterior y podía cifrar lo de B con lo de A.
   let e2eOwnerId = '';
   const clearE2EMemory = () => {
-    e2ePassphrase = ''; e2eSession = null; e2eEnvelope = null;
+    e2ePassphrase = ''; e2eProvenPassphrase = '';
+    e2eSession = null; e2eEnvelope = null;
     e2eOwnerId = '';
     setPendingEncryptUpload(false);
-    syncClient.setMeta({ pendingE2ERecovery: null });
+    syncClient.setMeta({ pendingE2ERecovery: null, pendingE2EVerifier: null });
+  };
+  // v302 A4: antes de reutilizar `rec` hay que demostrar la frase:
+  // contra el verificador seguro persistido o recuperándola con el
+  // código. Sin demostración no se sube (frase errónea o el propio
+  // código tecleado como frase rompían `rec` en silencio). Legacy sin
+  // verificador: solo el código demuestra la frase.
+  const provePendingPassphrase = async candidate => {
+    const rec = e2eEnvelope?.rec || syncMeta().pendingE2ERecovery || null;
+    if (!rec) return candidate;
+    if (candidate && candidate === e2eProvenPassphrase) return candidate;
+    const verifier = syncMeta().pendingE2EVerifier || null;
+    const looksCode = /^[A-Za-z0-9]{4}(-[A-Za-z0-9]{4}){5}$/.test(candidate.trim());
+    const tryVerifier = async () => verifier &&
+      await verifyPassphraseVerifier(verifier, candidate) ? candidate : null;
+    const tryCode = async () => {
+      try {
+        const recovered = await recoverPassphraseFromRec(rec, candidate);
+        if (verifier && !await verifyPassphraseVerifier(verifier, recovered))
+          return null;
+        return recovered;
+      } catch { return null; }
+    };
+    const proven = looksCode
+      ? (await tryCode()) || (await tryVerifier())
+      : (await tryVerifier()) || (await tryCode());
+    if (!proven) {
+      const e = /** @type {Error & {code?: string}} */ (new Error(
+        'Cifrado bloqueado: esa frase o código no es el de la activación pendiente. No se ha subido nada; pon tu frase o tu código de recuperación.'));
+      e.code = 'AINE_E2E_LOCKED';
+      throw e;
+    }
+    return proven;
   };
   const e2eEnabled = () => !!syncMeta().e2e;
   let suppressSyncMark = false;
@@ -119,7 +154,7 @@ export function createSyncUI(ctx) {
   let e2eProblemDismissedFor = '';
   let e2eProblemAcceptedFor = '';
   let syncGeneration = 0; // logout/borrado invalidan un sync en vuelo
-  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eSession = null; setPendingEncryptUpload(false); syncClient.setMeta({ pendingE2ERecovery: null }); };
+  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eProvenPassphrase = ''; e2eSession = null; setPendingEncryptUpload(false); syncClient.setMeta({ pendingE2ERecovery: null, pendingE2EVerifier: null }); };
   // v208: importar/restaurar una copia no la sella como edición nueva
   // que gana a la nube: queda marcada y la siguiente sync pregunta
   // qué copia manda (con copia previa de la que se sustituya), aunque
@@ -192,6 +227,12 @@ export function createSyncUI(ctx) {
           e2eOwnerId === userId ? e2eSession : null); // v251: reutiliza clave si la sal no cambió
         assertCurrentSync();
         e2ePassphrase = unlocked.passphrase; e2eOwnerId = userId;
+        e2eProvenPassphrase = unlocked.passphrase;
+        if (!syncMeta().pendingE2EVerifier) {
+          try { syncClient.setMeta({ pendingE2EVerifier:
+            await createPassphraseVerifier(unlocked.passphrase) }); }
+          catch { /* sin verificador, el código sigue demostrando */ }
+        }
         e2eSession = unlocked.session || null; // clave derivada una vez
         cloud = { ...cloudRaw, data: unlocked.state };
       } else if (e2eEnabled() && cloudRaw && !pendingEncryptUpload) {
@@ -262,6 +303,14 @@ export function createSyncUI(ctx) {
           e2eSeq = (Number.isSafeInteger(syncMeta().e2eSyncSeqMax) ? syncMeta().e2eSyncSeqMax : 0) + 1;
           payload = { ...pushedState, syncSeq: e2eSeq };
           if (!e2ePassphrase) throw new Error('Cifrado bloqueado: pon tu frase de cifrado para sincronizar. No se ha subido nada en claro.');
+          try {
+            const proven = await provePendingPassphrase(e2ePassphrase);
+            if (proven !== e2ePassphrase) { e2ePassphrase = proven; e2eSession = null; }
+            e2eProvenPassphrase = proven;
+          } catch (e) {
+            e2ePassphrase = ''; e2eProvenPassphrase = ''; e2eSession = null;
+            throw e;
+          }
           if (!e2eSession || e2eSession.passphrase !== e2ePassphrase)
             e2eSession = await createE2ESession(e2ePassphrase,
               e2eEnvelope || (syncMeta().pendingE2ERecovery
@@ -1000,7 +1049,7 @@ export function createSyncUI(ctx) {
             closeSheetIfCurrent(sheet2); render();
             toast('Activación cancelada: el cifrado no se ha activado y tu nube sigue como estaba.', null, { kind: 'info', duration: 7000 });
           };
-          $('#e2e-rec-done', sheet2).onclick = () => {
+          $('#e2e-rec-done', sheet2).onclick = async () => {
             const typed = $('#e2e-rec-confirm', sheet2).value.trim().toUpperCase();
             if (typed !== recovery.split('-')[0]) {
               $('#e2e-rec-error', sheet2).textContent =
@@ -1011,10 +1060,15 @@ export function createSyncUI(ctx) {
             // recuperación persisten en metadatos locales hasta que
             // la primera subida cifrada se confirme (v248 P0-3/4).
             e2ePassphrase = passphrase; e2eSession = null; // frase nueva al activar
+            e2eProvenPassphrase = passphrase;
             e2eEnvelope = envelope;
             e2eOwnerId = syncClient.session?.user?.id || '';
+            let verifier = null;
+            try { verifier = await createPassphraseVerifier(passphrase); }
+            catch { verifier = null; }
             syncClient.setMeta({ e2e: true,
-              pendingE2ERecovery: envelope.rec || null });
+              pendingE2ERecovery: envelope.rec || null,
+              pendingE2EVerifier: verifier });
             setPendingEncryptUpload(true);
             closeSheetIfCurrent(sheet2); render();
             toast('Cifrando lo de la nube…', null, { kind: 'info' });

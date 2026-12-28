@@ -213,6 +213,8 @@ export function createSheetsMisc(ctx) {
       lo actual queda guardado como copia automática por si quieres volver.</p>
       ${M.droppedTotal(next.normalizeReport) > 0 ? `<p class="muted"><strong class="text-amber">Ojo:</strong>
       ${M.droppedTotal(next.normalizeReport)} filas de esta copia no se han podido leer y no entrarán.</p>` : ''}
+      ${(next.normalizeReport?.repaired || []).length ? `<p class="muted"><strong class="text-amber">Reparaciones de la copia:</strong></p>
+      <ul class="muted">${next.normalizeReport.repaired.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
       <button class="btn" id="imp-yes">Sí, sustituir mis datos</button>
       <button class="btn secondary mt-10" id="imp-no">Cancelar</button>`, sheet => {
       $('#imp-no', sheet).onclick = () => { if (!replaceBusy) closeSheet(); };

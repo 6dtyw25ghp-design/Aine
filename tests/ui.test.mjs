@@ -246,7 +246,7 @@ test('[texto] auditoría interfaz 3: contraste, forced-colors y SW sin caché HT
   assert.match(css, /@media \(forced-colors:active\)/);
   assert.match(css, /@media \(prefers-contrast:more\)/);
   assert.match(css, /#toast-root\{[^}]*pointer-events:none/);
-  assert.match(css, /\.day\{[^}]*height:56px;min-height:56px/);
+  assert.match(css, /\.day\{[^}]*min-height:56px/ /* v302 crece */);
   assert.match(sw, /new Request\(a, \{ cache: 'reload' \}\)/);
   assert.match(sw, /k\.startsWith\('aine-'\)/);
   // v197: orientation any (la app se usa en horizontal; no bloquear a portrait).
@@ -284,7 +284,7 @@ test('[texto] paridad Argent: cápsula solo-icono, iconos y calendario', () => {
   assert.match(css2, /--accent-soft:rgba\(76,82,97,\.14\)/);
   assert.doesNotMatch(app, /M8 14\.5h\.01/); // v213: SF calendar sin puntitos (Adri)
   assert.match(app, /M3\.6 6\.4h9/); // v232: sliders rediseñados (Adri), ya no SF Symbols
-  assert.match(css2, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
+  assert.match(css2, /\.day\{[^}]*min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/ /* v302 crece */);
   assert.match(css2, /\.day\.today\{box-shadow:inset 0 0 0 2px/);
 });
 
@@ -301,7 +301,7 @@ test('[texto] calendario igual a Argent: navegación fuera, sin días vecinos, c
   assert.match(app, /const meta = amount \?/);
   assert.match(app, /fmtEUR\(bote\.amountCents\)/);
   // Celdas altas muy redondeadas, hoy doble anillo, previsto rayado discontinuo
-  assert.match(css, /\.day\{[^}]*height:56px;min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/);
+  assert.match(css, /\.day\{[^}]*min-height:56px;border-radius:var\(--radius-[0-9a-f]+\)/ /* v302 crece */);
   assert.match(css, /\.day\.today\{box-shadow:inset 0 0 0 2px var\(--silver\),inset 0 0 0 4\.5px/);
   assert.match(css, /\.day\.previsto[^{]*\{[\s\S]*?border:1\.5px dashed var\(--[a-z][a-z0-9-]+\)/);
   assert.match(css, /\.month-nav \.nav-btn\{width:44px;height:44px/);

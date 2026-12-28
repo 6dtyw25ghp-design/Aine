@@ -31,7 +31,7 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v301', () => {
-  assert.match(read('constants.js'), /aine-v301/);
-  assert.match(read('sw.js'), /aine-v301/);
+test('v225 versión aine-v302', () => {
+  assert.match(read('constants.js'), /aine-v302/);
+  assert.match(read('sw.js'), /aine-v302/);
 });

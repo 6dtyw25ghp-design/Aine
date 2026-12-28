@@ -63,15 +63,15 @@ export function e2eCloudProblem({ e2e, encrypted, cloudExists = true, seq = null
 // la nube encima sin preguntar. El tema se excluye: es local de cada
 // aparato (v172) y no debe provocar una decisión de sync. Riesgo
 // asumido: preguntar alguna vez de más; nunca pisar en silencio.
-const HASDATA_SETTING_KEYS = ['boteIncome', 'dayCutoffHour',
-  'weeklyContractMinutes', 'spendHorizon', 'nextPayDate',
-  'salaryCents', 'region', 'vibration'];
+// v302 M3: exhaustivo — cualquier setting distinto del de partida
+// cuenta (freeDaysTarget incluido) salvo preferencias locales (theme).
+// Una clave desconocida con valor también cuenta: preferimos preguntar
+// de más que pisar la nube en silencio. salaryCents:0 es un dato.
+const LOCAL_SETTING_KEYS = new Set(['theme']);
 const hasDataSettingsOrAccounts = st => {
   const base = emptyState();
   const s = st.settings || {};
-  // salaryCents:0 es un dato (sueldo fijado a cero), no la ausencia
-  // (null/undefined) del perfil de partida.
-  if (HASDATA_SETTING_KEYS.some(k => k in s &&
+  if (Object.keys(s).some(k => !LOCAL_SETTING_KEYS.has(k) &&
       JSON.stringify(s[k]) !== JSON.stringify(base.settings[k]))) return true;
   const baseAccounts = new Map(base.accounts.map(a => [a.id, a]));
   // v206: borrar/reordenar cuentas o categorías también es un dato.

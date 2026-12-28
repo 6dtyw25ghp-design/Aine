@@ -8,7 +8,7 @@ import { ENTRY_TOMBSTONE_COLLECTIONS, HOLIDAY_REGIONS, LIMITS,
   MAX_ROW_FIELD_STAMPS, PROFILE, SCHEMA_VERSION, bankAccount,
   emptyState, isDateStr, isLastDayRecurring, isPeriodStr, isTimeStr,
   normalizeBudgets, normalizeCategories, normalizeEveryMonths,
-  normalizeText, numericValue, parseEUR, recurringDueDate, roundHalfAway,
+  normalizeText, numericValue, parseEUR, pruneRowFieldStamps, recurringDueDate, roundHalfAway,
   prevPeriod, signedCents, todayStr, uid } from './model.js';
 
 const clampCents = v => Math.min(LIMITS.MAX_CENTS, Math.max(-LIMITS.MAX_CENTS, roundHalfAway(v)));
@@ -75,6 +75,19 @@ export function buildState(src) {
   if (!DATA_KEYS.some(k => Array.isArray(src[k]) && src[k].length))
     throw new Error('La copia no parece de Áine ni de Argent: no se ha importado nada.');
   const st = emptyState();
+  // v302 M1: canónico propio (schema 2, claves canónicas, settings
+  // objeto) no se «repara» inventando Efectivo ni remapeando cuentas
+  // huérfanas: se conserva tal cual y los invariantes lo marcan grave
+  // para no aplicar. Legacy sí repara, pero queda en report.repaired.
+  const LEGACY_ALIASES = ['cuentas','money_movements','moneyMovements','movimientos',
+    'bote_entries','boteEntries','tips','turnos','days','dias','recurring_payments',
+    'recurringPayments','pagos_fijos','scheduled_payments','scheduledPayments',
+    'pagos_programados','horas','hora_movements','horaMovements','bolsa','categorias',
+    'categories_gasto','categories_ingreso'];
+  const canonical = (Number(src.schemaVersion) === SCHEMA_VERSION ||
+      Number(src.version) === SCHEMA_VERSION) &&
+    !LEGACY_ALIASES.some(k => k in src) && !Array.isArray(src.settings);
+  const repairs = { cashCreated: 0, remapped: 0, boteAmount: 0, accountsCreated: 0 };
   // Informe de carga (v11 Fase 1): qué filas se descartan al normalizar,
   // para que ninguna ruta pierda datos en silencio. No se persiste:
   // viaja como propiedad no enumerable del estado devuelto.
@@ -165,7 +178,8 @@ export function buildState(src) {
         id: idOf(a.id),
         name: str(a.name || a.nombre, LIMITS.MAX_NAME_CHARS) || `Cuenta ${i + 1}`,
         type: ({ efectivo: 'efectivo', cash: 'efectivo', banco: 'banco', bank: 'banco', tarjeta: 'tarjeta', card: 'tarjeta', otra: 'otra', other: 'otra' })[normalizeText(a.type || a.tipo || a.kind).trim()]
-          || (normalizeText(a.name || a.nombre).includes('efectivo') ? 'efectivo' : 'banco'),
+          || (canonical ? String(a.type || a.tipo || a.kind || '')
+            : (normalizeText(a.name || a.nombre).includes('efectivo') ? 'efectivo' : 'banco')),
         openingCents: clampCents(intOr(a.openingCents ?? a.opening_cents ??
           (openingEuros !== undefined && openingEuros !== null
             ? (parseEUR(openingEuros) ?? (numericValue(openingEuros) ?? 0) * 100) : undefined), 0)),
@@ -179,10 +193,15 @@ export function buildState(src) {
       };
     });
     dedupe(st.accounts);
-    if (!st.accounts.some(a => a.type === 'efectivo')) {
+    if (!canonical && !st.accounts.some(a => a.type === 'efectivo')) {
       const taken = new Set(st.accounts.map(a => a.id));
       st.accounts.unshift({ id: taken.has('efectivo') ? uid() : 'efectivo', name: 'Efectivo', type: 'efectivo', openingCents: 0, openingDate: null, openingBaselineCents: 0, confirmed: false, _origId: null });
+      repairs.cashCreated++;
     }
+  } else if (canonical) {
+    st.accounts = []; // sin cuentas: no inventar Efectivo/Banco
+  } else if (accounts.length || pick(src, ['movements','movimientos']).length) {
+    repairs.accountsCreated++;
   }
   // Cuentas que compartían id en la copia: la referencia se desambigua con
   // el contexto de la fila que la trae (nota, método del bote, importe…).
@@ -190,7 +209,10 @@ export function buildState(src) {
   const accountCandidates = raw => accountGroups.get(String(raw)) || [];
   const accountId = raw => {
     const candidates = accountCandidates(raw);
-    return candidates.length ? candidates[0].id : (bankAccount(st)?.id || st.accounts[0].id);
+    if (candidates.length) return candidates[0].id;
+    if (canonical) return raw == null ? null : String(raw); // huérfano visible, grave
+    repairs.remapped++;
+    return bankAccount(st)?.id || st.accounts[0].id;
   };
   const resolveAccountId = (raw, score) => {
     const candidates = accountCandidates(raw);
@@ -753,7 +775,15 @@ export function buildState(src) {
     // Método y reparto reflejan las cuentas reales de las patas, aunque el
     // total ya sumara: si la pata está en Banco, el método es tarjeta, y
     // editar la nota después no mueve el dinero a Efectivo.
-    b.amountCents = legSum;
+    // v302 A2/M1: en canónico el importe NO se revierte a la suma de
+    // patas (descuadre = grave, no se aplica); en legacy se ajusta y
+    // queda reportado antes de confirmar la importación.
+    if (canonical) {
+      if (legSum !== b.amountCents) continue;
+    } else {
+      if (legSum !== b.amountCents) repairs.boteAmount++;
+      b.amountCents = legSum;
+    }
     b.cashCents = legs.filter(mv => accountTypeById.get(mv.accountId) === 'efectivo')
       .reduce((sum, mv) => sum + mv.amountCents, 0);
     b.cardCents = legSum - b.cashCents;
@@ -871,6 +901,10 @@ export function buildState(src) {
                      ...st.recurring, ...st.scheduled, ...st.hora]) {
     delete row._origId; delete row._rawAccountId;
   }
+  if (repairs.cashCreated) report.repaired.push('Se ha creado la cuenta Efectivo que faltaba en la copia.');
+  if (repairs.accountsCreated) report.repaired.push('La copia no traía cuentas reconocibles: se han creado Efectivo y Banco.');
+  if (repairs.remapped) report.repaired.push(`${repairs.remapped} ${repairs.remapped === 1 ? 'fila apuntaba' : 'filas apuntaban'} a una cuenta que no está en la copia y se han pasado a otra cuenta existente.`);
+  if (repairs.boteAmount) report.repaired.push(`${repairs.boteAmount} ${repairs.boteAmount === 1 ? 'bote se ha ajustado' : 'botes se han ajustado'} a lo que suman sus patas en cuentas.`);
   Object.defineProperty(st, 'normalizeReport', { value: report, enumerable: false });
   // Marcas de ajustes por clave y tombstones (v11 Fase 3.2): opcionales,
   // se conservan tal cual si vienen bien formados; la purga de 90 días
@@ -961,7 +995,7 @@ export function buildState(src) {
   // copias/import/cifrado porque viaja dentro del estado.
   if (src.rowFieldUpdatedAt && typeof src.rowFieldUpdatedAt === 'object' &&
       !Array.isArray(src.rowFieldUpdatedAt)) {
-    /** @type {Record<string, Record<string, number>>} */ const clean = {}; let count = 0;
+    /** @type {Record<string, Record<string, number>>} */ /** @type {Record<string, Record<string, number>>} */ const clean = {}; let count = 0;
     /** @type {Array<[string,string,number]>} */ const rows = [];
     for (const [key, fields] of Object.entries(src.rowFieldUpdatedAt)) {
       const i = key.indexOf(':');
@@ -976,13 +1010,12 @@ export function buildState(src) {
         else rows.push([key, field, Math.round(n)]);
       }
     }
-    rows.sort((a,b)=>Number(b[2])-Number(a[2]));
-    if (rows.length > MAX_ROW_FIELD_STAMPS)
-      report.dropped.entryTombstones += rows.length - MAX_ROW_FIELD_STAMPS;
-    for (const [key, field, n] of rows.slice(0, MAX_ROW_FIELD_STAMPS)) {
-      (clean[key] ||= {})[field] = n; count++;
-    }
-    if (count) st.rowFieldUpdatedAt = clean;
+    for (const [key, field, n] of rows) (clean[key] ||= {})[field] = n;
+    const pruned = pruneRowFieldStamps(clean); // v302 A1: filas enteras
+    count = Object.values(pruned).reduce((n, f) => n + Object.keys(f).length, 0);
+    if (rows.length > count)
+      report.dropped.entryTombstones += rows.length - count;
+    if (count) st.rowFieldUpdatedAt = pruned;
   }
   if (Array.isArray(src.categoryRenames)) {
     const byKey = new Map();

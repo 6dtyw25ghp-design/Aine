@@ -14,10 +14,11 @@
 // Uso: node scripts/build.mjs [directorio-destino]   (defecto: dist)
 import { createHash } from 'node:crypto';
 import {
-  copyFileSync, existsSync, mkdirSync, readFileSync, rmSync,
-  writeFileSync,
+  copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync,
+  realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, sep } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const read = (root, f) => readFileSync(join(root, f), 'utf8');
@@ -48,7 +49,33 @@ export function runtimeFiles(root) {
   ])].sort();
 }
 
+// v302: guarda contra destino destructivo. buildDist borra el destino
+// entero: nunca la raíz del sistema, el home, el repo ni un ancestro
+// suyo, ni un directorio existente con contenido que no sea un build
+// anterior (sin build-manifest.json).
+export function assertSafeBuildDestination(root, out) {
+  const canon = p => {
+    const abs = resolve(p);
+    try { return realpathSync(abs); } catch { return abs; }
+  };
+  const rootAbs = canon(root), outAbs = canon(out);
+  const isAncestor = (a, b) => b === a || b.startsWith(a + sep);
+  if (outAbs === sep || outAbs === canon(homedir()) ||
+      isAncestor(outAbs, rootAbs))
+    throw new Error(`Destino de build peligroso: ${outAbs}`);
+  if (existsSync(outAbs)) {
+    if (!statSync(outAbs).isDirectory())
+      throw new Error(`Destino de build no es un directorio: ${outAbs}`);
+    const entries = readdirSync(outAbs);
+    if (entries.length && !entries.includes('build-manifest.json'))
+      throw new Error(
+        `Destino de build con contenido ajeno (sin build-manifest.json): ${outAbs}`);
+  }
+  return outAbs;
+}
+
 export function buildDist(root, out) {
+  out = assertSafeBuildDestination(root, out);
   const files = runtimeFiles(root);
   const version = read(root, 'constants.js')
     .match(/VERSION = '([^']+)'/)[1];

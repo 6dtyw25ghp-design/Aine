@@ -44,6 +44,6 @@ test('v295: prewarm no se reinicia en cada render y marca paint/caché', () => {
 });
 
 test('v295: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v301'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v302'/);
 });

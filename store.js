@@ -372,6 +372,14 @@ export function createStore(ctx) {
     for (const t of st?.entryTombstones || []) m = Math.max(m, Number(t?.at) || 0);
     for (const v of Object.values(st?.entryUpdatedAt || {}))
       m = Math.max(m, Number(v) || 0);
+    // v302 B1: todas las marcas, también por campo/renombres/onboarded.
+    for (const fields of Object.values(st?.rowFieldUpdatedAt || {}))
+      for (const v of Object.values(fields || {}))
+        m = Math.max(m, Number(v) || 0);
+    for (const r of st?.categoryRenames || [])
+      m = Math.max(m, Number(r?.at) || 0);
+    m = Math.max(m, Number(st?.onboardedUpdatedAt) || 0);
+    m = Math.max(m, Number(st?.categoriesUpdatedAt) || 0);
     return m;
   };
   const initAutoBackups = () => {

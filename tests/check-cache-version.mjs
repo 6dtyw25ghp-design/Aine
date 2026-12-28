@@ -36,10 +36,17 @@ export function currentVersion() {
 }
 const registryPath = join(dirname(fileURLToPath(import.meta.url)),
   'cache-version.json');
+// v302: dos registros (raíz y tests/) siempre idénticos; --write
+// actualiza ambos y la comprobación exige que coincidan.
+const rootRegistryPath = join(root, 'cache-version.json');
 export function checkCacheVersion() {
   const version = currentVersion(), hash = contentHash();
-  let reg = null;
+  let reg = null, rootReg = null;
   try { reg = JSON.parse(readFileSync(registryPath, 'utf8')); } catch { /* sin registro */ }
+  try { rootReg = JSON.parse(readFileSync(rootRegistryPath, 'utf8')); } catch { /* sin registro */ }
+  if (reg && rootReg && JSON.stringify(reg) !== JSON.stringify(rootReg))
+    return { ok: false, version, hash,
+      message: 'Los registros cache-version.json de raíz y tests/ difieren: ejecuta node tests/check-cache-version.mjs --write' };
   if (!reg) return { ok: false, version, hash,
     message: 'Sin registro de versión: ejecuta node tests/check-cache-version.mjs --write' };
   if (reg.hash === hash) return { ok: reg.version === version, version, hash,
@@ -54,6 +61,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-cache-version.mjs')) {
   if (process.argv.includes('--write')) {
     const reg = { version: currentVersion(), hash: contentHash() };
     writeFileSync(registryPath, JSON.stringify(reg, null, 2) + '\n');
+    writeFileSync(rootRegistryPath, JSON.stringify(reg, null, 2) + '\n');
     console.log('Registrado', reg);
   } else {
     const r = checkCacheVersion();

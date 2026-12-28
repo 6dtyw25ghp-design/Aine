@@ -1,9 +1,27 @@
-# Pruebas manuales de Áine (estado aine-v301)
+# Pruebas manuales de Áine (estado aine-v302)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v302 · auditoría final (pendiente veredicto iPhone de Adri)
+
+- [ ] iPhone desde el icono, texto grande: celdas de Calendario y
+      Tu semana con bote de 3 cifras y turno previsto con minutos o
+      partido: importe y horario enteros en líneas, nada cortado.
+- [ ] VoiceOver: «Mi dinero» se anuncia una sola vez; swipe de
+      fila abierto y abrir otra fila deja la primera cerrada para
+      VoiceOver/teclado; toast tras hoja modal no se alcanza salvo
+      «Deshacer».
+- [ ] Enlace de recuperación del correo: abre contraseña nueva;
+      enlace de confirmación solo confirma. Dentro de un iframe
+      solo se ve el aviso, sin sincronizar.
+- [ ] Cifrado: activar, recargar antes de subir y desbloquear con
+      frase errónea (no sube nada), con la frase y con el código.
+- [ ] Fluidez general y barra/degradado como en v301; si algo va
+      mal, pasar las filas «Fluidez» de Ajustes → Avanzado →
+      Diagnóstico tal cual.
 
 ## v298 · animaciones iOS (Adri: «Vuelve a las animaciones de iOS»)
 

@@ -57,6 +57,26 @@ const normalizeSecret = (secret, norm = 1) => {
   return norm === 1 ? text.normalize('NFKC') : text;
 };
 export const MIN_PASSPHRASE = 12;
+// v302 A4: verificador seguro de la frase pendiente. Solo guarda una
+// constante conocida cifrada con la frase (PBKDF2/AES-GCM, sal e IV
+// aleatorios): permite demostrar la frase tras recargar sin guardarla
+// y sin reutilizar `rec` a ciegas. Frase errónea => false, nunca sube.
+const VERIFIER_PLAIN = 'aine-e2e-verifier-v1';
+export const createPassphraseVerifier = passphrase =>
+  encryptText(VERIFIER_PLAIN, normalizeSecret(passphrase));
+export async function verifyPassphraseVerifier(verifier, passphrase) {
+  if (!verifier || typeof verifier !== 'object') return false;
+  try {
+    return await decryptText(verifier, normalizeSecret(passphrase)) === VERIFIER_PLAIN;
+  } catch { return false; }
+}
+// Recupera la frase desde `rec` con el código de recuperación.
+export async function recoverPassphraseFromRec(rec, recoveryCode) {
+  const phrase = normalizeSecret(await decryptText(rec,
+    String(recoveryCode || '').trim().toUpperCase()));
+  if (!phrase) throw new Error('Código de recuperación no válido');
+  return phrase;
+}
 // Lista de 1024 palabras comunes en español, sin tildes ni ambigüedades
 // (v202): 6 palabras elegidas al azar = 6 × 10 = 60 bits. La anterior
 // (64 palabras × 5 = 30 bits) se etiquetaba «Fuerte» sin serlo. Las

@@ -114,7 +114,13 @@ export function parseAmountCents(raw) {
   }
   if (!t) return null;
   let neg = false;
-  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  // v302 B2: paréntesis ya es el signo; otro signo dentro/fuera
+  // («(-12,50)», «+(12,50)», «(12,50)-») es contradictorio: null.
+  if (/^[+-]\(/.test(t) || /^\(.*\)[+-]$/.test(t)) return null;
+  if (/^\(.*\)$/.test(t)) {
+    neg = true; t = t.slice(1, -1).trim();
+    if (/^[+-]/.test(t) || /-$/.test(t)) return null;
+  }
   let plus = false;
   if (t.startsWith('-')) { neg = true; t = t.slice(1); }
   else if (t.startsWith('+')) { plus = true; t = t.slice(1); }
@@ -208,7 +214,8 @@ export function detectDateOrder(values) {
 /** @typedef {{headerRow: number, date: number, concept: number, amount: number,
  *   debit: number, credit: number, currency: number,
  *   type: number, category: number, account: number,
- *   mode: 'signed'|'split'}} CsvMapping */
+ *   mode: 'signed'|'split'|'bote', legs?: number, status?: number,
+ *   cash?: number, card?: number}} CsvMapping */
 const heading = h => normalizeText(h).replace(/[^a-z0-9]+/g, ' ').trim();
 /** @type {[string, RegExp, (h: string) => number][]} */
 const ROLE = [
@@ -258,6 +265,13 @@ export function guessMapping(rows) {
           && heads[3] === 'cuenta' && heads[4] === 'nota' && /^importe/.test(heads[5] || '')) {
         mapping.type = 1; mapping.category = 2; mapping.account = 3;
       }
+      // v302 M4: CSV de bote propio (con Patas cuenta=importe).
+      if (heads[0] === 'fecha' && /^importe/.test(heads[1] || '') &&
+          heads[2] === 'estado' && heads[3] === 'metodo') {
+        mapping.mode = 'bote'; mapping.date = 0; mapping.amount = 1;
+        mapping.status = 2; mapping.cash = 4; mapping.card = 5;
+        mapping.concept = 6; mapping.legs = heads[7] === 'patas' ? 7 : -1;
+      }
       break;
     }
   }
@@ -291,11 +305,13 @@ export function guessMapping(rows) {
     }
     mapping.concept = bestCol;
   }
-  mapping.mode = mapping.amount < 0 && (mapping.debit >= 0 || mapping.credit >= 0) ? 'split' : 'signed';
+  if (mapping.mode !== 'bote')
+    mapping.mode = mapping.amount < 0 && (mapping.debit >= 0 || mapping.credit >= 0) ? 'split' : 'signed';
   return { mapping, headers, width };
 }
 /** ¿Todo lo necesario está elegido? @param {CsvMapping} m */
-export const mappingReady = m => m.date >= 0 &&
+export const mappingReady = m => m.mode === 'bote' ? m.date >= 0 && m.amount >= 0
+  : m.date >= 0 &&
   // v206: la misma columna no puede ser fecha e importe a la vez.
   (m.mode === 'split'
     ? (m.debit >= 0 || m.credit >= 0) && m.debit !== m.date && m.credit !== m.date && m.debit !== m.credit
@@ -327,7 +343,8 @@ const cleanNote = s => String(s ?? '').replace(/^'(?=[=+@\t\r-])/, '').replace(/
  *   note: string, category: string, status: 'new'|'dup'|'near', matchId: string|null,
  *   include: boolean, edited: boolean, payCandidates: PayCandidate[],
  *   csvType?: string, categoryName?: string, accountName?: string, accountId?: string,
- *   payLink: {type: 'recurring'|'scheduled', id: string, period?: string}|null}} CsvItem */
+ *   payLink: {type: 'recurring'|'scheduled', id: string, period?: string}|null,
+ *   boteStatus?: 'cobrado'|'pendiente'}} CsvItem */
 /** Convierte las filas de datos según la correspondencia. `positive` dice qué
  * son los importes positivos cuando hay una sola columna con signo: lo
  * normal en una cuenta son los ingresos; en el extracto de una tarjeta suelen
@@ -347,6 +364,40 @@ export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = 
     if (mapping.currency >= 0) {
       const cur = String(r[mapping.currency] ?? '').trim().toUpperCase();
       if (cur && cur !== 'EUR' && cur !== '€') { skipped.divisa++; return; }
+    }
+    if (mapping.mode === 'bote') {
+      const total = parseAmountCents(r[mapping.amount]);
+      if (total === null || total < 0) { skipped.importe++; return; }
+      const pending = normalizeText(r[mapping.status] ?? '').trim() === 'pendiente';
+      const note = cleanNote(r[mapping.concept]);
+      if (pending || total === 0) {
+        items.push({ line, date, kind: 'ingreso', amountCents: total,
+          note, csvType: 'bote', boteStatus: 'pendiente' });
+        return;
+      }
+      const legsText = mapping.legs >= 0 ? String(r[mapping.legs] ?? '').trim() : '';
+      const legs = [];
+      if (legsText) {
+        for (const part of legsText.split(';')) {
+          const eq = part.lastIndexOf('=');
+          const cents = eq > 0 ? parseAmountCents(part.slice(eq + 1)) : null;
+          if (cents === null || cents <= 0) { legs.length = 0; break; }
+          legs.push({ accountName: cleanNote(part.slice(0, eq)), amountCents: cents });
+        }
+      }
+      if (!legs.length) {
+        const cash = mapping.cash >= 0 ? parseAmountCents(r[mapping.cash]) : null;
+        const card = mapping.card >= 0 ? parseAmountCents(r[mapping.card]) : null;
+        if (cash > 0) legs.push({ accountName: 'Efectivo', amountCents: cash });
+        if (card > 0) legs.push({ accountName: 'Banco', amountCents: card });
+      }
+      if (!legs.length || legs.reduce((s, l) => s + l.amountCents, 0) !== total) {
+        skipped.importe++; return;
+      }
+      for (const leg of legs)
+        items.push({ line, date, kind: 'ingreso', amountCents: leg.amountCents,
+          note, csvType: 'bote', boteStatus: 'cobrado', accountName: leg.accountName });
+      return;
     }
     /** @type {'gasto'|'ingreso'} */ let kind;
     /** @type {number} */ let cents;
@@ -722,18 +773,26 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
   // resto tarjeta; mixto si hay de los dos.
   const boteByDate = new Map();
   for (const i of boteRows) {
-    const g = boteByDate.get(i.date) || { total: 0, cash: 0, note: '' };
+    const g = boteByDate.get(i.date) || { total: 0, cash: 0, note: '', legs: [], pending: false };
     g.total += i.amountCents;
+    if (i.boteStatus === 'pendiente') g.pending = true;
     const acc = st.accounts.find(a => a.id === (i.accountId || accountId));
     if (acc?.type === 'efectivo') g.cash += i.amountCents;
+    // v302 M4: pata exacta por cuenta, no agregado efectivo/tarjeta.
+    g.legs.push({ accountId: i.accountId || accountId, amountCents: i.amountCents,
+      note: /^bote( ·|$)/i.test(i.note || '') ? i.note : 'Bote' });
     if (!g.note && i.note && !/^bote( ·|$)/i.test(i.note)) g.note = i.note;
     boteByDate.set(i.date, g);
   }
   for (const [date, g] of boteByDate) {
     const beforeIds = new Set(st.movements.map(m => m.id));
-    upsertBote(st, { date, amountCents: g.total, status: 'cobrado', note: g.note,
-      method: g.cash === g.total ? 'efectivo' : g.cash === 0 ? 'tarjeta' : 'mixto',
-      cashCents: g.cash });
+    if (g.pending) {
+      upsertBote(st, { date, amountCents: g.total, status: 'pendiente', note: g.note });
+    } else {
+      upsertBote(st, { date, amountCents: g.total, status: 'cobrado', note: g.note,
+        method: g.cash === g.total ? 'efectivo' : g.cash === 0 ? 'tarjeta' : 'mixto',
+        cashCents: g.cash, legs: g.legs });
+    }
     for (const m of st.movements) if (!beforeIds.has(m.id)) added.push(m);
   }
   // Periodo apuntado sobre el movimiento importado, sin duplicar.

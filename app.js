@@ -418,9 +418,20 @@ function renderInner() {
     if (pushAnim || tabDir) window.requestIdleCallback
       ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 900);
     else requestAnimationFrame(run); };
+  // v302 UI2: lo accesible no espera al idle: folds abiertos
+  // rellenados, labels, aria-pressed/expanded y foco, ya. Diferidos
+  // quedan solo los binds pesados (preparePage/animateFolds).
+  pageAtRender.querySelectorAll('details[open]').forEach(fillLazyFold);
+  labelGroups(pageAtRender);
+  pageAtRender.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.classList.contains('active')));
+  });
+  pageAtRender.querySelectorAll('details > summary').forEach(summary => {
+    summary.setAttribute('aria-expanded', String(!!summary.parentElement?.open));
+  });
+  restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
   deferPostRender(() => {
   preparePage(pageAtRender);
-  restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
   });
   // Segmentados: pastilla que desliza con muelle desde la opción anterior.
   if (samePage || !pageAtRender.dataset.prepared) pageAtRender.querySelectorAll('.segmented').forEach((seg, si) => {
@@ -450,11 +461,6 @@ function renderInner() {
   syncCompact(); // v289: en este frame
   if (ui.pendingScroll) setUI({ pendingScroll: null });
   deferPostRender(() => {
-  labelGroups(pageAtRender);
-  // Estado accesible en segmentados y chips
-  pageAtRender.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.classList.contains('active')));
-  });
   const weekFold = $('#week-details', pageAtRender);
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const yearFold = $('#cal-year-details', pageAtRender);
@@ -561,17 +567,18 @@ if (!framed) { openHashShortcut(); addEventListener('hashchange', openHashShortc
 // Errores globales: pantalla de rescate si la app no llegó a pintar; si ya
 // funciona, aviso honesto sin tirar la pantalla que Adri está usando.
 addEventListener('error', e => {
-  recordError(e.error || new Error(e.message || 'Error de arranque'), e.filename ? `${e.filename}:${e.lineno || ''}` : 'error');
+  if (!framed) recordError(e.error || new Error(e.message || 'Error de arranque'), e.filename ? `${e.filename}:${e.lineno || ''}` : 'error');
   if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.error || new Error(e.message || 'Error de arranque'));
   else if (errorNotice.shouldNotify(e)) toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 addEventListener('unhandledrejection', e => {
-  recordError(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')), 'unhandledrejection');
+  if (!framed) recordError(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')), 'unhandledrejection');
   if (!/** @type {import('./types.js').AineWindow} */ (window).__aineBooted) showRescue(e.reason instanceof Error ? e.reason : new Error(String(e.reason || 'Error de arranque')));
   else if (errorNotice.shouldNotify({ message: e.reason?.message || String(e.reason || '') })) toast('Algo ha fallado en segundo plano; tus datos guardados no se han tocado.', null, { kind: 'error' });
 });
 // Otra pestaña de Áine guarda: esta se pone al día sin recargar.
-addEventListener('storage', e => {
+// v302 B3: en iframe ni esto: solo el aviso, sin efectos.
+if (!framed) addEventListener('storage', e => {
   if (![STORE_KEY, LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
   if (e.newValue === JSON.stringify(state)) return;
   try {
@@ -633,11 +640,11 @@ addEventListener('pageshow', refreshIfNewDay);
 setInterval(refreshIfNewDay, 60000);
 // Pedir almacenamiento persistente: que el sistema no desaloje los datos.
 // El resultado se muestra en Ajustes («Almacenamiento protegido: sí/no»).
-try { navigator.storage?.persist?.()
+if (!framed) try { navigator.storage?.persist?.()
   .then(v => { storagePersisted = v === true; }).catch(() => {}); } catch { /* sin persistencia */ }
 // v216 M1: en iPhone sin instalar, Safari puede borrar el almacenamiento
 // de sitios sin uso; avisar una vez para añadirla a pantalla de inicio.
-try {
+if (!framed) try {
   const instalada = /** @type {any} */ (navigator).standalone === true ||
     matchMedia('(display-mode: standalone)').matches;
   const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -656,34 +663,45 @@ try {
 // Enlace de recuperación del correo: #access_token=…&type=recovery.
 // Se limpia de la URL antes de nada y se pide la contraseña nueva.
 let recoveryPending = false;
-if (location.hash.includes('access_token=') && !location.hash.includes('type=recovery')) {
-  // Confirmación de cuenta: el token no debe quedarse en la URL.
-  history.replaceState(null, '', location.pathname + location.search);
-  toast('Correo confirmado. Entra con tu contraseña.', null, { kind: 'info', duration: 7000 });
-}
-if (location.hash.includes('type=recovery')) {
+// v302 A3: parsear el hash ANTES de limpiarlo y ramificar por type.
+// Recovery adopta sesión y abre contraseña nueva; confirmación de
+// cuenta es otra rama; otros tokens se limpian sin afirmar nada.
+// En iframe no se procesa ninguno (B3).
+if (!framed && location.hash.length > 1) {
   const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', location.pathname + location.search);
-  recoveryPending = true;
-  syncClient.adoptRecoverySession(params)
-    .then(ok => { if (ok) { render(); openNewPasswordSheet(); } })
-    .catch(e => toast(syncErrorText(e), null, { kind: 'error', duration: 9000 }))
-    .finally(() => { recoveryPending = false; });
+  const type = params.get('type');
+  if (params.has('access_token') || params.has('error_description')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (type === 'recovery') {
+      recoveryPending = true;
+      syncClient.adoptRecoverySession(params)
+        .then(ok => {
+          if (ok) { render(); openNewPasswordSheet(); }
+          else toast('El enlace de recuperación no es válido o ha caducado. Pide otro desde «He olvidado mi contraseña».', null, { kind: 'error', duration: 9000 });
+        })
+        .catch(e => toast(syncErrorText(e), null, { kind: 'error', duration: 9000 }))
+        .finally(() => { recoveryPending = false; });
+    } else if (type === 'signup' || type === 'email_change') {
+      toast('Correo confirmado. Entra con tu contraseña.', null, { kind: 'info', duration: 7000 });
+    } else if (params.has('error_description')) {
+      toast('Ese enlace del correo no es válido o ha caducado. Pide otro nuevo.', null, { kind: 'error', duration: 9000 });
+    }
+  }
 }
 if (!framed && syncClient.session && !recoveryPending) runSync('start');
-addEventListener('online', () => scheduleSync(300));
+if (!framed) addEventListener('online', () => scheduleSync(300));
 // Al volver a primer plano se comprueba la nube aunque no haya cambios
 // locales: otro aparato pudo editar mientras Áine estaba en segundo plano.
 // Con freno de 30 s para no pedir en cada vistazo rápido.
 let lastForegroundSync = Date.now();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !syncClient.session || recoveryPending) return;
+  if (framed || document.hidden || !syncClient.session || recoveryPending) return;
   if (syncMeta().dirty) { scheduleSync(300); return; }
   if (Date.now() - lastForegroundSync < 30000) return;
   lastForegroundSync = Date.now();
   scheduleSync(300);
 });
-if (corrupt.raw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { kind: 'error', duration: 8000 });
+if (!framed && corrupt.raw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { kind: 'error', duration: 8000 });
 if (!framed && 'serviceWorker' in navigator) {
   let swUpdating = false, swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

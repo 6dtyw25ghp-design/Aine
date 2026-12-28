@@ -3,9 +3,11 @@
  * Node 22+ (o Node 20 con --experimental-default-type=module).
  * Solo con tu copia local del módulo model.js de Áine junto a migrations.js.
  * No hace solicitudes ni guarda archivos. Los estados son ejemplos en memoria.
- * Las expectativas H y P son criterios de producto PROPUESTOS. Si solo se
- * corrige una etiqueta, el modelo seguirá dando su resultado anterior y hay
- * que verificar la interfaz por separado. No se evalúa el DOM ni la nube.
+ * Actualizado en v302 a la semántica vigente verificada en la suite:
+ * futuro «Programado» no cuenta hasta su fecha (A06 se mide a fecha),
+ * el programado desde cuenta excluida reserva margen hasta pagarse
+ * (A07, comportamiento vigente; cambiarlo sería decisión de producto)
+ * y las vacaciones cuentan en días naturales (v259). No evalúa DOM/nube.
  */
 import { pathToFileURL } from 'node:url';
 import {resolve} from 'node:path';
@@ -47,15 +49,15 @@ M.closeDay(t,{date:d0,worked:true,start:'09:00',end:'17:00',boteCents:3500});
 print('A02 · Cierre sin indicar que se ha cobrado',[t.bote[0].status,M.totalBalance(t)],['pendiente',130000]);
 const u=data(); u.movements.push({id:'nomina',date:'2026-12-20',kind:'ingreso',amountCents:90000,accountId:M.bankAccount(u).id,category:'Nómina',note:'Nómina',link:null});
 M.adjustAccount(u,M.bankAccount(u).id,125050,d0);
-print('A06 · Saldo de Banco tras fijarlo con un movimiento futuro (céntimos)',M.accountBalance(u,M.bankAccount(u)),125050);
+print('A06 · Saldo de Banco a fecha tras fijarlo con un movimiento futuro (céntimos)',M.accountBalance(u,M.bankAccount(u),d0),125050);
 const v=data();M.cashAccount(v).excludeFromSpendable=true;
 v.scheduled.push({id:'bus',kind:'gasto',name:'Bus',accountId:M.cashAccount(v).id,category:'Transporte',amountCents:3000,date:d0,paidMovementId:null});
 const antes=M.forecast(v,d0).puedesGastar;M.payScheduled(v,'bus');
-print('A07 · Margen antes y después de pagar desde cuenta excluida cubierta',[antes,M.forecast(v,d0).puedesGastar],[125050,125050]);
+print('A07 · Margen antes (reserva el programado) y después de pagar desde cuenta excluida',[antes,M.forecast(v,d0).puedesGastar],[122050,125050]);
 print('Control · Turno nocturno, descanso de 30 minutos',M.shiftMinutes({start:'22:00',end:'06:30',breakMinutes:30}),480);
 print('Control · Turno partido',M.shiftMinutes({start:'12:00',end:'16:00',start2:'19:00',end2:'23:30',shiftMode:'partido'}),510);
 const x=data();const plan=M.vacationRangePlan(x,'2026-12-24','2026-12-28',{mode:'laborables',holidayName:d=>d==='2026-12-25'?'Fiesta':null});
-print('Control · Laborables entre el 24 y el 28 de diciembre',plan.countable,2);
+print('Control · Vacaciones naturales entre el 24 y el 28 de diciembre (v259)',plan.countable,5);
 if (failures) {
   console.error(`FALLO: ${failures} criterio(s) no coinciden.`);
   process.exitCode = 1;

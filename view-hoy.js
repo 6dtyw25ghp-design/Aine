@@ -136,13 +136,15 @@ export function createViewHoy(ctx) {
         <span class="fin-tile-value${bal<0?' neg':''}">${M.fmtEUR(bal)}</span>
         ${note?`<span class="fin-tile-detail">${esc(note)}</span>`:''}</button>`;
     }).join('')}</div>` : '';
-    return `<section class="card spend-hero patrimonio-hero" aria-label="${aria}">
+    // v302 UI6: una sola etiqueta completa (el botón cabecera); el
+    // resto visual va aria-hidden para no anunciarlo tres veces.
+    return `<section class="card spend-hero patrimonio-hero">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
-      <p class="home-spend-label">Puedes gastar <span class="home-spend-horizon">hasta el ${horizonLabel}</span></p>
-      <p class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-label="${esc(aria)}">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</p>
+      <p class="home-spend-label" aria-hidden="true">Puedes gastar <span class="home-spend-horizon">hasta el ${horizonLabel}</span></p>
+      <p class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-hidden="true">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</p>
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${tiles}
-      <p class="home-total-line"><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>
+      <p class="home-total-line" aria-hidden="true"><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>
       ${stateLine}</section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
@@ -473,13 +475,30 @@ export function createViewHoy(ctx) {
       return one.length <= 5 ? [one] : [compactTime(sh.start), `–${compactTime(sh.end)}`];
     };
     const schedule = scheduleLines();
+    // v302 UI5: importe largo partido en líneas (entero / decimales)
+    // a >=12px, sin encoger ni cortar; la celda crece en altura.
+    const amountLines = (() => {
+      if (!amount || amount.length < 7) return null;
+      const comma = amount.indexOf(',');
+      if (comma > 0) return [amount.slice(0, comma), amount.slice(comma)];
+      const euro = amount.indexOf('€');
+      return euro > 0 ? [amount.slice(0, euro).trim(), '€'] : [amount];
+    })();
+    const scheduleDisplay = schedule?.some(l => l.length > 6)
+      ? schedule.flatMap(l => {
+          const dash = l.indexOf('–');
+          return dash > 0 ? [l.slice(0, dash), l.slice(dash)] : [l];
+        })
+      : schedule;
     const plannedOff = isPlannedOff(type, date, today());
     const mark = calMark && type
       ? `<span class="day-mark mark-${plannedOff ? 'libre-prev' : type}" aria-hidden="true"></span>` : '';
-    const meta = amount ? `<span class="meta amt${amount.length >= 7 ? ' amt-long' : ''}">${esc(amount)}</span>`
-      : schedule ? (schedule.length > 1
-        ? `<span class="meta schedule schedule-2${schedule.some(l => l.length > 6) ? ' schedule-long' : ''}">${schedule.map(l => `<span>${esc(l)}</span>`).join('')}</span>`
-        : `<span class="meta schedule">${esc(schedule[0])}</span>`)
+    const meta = amount ? (amountLines
+        ? `<span class="meta amt amt-lines">${amountLines.map(l => `<span>${esc(l)}</span>`).join('')}</span>`
+        : `<span class="meta amt">${esc(amount)}</span>`)
+      : scheduleDisplay ? (scheduleDisplay.length > 1
+        ? `<span class="meta schedule schedule-2 meta-lines">${scheduleDisplay.map(l => `<span>${esc(l)}</span>`).join('')}</span>`
+        : `<span class="meta schedule">${esc(scheduleDisplay[0])}</span>`)
       : plannedOff ? (calMark ? mark
         : '<span class="meta word word-2"><span>Libre</span><span>prev.</span></span>')
       : hours ? `<span class="meta">${esc(hours)}</span>`

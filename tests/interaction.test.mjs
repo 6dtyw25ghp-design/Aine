@@ -420,7 +420,7 @@ test('sync login fallido (offline o 500 no-JSON): no se crea sesión', async () 
 test('a11y estructura: idioma, announcer, toast en vivo y tabbar con nombre', () => {
   assert.match(html, /<html lang="es"/);
   assert.match(html, /<div id="announcer" class="sr-only" role="status"><\/div>/);
-  assert.match(html, /<div id="toast-root" aria-live="polite"><\/div>/);
+  assert.match(html, /<div id="toast-root"><\/div>/); // v302: un solo live region (role interno)
   assert.match(html, /<nav id="tabbar" aria-label="Pestañas"><\/nav>/);
   assert.match(html, /<main id="app"><\/main>/);
   // La barra pintada por gestures.js: nombre propio, cada pestaña con

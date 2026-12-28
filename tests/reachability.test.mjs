@@ -5,16 +5,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NO_RUNTIME, reachableRuntime, root }
+import { NO_RUNTIME, inventoryFiles, reachableRuntime, root }
   from '../scripts/reachability.mjs';
+import { execFileSync } from 'node:child_process';
 
 const read = f => readFileSync(join(root, f), 'utf8');
 
-test('reachability: raíz sin código muerto fuera de la lista explícita', () => {
+test('reachability: raíz y subcarpetas sin código muerto fuera de la lista', () => {
   const { js, css } = reachableRuntime();
-  const rootFiles = readdirSync(root)
-    .filter(f => /\.(js|css)$/.test(f)).sort();
-  const unreachable = rootFiles
+  const unreachable = inventoryFiles()
     .filter(f => !js.has(f) && !css.includes(f));
   // v198: los pendientes de borrado pueden ya no existir; los que
   // queden tienen que ser exactamente la lista que aún existe.
@@ -45,4 +44,22 @@ test('reachability: ASSETS y modulepreload salen del grafo, sin muertos', () => 
     assert.ok(!assets.includes(dead), `${dead} fuera de ASSETS`);
     assert.ok(!preloads.includes(dead), `${dead} fuera de modulepreload`);
   }
+});
+
+test('reachability: módulos puros sin side effects al importar', () => {
+  // Importar en subproceso con storage que explota: un módulo puro no
+  // lee/escribe storage ni DOM al cargarse (sin efectos laterales).
+  const pure = ['constants.js', 'holidays.js', 'model.js',
+    'migrations.js', 'crypto.js', 'sync.js', 'import-csv.js',
+    'home-model.js', 'ledger-queue.js'];
+  const code = `
+    globalThis.localStorage = {
+      getItem() { throw new Error('storage read'); },
+      setItem() { throw new Error('storage write'); },
+    };
+    for (const m of ${JSON.stringify(pure)}) await import('./' + m);
+    console.log('pure-ok');`;
+  const out = execFileSync(process.execPath,
+    ['--input-type=module', '-e', code], { cwd: root, encoding: 'utf8' });
+  assert.match(out, /pure-ok/);
 });

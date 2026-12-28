@@ -98,7 +98,7 @@ test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', 
 });
 
 test('v259-5 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v301'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v302'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

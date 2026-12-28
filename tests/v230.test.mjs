@@ -41,10 +41,10 @@ test('v230 previsto: la celda enseña el horario, no las horas', () => {
   // Con minutos no cabe en una línea a texto grande: inicio y fin
   // apilados, enteros.
   const minutos = hoy.dayCell('2026-12-23');
-  assert.match(minutos, /class="meta schedule schedule-2"><span>10:30<\/span><span>–18:30<\/span>/);
+  assert.match(minutos, /class="meta schedule schedule-2 meta-lines"><span>10:30<\/span><span>–18:30<\/span>/);
   // Partido: un tramo por línea.
   const partido = hoy.dayCell('2026-12-24');
-  assert.match(partido, /class="meta schedule schedule-2"><span>9–13<\/span><span>19–23<\/span>/);
+  assert.match(partido, /class="meta schedule schedule-2 meta-lines"><span>9–13<\/span><span>19–23<\/span>/);
   // Cruza medianoche: compacto en una línea.
   assert.match(hoy.dayCell('2026-12-25'), /class="meta schedule">19–3</);
 });
@@ -72,7 +72,7 @@ test('v230 superficies: semana, hoja del día y editor nombran el libre previsto
 });
 
 test('v230 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v301'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v302'/);
   assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

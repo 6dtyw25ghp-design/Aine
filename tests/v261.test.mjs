@@ -83,7 +83,7 @@ test('v261-2 · Mi dinero: Puedes gastar héroe, tiles de cuentas y total secund
   assert.match(hero, /home-spend-label[^>]*>Puedes gastar /);
   // v267: decimales héroe en span menor; mismo valor del forecast.
   const heroText = hero.replace(/<span class="hero-cents">/g, '').replace(/<\/span>/g, '');
-  assert.ok(heroText.includes(`home-spend-amount selectable${f.puedesGastar < 0 ? ' neg' : ''}" aria-label=`),
+  assert.ok(heroText.includes(`home-spend-amount selectable${f.puedesGastar < 0 ? ' neg' : ''}" aria-hidden="true">`), // v302 UI6
     'la cifra héroe es puedesGastar del forecast, sin fórmula nueva');
   assert.ok(heroText.includes(`>${M.fmtEUR(f.puedesGastar)}<`), 'valor héroe intacto');
   assert.match(hero, /fin-tiles home-account-tiles/);
@@ -170,7 +170,7 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
 });
 
 test('v261-10 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v301'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v302'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

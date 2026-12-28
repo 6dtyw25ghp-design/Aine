@@ -35,6 +35,6 @@ test('v267-3 · color con significado, trazo único y micro-respuesta', () => {
 });
 
 test('v267-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v301'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v302'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

@@ -592,14 +592,15 @@ html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
    mal): 12px sin el tracking negativo heredado que lo aplastaba contra
    el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
 .cal-card{padding:8px 4px}
-.day{min-height:68px;padding-left:0;padding-right:0}
+.day{height:auto;min-height:68px;padding-left:0;padding-right:0}
 .day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.04em;max-width:100%;white-space:nowrap}
 /* v219 A5: suelo 12px también aquí; se retira la excepción v201 que
    bajaba a 9,5-10px para que el € no se cortara. A 12px «41,20€»
    mide ~42px y la celda cede su aire lateral (.cal-card 4px); el
    importe de 3 cifras aprieta el tracking en vez de encoger la
    letra. El importe completo sigue en la hoja del día y el aria. */
-.day .meta.amt.amt-long{font-size:min(12px,2.85vw);letter-spacing:-.06em}
+.day .meta.amt-lines{display:flex;flex-direction:column;align-items:center;line-height:1.08;font-size:max(12px,min(.75rem,3.2vw));letter-spacing:-.04em}
+.day .meta.amt-lines>span{white-space:nowrap}
 /* v223: excepción documentada al suelo de 12px solo para el importe
    largo de celda («127,55 €»): entero y legible antes que grande y
    cortado (Adri, 2026-12-21); a 402px son ~11,5px. */
@@ -1000,12 +1001,14 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
    por ancho de pantalla como el importe; el tramo partido con
    minutos se aprieta más (excepción documentada, como amt-long:
    entero antes que cortado; completo en aria/hoja). */
-.day-blank{height:68px}
-.week-strip .day{height:90px;min-height:90px}
+.day-blank{min-height:68px}
+.week-strip .day{min-height:90px}
 .day .meta.schedule{font-size:max(12px,min(.75rem,3.2vw));font-weight:700;letter-spacing:-.03em;white-space:nowrap}
 .day .meta.schedule-2,.day .meta.word-2{display:flex;flex-direction:column;align-items:center;line-height:1.08}
-.day .meta.schedule-2{font-size:min(12px,3.1vw)}
-.day .meta.schedule-long{font-size:min(10px,2vw);letter-spacing:-.08em}
+.day .meta.schedule-2{font-size:max(12px,min(.75rem,3.2vw))}
+.day .meta.meta-lines>span{white-space:nowrap}
+/* v302 UI5: la celda crece con sus líneas (sin encoger meta/num). */
+.day .num,.day .meta{flex:none}
 .day .meta.word-2{font-size:max(12px,min(.75rem,3.2vw))}
 html[data-cal="relleno"] #app .day.libre-previsto{border:1.5px dashed var(--p-libre-d)}
 html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dashed}
@@ -1165,13 +1168,13 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 .cal-top .today-btn.away{background:var(--accent);color:var(--white)}
 .cal-index .month-nav .title{font-size:max(12px,min(1.5rem,6.2vw));font-weight:700;letter-spacing:-.01em}
 .cal-index .week-range{font-size:max(12px,min(1.25rem,5.4vw));font-weight:700}
-.cal .day,.cal .day-blank{height:66px;min-height:66px}
+.cal .day,.cal .day-blank{min-height:66px}
 .cal .day{padding:8px 2px 6px;gap:3px;container-type:inline-size}
 .cal .day .num{width:30px;height:30px;font-size:min(1.0625rem,55cqw);font-weight:700}
 .cal .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%;box-shadow:none}
 .cal .day .meta{font-size:max(12px,min(.8125rem,3.4vw))}
 /* Partido/minutos en dos líneas: acotado por la celda, entero siempre. */
-.cal .day .meta.schedule-2{font-size:min(var(--fs-xs),19cqw);line-height:1.15}
+.cal .day .meta.schedule-2{font-size:max(12px,min(var(--fs-xs),19cqw));line-height:1.15}
 .cal .day .meta.amt{color:var(--ok);font-weight:800}
 html[data-cal="relleno"] .cal .day .meta.amt{color:var(--bote-ink)}
 .day-mark{display:block;width:11px;height:11px;margin-top:4px;flex:none}
@@ -1209,7 +1212,7 @@ html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;hei
 .week-day-row.festivo{box-shadow:inset 4px 0 0 var(--p-fest-d)}
 .week-day-row.previsto{box-shadow:inset 4px 0 0 var(--dim)}
 @media (max-width:340px){
-  .cal .day,.cal .day-blank{height:62px;min-height:62px}
+  .cal .day,.cal .day-blank{min-height:62px}
   .cal-top .today-btn{padding:0 10px}
 }
 

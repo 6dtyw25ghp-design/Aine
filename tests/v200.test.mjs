@@ -41,8 +41,8 @@ test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () 
   // v219 A5: suelo 12px sin excepción; el largo aprieta el tracking
   // en vez de encoger la letra bajo el suelo.
   const hoy = read('view-hoy.js');
-  assert.match(hoy, /meta amt\$\{amount\.length >= 7 \? ' amt-long' : ''\}/);
+  assert.match(hoy, /meta amt amt-lines/); // v302: partido en líneas >=12px
   const ios = read('ios.css');
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\);letter-spacing:-\.06em\}/); // v223: escala por vw, entero antes que cortado
+  assert.match(ios, /\.day \.meta\.amt-lines\{[^}]*font-size:max\(12px/); // v302 suelo 12
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
 });

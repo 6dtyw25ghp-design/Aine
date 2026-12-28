@@ -484,6 +484,25 @@ export function createGestures(ctx) {
     return `<div class="swipe"><div class="actions" aria-hidden="true">${safe}</div><div class="content">${inner}</div></div>`;
   }
   let openSwipeWrap = null;
+  // v302 UI1: cierre/apertura accesible único (aria-hidden, tabIndex y
+  // foco), también para la fila anterior al abrir otra.
+  const setSwipeOpen = (wrap, open, width = 0) => {
+    if (!wrap) return;
+    const content = $('.content', wrap);
+    if (content) {
+      content.style.transition = reducedMotion() ? 'none'
+        : 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)';
+      content.style.transform = `translate3d(${open ? -width : 0}px,0,0)`;
+    }
+    wrap.querySelector('.actions')?.setAttribute('aria-hidden', String(!open));
+    wrap.querySelectorAll('.actions button').forEach(b => {
+      b.tabIndex = open ? 0 : -1;
+      if (open) b.removeAttribute('aria-hidden');
+      else b.setAttribute('aria-hidden', 'true');
+    });
+    if (!open && wrap.querySelector('.actions')?.contains(document.activeElement))
+      content?.querySelector('button')?.focus({ preventScroll: true });
+  };
   function bindSwipes(root) {
     root.querySelectorAll('.swipe').forEach(wrap => {
       if (wrap.dataset.swipeBound) return; wrap.dataset.swipeBound = '1';
@@ -529,10 +548,8 @@ export function createGestures(ctx) {
           : dx < -width / 2 || (flick < -0.5 && dx < -24)
             ? !(flick > 0.5 && dx > -width + 24)
             : false;
-        if (open && openSwipeWrap && openSwipeWrap !== wrap) {
-          const prev = $('.content', openSwipeWrap);
-          if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)'; prev.style.transform = 'translate3d(0,0,0)'; }
-        }
+        if (open && openSwipeWrap && openSwipeWrap !== wrap)
+          setSwipeOpen(openSwipeWrap, false);
         openSwipeWrap = open ? wrap : (openSwipeWrap === wrap ? null : openSwipeWrap);
         const targetX = open ? -width : 0;
         content.style.transition = reducedMotion() ? 'none'
@@ -854,12 +871,7 @@ export function createGestures(ctx) {
   // Tocar fuera de una fila abierta la cierra, como en Mail.
   const closeOpenSwipeOutside = target => {
     if (openSwipeWrap && !openSwipeWrap.contains(target)) {
-      const prev = $('.content', openSwipeWrap);
-      if (prev) { prev.style.transition = reducedMotion() ? 'none' : 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)'; prev.style.transform = 'translate3d(0,0,0)'; }
-      openSwipeWrap.querySelector('.actions')?.setAttribute('aria-hidden', 'true');
-      openSwipeWrap.querySelectorAll('.actions button').forEach(b => {
-        b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
-      });
+      setSwipeOpen(openSwipeWrap, false);
       openSwipeWrap = null;
     }
   };

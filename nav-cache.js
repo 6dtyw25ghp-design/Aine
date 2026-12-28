@@ -5,6 +5,7 @@
 // cuando cambia la firma de UI que afecta a esa pestaña; nunca captura
 // el estado: todo llega por getters frescos.
 import { $ } from './util.js';
+import { workElevation } from './home-model.js';
 export function createNavCache(ctx) {
   const { getUI, getPrefs, getState, corrupt, today, syncStatusText,
     sessionEmail, pageHTMLFor, renderYearSummary,
@@ -17,14 +18,28 @@ export function createNavCache(ctx) {
 
   const signature = tab => {
     const ui = getUI(), prefs = getPrefs();
+    // v302 UI3: Hoy/Ajustes dependen también de la última exportación,
+    // el recordatorio de copia y la hora/estado de elevación de cierre;
+    // sin esto la página retenida servía el aviso/elevación viejos.
+    let lastExport = 0;
+    try { lastExport = Number(localStorage.getItem('aine-last-export') ||
+      localStorage.getItem('argent-last-export') || 0); } catch { lastExport = 0; }
+    const backupRemindAt = Number(prefs.backupRemindAt || 0);
+    const exportDays = lastExport ? Math.floor((Date.now() - lastExport) / 864e5) : null;
+    const elevation = tab === 'hoy' ? workElevation(getState()) : null;
     return JSON.stringify([
       today(), getState().onboarded, corrupt.decisionPending, prefs.theme,
-      tab === 'hoy' ? [prefs.weekOpen] :
+      tab === 'hoy' ? [prefs.weekOpen, lastExport, backupRemindAt,
+        Date.now() >= backupRemindAt, exportDays,
+        elevation.date, elevation.elevated, elevation.closed,
+        elevation.shift?.id || '', elevation.shift?.type || '',
+        elevation.shift?.start || '', elevation.shift?.end || '',
+        elevation.shift?.start2 || '', elevation.shift?.end2 || ''] :
       tab === 'calendario' ? [ui.calMonth, ui.calWeek, ui.horaShow, ui.chartSel,
         prefs.calView, prefs.calStyle, prefs.calYearOpen] :
       tab === 'finanzas' ? [ui.finCatKind, ui.finFiltersOpen, ui.finFilter,
         ui.finShow, ui.finMonth, ui.chartSel] :
-      [prefs.calStyle, sessionEmail()],
+      [prefs.calStyle, sessionEmail(), lastExport, backupRemindAt, exportDays],
     ]);
   };
   const keyFor = (tab = getUI().tab, sub = getUI().subView) =>

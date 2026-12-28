@@ -145,17 +145,20 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
     if (!wrap) { wrap=document.createElement('div'); wrap.className='fold-anim';
       [...det.childNodes].forEach(n=>{if(n!==summary)wrap.append(n)}); det.append(wrap); }
     let anims=[], target=det.open, progress=det.open?1:0;
+    wrap.inert = !det.open; // v302 UI8: cerrado/cerrando no enfocable
     summary.addEventListener('click', e => {
       if (e.target.closest('a,button,input,select,textarea')) return;
       if (reducedMotion() || !wrap.animate) {
         if (!det.open) onBeforeOpen?.(det);
-        requestAnimationFrame(()=>summary.setAttribute('aria-expanded',String(det.open))); return;
+        requestAnimationFrame(()=>{ summary.setAttribute('aria-expanded',String(det.open));
+          wrap.inert = !det.open; }); return;
       }
       e.preventDefault();
       const opening=!target; target=opening;
       if (opening) onBeforeOpen?.(det); // premontado en idle; fallback síncrono solo primera vez
       onToggle?.(det,opening);
       summary.setAttribute('aria-expanded',String(opening));
+      wrap.inert = !opening; // cerrando: inert desde el primer frame
       det.classList.toggle('fold-closing',!opening);
       det.classList.toggle('fold-opening',opening);
       if (!opening && wrap.contains(document.activeElement)) summary.focus({preventScroll:true});

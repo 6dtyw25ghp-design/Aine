@@ -124,7 +124,7 @@ test('3.6 objetivos táctiles >=44: categoría, chips, día a 390 y controles ic
   const cell = w => (w - 32 - 34 - gap * 6) / 7;
   assert.ok(cell(390) >= 44, `celda a 390: ${cell(390).toFixed(1)}px`);
   assert.ok(cell(320) > 0 && cell(320) * 7 + gap * 6 <= 320 - 32 - 34);
-  assert.match(css, /\.day\{[^}]*height:56px;min-height:56px/);
+  assert.match(css, /\.day\{[^}]*min-height:56px/ /* v302 crece */);
   for (const sel of ['.icon-btn', '.month-nav .nav-btn', '.sheet-close', '.sign-btn']) {
     assert.match(css, new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{[^}]*width:44px[^}]*height:44px'), sel);
   }

@@ -107,7 +107,7 @@ test('4.3 Hoy: Mi dinero principal y Este mes/Tu semana debajo', () => {
   assert.match(html, /class="card spend-hero patrimonio-hero"/);
   assert.equal(count(html, 'estimación'), 0);
   assert.doesNotMatch(html, /split-bar|balance-row/);
-  assert.match(html, /Mi dinero[\s\S]*?data-action="goto"[^>]*data-scroll="fin-cuentas"/);
+  assert.match(html, /data-action="goto"[^>]*data-scroll="fin-cuentas"[\s\S]*?Mi dinero/); // v302 UI6
   assert.match(html, /data-scroll="fin-pagos"/);
 });
 

@@ -78,7 +78,7 @@ test('v219 A5: suelo tipográfico 12px; ningún min(vw) encoge bajo el suelo', (
   // El importe de celda deja la excepción v201 (<12px): suelo 12 y el
   // € entero lo garantiza el E2E de etiquetas, no encoger la letra.
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\)/); // v223: excepción documentada, importe largo entero
+  assert.match(ios, /\.day \.meta\.amt-lines\{[^}]*font-size:max\(12px/); // v302 // v223: excepción documentada, importe largo entero
 });
 
 test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', () => {

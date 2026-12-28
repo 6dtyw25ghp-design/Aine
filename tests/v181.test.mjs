@@ -33,7 +33,8 @@ test('v181: importe de bote en celda termina en € sin espacio',()=>{
   const st=seed();
   st.bote.push({id:'b1',date:'2026-12-10',amountCents:1234,status:'recibido'});
   const cell=hoyView(st).dayCell('2026-12-10');
-  const amt=cell.match(/<span class="meta amt(?: amt-long)?">([^<]+)<\/span>/)[1];
+  const amt=cell.match(/<span class="meta amt[^"]*">([\s\S]*?)<\/span><\/span>|<span class="meta amt">([^<]+)<\/span>/)
+    .slice(1).find(Boolean).replace(/<[^>]+>/g,''); // v302 amt-lines
   assert.ok(amt.endsWith('€'),amt);
   assert.equal(amt,'12,34\u00A0€','v223 compacto de celda: '+amt);
 });

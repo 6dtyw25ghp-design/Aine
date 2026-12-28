@@ -516,11 +516,38 @@ function scrubMovementRefsImpl(st, removedIds) {
 }
 
 // --- Bote: cobrado entra en Efectivo una sola vez; día con bote = trabajado ---
-function upsertBoteImpl(st, { date, amountCents, status = 'cobrado', note = '', method = 'efectivo', cashCents = null, cardCents = null }, { historical = false } = {}) {
+function upsertBoteImpl(st, { date, amountCents, status = 'cobrado', note = '', method = 'efectivo', cashCents = null, cardCents = null, legs = null }, { historical = false } = {}) {
   if (!isDateStr(date)) throw new Error('Fecha no válida');
   if (!Number.isInteger(amountCents) || amountCents < 0 || amountCents > LIMITS.MAX_CENTS) throw new Error('Importe no válido');
   if (!['cobrado','pendiente'].includes(status)) throw new Error('Estado del bote no válido');
   method = ['efectivo','tarjeta','mixto'].includes(normalizeText(method)) ? normalizeText(method) : 'efectivo';
+  // v302 M4: patas exactas (CSV): cuenta e importe por pata, validadas
+  // enteras antes de tocar nada; el reparto sale de las cuentas reales.
+  let exactLegs = null;
+  if (legs != null) {
+    if (!Array.isArray(legs) || !legs.length) throw new Error('Patas de bote no válidas');
+    const byId = new Map(st.accounts.map(a => [String(a.id), a]));
+    exactLegs = legs.map(l => {
+      const acc = byId.get(String(l?.accountId));
+      if (!acc || !Number.isInteger(l.amountCents) || l.amountCents <= 0)
+        throw new Error('Patas de bote no válidas');
+      return { accountId: acc.id, cents: l.amountCents,
+        label: String(l.note || 'Bote').slice(0, LIMITS.MAX_TEXT_CHARS),
+        cash: acc.type === 'efectivo' };
+    });
+    if (exactLegs.reduce((s, l) => s + l.cents, 0) !== amountCents)
+      throw new Error('Las patas del bote no suman el total');
+    { const merged = new Map();
+      for (const l of exactLegs) {
+        const key = `${l.accountId}|${l.label}`;
+        if (merged.has(key)) merged.get(key).cents += l.cents;
+        else merged.set(key, { ...l });
+      }
+      exactLegs = [...merged.values()]; }
+    cashCents = exactLegs.filter(l => l.cash).reduce((s, l) => s + l.cents, 0);
+    cardCents = amountCents - cashCents;
+    method = cashCents && cardCents ? 'mixto' : cardCents ? 'tarjeta' : 'efectivo';
+  }
   let cashPart = amountCents, cardPart = 0;
   if (method === 'tarjeta') { cashPart = 0; cardPart = amountCents; }
   if (method === 'mixto') {
@@ -587,7 +614,7 @@ function upsertBoteImpl(st, { date, amountCents, status = 'cobrado', note = '', 
       }
       return fallback ? [{ cents: part, accountId: fallback.id, label }] : [];
     };
-    let legs = [
+    let legs = exactLegs || [
       ...partLegs(cashPart, true, 'Bote · Efectivo', cashAccount(st)),
       ...partLegs(cardPart, false, 'Bote · Tarjeta', bankAccount(st)),
     ];
@@ -595,7 +622,7 @@ function upsertBoteImpl(st, { date, amountCents, status = 'cobrado', note = '', 
     // reconciliación al recargar las tomaría por duplicado. Una sola pata.
     if (legs.length > 1 && legs.every(l => l.accountId === legs[0].accountId))
       legs = [{ cents: amountCents, accountId: legs[0].accountId, label: 'Bote' }];
-    else { // patas repetidas en la misma cuenta se funden (recargar no borra ninguna)
+    else if (!exactLegs) { // patas repetidas en la misma cuenta se funden (recargar no borra ninguna)
       const merged = new Map();
       for (const l of legs) {
         const key = `${l.accountId}|${l.label}`;
@@ -1282,13 +1309,21 @@ export function movementsCSV(st) {
   return '\uFEFF' + rows.map(r => csvRow(r, [1, 2, 3, 4])).join('\r\n') + '\r\n';
 }
 export function boteCSV(st) {
-  const rows = [['Fecha', 'Importe (€)', 'Estado', 'Método', 'Efectivo (€)', 'Tarjeta (€)', 'Nota']];
-  for (const b of [...(st.bote || [])].sort((a, b) => a.date.localeCompare(b.date)))
+  // v302 M4: «Patas» conserva cuenta y reparto exactos por pata
+  // (Cuenta=importe;…), para reimportar sin caer a Efectivo/Banco.
+  const accountName = id => st.accounts.find(a => String(a.id) === String(id))?.name || '';
+  const movementById = new Map((st.movements || []).map(m => [String(m.id), m]));
+  const rows = [['Fecha', 'Importe (€)', 'Estado', 'Método', 'Efectivo (€)', 'Tarjeta (€)', 'Nota', 'Patas']];
+  for (const b of [...(st.bote || [])].sort((a, b) => a.date.localeCompare(b.date))) {
+    const legIds = [...new Set([...(b.movementIds || []), ...(b.movementId ? [b.movementId] : [])])];
+    const legs = legIds.map(id => movementById.get(String(id))).filter(Boolean)
+      .map(m => `${accountName(m.accountId)}=${csvEUR(m.amountCents)}`).join(';');
     rows.push([b.date, csvEUR(b.amountCents),
       b.status === 'pendiente' ? 'Pendiente' : 'Cobrado', b.method || 'efectivo',
       Number.isFinite(b.cashCents) ? csvEUR(b.cashCents) : '',
-      Number.isFinite(b.cardCents) ? csvEUR(b.cardCents) : '', b.note || '']);
-  return '\uFEFF' + rows.map(r => csvRow(r, [2, 3, 6])).join('\r\n') + '\r\n';
+      Number.isFinite(b.cardCents) ? csvEUR(b.cardCents) : '', b.note || '', legs]);
+  }
+  return '\uFEFF' + rows.map(r => csvRow(r, [2, 3, 6, 7])).join('\r\n') + '\r\n';
 }
 const fmtPeriod = (y, m) => `${y < 0 ? '-' + String(-y).padStart(4, '0') : String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`;
 export const prevPeriod = period => {
@@ -2263,6 +2298,27 @@ const rowUnchanged = row => {
   return !!cached && sameJSONValue(cached.snapshot, rest);
 };
 const cloneJSON = v => JSON.parse(JSON.stringify(v ?? null));
+// v302 A1: poda de marcas por campo por fila entera. Recortar campos
+// sueltos dejaba mapas parciales no fusionables; una fila conservada
+// conserva todos sus campos y la que no cabe se retira entera.
+// Determinista: manda la marca más reciente de la fila y, en empate,
+// la clave mayor (mismo resultado en ambos aparatos).
+/** @param {Record<string, Record<string, number>>} stamps
+ *  @returns {Record<string, Record<string, number>>} */
+export function pruneRowFieldStamps(stamps, max = MAX_ROW_FIELD_STAMPS) {
+  const rows = Object.entries(stamps || {})
+    .filter(([, f]) => f && typeof f === 'object' && !Array.isArray(f) && Object.keys(f).length)
+    .map(([key, fields]) => ({ key, fields,
+      score: Math.max(...Object.values(fields).map(v => Number(v) || 0)),
+      count: Object.keys(fields).length }))
+    .sort((a, b) => b.score - a.score || (a.key < b.key ? 1 : -1));
+  /** @type {Record<string, Record<string, number>>} */ const out = {}; let count = 0;
+  for (const row of rows) {
+    if (count + row.count > max) continue; // fila entera fuera, no parcial
+    out[row.key] = row.fields; count += row.count;
+  }
+  return out;
+}
 const MAX_FUTURE_SKEW_MS = 864e5; // 24 h (v216 F2)
 export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {}) {
   const L = cloneJSON(local) || emptyState();
@@ -2400,7 +2456,13 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       ...(lFields ? lFields.keys() : []), ...(cFields ? cFields.keys() : [])])]
       .filter(n => !excluded.has(n));
     const row = {}; let conflict = false, adopted = false, lost = false;
+    const winners = [];
+    // v302 A1: con mapa parcial NO se cae a row.updatedAt (esa marca
+    // puede ser de otro campo, p. ej. la nota): la unidad que difiere
+    // sin marca propia en algún lado es conflicto explícito. Sin mapa
+    // en absoluto (legado) se conserva el fallback de fila.
     const unitMeta = (fields, rowMetaSide, unit) => {
+      if (fields?.size && unit.some(f => !fields.has(f))) return null;
       let best = null;
       for (const f of unit) {
         const m = fields?.get(f) || rowMetaSide;
@@ -2414,13 +2476,15 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       const cVal = Object.fromEntries(unit.filter(f => cl[f] !== undefined)
         .map(f => [f, cl[f]]));
       if (stable(lVal) === stable(cVal)) {
+        winners.push('same');
         for (const f of unit) if (l[f] !== undefined) row[f] = cloneJSON(l[f]);
         continue;
       }
       const lMeta = unitMeta(lFields, rowMeta.get(l), unit);
       const cMeta = unitMeta(cFields, rowMeta.get(cl), unit);
       const cmp = cmpStamp(cMeta, lMeta);
-      if (!lMeta || !cMeta || cmp === 0) { conflict = true; continue; }
+      if (!lMeta || !cMeta || cmp === 0) { conflict = true; winners.push('conflict'); continue; }
+      winners.push(cmp > 0 ? 'cloud' : 'local');
       if (baseAt > 0 && lMeta.eff > baseAt && cMeta.eff > baseAt) lost = true;
       const winner = cmp > 0 ? cl : l;
       for (const f of unit)
@@ -2428,10 +2492,11 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       if (cmp > 0) adopted = true;
     }
     if (lost) discarded++;
-    if (conflict) return { row: l, conflict: true, adopted: false };
+    if (conflict) return { row: l, conflict: true, adopted: false, winners };
     const maxAt = Math.max(l.updatedAt || 0, cl.updatedAt || 0);
     if (maxAt) row.updatedAt = maxAt;
-    return { row, conflict: false, adopted };
+    return { row, conflict: false, adopted, winners,
+      units: fieldUnits(c, names) };
   };
   // Movimientos por id en cada lado, para decidir si una entrada
   // apuntada sigue viva: solo muere con tombstone posterior a su
@@ -2603,12 +2668,37 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       const fm = fieldMergeRow(c, l, cl, otherKeys);
       if (fm?.conflict) return finish(l, { conflict: true });
       if (fm) {
-        const identity = cmp !== 0 ? stampWinner
-          : (String(l.id) <= String(cl.id) ? l : cl);
+        // v302 A2: identidad y patas siguen al ganador del NÚCLEO
+        // (importe/reparto en bote, horario en turnos), no al ganador
+        // por updatedAt total, que puede ser solo la nota. Si las
+        // patas del núcleo no suman el importe, conflicto explícito:
+        // nunca revertir el importe a la suma de patas en silencio.
+        const coreIdx = (fm.units || []).findIndex(u =>
+          u.includes(c === 'bote' ? 'amountCents' : 'type'));
+        const coreSide = coreIdx >= 0 ? fm.winners[coreIdx] : 'same';
+        const identity = coreSide === 'cloud' ? cl : coreSide === 'local' ? l
+          : (cmp !== 0 ? stampWinner : (String(l.id) <= String(cl.id) ? l : cl));
         const winner = { ...fm.row, id: identity.id };
         if (c === 'bote') {
           winner.movementIds = identity.movementIds;
           winner.movementId = identity.movementId;
+          const sideMovs = identity === cl ? cMovs : lMovs;
+          const sideAccounts = new Map((identity === cl ? C : L).accounts
+            ?.map(a => [String(a.id), a.type]) || []);
+          const legIds = [...new Set([...(identity.movementIds || []),
+            ...(identity.movementId ? [identity.movementId] : [])])];
+          const legs = legIds.map(id => sideMovs.get(String(id))).filter(Boolean);
+          const needsLegs = winner.status !== 'pendiente' &&
+            winner.amountCents > 0 && !winner.historical && !winner.incomeOff;
+          const legSum = legs.reduce((s, m) => s + (m.amountCents || 0), 0);
+          const cashSum = legs.filter(m => sideAccounts.get(String(m.accountId)) === 'efectivo')
+            .reduce((s, m) => s + (m.amountCents || 0), 0);
+          if ((needsLegs && (legs.length !== legIds.length || legSum !== winner.amountCents)) ||
+              (legIds.length && legSum !== winner.amountCents) ||
+              (legIds.length && Number.isFinite(winner.cashCents) &&
+               Number.isFinite(winner.cardCents) &&
+               (cashSum !== winner.cashCents || legSum - cashSum !== winner.cardCents)))
+            return finish(l, { conflict: true });
         }
         return finish(winner, { adopted: fm.adopted || identity === cl });
       }
@@ -2619,6 +2709,30 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
     }
     return null;
   };
+  // v302 M2: mismo id de bote en fechas distintas = mover contra
+  // edición en la fecha vieja. Sin tombstone que lo resuelva es
+  // conflicto explícito y provisionalmente queda solo lo local (con
+  // sus patas): conservar ambas filas duplicaba importe/estadísticas.
+  const movedBoteConflicts = [];
+  {
+    const cloudById = new Map((C.bote || []).map(b => [String(b.id), b]));
+    for (const l of L.bote || []) {
+      const cl = cloudById.get(String(l.id));
+      if (!cl || cl.date === l.date) continue;
+      const resolved = row => {
+        const keys = ['bote:' + row.date, 'bote:' + row.id];
+        return keys.some(k => tombMeta.has(k) &&
+          (!rowMeta.has(row) || cmpStamp(tombMeta.get(k), rowMeta.get(row)) >= 0));
+      };
+      if (resolved(l) || resolved(cl)) continue;
+      movedBoteConflicts.push({ id: String(l.id), local: l, cloud: cl });
+      conflicts.push({ c: 'bote', id: String(l.id), local: l, cloud: cl });
+    }
+  }
+  const movedCloudDates = new Set(movedBoteConflicts.map(x => x.cloud.date));
+  const movedCloudLegIds = new Set(movedBoteConflicts.flatMap(x =>
+    [...(x.cloud.movementIds || []), ...(x.cloud.movementId ? [x.cloud.movementId] : [])]
+      .map(String)));
   for (const c of MERGE_COLLECTIONS) {
     const localRows = new Map((L[c] || []).map(r => [mergeKeyOf(c, r), r]));
     const cloudRows = new Map((C[c] || []).map(r => [mergeKeyOf(c, r), r])), merged = [];
@@ -2649,6 +2763,7 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
         }
       } else if (cl) { winner = cl; fromCloud = true; } else winner = l;
       if (!winner) continue;
+      if (c === 'bote' && !l && movedCloudDates.has(key)) continue; // M2 provisional local
       // Borrado posterior (o fila legada sin marca frente a tombstone):
       // la fila no resucita. Edición posterior al borrado: se queda.
       const tombKey = tomb.has(c + ':' + key) ? c + ':' + key
@@ -2900,7 +3015,7 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
   }
   // Marcas por campo: unión conservando la más reciente por campo.
   {
-    const stamps = {};
+    /** @type {Record<string, Record<string, number>>} */ const stamps = {};
     for (const S of [L, C])
       for (const [key, fields] of fieldMeta.get(S) || [])
         for (const [field, meta] of fields) {
@@ -2908,18 +3023,19 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
           if (!stamps[key]?.[field] || at > stamps[key][field])
             (stamps[key] ||= {})[field] = at;
         }
-    let count = Object.values(stamps).reduce((n,f)=>n+Object.keys(f).length,0);
-    if (count > MAX_ROW_FIELD_STAMPS) {
-      const rows=[];
-      for (const [key,fields] of Object.entries(stamps))
-        for (const [field,at] of Object.entries(fields)) rows.push([key,field,at]);
-      rows.sort((a,b)=>b[2]-a[2]);
-      for (const k of Object.keys(stamps)) delete stamps[k];
-      for (const [key,field,at] of rows.slice(0,MAX_ROW_FIELD_STAMPS))
-        (stamps[key] ||= {})[field]=at;
-      count = MAX_ROW_FIELD_STAMPS;
-    }
-    if (count) out.rowFieldUpdatedAt = stamps; else delete out.rowFieldUpdatedAt;
+    // Backfill determinista de filas presentes con mapa: los campos
+    // sin marca heredan la marca de fila (o 1), nunca «ahora».
+    for (const c of MERGE_COLLECTIONS)
+      for (const row of out[c] || []) {
+        const key = c + ':' + mergeKeyOf(c, row);
+        if (!stamps[key]) continue;
+        for (const f of Object.keys(row))
+          if (f !== 'updatedAt' && !(Number(stamps[key][f]) > 0))
+            stamps[key][f] = Math.max(1, Math.round(Number(row.updatedAt) || 1));
+      }
+    const pruned = pruneRowFieldStamps(stamps);
+    if (Object.keys(pruned).length) out.rowFieldUpdatedAt = pruned;
+    else delete out.rowFieldUpdatedAt;
   }
   out.tombstones = [...tomb.values()].sort((a, b) => a.at - b.at);
   if (!out.tombstones.length) delete out.tombstones;
@@ -2960,6 +3076,7 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       (m.link?.type !== 'bote' || k.date === m.date));
     const boteIds = new Set((out.bote || []).map(b => String(b.id)));
     out.movements = (out.movements || []).filter(m => {
+      if (movedCloudLegIds.has(String(m.id)) && !keep.has(String(m.id))) return false; // M2
       const t = m?.link?.type;
       if (t !== 'bote' && t !== 'recurring' && t !== 'scheduled') return true;
       if (keep.has(String(m.id))) return true;
@@ -3127,7 +3244,7 @@ export function stampStateChanges(prev, next, now = Date.now(), touched = null) 
   // Marcas por campo (v301): solo campos cambiados; legado sin marca
   // conserva la marca de fila anterior para no fingir edición ahora.
   {
-    const stamps = {};
+    /** @type {Record<string, Record<string, number>>} */ const stamps = {};
     for (const [key, fields] of Object.entries(next.rowFieldUpdatedAt || {}))
       if (fields && typeof fields === 'object' && !Array.isArray(fields))
         stamps[key] = { ...fields };
@@ -3135,37 +3252,41 @@ export function stampStateChanges(prev, next, now = Date.now(), touched = null) 
       const before = new Map((prev[c] || []).map(r => [mergeKeyOf(c, r), r]));
       const after = new Map((next[c] || []).map(r => [mergeKeyOf(c, r), r]));
       const hint = touched?.[c];
-      const keysToStamp = hint instanceof Set ? [...hint] : [...after.keys()];
+      // v302 A1: se procesa lo tocado/cambiado y TODA fila con mapa
+      // heredado (aunque no se toque), para completar parciales.
+      const keysToStamp = new Set(hint instanceof Set ? hint : after.keys());
+      for (const key of after.keys())
+        if (stamps[c + ':' + key]) keysToStamp.add(key);
       for (const key of keysToStamp) {
         const row = after.get(key); if (!row) continue;
         const mapKey = c + ':' + key, old = before.get(key);
-        const fields = { ...(stamps[mapKey] || {}) };
-        const names = new Set([...Object.keys(old || {}), ...Object.keys(row || {})]);
+        const existing = stamps[mapKey] || {};
+        const fields = { ...existing };
+        const names = new Set([...Object.keys(old || {}), ...Object.keys(row || {}),
+          ...Object.keys(existing)]);
         names.delete('updatedAt');
+        let anyChanged = false;
+        for (const field of names)
+          if (!old || stable(old[field]) !== stable(row[field])) anyChanged = true;
+        // Sin mapa previo y sin cambios: legado intacto, sin metadata.
+        if (!Object.keys(existing).length && !anyChanged) continue;
         for (const field of names) {
           const changedField = !old || stable(old[field]) !== stable(row[field]);
-          if (changedField) { fields[field] = now; }
-          else if (!(Number(fields[field]) > 0) && Object.keys(fields).length)
+          if (changedField) fields[field] = now;
+          else if (!(Number(fields[field]) > 0))
             fields[field] = Math.max(1, Math.round(Number(old?.updatedAt) || 1));
         }
-        // No crear metadata para filas legadas intactas sin marca.
         if (Object.keys(fields).length) stamps[mapKey] = fields;
       }
       for (const key of (hint instanceof Set ? hint : before.keys()))
         if (!after.has(key)) delete stamps[c + ':' + key];
+      for (const mapKey of Object.keys(stamps))
+        if (mapKey.startsWith(c + ':') && !after.has(mapKey.slice(c.length + 1)))
+          delete stamps[mapKey];
     }
-    let count = Object.values(stamps).reduce((n,f)=>n+Object.keys(f).length,0);
-    if (count > MAX_ROW_FIELD_STAMPS) {
-      const rows=[];
-      for (const [key,fields] of Object.entries(stamps))
-        for (const [field,at] of Object.entries(fields)) rows.push([key,field,at]);
-      rows.sort((a,b)=>b[2]-a[2]);
-      for (const k of Object.keys(stamps)) delete stamps[k];
-      for (const [key,field,at] of rows.slice(0,MAX_ROW_FIELD_STAMPS))
-        (stamps[key] ||= {})[field]=at;
-      count = Math.min(count, MAX_ROW_FIELD_STAMPS);
-    }
-    if (count) next.rowFieldUpdatedAt = stamps; else delete next.rowFieldUpdatedAt;
+    const pruned = pruneRowFieldStamps(stamps);
+    if (Object.keys(pruned).length) next.rowFieldUpdatedAt = pruned;
+    else delete next.rowFieldUpdatedAt;
   }
   if (!!prev.onboarded !== !!next.onboarded) {
     next.onboardedUpdatedAt = now; changed++;

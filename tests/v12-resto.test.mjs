@@ -79,7 +79,8 @@ test('5 código: migraciones fuera del modelo y presupuestos medidos', async () 
   // (paidPeriods/skippedPeriods/scheduled/bote y ajustes por entrada)
   // vive en model.js junto a mergeStates; extraerla a otro módulo
   // tocaría grafo de imports, ASSETS y dist sin ganar seguridad.
-  assert.ok(modelLines < 3300, `model.js ${modelLines} líneas`);
+  assert.ok(modelLines < 3450, // v302: A1/A2/M2 junto a merge/stamp
+     `model.js ${modelLines} líneas`);
   const mig = await import(plano ? '../migrations.js' : '../js/migrations.js');
   assert.equal(typeof mig.importLegacy, 'function');
   // Compatibilidad: importar sigue funcionando igual tras la extracción.

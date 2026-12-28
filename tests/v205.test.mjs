@@ -73,6 +73,6 @@ test('v205/v253: C2 sin activar, C5 activado, C3 activado; versión aine-v301', 
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v301'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v301'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v302'/);
 });

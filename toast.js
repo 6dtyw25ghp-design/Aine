@@ -14,6 +14,12 @@ export function createToast(ctx) {
     const kind = ['ok', 'info', 'error'].includes(opts.kind) ? opts.kind : 'ok';
     const glyph = kind === 'ok' ? '✓' : kind === 'error' ? '!' : 'i';
     root.classList?.toggle('toast-top', document.body?.classList?.contains('sheet-open'));
+    // v302 UI4: con hoja modal el toast es inert salvo deshacer seguro
+    // (la pila «Deshacer», que cierra la hoja de forma controlada antes
+    // de deshacer, u opts.modalSafeUndo explícito documentado).
+    const modalSafeUndo = !!opts.modalSafeUndo;
+    if (root.dataset) root.dataset.modalSafeUndo = modalSafeUndo ? '1' : '';
+    root.inert = !!document.body?.classList?.contains('sheet-open') && !modalSafeUndo;
     root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span class="toast-msg">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
     const node = root.firstChild;
     let undoBusy = false; // v283: doble toque no deshace dos acciones
@@ -44,7 +50,9 @@ export function createToast(ctx) {
       setTimeout(() => {
         if (root.firstChild !== node) return;
         root.innerHTML = '';
-        if (!undo && undoStack.length) showUndo();
+        // v302 UI4: al caducar un toast ajeno a la pila (p. ej. el de
+        // actualización con keepUndo) se repone «Deshacer».
+        if ((!undo || opts.keepUndo) && undoStack.length) showUndo();
       }, reducedMotion() ? 0 : 250);
     };
     const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); };
@@ -79,7 +87,7 @@ export function createToast(ctx) {
       undoStack.pop(); if (top.renderAfter !== false) render();
       if (undoStack.length) { showUndo(); return true; }
       return false;
-    });
+    }, { modalSafeUndo: true });
   }
   function pushUndo(msg, before, opts = {}) {
     undoStack.push({ msg, before, persist: opts.persist, renderAfter: opts.renderAfter });

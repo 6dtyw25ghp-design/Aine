@@ -5,10 +5,25 @@
 // Salida: JSON {ok, year, title, body}; código 0 si está, 3 si falta.
 import { HOLIDAYS_OFFICIAL } from '../holidays.js';
 
+const HOLIDAYS_USAGE = 'Uso: node scripts/check-holidays.mjs [--date YYYY-MM-DD]';
+export function parseCheckHolidaysArgs(args) {
+  if (!args.length) return {};
+  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h'))
+    return { help: true };
+  if (args.length === 2 && args[0] === '--date' && args[1])
+    return { date: args[1] };
+  throw new Error(`${HOLIDAYS_USAGE} (argumento no válido: ${args.join(' ')})`);
+}
+const isRealDate = (y, m, d) => {
+  if (m < 1 || m > 12 || d < 1) return false;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  return d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+};
 export function checkHolidays(dateText, official = HOLIDAYS_OFFICIAL) {
-  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(dateText || ''));
-  if (!m) return { ok: false, year: null, title: 'Fecha no válida',
-    body: `check-holidays: fecha «${dateText}» no válida (YYYY-MM-DD).` };
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateText || ''));
+  if (!m || !isRealDate(Number(m[1]), Number(m[2]), Number(m[3])))
+    return { ok: false, year: null, title: 'Fecha no válida',
+    body: `check-holidays: fecha «${dateText}» no válida (YYYY-MM-DD real).` };
   const year = Number(m[1]) + 1;
   if (Number(m[2]) < 10)
     return { ok: true, year, title: '', body: '' };
@@ -30,11 +45,13 @@ export function checkHolidays(dateText, official = HOLIDAYS_OFFICIAL) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('scripts/check-holidays.mjs')) {
-  const args = process.argv.slice(2);
-  const at = args.indexOf('--date');
-  const today = at >= 0 ? args[at + 1]
-    : new Date().toISOString().slice(0, 10);
-  const result = checkHolidays(today);
+  let parsed;
+  try { parsed = parseCheckHolidaysArgs(process.argv.slice(2)); }
+  catch (e) { console.error(e.message); process.exit(2); }
+  if (parsed.help) { console.log(HOLIDAYS_USAGE); process.exit(0); }
+  const now = new Date();
+  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const result = checkHolidays(parsed.date || localToday);
   console.log(JSON.stringify(result));
   process.exit(result.ok ? 0 : 3);
 }

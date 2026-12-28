@@ -20,7 +20,7 @@ test('v223 importe largo de celda escala por ancho de pantalla', () => {
   const ios = read('ios.css');
   // 3 cifras con decimales («127,55 €»): la letra cede por vw para
   // que entre entera en la celda en vez de cortarse el €.
-  assert.match(ios, /\.day \.meta\.amt\.amt-long\{font-size:min\(12px,2\.85vw\)/);
+  assert.match(ios, /\.day \.meta\.amt-lines\{[^}]*font-size:max\(12px/); // v302
 });
 // v224 supersede: Adri dijo «siguen mal» y «simplifica no arregla
 // animaciones»: plegables y cambio de día instantáneos (tests/v224).

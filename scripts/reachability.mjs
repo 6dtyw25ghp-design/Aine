@@ -1,11 +1,11 @@
 // Grafo de imports desde app.js (Fase 3 auditoría v170; extraído a
-// scripts/ en aine-v198 para que v198 lo reuse sin re-ejecutar los
-// tests de reachability). Todo .js/.css de la raíz o es alcanzable
-// en runtime o está en la lista explícita de no-runtime con su
-// motivo; lo que no puede es aparecer código muerto nuevo fuera de
-// la lista (la fase 6, v198, vació la lista de huérfanos).
-import { existsSync, readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+// scripts/ en aine-v198). v302: recursivo y con subcarpetas — sigue
+// imports relativos ./ y ../ a cualquier profundidad, y el inventario
+// de código (inventoryFiles) recorre subcarpetas excluyendo
+// node_modules/dist/tests/scripts/experimental/docs. Todo .js/.css
+// del inventario o es alcanzable en runtime o está en NO_RUNTIME.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,11 +13,18 @@ const read = f => readFileSync(join(root, f), 'utf8');
 
 export const NO_RUNTIME = {
   // Solo tipos JSDoc para checkJs: sin código en runtime, se queda.
-  // La fase 6 (v198) borró del repo los huérfanos, los CSS no
-  // cargados y las copias raíz del ledger movido a experimental/;
-  // el inventario exacto de los 68 borrados vive en tests/v198.test.mjs.
   'types.js': 'solo-tipos',
 };
+
+const EXCLUDED_DIRS = new Set(['node_modules', 'dist', 'tests',
+  'scripts', 'experimental', 'docs', '.git']);
+export function inventoryFiles() {
+  return readdirSync(root, { recursive: true })
+    .map(f => String(f).split('\\').join('/'))
+    .filter(f => /\.(js|css)$/.test(f))
+    .filter(f => !f.split('/').some(part => EXCLUDED_DIRS.has(part)))
+    .sort();
+}
 
 export function reachableRuntime() {
   const seen = new Set();
@@ -30,8 +37,10 @@ export function reachableRuntime() {
     const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|[^:])\/\/.*$/gm, '$1');
     for (const m of src.matchAll(
-      /(?:from\s+|import\s*\(\s*)['"]\.\/([a-z0-9-]+\.js)['"]/gi))
-      stack.push(m[1]);
+      /(?:from\s+|import\s*\(\s*)['"](\.{1,2}\/[^'"]+\.js)['"]/gi)) {
+      const resolved = posix.normalize(posix.join(posix.dirname(f), m[1]));
+      if (!resolved.startsWith('../')) stack.push(resolved);
+    }
   }
   const index = read('index.html');
   const css = [...index.matchAll(/rel="stylesheet" href="([^"]+)"/g)]
