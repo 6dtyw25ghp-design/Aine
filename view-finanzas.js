@@ -49,7 +49,7 @@ export function createViewFinanzas(ctx) {
   const allPaymentsForMonth = period => M.allPaymentsForMonth(getState(), period, today());
   let lastFoldBodies = {};
   function renderFinanzas() {
-    const ms = M.monthSummary(getState(), getFinMonth());
+    const ms = M.monthSummary(getState(), getFinMonth(), today());
     const rawFilter = getFinFilter ? getFinFilter() : { accountId: '', category: '', range: 'mes', pendingOnly: false };
     // Filtro huérfano (cuenta/categoría borrada): se ignora al pintar, no
     // deja la lista vacía con el select diciendo «Todas».
@@ -67,7 +67,7 @@ export function createViewFinanzas(ctx) {
       accountId: filter.accountId || null, category: filter.category || null,
       pendingOnly: !!filter.pendingOnly, today: today() });
     const movements = filtered.movements;
-    const budgets = M.budgetStatus(getState(), getFinMonth());
+    const budgets = M.budgetStatus(getState(), getFinMonth(), today());
     const budgetByCat = new Map(budgets.map(b => [`${b.kind}:${M.normalizeText(b.category)}`, b]));
     const filterCats = [...new Set([...M.categoriesFor(getState(), 'gasto'),
       ...M.categoriesFor(getState(), 'ingreso'), 'Bote'])];
@@ -82,7 +82,7 @@ export function createViewFinanzas(ctx) {
       .format(new Date(getFinMonth() + '-15T12:00:00'));
     // Detalle de Entra y previsión de bote: reglas del modelo
     // (v11 Fase 5.1), la vista solo pinta el resultado.
-    const entraDetail = M.monthEntraDetail(getState(), getFinMonth()).text;
+    const entraDetail = M.monthEntraDetail(getState(), getFinMonth(), today()).text;
     const forecastBote = M.forecastBote(getState(), getFinMonth(), today());
     // Rendimiento (Fase 5): pintar miles de filas swipe en rango «Todo»
     // ahoga el iPhone; el modelo filtra en ms, el DOM no. Se pintan las
@@ -150,7 +150,7 @@ export function createViewFinanzas(ctx) {
     // v256/v257 (Adri): resumen financiero, mes visto y año completo.
     // Ingresos = «Entra» de siempre clasificado; gastos/neto son los
     // registrados (Sale de monthSummary), sin transferencias.
-    const incMes = M.incomeBreakdown(getState(), getFinMonth());
+    const incMes = M.incomeBreakdown(getState(), getFinMonth(), today());
     const finYear = M.financialYearSummary(getState(), Number(getFinMonth().slice(0, 4)), today());
     const incYear = finYear.income;
     // v261 (Adri): «Trabajo y descanso» fuera de Finanzas —las tres

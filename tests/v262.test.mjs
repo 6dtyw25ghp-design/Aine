@@ -27,7 +27,7 @@ test('v262-2 · fila Lo que viene compacta, Apuntar sigue ≥44', () => {
 });
 
 test('v262-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v303'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v303'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v304'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v304'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

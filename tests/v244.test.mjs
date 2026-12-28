@@ -18,7 +18,7 @@ test('v244 barra YouTube: 32px sobre el borde y cristal translúcido', () => {
 });
 
 test('v244 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v303'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v303'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v304'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v304'/);
   assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

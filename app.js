@@ -75,7 +75,7 @@ const holidayYearsLoaded = () => [...M.HOLIDAY_YEARS_LOADED];
 const vacMode = () => 'naturales'; // v259: la bolsa es de días naturales
 const vacUsedCount = year => M.vacUsedCount(state, year);
 const categorySummaryRows = (period, kind) =>
-  M.categorySummary(state, period, kind).filter(x => x.totalCents > 0);
+  M.categorySummary(state, period, kind, today()).filter(x => x.totalCents > 0);
 const renameCategoryEverywhere = (kind, oldName, newName) =>
   M.renameCategory(state, kind, oldName, newName);
 const deleteCategoryReassignEverywhere = (kind, name, target) =>

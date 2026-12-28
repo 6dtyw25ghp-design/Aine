@@ -1,5 +1,25 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v304
+
+## Resúmenes solo con lo ocurrido y workflows copiados
+
+Hecho:
+- Decisión de Adri (2026-12-28): los resúmenes del mes y del año
+  cuentan solo lo ocurrido hasta la fecha efectiva. Un movimiento o
+  bote futuro del mismo mes/año es «Programado» y ya no entra en
+  Este mes, hero y detalle de Entra de Finanzas, desglose de
+  ingresos, resumen financiero anual y mes a mes, categorías ni
+  sobres; al llegar su fecha entra sin tocar el dato. Saldos y
+  «Puedes gastar» no cambian (ya eran a fecha efectiva).
+- Workflows copiados por Adri el 2026-12-28: pages.yml (cf8b04a,
+  idéntico al cuerpo preparado; deploy exige build + e2e en verde)
+  y ci.yml (bf18e26, idéntico salvo comentarios; tsc 5.9.3, guardia
+  de suite y jobs tests/postgres-harness/e2e).
+
+Parcial:
+- Veredicto de fluidez en el iPhone de Adri sigue pendiente.
+
 # Cambios · aine-v303
 
 ## Arranque al apoyar: pointerdown, keep-alive rasterizado y sonda schema 3
@@ -310,41 +330,3 @@ Parcial:
 
 No hecho:
 - Datos, formato, cifras, sync, SQL, ledger y workflows.
-
-# Cambios · aine-v296
-
-## Keep-alive + movimiento Pixel/Material 3 (Adri: «cuando despliegas algo va a tirones»; «animaciones de android puro, como si fuera un pixel»)
-
-Hecho:
-- Causa de tirones al desplegar: plegables animaban height/layout
-  por frame, cuerpos pesados se montaban al abrir, la barra
-  repintaba backdrop-filter y binds/render competían con la
-  animación.
-- Keep-alive en DOM ligero dentro de #app (sin shadow DOM):
-  visibility:hidden + inert + aria-hidden, misma caja, LRU 10,
-  época por página/stale sin vaciado total, scheduler idle con
-  deadline, intent-prefetch en pointerdown y sync refrescado
-  sin rebuild. Queries de render acotadas a página activa.
-- Plegables compositables: clip-path + transform + opacity,
-  FLIP de hermanos, interrumpibles, contenido lazy pre-montado
-  en idle; cero height/layout por frame (también viewport de
-  Calendario). content-visibility bajo pliegue/listas.
-- dispatch persist:false sin snapshot JSON entero; Añadir usa
-  workElevation puro sin homeModel; guardar no repinta antes
-  de cerrar hoja; encadenadas sin espera muerta de 255 ms.
-- Pixel/Material 3: emphasized cubic-bezier(0.2,0,0,1) y
-  variantes, duraciones Material, fade-through 300 ms en
-  pestañas, shared-axis X 30 px push/pop, predictive back con
-  escala 1→0.90/traslación/radio, container transform de hojas
-  desde origen, ripple delegado fuera de barra YouTube.
-  Blur de barra apagado en todo movimiento/despliegue.
-
-Parcial:
-- Veredicto iPhone pendiente; Chromium no certifica Safari.
-  Hojas reutilizan shell por apertura (contenido se reemplaza)
-  y container transform aproxima Material en PWA: sin
-  predictive-back del sistema ni ripple nativo Android.
-
-No hecho:
-- Datos, formato, cifras, sync, Supabase/SQL, ledger,
-  workflows y degradado superior sin tocar.

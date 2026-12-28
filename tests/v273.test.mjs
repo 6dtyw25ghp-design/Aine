@@ -51,15 +51,15 @@ test('v273-2 · la bolsa de horas no suma turnos trabajados futuros', () => {
   assert.match(dia, /rd > today\(\) && type === 'trabajado' \? 'previsto' : type/);
 });
 
-test('v273-3 · media anual sobre lo transcurrido, totales intactos', () => {
+test('v273-3 · media anual sobre lo transcurrido; v304 totales solo hasta hoy', () => {
   const st = M.emptyState();
   st.movements.push(
     { id: 'm1', date: '2026-01-05', kind: 'ingreso', amountCents: 140000, accountId: 'banco', category: 'Nómina', note: 'Nómina', link: null },
     { id: 'm2', date: '2026-02-05', kind: 'ingreso', amountCents: 140000, accountId: 'banco', category: 'Nómina', note: 'Nómina', link: null },
     { id: 'm3', date: '2026-02-06', kind: 'gasto', amountCents: 50000, accountId: 'banco', category: 'Casa', note: '', link: null });
   const y = M.financialYearSummary(st, 2026, '2026-01-15');
-  assert.equal(y.incomeCents, 280000); // total anual sin tocar
-  assert.equal(y.expenseCents, 50000);
+  assert.equal(y.incomeCents, 140000); // v304: febrero aún no ha ocurrido
+  assert.equal(y.expenseCents, 0);
   assert.equal(y.avgIncomeCents, 140000); // no 280000/1
   assert.equal(y.avgExpenseCents, 0);
   assert.equal(y.avgNetCents, 140000);
@@ -155,6 +155,6 @@ test('v273-8 · reimport del CSV propio conserva cuenta, categoría y transferen
 });
 
 test('v273-9 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v303'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v304'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

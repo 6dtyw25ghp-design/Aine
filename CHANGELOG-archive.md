@@ -1,3 +1,39 @@
+## aine-v296 · Keep-alive + movimiento Pixel/Material 3 (Adri: «cuando despliegas algo va a tirones»; «animaciones de android puro, como si fuera un pixel»)
+
+Hecho:
+- Causa de tirones al desplegar: plegables animaban height/layout
+  por frame, cuerpos pesados se montaban al abrir, la barra
+  repintaba backdrop-filter y binds/render competían con la
+  animación.
+- Keep-alive en DOM ligero dentro de #app (sin shadow DOM):
+  visibility:hidden + inert + aria-hidden, misma caja, LRU 10,
+  época por página/stale sin vaciado total, scheduler idle con
+  deadline, intent-prefetch en pointerdown y sync refrescado
+  sin rebuild. Queries de render acotadas a página activa.
+- Plegables compositables: clip-path + transform + opacity,
+  FLIP de hermanos, interrumpibles, contenido lazy pre-montado
+  en idle; cero height/layout por frame (también viewport de
+  Calendario). content-visibility bajo pliegue/listas.
+- dispatch persist:false sin snapshot JSON entero; Añadir usa
+  workElevation puro sin homeModel; guardar no repinta antes
+  de cerrar hoja; encadenadas sin espera muerta de 255 ms.
+- Pixel/Material 3: emphasized cubic-bezier(0.2,0,0,1) y
+  variantes, duraciones Material, fade-through 300 ms en
+  pestañas, shared-axis X 30 px push/pop, predictive back con
+  escala 1→0.90/traslación/radio, container transform de hojas
+  desde origen, ripple delegado fuera de barra YouTube.
+  Blur de barra apagado en todo movimiento/despliegue.
+
+Parcial:
+- Veredicto iPhone pendiente; Chromium no certifica Safari.
+  Hojas reutilizan shell por apertura (contenido se reemplaza)
+  y container transform aproxima Material en PWA: sin
+  predictive-back del sistema ni ripple nativo Android.
+
+No hecho:
+- Datos, formato, cifras, sync, Supabase/SQL, ledger,
+  workflows y degradado superior sin tocar.
+
 ## aine-v295 · Sonda coherente y prewarm que llega (captura Fluidez v294: Hoy 104 ms con componentes a cero)
 
 Hecho:

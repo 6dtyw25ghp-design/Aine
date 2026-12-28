@@ -339,7 +339,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   const fin = app.slice(app.indexOf('function renderFinanzas'), app.indexOf('function renderHoy'));
   assert.doesNotMatch(fin, /flow-bar/);
   assert.match(fin, /Balance de \$\{monthLabel\}/); // v258 hero
-  assert.match(fin, /M\.monthEntraDetail\(getState\(\), getFinMonth\(\)\)\.text/);
+  assert.match(fin, /M\.monthEntraDetail\(getState\(\), getFinMonth\(\), today\(\)\)\.text/);
   assert.match(fin, /entraDetail/);
   assert.match(fin, /Previsión: a tu media por día con bote, y si se cumplen los turnos previstos que quedan,/);
   assert.match(css, /\.fin-summary\{border-radius:var\(--radius-[0-9a-f]+\);padding:20px\}/);

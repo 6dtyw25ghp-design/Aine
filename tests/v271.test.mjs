@@ -67,6 +67,6 @@ test('v271-6 · vacUsedCount no cuenta vacaciones con bote (como la bolsa)', () 
 });
 
 test('v271-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v303'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v304'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

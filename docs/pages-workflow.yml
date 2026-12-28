@@ -1,3 +1,5 @@
+# Estado 2026-12-28: Adri copió este cuerpo a .github/workflows/pages.yml
+# (commit cf8b04a); el despliegue exige build + e2e en verde.
 # Despliegue a GitHub Pages solo con dist/ (bloque C5).
 #
 # Estado: C5 activado el 2026-12-23. Adri dio el OK el 2026-12-21 y

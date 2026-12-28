@@ -59,7 +59,7 @@ test('v254-4 · separadores visibles, aire de Copiar semana (v255: encima, al fi
 });
 
 test('v254 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v303'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v303'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v304'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v304'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

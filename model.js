@@ -396,11 +396,11 @@ function setBudgetImpl(st, kind, category, cents) {
 }
 // Estado de cada sobre del mes: gastado (mismo criterio que el resumen por
 // categoría), techo, resto y nivel: ok <80 %, near 80–100 %, over >100 %.
-export function budgetStatus(st, period) {
+export function budgetStatus(st, period, today) {
   const budgets = budgetsFor(st);
   const rows = [];
   for (const kind of ['gasto', 'ingreso']) {
-    const spent = new Map(categorySummary(st, period, kind)
+    const spent = new Map(categorySummary(st, period, kind, today)
       .map(r => [normalizeText(r.category), r]));
     for (const [category, limitCents] of Object.entries(budgets[kind])) {
       const hit = spent.get(normalizeText(category));
@@ -1346,11 +1346,16 @@ export function boteInRange(st, from, to) {
   const rows = st.bote.filter(b => b.date >= from && b.date <= to && b.status !== 'pendiente' && b.amountCents > 0);
   return { totalCents: rows.reduce((s, b) => s + b.amountCents, 0), days: rows.length, rows };
 }
-export function monthSummary(st, period) {
+// v304 (decisión de Adri): el resumen del mes cuenta solo lo ocurrido
+// hasta la fecha efectiva; lo futuro del mismo mes es «Programado».
+export function monthSummary(st, period, today) {
   if (!isPeriodStr(period) || period.startsWith('0000'))
     return { entra: 0, sale: 0, queda: 0, bote: { totalCents: 0, days: 0, rows: [] } };
   const [y, m] = periodParts(period);
-  const from = `${period}-01`, to = `${period}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  const from = `${period}-01`;
+  const monthEnd = `${period}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  const until = balanceDate(st, today);
+  const to = monthEnd < until ? monthEnd : until;
   let entra = 0, sale = 0;
   for (const mv of st.movements) {
     if (mv.date < from || mv.date > to) continue;
@@ -1383,15 +1388,16 @@ export function boteAveragePerDay(st, today = todayStr()) {
 // ingresos apuntados frente a bote cobrado, sin mezclar la nómina. El
 // bote que suma en Entra es el cobrado no incomeOff y solo si el
 // ajuste está encendido. Devuelve cifras y el texto ya compuesto.
-export function monthEntraDetail(st, period) {
-  const ms = monthSummary(st, period);
-  const boteRows = (st.bote || []).filter(b => b.date.startsWith(period) &&
+export function monthEntraDetail(st, period, today) {
+  const until = balanceDate(st, today);
+  const ms = monthSummary(st, period, until);
+  const boteRows = (st.bote || []).filter(b => b.date.startsWith(period) && b.date <= until &&
     b.status !== 'pendiente' && b.amountCents > 0);
   const boteCobrado = boteRows.reduce((sum, b) => sum + b.amountCents, 0);
   const boteEnEntra = st.settings?.boteIncome
     ? boteRows.filter(b => !b.incomeOff).reduce((sum, b) => sum + b.amountCents, 0) : 0;
   const ingresosApuntados = ms.entra - boteEnEntra;
-  const botePendiente = (st.bote || []).filter(b => b.date.startsWith(period) &&
+  const botePendiente = (st.bote || []).filter(b => b.date.startsWith(period) && b.date <= until &&
     b.status === 'pendiente' && b.amountCents > 0)
     .reduce((sum, b) => sum + b.amountCents, 0);
   // v283: el bote cobrado ya va en su tile del héroe; la frase no lo
@@ -1412,12 +1418,13 @@ export function monthEntraDetail(st, period) {
 // bote = movimiento enlazado a bote y bote histórico sin patas que suma
 // en Entra; el resto, otros. Transferencias fuera; bote pendiente
 // aparte, no suma. Céntimos enteros.
-export function incomeBreakdown(st, period) {
+export function incomeBreakdown(st, period, today) {
+  const until = balanceDate(st, today);
   const out = { nominaCents: 0, boteCents: 0, otrosCents: 0, totalCents: 0,
     nominaCount: 0, boteDays: 0, otrosCount: 0, botePendienteCents: 0 };
   if (!isPeriodStr(period) || period.startsWith('0000')) return out;
   for (const mv of st.movements || []) {
-    if (!mv.date?.startsWith(period) || mv.kind !== 'ingreso' || mv.link?.type === 'transfer') continue;
+    if (!mv.date?.startsWith(period) || mv.date > until || mv.kind !== 'ingreso' || mv.link?.type === 'transfer') continue;
     if (isBoteMovement(mv)) { out.boteCents += mv.amountCents; }
     else if (/(^|[^a-z])nominas?([^a-z]|$)/.test(normalizeText(mv.category || '')) ||
       /(^|[^a-z])nominas?([^a-z]|$)/.test(normalizeText(mv.note || ''))) { // v273: palabra, no subcadena («Nominación» no)
@@ -1425,7 +1432,7 @@ export function incomeBreakdown(st, period) {
     } else { out.otrosCents += mv.amountCents; out.otrosCount++; }
   }
   for (const b of st.bote || []) {
-    if (!b.date?.startsWith(period) || !(b.amountCents > 0)) continue;
+    if (!b.date?.startsWith(period) || b.date > until || !(b.amountCents > 0)) continue;
     if (b.status === 'pendiente') { out.botePendienteCents += b.amountCents; continue; }
     out.boteDays++;
     if (st.settings?.boteIncome && !b.incomeOff && !b.movementId && !b.movementIds?.length)
@@ -1435,10 +1442,10 @@ export function incomeBreakdown(st, period) {
   return out;
 }
 // Año completo (v256): suma de los 12 meses con su detalle por mes.
-export function incomeYearBreakdown(st, year) {
+export function incomeYearBreakdown(st, year, today) {
   const months = Array.from({ length: 12 }, (_, i) => {
     const period = `${year}-${String(i + 1).padStart(2, '0')}`;
-    return { period, ...incomeBreakdown(st, period) };
+    return { period, ...incomeBreakdown(st, period, today) };
   });
   const sum = k => months.reduce((s, m) => s + m[k], 0);
   return { year, months, nominaCents: sum('nominaCents'), boteCents: sum('boteCents'),
@@ -1453,18 +1460,19 @@ export function incomeYearBreakdown(st, year) {
 // año futuro no hay media (null), no un cero inventado. El porcentaje
 // ahorrado solo existe si hay ingresos y gastos registrados: sin
 // gastos apuntados sería un 100 % falso. Céntimos enteros.
-export function financialYearSummary(st, year, today = todayStr()) {
+export function financialYearSummary(st, year, today) {
   const y = Math.round(Number(year));
-  const income = incomeYearBreakdown(st, y);
+  const ref0 = balanceDate(st, today);
+  const income = incomeYearBreakdown(st, y, ref0);
   const months = income.months.map(m => {
-    const expenseCents = monthSummary(st, m.period).sale;
+    const expenseCents = monthSummary(st, m.period, ref0).sale;
     return { ...m, incomeCents: m.totalCents, expenseCents,
       netCents: m.totalCents - expenseCents };
   });
   const incomeCents = income.totalCents;
   const expenseCents = months.reduce((s, m) => s + m.expenseCents, 0);
   const netCents = incomeCents - expenseCents;
-  const ref = isDateStr(today) ? today : todayStr();
+  const ref = ref0;
   const refYear = Number(ref.slice(0, 4));
   const elapsedMonths = !Number.isFinite(y) || y > refYear ? 0
     : y < refYear ? 12 : Number(ref.slice(5, 7));
@@ -1493,7 +1501,7 @@ export function forecastBote(st, period, today = todayStr()) {
     b.status === 'pendiente' && b.amountCents > 0)
     .reduce((sum, b) => sum + b.amountCents, 0);
   if (!(avg > 0) || (!previstos && !pendiente)) return null;
-  return monthSummary(st, period).bote.totalCents + pendiente + Math.round(avg * previstos);
+  return monthSummary(st, period, today).bote.totalCents + pendiente + Math.round(avg * previstos);
 }
 // Copiar la semana que empieza en `base` a la siguiente (v11 Fase 5.1,
 // antes en app.js): lo trabajado pasa a previsto y un día con bote o
@@ -1762,8 +1770,9 @@ export function workYearSummary(st, year, today = todayStr()) {
 // Sin kind suma gasto e ingreso por separado. Las transferencias entre
 // cuentas no cuentan; el bote histórico sin patas cuenta en «Bote» como
 // ingreso (igual que monthSummary), el incomeOff no.
-export function categorySummary(st, period, kind = null) {
+export function categorySummary(st, period, kind = null, today) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period || '')) return [];
+  const until = balanceDate(st, today);
   const byKey = new Map();
   const add = (category, k, cents) => {
     if (kind && k !== kind) return;
@@ -1777,12 +1786,12 @@ export function categorySummary(st, period, kind = null) {
     byKey.set(key, row);
   };
   for (const mv of st.movements || []) {
-    if (!mv.date?.startsWith(period) || mv.link?.type === 'transfer') continue;
+    if (!mv.date?.startsWith(period) || mv.date > until || mv.link?.type === 'transfer') continue;
     add(mv.category || 'Otros', mv.kind === 'ingreso' ? 'ingreso' : 'gasto', mv.amountCents || 0);
   }
   if (st.settings?.boteIncome) { // mismo criterio que monthSummary
     for (const b of st.bote || []) {
-      if (b.date?.startsWith(period) && b.status !== 'pendiente' && !b.incomeOff &&
+      if (b.date?.startsWith(period) && b.date <= until && b.status !== 'pendiente' && !b.incomeOff &&
           !b.movementId && !b.movementIds?.length && b.amountCents > 0)
         add('Bote', 'ingreso', b.amountCents);
     }

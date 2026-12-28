@@ -40,7 +40,7 @@ export function spendEvolution(st, today, f = M.forecast(st, today)) {
 export function monthlyTotals(st, n = 6, today = M.todayStr()) {
   const period = today.slice(0,7), out = [];
   for (let i = Math.max(1,n)-1; i >= 0; i--) {
-    const p = M.addPeriods(period, -i), ms = M.monthSummary(st, p);
+    const p = M.addPeriods(period, -i), ms = M.monthSummary(st, p, today);
     out.push({ period: p, entra: ms.entra, sale: ms.sale, queda: ms.queda,
       boteCents: ms.bote.totalCents });
   }
@@ -98,7 +98,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const calendarToday = M.todayStr(now);
   const period = today.slice(0,7);
   const f = M.forecast(st, today);
-  const ms = M.monthSummary(st, period);
+  const ms = M.monthSummary(st, period, today);
   const alert = criticalAlert(opts);
   const hasFixedBalance = (st.accounts||[]).some(a=>M.isDateStr(a.openingDate)) || (st.movements||[]).length>0;
   const setup = !st.onboarded || !hasFixedBalance;
