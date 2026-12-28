@@ -36,7 +36,7 @@ test('v219 A1: gasto/ingreso/transferencia comparten hoja con teclado y huecos �
 
 test('v219 A2: «Transferencia» no parte de 320 a 430 (segmentado y acciones)', () => {
   assert.match(ios, /\.movement-kind button\{[^}]*white-space:nowrap/);
-  assert.match(ios, /\.movement-kind button\{[^}]*font-size:clamp\(12px,4vw,0\.9375rem\)/);
+  assert.match(ios, /\.movement-kind button\{[^}]*font-size:clamp\(12px,3.75vw,0\.9375rem\)/);
   assert.match(ios, /\.quick-actions button\{[^}]*white-space:nowrap/);
   assert.match(ios, /\.quick-actions button\{[^}]*font-size:clamp\(12px,3\.9vw,1rem\)/);
 });
