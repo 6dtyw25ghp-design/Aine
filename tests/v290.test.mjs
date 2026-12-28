@@ -40,6 +40,6 @@ test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no en
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v306'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v306'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v307'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v307'/);
 });

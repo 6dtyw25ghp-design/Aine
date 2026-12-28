@@ -46,7 +46,7 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v306'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v306'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v307'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v307'/);
   assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

@@ -30,6 +30,6 @@ test('v212: altura, iconos y colores sin cambio', () => {
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v306'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v306'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v307'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v307'/);
 });

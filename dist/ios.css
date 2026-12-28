@@ -1413,7 +1413,17 @@ body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
 button.early-pressed,.row.early-pressed,summary.early-pressed{background:var(--surface3)}
 body.motion-animating #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme="light"] body.motion-animating #tabbar{background:rgba(248,248,248,.94)}
-[data-home-section="week"],[data-home-section="coming"],[data-home-section="soft"],.cal-year-fold{content-visibility:auto;contain-intrinsic-size:auto 320px}
+/* v306: sin content-visibility:auto en contenido principal bajo el
+   pliegue (Tu semana, Lo que viene, aviso de copia, Resumen del año):
+   WebKit salta ese contenido y su innerText sale vacío aunque
+   checkVisibility lo da por visible — en CI WebKit faltaban «Lo que
+   viene»/«Resumen del año» y «Exportar» quedaba sin nombre accesible;
+   Chromium sí lo incluía y lo tapaba. Además el contain-intrinsic de
+   320px falseaba el alto real (58-349px) y el keep-alive rasterizado
+   de v303 no pintaba esas secciones. Son secciones pequeñas ya en el
+   DOM (el cuerpo del año sigue lazy): pintarlas cuesta poco. Solo el
+   panel lateral del calendario, duplicado aria-hidden+inert, se
+   salta (arriba, v293). */
 details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout paint;will-change:clip-path,transform,opacity}
 .fold-flip{will-change:transform}
 

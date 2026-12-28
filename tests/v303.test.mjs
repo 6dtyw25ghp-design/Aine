@@ -43,7 +43,7 @@ test('v303 sonda schema 3: dwell y segmentos separados, sin ceros fabricados', a
     { route: 'plegable', tapToFirstMs: 0 },
   ])]]);
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v306' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v307' });
   assert.deepEqual(log.read(), []);
   log.record(r);
   assert.equal(log.read()[0].schema, 3);
@@ -185,8 +185,8 @@ test('v303 punto 8: scripts/capturas antiguos fuera, runtime/tests vivos intacto
 });
 
 test('v303 versión y registros', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v306'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v306'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v307'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v307'/);
   assert.match(read('index.html'), /early-tap\.js/);
   assert.match(read('sw.js'), /'early-tap\.js'/);
 });
