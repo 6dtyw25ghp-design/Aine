@@ -173,10 +173,7 @@ test('v303 decisiones Adri: splash claro (manifest claro según tema)', () => {
 
 test('v303 punto 8: scripts/capturas antiguos fuera, runtime/tests vivos intactos', () => {
   const e2e = readdirSync(new URL('../tests/e2e/', import.meta.url));
-  // capturas-v278.mjs: único pendiente remoto (tarjeta de borrado
-  // caducada el 2026-12-28); al borrarlo, quitar esta excepción.
-  assert.deepEqual(e2e.filter(f => /^capturas-v\d+\.mjs$/.test(f)
-    && f !== 'capturas-v278.mjs'), []);
+  assert.deepEqual(e2e.filter(f => /^capturas-v\d+\.mjs$/.test(f)), []);
   assert.equal(exists('capturas-auditoria'), false);
   assert.equal(exists('tests/e2e/perfil-v293.mjs'), false);
   assert.equal(exists('tests/e2e/snapshot-v197.mjs'), false);
