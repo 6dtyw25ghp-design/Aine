@@ -521,7 +521,7 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .sheet .field,.sheet .grid2,.sheet .segmented,
 .sheet .quick-amounts,.sheet .keypad,.sheet .btn-row{max-width:100%;min-width:0}
 .sheet .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sheet .quick-amounts,.sheet .keypad{grid-template-columns:1fr 1fr 1.22fr}
+.sheet .quick-amounts,.sheet .keypad{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sheet .segmented button,.sheet .quick-amounts button,.sheet .keypad button{min-width:0}
 .field input,.field select,.field textarea,.text-input,.search-input{min-width:0;max-width:100%}
 .sheet input[type="date"],.sheet input[type="time"]{min-width:0;max-width:100%}
@@ -575,7 +575,7 @@ body.sheet-open{overflow:hidden;overscroll-behavior:none}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--radius-pill);background:var(--surface2);color:var(--dim);font-size:var(--fs-xs);font-weight:600;white-space:nowrap;max-width:100%}
 /* Rejillas que nunca empujan fuera de la pantalla con texto grande */
 .grid2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.mini-stats{display:grid;gap:10px;margin:0 0 14px;grid-template-columns:1fr 1fr 1.22fr}
+.mini-stats{display:grid;gap:10px;margin:0 0 14px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .quick-actions{display:grid;gap:8px;margin:0 0 14px;grid-template-columns:1fr 1fr 1.22fr}
 
 .cal,.week-strip,.weekdays{grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -669,7 +669,7 @@ html[data-theme="light"] #tabbar .pill-bg{background:var(--tabbar-pill-light)}
 .toast-check{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-weight:800;font-size:var(--fs-body)}
 
 .section-title{font-size:var(--fs-2xl);font-weight:700;letter-spacing:-.015em;margin:22px 0 10px;margin-top:26px}
-.quick-actions button{min-width:0;padding-inline:2px;letter-spacing:-.02em;border-radius:var(--radius-24);background:var(--surface);border:1px solid var(--border);box-shadow:var(--card-shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:var(--fs-base);font-weight:700;color:var(--text);min-height:68px}
+.quick-actions button{border-radius:var(--radius-24);min-width:0;padding-inline:2px;letter-spacing:-.02em;background:var(--surface);border:1px solid var(--border);box-shadow:var(--card-shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:var(--fs-base);font-weight:700;color:var(--text);min-height:68px}
 
 /* ---------- Pulido fino: precisión y feedback ---------- */
 
@@ -901,7 +901,7 @@ img,svg{max-width:100%}
 /* v229: «Tipo» en rejilla 3×2 uniforme (captura Adri, texto grande:
    chips enormes y desiguales según la palabra). Letra acotada por
    ancho de pantalla para que «Vacaciones» quepa a 320-430. */
-#s-types{display:grid;grid-template-columns:1fr 1fr 1.22fr;grid-auto-rows:1fr;gap:8px}
+#s-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
 #s-types .chip{width:100%;min-width:0;min-height:48px;padding:0 6px;justify-content:center;white-space:nowrap;font-size:clamp(12px,4.1vw,17px)}
 .sheet:has(> .sheet-foot) .sheet-scroll{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 /* 3: KPI de Hoy sin recorte, ancho según contenido */
@@ -939,7 +939,7 @@ img,svg{max-width:100%}
 .mt-14{margin-top:14px}.mt-16{margin-top:16px}.mt-24{margin-top:24px}
 .mb-0{margin-bottom:0}.mb-10{margin-bottom:10px}.mb-12{margin-bottom:12px}.mb-14{margin-bottom:14px}
 .m-0{margin:0}.m-8{margin:8px}.mx-card{margin:12px 8px 8px}.block{display:block}
-.seg-3{grid-template-columns:1fr 1fr 1.22fr;margin:0}
+.seg-3{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
 .seg-4{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
 .seg-5{grid-template-columns:repeat(5,minmax(0,1fr));margin:0}
 .text-strong{color:var(--text)}.text-danger{color:var(--danger)}
