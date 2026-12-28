@@ -24,8 +24,9 @@ jobs:
           node --test tests/*.test.mjs | tee /tmp/aine-tests.txt
           grep -Eq 'cancelled 0' /tmp/aine-tests.txt
           grep -Eq 'fail 0' /tmp/aine-tests.txt
-          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=899)}' /tmp/aine-tests.txt
+          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=1136)}' /tmp/aine-tests.txt
       - run: node tests/check-cache-version.mjs
+      - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
       - run: node scripts/build.mjs dist
       - uses: actions/configure-pages@v5
         if: vars.AINE_PAGES_ACTIONS == 'true'
@@ -33,9 +34,19 @@ jobs:
         if: vars.AINE_PAGES_ACTIONS == 'true'
         with:
           path: dist
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd tests/e2e && npm install && npx playwright-core install --with-deps chromium
+      - run: cd tests/e2e && npm test
   deploy:
     if: vars.AINE_PAGES_ACTIONS == 'true'
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
