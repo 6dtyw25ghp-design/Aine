@@ -2110,6 +2110,69 @@ export const scenarios = [
       assert.deepEqual(errors, []); await ctx.close();
     }
   }],
+  // CI Linux no tiene SF Pro: sans-serif cae a DejaVu Sans, más ancha que
+  // la Noto local, y a 195 el chev de «Vencidos» empujaba el body 8px.
+  // Se fuerza esa fuente (donde no exista, sans-serif) y también raíz 19
+  // (texto grande): el summary debe envolver, no desbordar ni partir el €.
+  // Ajustes, mismo escenario: la fila de estado «Última copia exportada»
+  // empujaba el body 17px a raíz 19 (y su chev ya salía de la fila a
+  // raíz 16): el texto debe envolver dentro de su fila, chev dentro.
+  ['estrecho 195 fuente ancha: Finanzas y Ajustes sin desborde, chev dentro',
+  async (browser, baseURL) => {
+    for (const root of [16, 19]) {
+      const { ctx, page, errors } = await newPage(browser, baseURL, { width: 195 });
+      await page.evaluate(r => {
+        document.documentElement.style.setProperty('--font', '"DejaVu Sans",sans-serif');
+        document.documentElement.style.fontSize = r + 'px';
+      }, root);
+      await page.evaluate(() => document.querySelector('#tab-finanzas')?.click());
+      await page.waitForTimeout(400);
+      const g = await page.evaluate(() => {
+        const s = document.querySelector('.overdue-fold summary');
+        const chev = s?.querySelector('.chev')?.getBoundingClientRect();
+        const sr = s?.getBoundingClientRect();
+        const cr = s?.querySelector('.fold-count')?.getBoundingClientRect();
+        return { doc: document.documentElement.scrollWidth - innerWidth,
+          body: document.body.scrollWidth - innerWidth,
+          hayFold: !!s, chevRight: chev?.right, summaryRight: sr?.right,
+          chevTop: chev?.top, countTop: cr?.top, countBottom: cr?.bottom,
+          count: s?.querySelector('.fold-count')?.textContent };
+      });
+      assert.ok(g.hayFold, `raíz ${root}: hay plegable de vencidos`);
+      assert.ok(g.doc <= 1 && g.body <= 1,
+        `raíz ${root}: desborde ${JSON.stringify(g)}`);
+      assert.ok(g.chevRight <= g.summaryRight + 1,
+        `raíz ${root}: chev fuera del summary ${JSON.stringify(g)}`);
+      assert.ok(g.chevTop >= g.countTop - 1 && g.chevTop < g.countBottom,
+        `raíz ${root}: chev no comparte línea con el recuento ${JSON.stringify(g)}`);
+      assert.match(g.count, /€/, `raíz ${root}: recuento con importe entero`);
+      await page.evaluate(() => document.querySelector('#tab-ajustes')?.click());
+      await page.waitForTimeout(400);
+      const a = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll(
+          '.active-page .settings-status-row')].map(row => {
+          const rr = row.getBoundingClientRect();
+          const gr = row.querySelector('.grow').getBoundingClientRect();
+          const cr = row.querySelector('.chev').getBoundingClientRect();
+          return { title: row.querySelector('.set-title').textContent,
+            rowRight: rr.right, growRight: gr.right,
+            chevLeft: cr.left, chevRight: cr.right };
+        });
+        return { doc: document.documentElement.scrollWidth - innerWidth,
+          body: document.body.scrollWidth - innerWidth, rows };
+      });
+      assert.equal(a.rows.length, 2, `raíz ${root}: filas de estado de Ajustes`);
+      assert.ok(a.doc <= 1 && a.body <= 1,
+        `raíz ${root}: Ajustes desborda ${JSON.stringify(a)}`);
+      for (const r of a.rows) {
+        assert.ok(r.chevRight <= r.rowRight + 1,
+          `raíz ${root}: chev de «${r.title}» fuera de su fila ${JSON.stringify(r)}`);
+        assert.ok(r.growRight <= r.chevLeft + 1,
+          `raíz ${root}: texto de «${r.title}» solapa el chev ${JSON.stringify(r)}`);
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  }],
   ['v217 V2 teclado: la coma se ve entera y cambia el importe',
   async (browser, baseURL) => {
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 390 });

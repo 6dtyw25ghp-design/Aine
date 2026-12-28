@@ -1,3 +1,52 @@
+## aine-v298 · Vuelta a animaciones iOS + pulido de código + auditoría general (Adri: «Vuelve a las animaciones de iOS», «Déjalas perfectas», «Y pule el código», «Y busca fallos en general», «Deja la app perfecta»)
+
+Hecho:
+- Movimiento iOS nativo, fuera Pixel/Material: curva UIKit
+  cubic-bezier(0.32,0.72,0,1) en tokens CSS/JS; push/pop
+  350 ms, entrante desde el ancho entero, saliente a −30 %,
+  velo 25 % y sombra de borde, sin escala/radio/opacidad de
+  página. Gesto atrás 1:1 con el dedo, continuación y
+  cancelación desde la posición visual, decisión por
+  proyección. Pestañas con cambio inmediato iOS (sin
+  fade-through ni escala) y muelle de la barra YouTube
+  intacto. Hojas iOS: normal 350 ms, cierre 300, contexto
+  300/250 con escala .95, encadenada 300 con fundido,
+  arrastre/detents/proyección conservados; container
+  transform y ripple eliminados, highlight iOS. Segmentado
+  y switch 250 ms en los tres sitios; plegables sin
+  shared-axis (clip+fundido+FLIP, 250–350 ms); swipes con
+  topes iOS; toast 300/250 sin escala; press sin encoger
+  (opacidad/fondo); título compacto, búsqueda, onboarding
+  y sync revisados con valores iOS. Arquitectura fluida
+  v296/v297 conservada (keep-alive, FLIP, intent-prefetch).
+- Pulido de código: motion.js de 95 a 16 líneas (tokens iOS
+  únicos); lectura de layout en cada pointerdown eliminada
+  (resto del container transform); 7 keyframes muertos,
+  CSS muerto (.balance-row, .overdue-label, .tab-btn/.tab-ico),
+  variables sin uso y PASSPHRASE_BITS fuera; 5 exports
+  internos de model.js des-exportados (unused-exports: 0).
+- Fallos generales corregidos con test rojo: importar una
+  fila «Bote» en gasto ya no entra como ingreso ni pisa en
+  silencio un bote existente con otro importe (avisa y no
+  entra nada); parsers rechazan doble divisa («€12€») y
+  signo contradictorio («+12-»); recurringStatus fuera de
+  vigencia (antes del ancla / tras el fin) ya no dice
+  «vencido».
+
+Parcial:
+- Veredicto iPhone pendiente: fluidez e igualdad con iOS
+  solo las confirma Adri en su aparato. Merge por entrada
+  sin tombstones (borrar presupuesto/categoría puede
+  resucitar desde otro aparato) sigue parcial conocido:
+  requiere diseño, no parche. Semántica de futuro dentro
+  del mes en resúmenes y bote pendiente antiguo en el
+  cierre: decisión de Adri, sin tocar cifras.
+
+No hecho:
+- Datos, formato, cifras, sync, SQL/RLS, ledger, workflows
+  y degradado sin tocar. No se declara la app perfecta
+  absoluta sin el veredicto en iPhone.
+
 ## aine-v297 · Correcciones de auditoría v296: cierre sin salto y keep-alive en su caja
 
 Hecho:

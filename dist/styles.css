@@ -263,12 +263,16 @@ html[data-theme="light"] .day.today .num{background:var(--ink-on-light);color:va
 .card.bolsa-card{margin-top:2px}
 
 .bolsa-lines{color:var(--dim);font-size:var(--fs-body);line-height:1.55;margin-top:8px}
+/* Estrecho o fuente ancha (DejaVu en CI, texto grande): título +
+   recuento + chev no caben en una línea a 195; el recuento baja con el
+   chev en vez de empujar el body. A ancho normal no envuelve nada. */
 details.fold{margin:0 0 10px}
 details.fold summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;
-  gap:10px;padding:8px 16px;background:var(--surface);border:1px solid var(--border);
+  flex-wrap:wrap;column-gap:10px;row-gap:2px;padding:8px 16px;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius-24);font-weight:700;font-size:var(--fs-base);box-shadow:var(--card-shadow)}
 details.fold summary::-webkit-details-marker{display:none}
-details.fold summary .fold-count{color:var(--dim);font-size:var(--fs-xs);font-weight:600;margin-left:auto}
+details.fold summary .fold-count{color:var(--dim);font-size:var(--fs-xs);font-weight:600;margin-left:auto;
+  max-width:calc(100% - 24px);text-align:right}
 details.fold[open] summary{border-radius:var(--radius-24) var(--radius-24) 0 0}
 details.fold[open] summary .chev{transform:rotate(90deg)}
 details.fold .fold-body{background:var(--surface);border:1px solid var(--border);border-top:0;
@@ -294,9 +298,9 @@ details.fold .fold-empty{color:var(--dim);font-size:var(--fs-body);padding:14px 
 
 .pay-group-title{font-size:var(--fs-body);font-weight:700;color:var(--dim);margin:16px 4px 6px}
 .pay-group-title:first-of-type{margin-top:4px}
-.totals-line{display:flex;justify-content:space-between;gap:12px;color:var(--dim);
+.totals-line{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;row-gap:2px;color:var(--dim);
   font-size:var(--fs-body);padding:12px;border-top:1px solid var(--hairline);margin-top:8px}
-.totals-line strong{color:var(--text);font-variant-numeric:tabular-nums}
+.totals-line strong{color:var(--text);font-variant-numeric:tabular-nums;margin-left:auto}
 
 /* Filas deslizables */
 .swipe{position:relative;overflow:hidden;border-radius:var(--radius-16)}

@@ -863,6 +863,12 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 /* S5: tarjeta de estado de Ajustes. */
 .settings-status{padding:6px 16px;margin:0 0 18px}
 .settings-status-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+/* Sin min-width:0 el .grow no baja de su palabra más larga
+   («exportada»/«sincronizar.») y a 195 con fuente ancha empuja el
+   chev fuera de la fila y del body, como ya evitaban .row/.set-row
+   .grow. Solo min-width, sin flex:1: a ancho normal el chev queda
+   donde estaba. */
+.settings-status-row .grow{min-width:0}
 .settings-status-row+.settings-status-row{border-top:1px solid var(--hairline)}
 .settings-status .status-warn{color:var(--amber);font-weight:600}
 
