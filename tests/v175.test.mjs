@@ -14,6 +14,7 @@ test('festivos en holidays.js y aviso diciembre',async()=>{
  assert.equal(h.holidayTableWarning('2027-11-30'),null);
  assert.match(h.holidayTableWarning('2027-12-01'),/2028/);
  assert.equal(h.holidayTableWarning('2026-12-01'),null);});
-test('vibración oculta sin soporte',()=>{
+test('vibración con ajuste visible (v303: tick iOS sin navigator.vibrate)',()=>{
  const v=readFileSync(new URL('../view-ajustes.js',import.meta.url),'utf8');
- assert.match(v,/'vibrate' in navigator/);});
+ assert.match(v,/switchRow\('vibrate'/);
+ assert.doesNotMatch(v,/'vibrate' in navigator \? switchRow/);});

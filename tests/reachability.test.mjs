@@ -30,7 +30,8 @@ test('reachability: ASSETS y modulepreload salen del grafo, sin muertos', () => 
   const assets = [...assetsBlock.matchAll(/'([^']+)'/g)].map(m => m[1]);
   const expected = ['.', 'index.html', ...css,
     ...[...js].filter(f => f !== 'sw.js'),
-    'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+    'manifest.webmanifest', 'manifest-light.webmanifest', // v303 splash claro
+    'icon-192.png', 'icon-512.png',
     'icon-180.png', 'icon-maskable-512.png'].sort();
   assert.deepEqual([...assets].sort(), expected);
   const index = read('index.html');

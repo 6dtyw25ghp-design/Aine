@@ -133,7 +133,13 @@ export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reduced
 // (en Safari repintaba el cristal en cada frame: era el tirón).
 // Reduced-motion: nativo instantáneo.
 let foldAnimating = 0;
-export function animateFolds(root, onToggle, onBeforeOpen) {
+// v303: el plegable actúa en pointerdown (antes esperaba al click y
+// el dedo pasaba 113-133 ms apoyado, sonda v302 de Adri). Arrastrar
+// fuera/scroll, pointercancel o pulsación larga revierte el toggle;
+// el click sintético se suprime y teclado/VoiceOver (click sin
+// pointerdown) sigue toggling como siempre. onActivate/onDomReady
+// alimentan la sonda: primer frame real, ya no 0 fabricado.
+export function animateFolds(root, onToggle, onBeforeOpen, hooks = {}) {
   if (!root?.querySelectorAll) return;
   root.querySelectorAll('details').forEach(det => {
     if (det.dataset.foldBound) return;
@@ -146,14 +152,18 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
       [...det.childNodes].forEach(n=>{if(n!==summary)wrap.append(n)}); det.append(wrap); }
     let anims=[], target=det.open, progress=det.open?1:0;
     wrap.inert = !det.open; // v302 UI8: cerrado/cerrando no enfocable
-    summary.addEventListener('click', e => {
-      if (e.target.closest('a,button,input,select,textarea')) return;
+    const toggle = (origin = 'puntero') => {
+      hooks.onActivate?.(det, origin);
       if (reducedMotion() || !wrap.animate) {
-        if (!det.open) onBeforeOpen?.(det);
-        requestAnimationFrame(()=>{ summary.setAttribute('aria-expanded',String(det.open));
-          wrap.inert = !det.open; }); return;
+        const opening = !target; target = opening;
+        if (opening) onBeforeOpen?.(det);
+        det.open = opening; progress = opening ? 1 : 0;
+        onToggle?.(det, opening);
+        summary.setAttribute('aria-expanded', String(opening));
+        wrap.inert = !opening;
+        hooks.onDomReady?.(det, wrap);
+        return;
       }
-      e.preventDefault();
       const opening=!target; target=opening;
       if (opening) onBeforeOpen?.(det); // premontado en idle; fallback síncrono solo primera vez
       onToggle?.(det,opening);
@@ -173,6 +183,7 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
       det.style.height=`${summary.offsetHeight+(opening?full:0)}px`;
       det.style.overflow='visible';
       anims.forEach(a=>a.cancel()); anims=[];
+      hooks.onDomReady?.(det, wrap); // DOM listo: la sonda mide paint desde aquí
       if (!full || Math.abs(to-from)<.01) { progress=to; det.open=opening;
         det.classList.remove('fold-closing','fold-opening','fold-animating'); det.style.height=''; det.style.overflow=''; return; }
       foldAnimating++; document.body.classList.add('fold-animating','motion-animating');
@@ -209,6 +220,47 @@ export function animateFolds(root, onToggle, onBeforeOpen) {
         mine.forEach(a=>a.cancel()); det.open=target;
         det.style.height=''; det.style.overflow=''; };
       mine[0].finished.then(done,done); setTimeout(done,dur+80);
+    };
+    let early = null, suppressClickUntil = 0;
+    const cancelEarly = () => {
+      if (!early || early.cancelled) return;
+      early.cancelled = true;
+      clearTimeout(early.timer);
+      summary.classList.remove('early-pressed');
+      early = null;
+      suppressClickUntil = Date.now() + 700;
+      toggle(); // revertir: vuelve a como estaba antes de apoyar
+    };
+    summary.addEventListener('pointerdown', e => {
+      if (early || e.isPrimary === false ||
+          (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest('a,button,input,select,textarea')) return;
+      summary.classList.add('early-pressed');
+      hooks.onPress?.(det);
+      toggle();
+      suppressClickUntil = Date.now() + 700;
+      early = { pointerId: e.pointerId, x: e.clientX, y: e.clientY,
+        cancelled: false, timer: setTimeout(cancelEarly, 550) };
+    });
+    summary.addEventListener('pointermove', e => {
+      if (!early || e.pointerId !== early.pointerId) return;
+      if (Math.hypot(e.clientX - early.x, e.clientY - early.y) > 14) cancelEarly();
+    });
+    const endEarly = e => {
+      if (!early || e.pointerId !== early.pointerId) return;
+      if (e.type === 'pointercancel') { cancelEarly(); return; }
+      clearTimeout(early.timer);
+      summary.classList.remove('early-pressed');
+      early = null;
+      suppressClickUntil = Date.now() + 700;
+    };
+    summary.addEventListener('pointerup', endEarly);
+    summary.addEventListener('pointercancel', endEarly);
+    summary.addEventListener('click', e => {
+      if (e.target.closest('a,button,input,select,textarea')) return;
+      e.preventDefault();
+      if (e.detail !== 0 && Date.now() < suppressClickUntil) return; // ya actuó en pointerdown
+      toggle(e.detail === 0 ? 'teclado' : 'puntero'); // teclado / VoiceOver
     });
   });
 }

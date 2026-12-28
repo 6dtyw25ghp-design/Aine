@@ -44,7 +44,7 @@ export function runtimeFiles(root) {
   const icons = [...new Set([...(manifest.icons || []),
     ...(manifest.screenshots || [])].map(i => i.src))];
   return [...new Set([
-    'index.html', ...css, ...seen, 'manifest.webmanifest',
+    'index.html', ...css, ...seen, 'manifest.webmanifest', 'manifest-light.webmanifest',
     'icon-180.png', ...icons,
   ])].sort();
 }

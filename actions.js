@@ -36,7 +36,7 @@ export function createActions(ctx) {
   // v274: zona ampliada con pseudo; manda el centro más cercano (como chart-month).
   'fin-chart-month': (el, e) => {
     let period = el.dataset.period;
-    if (e?.detail && e.clientX) {
+    if (e?.clientX) { // v303: pointerdown trae detail 0 pero clientX válido; teclado clientX 0
       let best = Infinity;
       for (const b of el.closest('.fin-chart-bars')?.querySelectorAll('[data-action="fin-chart-month"]') || []) {
         const r = b.getBoundingClientRect();
@@ -147,7 +147,7 @@ export function createActions(ctx) {
   // Con teclado/lector (detail 0, sin clientX útil) manda el elemento.
   'chart-month': (el, e) => {
     let period = el.dataset.period;
-    if (e?.detail && e.clientX) {
+    if (e?.clientX) { // v303: pointerdown trae detail 0 pero clientX válido; teclado clientX 0
       let best = Infinity;
       for (const b of el.parentElement?.querySelectorAll('[data-action="chart-month"]') || []) {
         const r = b.getBoundingClientRect();

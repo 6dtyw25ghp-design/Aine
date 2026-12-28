@@ -25,6 +25,11 @@
         /** @type {any} */ (navigator).standalone) ||
         matchMedia('(display-mode: standalone)').matches)
       document.documentElement.dataset.standalone = '1';
+    // v303 splash claro: manifest según tema desde el primer script,
+    // para que el arranque instalado no salga negro en tema claro.
+    const manifestLink = document.querySelector('link[rel="manifest"]');
+    if (manifestLink?.setAttribute) manifestLink.setAttribute('href',
+      dark ? 'manifest.webmanifest' : 'manifest-light.webmanifest');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) /** @type {HTMLMetaElement} */ (meta).content = dark ? '#000000' : '#f2f2f7';
     const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');

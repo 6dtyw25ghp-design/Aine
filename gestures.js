@@ -120,7 +120,7 @@ export function navSettleMs(dx, velPxMs, width) {
 export function createGestures(ctx) {
   const {
     getTab, setTab, savePrefs, render, openAddMenu, openBoteToday, vibrate, onRetap,
-    armGhostClickShield, bumpChainToken, onSwipeMonth, gesturesOff = () => false,
+    armGhostClickShield, bumpChainToken, onSwipeMonth, gesturesOff = () => false, frameProbe,
   } = ctx;
   let lastPillIdx = null; // cápsula: desde dónde viene el muelle
   let lastPillX = null;   // posición exacta al soltar el arrastre
@@ -291,6 +291,10 @@ export function createGestures(ctx) {
       let moved = false, startX = 0, startY = 0, curIdx = activeIdx, grabOffset = 0;
       let downTab = null, downIdx = activeIdx, pointerId = null, barSuppressUntil = 0;
       let longTimer = null, longFired = false; // v261: pulsación larga en Añadir = Bote de hoy
+      // v303: tap cambia al apoyar (pointerdown), sin esperar al dwell
+      // del dedo (~120 ms en v302). originTab permite que el drag
+      // posterior cambie a otra o cancele volviendo a la de partida.
+      let originTab = null, earlySelected = null, earlyCancelled = false;
       const track = tracker();
       const indexAt = clientX => {
         const g = geom();
@@ -298,6 +302,7 @@ export function createGestures(ctx) {
         return tabIndexAtX(x, g.centers); // v240: puntos medios reales
       };
       const selectTab = (target, vel = 0) => {
+        if (target) frameProbe?.handler(`pestana:${target}`, 'puntero');
         bumpChainToken();
         const cur = barState.activeIdx;
         if (!target) { springTo(restingX(cur), vel); return; }
@@ -328,6 +333,7 @@ export function createGestures(ctx) {
         curIdx = downIdx;
         barState.dragging = true; moved = false; startX = e.clientX; startY = e.clientY; pointerId = e.pointerId;
         longFired = false; clearTimeout(longTimer);
+        originTab = getTab(); earlySelected = null; earlyCancelled = false;
         if (downTab === 'anadir' && openBoteToday) {
           const btnEl = barState.btns[downIdx];
           btnEl?.classList.add('add-pressing');
@@ -347,6 +353,27 @@ export function createGestures(ctx) {
         paintTabs(downIdx);
         paint(); // v235: el indicador Material no crece
         try { bar.setPointerCapture?.(e.pointerId); } catch { /* el toque sigue sin captura */ }
+        // v303 al apoyar: pestaña distinta cambia ya (feedback +
+        // render + muelle en el mismo gesto). Añadir no abre nada
+        // hasta saber si es tap o pulsación larga: solo feedback
+        // (add-pressing) y su timer, intactos. Re-tocar la activa
+        // sigue en pointerup (subir/pop no se revierte limpio).
+        if (downTab && downTab !== 'anadir' && downTab !== originTab) {
+          earlySelected = downTab;
+          vibrate('tap');
+          selectTab(downTab, 0);
+          // Pulsación larga sin mover cancela y vuelve a originTab.
+          longTimer = setTimeout(() => {
+            longTimer = null;
+            if (!barState.dragging || moved) return;
+            earlyCancelled = true;
+            if (getTab() !== originTab) selectTab(originTab, 0);
+            paintTabs(barState.activeIdx, true);
+            springTo(restingX(barState.activeIdx), 0);
+          }, 550);
+        } else if (downTab === 'anadir') {
+          vibrate('tap'); // feedback inmediato, sin abrir el menú aún
+        }
       };
       // v232: Safari entrega pointermove más rápido que el refresco;
       // pintar en cada evento (con layout y DOM) era el tirón. Se
@@ -356,6 +383,7 @@ export function createGestures(ctx) {
       const paintDrag = () => {
         dragRaf = 0;
         if (!barState.dragging) return;
+        if (barState.anim) stopSpring(); // el dedo manda sobre el muelle temprano
         const g = geom();
         const x = Math.min(Math.max(dragX - g.left, 0), g.width);
         const scale = 1;
@@ -383,7 +411,7 @@ export function createGestures(ctx) {
         if (!barState.dragging || e.pointerId !== pointerId) return;
         // v283: tras la pulsación larga no se repinta el arrastre: la
         // barra quedaba marcando la pestaña bajo el dedo sin cambiar.
-        if (!longFired && e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); }
+        if (!longFired && moved && e.clientX != null) { dragX = e.clientX; track.move(e.clientX, e.timeStamp); paintDrag(); } // v303: sin drag, el muelle temprano ya viaja
         clearTimeout(longTimer); longTimer = null;
         barState.btns.forEach(b => b.classList.remove('add-pressing'));
         if (longFired) { // la pulsación larga ya abrió Bote: sin menú ni ghost
@@ -394,16 +422,19 @@ export function createGestures(ctx) {
           armGhostClickShield(e.clientX, e.clientY);
           return;
         }
-        if (dragRaf) { cancelAnimationFrame(dragRaf); dragX = e.clientX; paintDrag(); }
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; if (moved) { dragX = e.clientX; paintDrag(); } }
         const vel = moved ? track.vel() * 1000 : 0; // px/ms -> px/s
         // v270: sin proyección por velocidad (como YouTube): manda la
         // posición del dedo al soltar; proyectar pasaba de pestaña.
         const projected = curIdx;
         // v283: deslizar fuera en vertical cancela el toque, como iOS.
-        if (!moved && Math.abs(e.clientY - startY) > 44) {
+        // v303: si ya cambió al apoyar, cancelar vuelve a originTab.
+        if ((!moved && Math.abs(e.clientY - startY) > 44) || earlyCancelled) {
           barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
           barSuppressUntil = Date.now() + 450;
-          paintTabs(barState.activeIdx, true); springTo(restingX(barState.activeIdx), 0);
+          if (earlySelected && getTab() !== originTab) selectTab(originTab, vel);
+          else { paintTabs(barState.activeIdx, true); springTo(restingX(barState.activeIdx), 0); }
+          earlySelected = null; earlyCancelled = false;
           armGhostClickShield(e.clientX, e.clientY);
           return;
         }
@@ -411,7 +442,19 @@ export function createGestures(ctx) {
         barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
         barSuppressUntil = Date.now() + 450;
         armGhostClickShield(e.clientX, e.clientY);
-        selectTab(target, vel);
+        if (earlySelected && target === getTab()) {
+          // Ya cambió al apoyar y el dedo soltó en la misma: solo asentar.
+          paintTabs(barState.activeIdx, true);
+          springTo(restingX(barState.activeIdx), vel);
+        } else if (earlySelected && target === 'anadir') {
+          // Drag hasta Añadir: la página vuelve a la de partida y el
+          // menú se abre sobre ella, como antes de v303.
+          if (getTab() !== originTab) selectTab(originTab, vel);
+          selectTab('anadir', vel);
+        } else {
+          selectTab(target, vel); // drag a otra pestaña, o tap sin temprano
+        }
+        earlySelected = null;
       };
       bar.onpointerup = finish;
       bar.onpointercancel = e => {
@@ -420,8 +463,10 @@ export function createGestures(ctx) {
         barState.btns.forEach(b => b.classList.remove('add-pressing'));
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
         barState.dragging = false; pointerId = null; bar.classList.remove('dragging');
-        paintTabs(barState.activeIdx, true);
-        springTo(restingX(barState.activeIdx), 0);
+        // v303: cancelación del sistema revierte el cambio temprano.
+        if (earlySelected && getTab() !== originTab) selectTab(originTab, 0);
+        else { paintTabs(barState.activeIdx, true); springTo(restingX(barState.activeIdx), 0); }
+        earlySelected = null; earlyCancelled = false;
       };
       bar.onclick = e => {
         if (Date.now() < barSuppressUntil) return;

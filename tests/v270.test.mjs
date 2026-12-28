@@ -50,6 +50,6 @@ test('v270-6 · gráfico Finanzas: activo visual y aria-controls en filtros', ()
 });
 
 test('v270-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v302'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v303'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

@@ -11,7 +11,10 @@ export function createApplyTheme({ getPrefs, getState }) {
     if (key === cacheKey && document.documentElement.dataset.theme) return;
     cacheKey = key;
     const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    // v303: splash/manifest sigue al tema elegido.
+    document.querySelector('link[rel="manifest"]')?.setAttribute?.('href',
+      dark ? 'manifest.webmanifest' : 'manifest-light.webmanifest'); document.documentElement.dataset.cal = prefs.calStyle === 'relleno' ? 'relleno' : 'puntos';
     try { if (/** @type {any} */ (navigator).standalone === true || matchMedia('(display-mode: standalone)').matches) document.documentElement.dataset.standalone = '1'; } catch { /* v288: re-marca standalone además de theme-boot; la banda se pinta igual sin ella */ }
     /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="theme-color"]')).content = dark ? '#000000' : '#f2f2f7'; const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (statusMeta) /** @type {HTMLMetaElement} */ (statusMeta).content = 'default'; // v286: default en ambos temas, sin degradado iOS
   };

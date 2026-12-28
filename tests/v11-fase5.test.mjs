@@ -137,7 +137,7 @@ test('5.8 migrateState ligero e importLegacy con alias, mismo resultado', () => 
 
 test('5.3/5.4/5.10/5.11 actions a nivel de módulo, ctx mínimo, preload y VERSION única', () => {
   const app = read('app.js');
-  assert.ok(app.split('\n').length <= 760, // v302: recovery/iframe/accesibilidad inmediata
+  assert.ok(app.split('\n').length <= 840, // v303: early-tap + tick iOS + sonda de plegables
      'app.js debe seguir compacto tras extraer acciones');
   assert.doesNotMatch(app, /const actions = \{/);
   assert.match(app, /console\.warn\(.*[Aa]cción desconocida/);

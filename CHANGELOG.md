@@ -1,3 +1,64 @@
+## aine-v303 · Arranque al apoyar: pointerdown, keep-alive rasterizado y sonda schema 3
+
+Hecho:
+- Sonda v302 de Adri (hoy primer frame 173 ms, cache hit, dedo→handler
+  122 ms, DOM→paint 43 ms; calendario 126/78/42; plegables dedo
+  113-133 ms y primer frame 0; animación a 59 Hz): el lag era de
+  arranque, no de animación. Lo seguro actúa en pointerdown:
+  pestañas (tap cambia al apoyar; drag sigue cambiando o cancelando
+  volviendo a la pestaña de partida; Añadir no abre menú hasta saber
+  si es tap o pulsación larga, solo feedback), plegables (summary),
+  push/pop/goto, buscar, segmentados, chips y navegación de
+  mes/semana. Solo idempotente y no destructivo: nada de guardar,
+  borrar, pagar ni switches (alternar no es idempotente), que siguen
+  en click. Arrastrar fuera/scroll, pointercancel o pulsación larga
+  revierte la acción; click sintético suprimido (sin doble ni
+  ghost); teclado y VoiceOver intactos. Feedback visual inmediato
+  (early-pressed, pastilla, chevron) y tick al tocar.
+- Keep-alive rasterizado de verdad: fuera `visibility:hidden` (WebKit
+  no rasterizaba y al mostrar pagaba DOM→paint 42 ms); capa visible
+  con opacidad 0,01 bajo la página activa opaca, misma geometría,
+  inert y aria-hidden, máx. 10 páginas retenidas y sin will-change
+  por página. Render de navegación sin trabajo redundante en hit
+  preparado (labels/aria/lazy/folds ya vigentes por firma y época),
+  firma sin leer localStorage en el tap, strip de ids diferido al
+  idle y take() en una pasada; accesibilidad sigue inmediata en miss.
+- Sonda schema 3 (`aine-perf-log-v3`, filas viejas descartadas):
+  separa dedo en pantalla (down→up) de dedo→handler, handler→DOM,
+  DOM→paint y handler→paint. Segmento ausente = null y se pinta
+  «—», nunca cero fabricado; el plegable marca handler y DOM al
+  togglear, así su primer frame ya es real. Paint es el timestamp
+  del primer frame que incluye el DOM (con el segundo rAF, DOM→paint
+  medía 16-33 ms a 60 Hz por definición).
+- Decisiones de Adri (2026-12-28): los 95 días libres van aparte de
+  vacaciones (ya contaban así; ahora el texto de Calendario lo dice
+  explícito, sin cambiar el conteo). El bote pendiente antiguo sigue
+  visible en «Cerrar el día» aunque sea de otra fecha. Vibración al
+  tocar: tick suave con ajuste «Vibración suave» siempre visible
+  para apagarlo (en iPhone, tick del sistema vía switch iOS donde
+  la plataforma lo permite; sin fingirlo donde no). Splash claro:
+  manifest claro (#f2f2f7) según tema desde theme-boot y al cambiar
+  tema, en build y ASSETS.
+- Punto 8 (borrar scripts/capturas antiguos): fuera en local 56
+  archivos — 39 `tests/e2e/capturas-vNNN.mjs` (v195-v302, sustituidos
+  por capturas-version.mjs), 15 PNG de `capturas-auditoria/` (nunca
+  estuvieron en el repo: binarios fuera del push de texto),
+  `perfil-v293.mjs` y `snapshot-v197.mjs`. En remoto son 41
+  borrados. Intactos runtime, tests vivos, workflows y ledger.
+
+Parcial:
+- Borrado remoto de los 41: el conector de GitHub borra de uno en
+  uno (delete_file); se agrupa en una sola tanda tras publicar y si
+  una tarjeta caduca queda informado, no dado por borrado.
+- Fluidez, tick y splash en iPhone: pendientes del veredicto de
+  Adri con las filas «Fluidez» schema 3; Chromium/Node en verde no
+  lo certifican. Objetivo DOM→paint <16 ms por verificar en su
+  iPhone, no afirmado.
+
+No hecho:
+- Animaciones iOS, barra YouTube, degradado, datos, sync, SQL,
+  ledger, workflows y cifras: sin tocar ni simplificar.
+
 ## aine-v302 · Auditoría final de v301: datos, sync, accesibilidad y herramientas
 
 Hecho:
@@ -269,38 +330,3 @@ No hecho:
 - Datos, formato, cifras, sync, Supabase/SQL, ledger,
   workflows y degradado superior sin tocar.
 
-## aine-v295 · Sonda coherente y prewarm que llega (captura Fluidez v294: Hoy 104 ms con componentes a cero)
-
-Hecho:
-- La captura no era una medida v294 interpretable: 104 ≠ 0 + 0.
-  La clave de Fluidez no cambió entre versiones y las filas v293
-  (sin dedo/handler) se pintaban en v294 con esos campos a cero.
-  Sonda v2 con clave nueva: filas viejas descartadas, nunca ceros
-  fabricados.
-- Sonda fiable: un solo reloj (performance.now al ejecutar),
-  marcas pointerdown → handler → DOM listo → paint (segundo rAF
-  tras el DOM), origen, cache hit/miss, nodos, handler total y
-  longtask si el navegador lo expone. Sin event.timeStamp ni
-  timestamp de rAF, que puede ser anterior a un handler largo.
-- Causa probable del 104/36 real de fondo: schedulePrewarm se
-  reiniciaba con clearTimeout en cada render, así que navegando
-  seguido el prewarm no llegaba; la firma de Hoy/Ajustes incluía
-  el texto de sync (formateado en cada keyFor y cambiante sin
-  tocar datos), invalidando la caché; la capa caliente era
-  opacity 0 + contain strict, que Safari puede no rasterizar.
-- Arreglo: prewarm sin reinicio (80 ms, slices 16 ms), firma sin
-  texto de sync (se refresca al sacar la vista), capa caliente
-  compositable con paint verificado a dos rAF, binds diferidos
-  a idle tras la animación (antes a 380 ms, dentro del recorrido).
-- Test en rojo primero (tests/v295.test.mjs, 3 casos); v287
-  archivada (≤8 entradas).
-
-Parcial:
-- Veredicto en iPhone pendiente. Filas esperadas v295: origen,
-  cache hit/miss, nodos y dedo→handler + handler→DOM +
-  DOM→paint sumando el primer frame. Si Hoy sigue alto con
-  cache hit, el resto está en DOM→paint; si es miss, en handler.
-
-No hecho:
-- Datos, formato, cifras, sync, Supabase/SQL, ledger,
-  workflows y degradado superior sin tocar.

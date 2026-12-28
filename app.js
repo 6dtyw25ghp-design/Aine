@@ -18,7 +18,8 @@ import { createActions } from './actions.js';
 import { VERSION, TAB_ORDER } from './constants.js';
 import { createErrorLog, createErrorNoticeGate, gesturesEnabled, setGesturesEnabled, createShowRescue } from './diagnostics.js';
 import { createPerfLog, createFrameProbe, installFrameProbe } from './perf.js';
-import { createNavCache, createDeferredRender } from './nav-cache.js'; import { createApplyTheme, createChrome } from './chrome.js';
+import { createNavCache, createDeferredRender } from './nav-cache.js';
+import { installEarlyTap } from './early-tap.js'; import { createApplyTheme, createChrome } from './chrome.js';
 import { createUIState } from './ui-state.js'; import { homeModel } from './home-model.js';
 import { captureRenderState, restoreTypedValues, restoreFocus,
   scrollAfterPaint, scrollAfterRestore, syncCompactTitle, createCompactScroll } from './render-restore.js';
@@ -112,8 +113,43 @@ const { ui, setUI } = createUIState({
 // navigator.vibrate no existe y no pasa nada (sin fingirla); donde sí
 // existe, cada confirmación suena distinto.
 const HAPTIC = { tap: 8, ok: [12, 40, 12], info: 8, error: [28, 50, 28], long: 18 };
+// v303 (Adri: vibración al tocar): iPhone Safari no expone
+// navigator.vibrate; el tick del sistema se pide con un switch iOS
+// oculto (input[switch] dentro de label: al alternarlo, iOS da el
+// tick háptico donde la plataforma lo permite). Sin fingirlo: si el
+// sistema no lo da, no pasa nada. Ajuste «Vibración suave» manda.
+let hapticLabel = null, lastTickAt = 0;
+const iosTick = () => {
+  try {
+    if (!hapticLabel) {
+      hapticLabel = document.createElement('label');
+      hapticLabel.setAttribute('aria-hidden', 'true');
+      hapticLabel.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      const input = document.createElement('input');
+      input.type = 'checkbox'; input.setAttribute('switch', '');
+      input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
+      hapticLabel.append(input);
+      document.body.append(hapticLabel);
+    }
+    hapticLabel.click();
+  } catch { /* sin tick en esta plataforma */ }
+};
 const vibrate = (kind = 'tap') => {
-  if (state.settings.vibration && navigator.vibrate) navigator.vibrate(HAPTIC[kind] ?? 10);
+  if (!state.settings.vibration) return;
+  const nowMs = Date.now();
+  if (nowMs - lastTickAt < 30) return; // un tick por gesto, no ráfaga
+  lastTickAt = nowMs;
+  if ('vibrate' in navigator && navigator.vibrate) navigator.vibrate(HAPTIC[kind] ?? 10);
+  else iosTick();
+};
+// Sonda de plegables: handler y DOM al togglear en pointerdown.
+const foldHooks = {
+  onActivate: (det, origin) => frameProbe.handler('plegable', origin || 'puntero'),
+  onDomReady: (det, wrap) => {
+    frameProbe.dom({ cache: 'na', nodes: wrap.getElementsByTagName('*').length });
+    frameProbe.handlerEnd();
+  },
+  onPress: () => vibrate('tap'),
 };
 const today = () => M.effectiveToday(new Date(), state.settings.dayCutoffHour || 0); // fecha efectiva en toda la app (v13 A/regla 7)
 // v286: en madrugada tras turno nocturno, Cerrar/Bote apuntan al día del turno.
@@ -149,7 +185,7 @@ const {
   savePrefs, render, openAddMenu: (...args) => openAddMenu(...args),
   openBoteToday: () => openBoteSheet(workDate()), vibrate,
   onRetap: () => ui.subView ? (setUI({ subView: null, subAnim: 'pop' }), render(), true) : false,
-  armGhostClickShield, bumpChainToken, gesturesOff,
+  armGhostClickShield, bumpChainToken, gesturesOff, frameProbe,
   onSwipeMonth: (dir, opts) => {
     setUI({ monthSlide: opts?.paged ? 0 : dir,
       calMonth: shiftPeriod(ui.calMonth, dir) });
@@ -307,7 +343,7 @@ navCache = createNavCache({ getUI: () => ui, getPrefs: () => prefs,
   sessionEmail: () => syncClient.session?.user?.email || '',
   pageHTMLFor: (tab, sub) => pageHTMLFor(tab, sub), applyGeometry,
   animateFolds, labelGroups, bindSwipes, bindCalendarSwipe, bindLongPress,
-  openDayContext, openMovementContext, openPaymentContext, savePrefs,
+  openDayContext, openMovementContext, openPaymentContext, savePrefs, foldHooks,
   renderYearSummary, renderFinanzasFold, recordError });
 const { fillLazyFold, preparePage, makePage } = navCache;
 // ---------- Render y acciones ----------
@@ -368,6 +404,9 @@ function renderInner() {
     return layer;
   };
   navCache.invalidateIfDirty();
+  // v303: fuera de navegación se refresca la firma (localStorage);
+  // en el tap de navegación la firma sale de memoria.
+  if (!navigationOnly) navCache.refreshSignature();
   const incomingKey = navCache.keyFor();
   const oldPage = activePage();
   if (!pushAnim && navigationOnly && oldPage && lastPageKey && lastPageKey !== incomingKey)
@@ -382,6 +421,7 @@ function renderInner() {
     : `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
     ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`; }
   const cachedPage = navigationOnly ? navCache.take(incomingKey) : null;
+  const cachedPrepared = !!(cachedPage && cachedPage.dataset.prepared);
   const host = navCache.ensureHost();
   if (oldPage && oldPage !== cachedPage && !pushAnim && !(navigationOnly && lastPageKey)) oldPage.remove();
   const incomingPage = cachedPage || makePage(pageHTMLFor(ui.tab, ui.subView));
@@ -390,7 +430,9 @@ function renderInner() {
   app.insertBefore(incomingPage, host);
   // iOS: cambio de pestaña inmediato; solo viaja la pastilla de la barra.
   frameProbe.dom({ cache: navigationOnly ? (cachedPage ? 'hit' : 'miss') : 'na', nodes: Number(incomingPage.dataset.nodes || 0) });
-  incomingPage.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
+  // v303: en hit preparado los lazy ya se rellenaron en prewarm;
+  // repetir querySelectorAll en el tap solo robaba primer frame.
+  if (!cachedPrepared) incomingPage.querySelectorAll('details[data-lazy-year][open], details[data-lazy-fin][open]')
     .forEach(fillLazyFold);
   const outgoingKey = lastPageKey; lastPageKey = incomingKey;
   scrollAfterPaint({ window, requestAnimationFrame,
@@ -419,16 +461,27 @@ function renderInner() {
       ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 900);
     else requestAnimationFrame(run); };
   // v302 UI2: lo accesible no espera al idle: folds abiertos
-  // rellenados, labels, aria-pressed/expanded y foco, ya. Diferidos
-  // quedan solo los binds pesados (preparePage/animateFolds).
-  pageAtRender.querySelectorAll('details[open]').forEach(fillLazyFold);
-  labelGroups(pageAtRender);
-  pageAtRender.querySelectorAll('.segmented button, .chip[data-type], .chip[data-v]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.classList.contains('active')));
-  });
-  pageAtRender.querySelectorAll('details > summary').forEach(summary => {
-    summary.setAttribute('aria-expanded', String(!!summary.parentElement?.open));
-  });
+  // rellenados, labels, aria-pressed/expanded y foco, ya.
+  // v303: en hit preparado todo eso ya es vigente (firma + época
+  // garantizan el mismo estado): no se repite en el tap. En miss,
+  // una sola pasada y plegables atados ya (pointerdown desde el
+  // primer toque, no tras el idle); diferidos quedan los binds
+  // pesados de preparePage (swipes/long-press).
+  if (!cachedPrepared) {
+    labelGroups(pageAtRender);
+    pageAtRender.querySelectorAll(
+      'details[open], .segmented button, .chip[data-type], .chip[data-v], details > summary')
+      .forEach(el => {
+        if (el.tagName === 'DETAILS') fillLazyFold(el);
+        else if (el.tagName === 'SUMMARY')
+          el.setAttribute('aria-expanded', String(!!el.parentElement?.open));
+        else el.setAttribute('aria-pressed', String(el.classList.contains('active')));
+      });
+    animateFolds(pageAtRender, (det, opening) => {
+      if (det.id === 'week-details') { prefs.weekOpen = opening; savePrefs(); }
+      if (det.id === 'cal-year-details') { prefs.calYearOpen = opening; savePrefs(); }
+    }, fillLazyFold, foldHooks);
+  }
   restoreFocus({ document, app, snapshot, hasSheet: !!$('.sheet') });
   deferPostRender(() => {
   preparePage(pageAtRender);
@@ -465,15 +518,11 @@ function renderInner() {
   if (weekFold) weekFold.ontoggle = () => { prefs.weekOpen = weekFold.open; savePrefs(); };
   const yearFold = $('#cal-year-details', pageAtRender);
   if (yearFold) yearFold.ontoggle = () => { prefs.calYearOpen = yearFold.open; savePrefs(); };
-  // v225: plegables fluidos; la semana guarda su estado al tocar,
-  // sin esperar a que acabe la animación de cierre.
-  animateFolds(pageAtRender, (det, opening) => {
-    if (det.id === 'week-details') { prefs.weekOpen = opening; savePrefs(); }
-    if (det.id === 'cal-year-details') { prefs.calYearOpen = opening; savePrefs(); }
-  }, fillLazyFold);
+  // v303: animateFolds ya se ató en síncrono (o en prewarm); aquí
+  // solo quedan los ontoggle de persistencia de semana/año.
   });
   const usage = $('#storage-usage', pageAtRender);
-  if (usage) {
+  if (usage && !usage.dataset.filled) {
     // Medidor honesto: tope real medido y copias IndexedDB aparte.
     const LIMIT = 5_000_000;
     Promise.all([storageUsage(),
@@ -483,6 +532,7 @@ function renderInner() {
         const pct = Math.round(u.localChars / (u.localLimit > 0 ? u.localLimit : LIMIT) * 100);
         const protegido = persisted === true || storagePersisted === true;
         // La medida sigue siendo en caracteres; a la persona le basta el porcentaje.
+        usage.dataset.filled = '1';
         usage.innerHTML = `Tus datos ocupan ${pct < 1 ? 'menos del 1' : 'un ' + pct} % del espacio práctico de este aparato.`
           + (u.idbChars ? ' Las copias automáticas se guardan aparte.' : '')
           + ` Protegidos contra el borrado automático: ${protegido ? 'sí' : 'no'}.`
@@ -508,22 +558,61 @@ const { actions, handleChange } = createActions(pickCtx((
   'exportRawText importFromFile importCsvFromFile restoreAutoBackup openAuthSheet ' +
   'openDeleteCloudSheet openDeleteAccountSheet openE2ESheet runSync syncClient setSyncStatus ' +
   'bumpSyncGeneration field clearHistory readErrorLog exportErrorLog clearErrorLog gesturesOff setGesturesOff deleteLegacyCopy').split(' ')));
+const runAction = (el, e) => {
+  bumpChainToken();
+  const handler = actions[el.dataset.action];
+  if (!handler) {
+    console.warn(`Acción desconocida: ${el.dataset.action}`);
+    return false;
+  }
+  handler(el, e); // e: solo lo usa chart-month (centro más cercano, v194)
+  return true;
+};
 document.addEventListener('click', e => {
   const target = /** @type {Element} */ (e.target);
   // v280: click fantasma tras swipe/borde no dispara acciones.
   if (isClickSuppressed() && target.closest('[data-action]')) return;
   closeOpenSwipeOutside(target);
   const el = /** @type {HTMLElement|null} */ (target.closest('[data-action]'));
-  if (!el) return;
-  bumpChainToken();
-  const handler = actions[el.dataset.action];
-  if (!handler) {
-    console.warn(`Acción desconocida: ${el.dataset.action}`);
-    return;
-  }
-  handler(el, e); // e: solo lo usa chart-month (centro más cercano, v194)
+  if (el) runAction(el, e);
 });
 installFrameProbe(document, frameProbe, fillLazyFold);
+// v303: lo seguro actúa en pointerdown (early-tap.js). La reversión
+// restaura la foto de UI/prefs de antes de apoyar: arrastrar fuera,
+// scroll, pointercancel o pulsación larga dejan todo como estaba.
+// Segmentados/chips de hoja sin data-action: click temprano y
+// reversión re-pulsando la opción que estaba activa.
+installEarlyTap(document, {
+  onPress: () => vibrate('tap'),
+  activate: (el, e) => {
+    if (isClickSuppressed()) return false;
+    const sheet = $('.sheet');
+    if (sheet && !sheet.contains(el)) return false; // fondo inert tras hoja
+    if (!el.dataset.action) {
+      const prev = el.parentElement?.querySelector('.active');
+      frameProbe.handler('segmentado', 'puntero');
+      el.click();
+      frameProbe.dom({ cache: 'na', nodes: el.parentElement?.childElementCount || 0 });
+      frameProbe.handlerEnd();
+      return prev && prev !== el ? () => prev.click() : null;
+    }
+    const uiSnap = { ...ui, finFilter: { ...ui.finFilter },
+      tabScroll: { ...ui.tabScroll } };
+    const prefsSnap = { ...prefs };
+    const sheetWasOpen = !!sheet;
+    closeOpenSwipeOutside(el);
+    frameProbe.handler(
+      `${el.dataset.action}:${el.dataset.v || el.dataset.scroll || ''}`, 'puntero');
+    if (!runAction(el, e)) return false;
+    return () => {
+      setUI({ ...uiSnap, subAnim: null, pushFrom: null, popTo: null });
+      Object.assign(prefs, prefsSnap);
+      savePrefs();
+      if (!sheetWasOpen && $('.sheet')) closeSheet();
+      render();
+    };
+  },
+});
 let resizeRaf = 0; addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; repositionPill(); }); });
 document.addEventListener('change', handleChange);
 document.addEventListener('keydown', e => {

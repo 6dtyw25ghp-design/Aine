@@ -1,3 +1,39 @@
+## aine-v295 · Sonda coherente y prewarm que llega (captura Fluidez v294: Hoy 104 ms con componentes a cero)
+
+Hecho:
+- La captura no era una medida v294 interpretable: 104 ≠ 0 + 0.
+  La clave de Fluidez no cambió entre versiones y las filas v293
+  (sin dedo/handler) se pintaban en v294 con esos campos a cero.
+  Sonda v2 con clave nueva: filas viejas descartadas, nunca ceros
+  fabricados.
+- Sonda fiable: un solo reloj (performance.now al ejecutar),
+  marcas pointerdown → handler → DOM listo → paint (segundo rAF
+  tras el DOM), origen, cache hit/miss, nodos, handler total y
+  longtask si el navegador lo expone. Sin event.timeStamp ni
+  timestamp de rAF, que puede ser anterior a un handler largo.
+- Causa probable del 104/36 real de fondo: schedulePrewarm se
+  reiniciaba con clearTimeout en cada render, así que navegando
+  seguido el prewarm no llegaba; la firma de Hoy/Ajustes incluía
+  el texto de sync (formateado en cada keyFor y cambiante sin
+  tocar datos), invalidando la caché; la capa caliente era
+  opacity 0 + contain strict, que Safari puede no rasterizar.
+- Arreglo: prewarm sin reinicio (80 ms, slices 16 ms), firma sin
+  texto de sync (se refresca al sacar la vista), capa caliente
+  compositable con paint verificado a dos rAF, binds diferidos
+  a idle tras la animación (antes a 380 ms, dentro del recorrido).
+- Test en rojo primero (tests/v295.test.mjs, 3 casos); v287
+  archivada (≤8 entradas).
+
+Parcial:
+- Veredicto en iPhone pendiente. Filas esperadas v295: origen,
+  cache hit/miss, nodos y dedo→handler + handler→DOM +
+  DOM→paint sumando el primer frame. Si Hoy sigue alto con
+  cache hit, el resto está en DOM→paint; si es miss, en handler.
+
+No hecho:
+- Datos, formato, cifras, sync, Supabase/SQL, ledger,
+  workflows y degradado superior sin tocar.
+
 ## aine-v294 · Primer frame sin espera (captura Fluidez de Adri en v293: «Yo lo sigo notando todo con lag»)
 
 Hecho:

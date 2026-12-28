@@ -1386,10 +1386,19 @@ body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
 /* v294: resaltado al tocar inmediato, como iOS (sin fundido de entrada) */
 .row:active,.menu-item:active,.set-row:active,#tabbar .tab:active{transition-duration:0s}
 
-/* v298 iOS + keep-alive */
-.nav-keepalive{position:absolute;inset:0;height:100dvh;overflow:hidden;visibility:hidden;pointer-events:none;z-index:-1;contain:strict}
-.nav-keepalive .keepalive-page{position:absolute;inset:0;overflow:hidden;visibility:hidden;transform:translateZ(0);will-change:transform;padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.page.active-page{transform:translateZ(0)}
+/* v298 iOS + keep-alive · v303 rasterizado de verdad: con
+   visibility:hidden WebKit no rasteriza la capa y al mostrarla
+   pagaba DOM→paint 42 ms (sonda v302 de Adri). Capa visible con
+   opacidad casi 0 bajo la página activa opaca, misma geometría
+   (inset/padding idénticos), inert + aria-hidden en el DOM: no se
+   ve, no se toca, no se anuncia, pero sus tiles ya están pintados
+   y cambiar de pestaña es componer, no rasterizar. Sin will-change
+   por página (memoria de capas acotada: máx. 10 retenidas). */
+.nav-keepalive{position:absolute;inset:0;height:100dvh;overflow:hidden;pointer-events:none;z-index:0;opacity:.01;contain:layout paint style}
+.nav-keepalive .keepalive-page{position:absolute;inset:0;overflow:hidden;transform:translateZ(0);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.page.active-page:not(.push-in):not(.pop-in):not(.edge-drag){position:relative;z-index:1;background:var(--bg);transform:translateZ(0)}
+.early-pressed{transition-duration:0s}
+button.early-pressed,.row.early-pressed,summary.early-pressed{background:var(--surface3)}
 body.motion-animating #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme="light"] body.motion-animating #tabbar{background:rgba(248,248,248,.94)}
 [data-home-section="week"],[data-home-section="coming"],[data-home-section="soft"],.cal-year-fold{content-visibility:auto;contain-intrinsic-size:auto 320px}

@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v302';
+const CACHE = 'aine-v303';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -14,10 +14,10 @@ const ASSETS = [
   'ledger-observe.js', 'ledger-sync-observer.js', 'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-capabilities.js',
   'view-hoy.js', 'home-model.js', 'import-csv.js', 'view-calendario.js', 'view-finanzas.js', 'view-ajustes.js',
   'sheets-dia.js', 'sheets-dinero.js', 'sheets-misc.js', 'constants.js', 'crypto.js', 'ledger-queue.js',
-  'actions.js', 'diagnostics.js', 'perf.js', 'nav-cache.js', 'motion.js', 'chrome.js', 'boot.js', 'ui-state.js', 'render-restore.js',
+  'actions.js', 'diagnostics.js', 'early-tap.js', 'perf.js', 'nav-cache.js', 'motion.js', 'chrome.js', 'boot.js', 'ui-state.js', 'render-restore.js',
   'theme-boot.js',
   // Iconos y manifiesto
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
+  'manifest.webmanifest', 'manifest-light.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'icon-maskable-512.png',
 ];
 // Tipos mínimos del service worker para checkJs: la lib WebWorker no

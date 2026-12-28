@@ -393,13 +393,22 @@ export function createSheets(ctx) {
       }));
     });
     bindSignButtons(sheetEl);
+    // v303: plegables, labels y aria-pressed ya (accesibilidad y
+    // pointerdown desde el primer toque); onMount tras el frame.
+    animateFolds(sheetEl, null, null, {
+      onActivate: (det, origin) => frameProbe?.handler('plegable', origin || 'puntero'),
+      onDomReady: (det, wrap) => {
+        frameProbe?.dom({ cache: 'na', nodes: wrap.getElementsByTagName('*').length });
+        frameProbe?.handlerEnd();
+      },
+    });
+    labelGroups(sheetEl);
+    syncPressed(sheetEl);
     animateSheetIn(sheetEl, root, { chained, slide, context: !!opts.context });
     // v294: montar binds pesados tras el primer frame; la hoja ya se
     // mueve por compositor y el tap no espera a todo el formulario.
     requestAnimationFrame(() => {
       if (!sheetEl.isConnected) return;
-      animateFolds(sheetEl);
-      labelGroups(sheetEl);
       onMount?.(sheetEl);
       syncPressed(sheetEl);
     });

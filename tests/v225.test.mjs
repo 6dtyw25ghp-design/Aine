@@ -9,7 +9,7 @@ test('v225 plegables cierran/abren fluidos e interrumpibles', () => {
   assert.match(util, /fold-animating/);
   assert.match(util, /aria-expanded/);
   assert.match(read('app.js'), /animateFolds\(pageAtRender/);
-  assert.match(read('sheets.js'), /animateFolds\(sheetEl\)/);
+  assert.match(read('sheets.js'), /animateFolds\(sheetEl,/); // v303 hooks de sonda
   const css = read('styles.css') + read('ios.css');
   // v234: la barra inferior ya no tiene cristal que apagar (material
   // opaco sin backdrop); la compacta sí se apaga al plegar.
@@ -31,7 +31,7 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v302', () => {
-  assert.match(read('constants.js'), /aine-v302/);
-  assert.match(read('sw.js'), /aine-v302/);
+test('v225 versión aine-v303', () => {
+  assert.match(read('constants.js'), /aine-v303/);
+  assert.match(read('sw.js'), /aine-v303/);
 });

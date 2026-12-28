@@ -269,7 +269,7 @@ export function createViewCalendario(ctx) {
     const contract = M.weeklyContractSummary(getState(), today());
     const bolsas = `<section class="card bolsa-card cal-bolsas" aria-label="Tus bolsas de ${y}">
       <h2 class="cal-bolsas-title">Tus bolsas · ${y}</h2>
-      ${bagRow('Días libres', work.free)}
+      ${bagRow('Días libres', work.free, `<br>Los ${work.free.target} días libres van aparte de vacaciones: las vacaciones no suman aquí.`)}
       ${bagRow('Vacaciones', work.vacation, vacSoloSiguiente ? `<br>En ${y} no hay vacaciones marcadas: solo tienes vacaciones marcadas en ${y + 1}.` : '')}
       <div class="fin-bag cal-bag">
         <div class="fin-flow"><span class="flabel">Bolsa de horas</span><span class="fvalue${bank < 0 ? ' neg' : ''}">${M.fmtHours(bank)}</span></div>

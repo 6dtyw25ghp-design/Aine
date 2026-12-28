@@ -526,7 +526,7 @@ test('[texto] ghost tap del +: el click sintético no encadena hojas', () => {
   assert.equal(fire('click', true).stopped, true);
   // Cableado real: barra arma antes de seleccionar; fondo inerte hasta
   // terminar el cierre; raíz de hojas modal desde el primer instante.
-  assert.match(app, /armGhostClickShield\(e\.clientX, e\.clientY\);\s*\n\s*selectTab\(target, vel\);/);
+  assert.match(app, /armGhostClickShield\(e\.clientX, e\.clientY\);[\s\S]{0,700}selectTab\(target, vel\)/); // v303 drag/cancel entre medias
   assert.match(app, /El fondo sigue inerte durante toda la salida/);
   assert.match(css, /#sheet-root\{position:fixed;inset:0;z-index:var\(--z-scrim\);pointer-events:none\}/);
   assert.match(css, /body\.sheet-open #app,body\.sheet-open #tabbar,body\.sheet-open #compact-bar\{pointer-events:none!important\}/);

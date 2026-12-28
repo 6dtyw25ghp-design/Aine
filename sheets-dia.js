@@ -266,8 +266,15 @@ export function createSheetsDia(ctx) {
     const tplBreak = sh?.start ? (sh.breakMinutes || 0) : (tpl?.breakMinutes || 0);
     let method = getState().bote.find(b => b.date === date)?.method || 'efectivo';
     const pendientePrevio = getState().bote.find(b => b.date === date)?.status === 'pendiente';
+    // v303 (Adri): el bote pendiente antiguo sigue visible al cerrar
+    // el día, aunque sea de otra fecha: no se pierde de vista ni se
+    // cobra solo al cerrar hoy.
+    const pendientesAnteriores = getState().bote
+      .filter(b => b.status === 'pendiente' && b.date !== date)
+      .sort((a, b) => a.date.localeCompare(b.date));
     openSheet(`<h2>Cerrar el día</h2>
       ${pendientePrevio ? '<p class="muted">Este bote está pendiente de cobrar: seguirá pendiente al cerrar el día. Cuando lo cobres, márcalo «Ya cobrado» desde Bote.</p>' : ''}
+      ${pendientesAnteriores.map(b => `<p class="muted">Bote pendiente de cobrar desde el ${fmtDate(b.date)}: sigue pendiente; cuando lo cobres, márcalo «Ya cobrado» desde Bote.</p>`).join('')}
       ${madrugada ? '<p class="muted">Es de madrugada: cerramos ayer, que es cuando acabó tu turno. Si no, cambia la fecha en «Más detalles».</p>' : ''}
       ${amountKeypadHTML('c', { label: 'Bote', compact: true })}
       <div class="field"><label>Método del bote</label><div class="segmented seg-3" id="c-method">

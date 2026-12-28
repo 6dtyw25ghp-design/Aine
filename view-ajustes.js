@@ -236,7 +236,7 @@ export function createViewAjustes(ctx) {
           `<button data-action="theme" data-v="${v}" class="${(prefs?.theme || s.theme) === v ? 'active' : ''}" aria-pressed="${(prefs?.theme || s.theme) === v}">${l}</button>`).join(''), 'seg-3')}
         ${segInlineRow('Calendario', [['puntos', 'Puntos'], ['relleno', 'Relleno']].map(([v, l]) =>
           `<button data-action="cal-style" data-v="${v}" class="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v ? 'active' : ''}" aria-pressed="${(prefs?.calStyle === 'relleno' ? 'relleno' : 'puntos') === v}">${l}</button>`).join(''))}
-        ${'vibrate' in navigator ? switchRow('vibrate', 'orange', 'Vibración suave', 'Confirmaciones y avisos al guardar y al tocar', 'vibration', s.vibration, 'Vibración suave') : ''}
+        ${switchRow('vibrate', 'orange', 'Vibración suave', 'Tick suave al tocar y al confirmar, donde el sistema lo permite', 'vibration', s.vibration, 'Vibración suave')}
         ${switchRow('sliders', 'blue', 'Gestos avanzados',
           'Cerrar hojas desde el cuerpo, deslizar filas y volver desde el borde. La barra y el calendario siguen igual.',
           'gestures-toggle', !(gesturesOff && gesturesOff()), 'Gestos avanzados')}`,

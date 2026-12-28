@@ -1,9 +1,30 @@
-# Pruebas manuales de Áine (estado aine-v302)
+# Pruebas manuales de Áine (estado aine-v303)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
+
+## v303 · arranque al apoyar (pendiente veredicto iPhone de Adri)
+
+- [ ] iPhone desde el icono: tocar Calendario/Finanzas/Ajustes y
+      soltar despacio: la pantalla cambia al apoyar, no al soltar.
+      Arrastrar la barra a otra pestaña cambia a esa; arrastrar
+      fuera en vertical o mantener pulsado vuelve a la de partida.
+      Añadir: tap abre menú al soltar, pulsación larga abre Bote.
+- [ ] Plegables (semana, resumen del año, filtros): abren/cierran
+      al apoyar; empezar scroll desde el título no lo deja cambiado.
+- [ ] Push/pop de Ajustes, buscar, segmentados y chips responden
+      al apoyar; arrastrar fuera cancela. Guardar/borrar/switches
+      siguen respondiendo al soltar, como siempre.
+- [ ] Tick suave al tocar pestañas/plegables/segmentados; apagar
+      «Vibración suave» en Apariencia lo quita.
+- [ ] Tema claro: al abrir desde el icono el splash ya no sale
+      negro. Calendario: «los 95 días libres van aparte de
+      vacaciones». Cerrar el día enseña el bote pendiente antiguo.
+- [ ] Filas «Fluidez» (Ajustes → Avanzado → Diagnóstico) tras
+      abrir Hoy/Calendario y un plegable: dedo en pantalla aparte,
+      dedo→handler pequeño, DOM→paint y primer frame reales.
 
 ## v302 · auditoría final (pendiente veredicto iPhone de Adri)
 

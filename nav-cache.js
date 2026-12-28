@@ -11,19 +11,29 @@ export function createNavCache(ctx) {
     sessionEmail, pageHTMLFor, renderYearSummary,
     renderFinanzasFold, recordError, applyGeometry, animateFolds, labelGroups,
     bindSwipes, bindCalendarSwipe, bindLongPress, openDayContext,
-    openMovementContext, openPaymentContext, savePrefs } = ctx;
+    openMovementContext, openPaymentContext, savePrefs, foldHooks } = ctx;
   const cache = new Map();
   let epoch = 0, dirty = false, timer = 0, lastInteractionAt = 0;
   const pageEpoch = new Map(); // época por página: no vaciado total
 
+  // v303: la firma de navegación no lee localStorage en el tap. La
+  // última exportación se cachea y se refresca fuera de navegación
+  // (render normal, idle de prewarm, evento storage, markDirty).
+  let cachedLastExport = null;
+  const refreshSignature = () => {
+    try { cachedLastExport = Number(localStorage.getItem('aine-last-export') ||
+      localStorage.getItem('argent-last-export') || 0); } catch { cachedLastExport = 0; }
+  };
+  addEventListener('storage', e => {
+    if (['aine-last-export', 'argent-last-export'].includes(e.key)) refreshSignature();
+  });
   const signature = tab => {
     const ui = getUI(), prefs = getPrefs();
     // v302 UI3: Hoy/Ajustes dependen también de la última exportación,
     // el recordatorio de copia y la hora/estado de elevación de cierre;
     // sin esto la página retenida servía el aviso/elevación viejos.
-    let lastExport = 0;
-    try { lastExport = Number(localStorage.getItem('aine-last-export') ||
-      localStorage.getItem('argent-last-export') || 0); } catch { lastExport = 0; }
+    if (cachedLastExport === null) refreshSignature();
+    const lastExport = cachedLastExport;
     const backupRemindAt = Number(prefs.backupRemindAt || 0);
     const exportDays = lastExport ? Math.floor((Date.now() - lastExport) / 864e5) : null;
     const elevation = tab === 'hoy' ? workElevation(getState()) : null;
@@ -50,7 +60,7 @@ export function createNavCache(ctx) {
     node.style.transform = ''; node.style.transition = '';
     return node;
   };
-  const markDirty = () => { dirty = true; };
+  const markDirty = () => { dirty = true; cachedLastExport = null; };
   const invalidateIfDirty = () => {
     if (!dirty) return;
     dirty = false; epoch++;
@@ -74,11 +84,21 @@ export function createNavCache(ctx) {
     const host = ensureHost();
     node.classList.add('keepalive-page'); node.classList.remove('active-page');
     node.inert = true; node.setAttribute('aria-hidden','true');
-    node.querySelectorAll('[id]').forEach(el=>{el.dataset.kaId=el.id;el.removeAttribute('id');});
     if (host && node.parentElement !== host) host.append(node);
+    // v303: quitar ids duplicados fuera del tap (querySelectorAll en
+    // el render de navegación robaba primer frame). La retenida va
+    // tras la activa en el DOM e inert/aria-hidden: hasta el idle,
+    // getElementById y labels resuelven a la activa, que va antes.
+    const stripIds = () => {
+      if (!node.classList.contains('keepalive-page')) return; // ya activa otra vez
+      node.querySelectorAll('[id]').forEach(el=>{el.dataset.kaId=el.id;el.removeAttribute('id');});
+    };
+    if (window.requestIdleCallback) requestIdleCallback(stripIds, { timeout: 800 });
+    else setTimeout(stripIds, 120);
     return node;
   };
-  const trim = () => { while (cache.size > 10) {
+  const MAX_KEEPALIVE = 10; // memoria acotada: 4 pestañas + 6 subpantallas
+  const trim = () => { while (cache.size > MAX_KEEPALIVE) {
     const k = cache.keys().next().value; cache.get(k)?.remove(); cache.delete(k); } };
   const take = key => {
     const node = cache.get(key) || null;
@@ -89,11 +109,11 @@ export function createNavCache(ctx) {
     cache.delete(key); cache.set(key,node); // LRU touch
     node.classList.remove('keepalive-page'); node.classList.add('active-page');
     node.inert = false; node.removeAttribute('aria-hidden');
-    node.querySelectorAll('[data-ka-id]').forEach(el=>{el.id=el.dataset.kaId;delete el.dataset.kaId;});
-    // El texto de sync no entra en la firma (cambia sin tocar datos y
-    // formatearlo en cada keyFor costaba): se refresca al sacar.
-    node.querySelectorAll('[data-sync-text]').forEach(el => {
-      el.textContent = syncStatusText();
+    // v303: una sola pasada en el tap (ids + texto de sync). El texto
+    // de sync no entra en la firma: se refresca al sacar la página.
+    node.querySelectorAll('[data-ka-id],[data-sync-text]').forEach(el => {
+      if (el.dataset.kaId) { el.id = el.dataset.kaId; delete el.dataset.kaId; }
+      if (el.hasAttribute('data-sync-text')) el.textContent = syncStatusText();
     });
     return clean(node);
   };
@@ -113,6 +133,7 @@ export function createNavCache(ctx) {
           performance.now() - lastInteractionAt < 80) {
         schedulePrewarm(120); return;
       }
+      refreshSignature(); // idle: fuera del tap
       const ui = getUI();
       const targets = [];
       for (const tab of ['hoy', 'calendario', 'finanzas', 'ajustes'])
@@ -182,7 +203,7 @@ function preparePage(page) {
   animateFolds(page, (det, opening) => {
     if (det.id === 'week-details') { getPrefs().weekOpen = opening; savePrefs(); }
     if (det.id === 'cal-year-details') { getPrefs().calYearOpen = opening; savePrefs(); }
-  }, fillLazyFold);
+  }, fillLazyFold, foldHooks);
   bindSwipes(page);
   if (page.querySelector('#cal-track')) bindCalendarSwipe(page);
   page.querySelectorAll('[data-action="day"]').forEach(el =>
@@ -217,7 +238,7 @@ function makePage(html, full = false) {
     if (act?.dataset.view) prefetch('ajustes',act.dataset.view);
     if (act?.dataset.tab) prefetch(act.dataset.tab,null);
   }, {capture:true,passive:true});
-  return { keyFor, take, put, markDirty, invalidateIfDirty, prefetch, ensureHost,
+  return { keyFor, take, put, markDirty, invalidateIfDirty, prefetch, ensureHost, refreshSignature,
     schedulePrewarm, fillLazyFold, preparePage, makePage };
 }
 

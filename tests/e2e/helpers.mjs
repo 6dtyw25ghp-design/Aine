@@ -126,7 +126,9 @@ export async function newPage(browser, baseURL, { seed = seedState(),
   return { ctx, page, errors, supabaseCalls, supabaseRequests, failedRequests };
 }
 
-export const appText = page => page.locator('#app').innerText();
+// v303: keep-alive rasterizado (opacidad casi 0 bajo la página activa)
+// no es texto visible; appText = página activa, no todo #app.
+export const appText = page => page.locator('#app .active-page').innerText();
 export const sheetText = page => page.locator('#sheet-root').innerText();
 export const storedState = page => page.evaluate(() =>
   JSON.parse(localStorage.getItem('aine-data-v1')));
@@ -160,7 +162,7 @@ export async function sweepUndefined(page, errors) {
       document.querySelector(`#tab-${t}`)?.classList.contains('active') ||
       document.querySelector(`#tab-${t}`)?.getAttribute('aria-selected') === 'true',
       tab, { description: `pestaña ${tab} activa` });
-    const text = await page.locator('body').innerText();
+    const text = await page.locator('#app .active-page').innerText(); // v303: sin keep-alive
     if (/\bundefined\b|\bNaN\b/.test(text))
       throw new Error(`undefined/NaN visible en la pestaña ${tab}`);
   }
