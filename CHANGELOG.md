@@ -1,3 +1,22 @@
+## aine-v312 · Fase 2: cifras y textos
+
+Hecho:
+- Media mensual desde el primer mes del año con datos; los
+  intermedios vacíos cuentan y sin datos no hay media inventada.
+- Pago fijo con vencimiento anterior al alta: «Anterior al alta,
+  no cuenta», sin cambiar el cálculo ni la previsión.
+- Total bajo Pagos corregido: suma todos los pagos con fecha
+  exacta sin apuntar, incluidos vencidos y futuros.
+- Tocar «Puedes gastar» en Hoy o Finanzas abre su desglose con
+  datos de forecast(): saldo que cuenta menos cada pago reservado
+  con fecha, igual al resultado. Hoy conserva acceso Mi dinero.
+- Sin tocar formato, sincronización, cifrado, SQL ni barra.
+  Fases 3–5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 ## aine-v311 · Fase 1: gráfico con mes y corte separados
 
 Hecho:
@@ -106,20 +125,3 @@ Hecho:
 Parcial:
 - Veredicto iPhone y verde completo de Actions pendientes.
 
-## aine-v304 · Resúmenes solo con lo ocurrido y workflows copiados
-
-Hecho:
-- Decisión de Adri (2026-12-28): los resúmenes del mes y del año
-  cuentan solo lo ocurrido hasta la fecha efectiva. Un movimiento o
-  bote futuro del mismo mes/año es «Programado» y ya no entra en
-  Este mes, hero y detalle de Entra de Finanzas, desglose de
-  ingresos, resumen financiero anual y mes a mes, categorías ni
-  sobres; al llegar su fecha entra sin tocar el dato. Saldos y
-  «Puedes gastar» no cambian (ya eran a fecha efectiva).
-- Workflows copiados por Adri el 2026-12-28: pages.yml (cf8b04a,
-  idéntico al cuerpo preparado; deploy exige build + e2e en verde)
-  y ci.yml (bf18e26, idéntico salvo comentarios; tsc 5.9.3, guardia
-  de suite y jobs tests/postgres-harness/e2e).
-
-Parcial:
-- Veredicto de fluidez en el iPhone de Adri sigue pendiente.

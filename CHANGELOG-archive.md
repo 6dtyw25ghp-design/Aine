@@ -1,3 +1,21 @@
+## aine-v304 · Resúmenes solo con lo ocurrido y workflows copiados
+
+Hecho:
+- Decisión de Adri (2026-12-28): los resúmenes del mes y del año
+  cuentan solo lo ocurrido hasta la fecha efectiva. Un movimiento o
+  bote futuro del mismo mes/año es «Programado» y ya no entra en
+  Este mes, hero y detalle de Entra de Finanzas, desglose de
+  ingresos, resumen financiero anual y mes a mes, categorías ni
+  sobres; al llegar su fecha entra sin tocar el dato. Saldos y
+  «Puedes gastar» no cambian (ya eran a fecha efectiva).
+- Workflows copiados por Adri el 2026-12-28: pages.yml (cf8b04a,
+  idéntico al cuerpo preparado; deploy exige build + e2e en verde)
+  y ci.yml (bf18e26, idéntico salvo comentarios; tsc 5.9.3, guardia
+  de suite y jobs tests/postgres-harness/e2e).
+
+Parcial:
+- Veredicto de fluidez en el iPhone de Adri sigue pendiente.
+
 ## aine-v303 · Arranque al apoyar: pointerdown, keep-alive rasterizado y sonda schema 3
 
 Hecho:

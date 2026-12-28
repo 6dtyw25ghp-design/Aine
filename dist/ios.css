@@ -1427,3 +1427,8 @@ html[data-theme="light"] body.motion-animating #tabbar{background:rgba(248,248,2
 details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout paint;will-change:clip-path,transform,opacity}
 .fold-flip{will-change:transform}
 
+
+/* v312 desglose Puedes gastar */
+.home-spend-btn,.spend-breakdown-btn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.home-spend-btn .home-spend-label,.home-spend-btn .home-spend-amount{display:block}
+.spend-breakdown-btn .spend-kicker,.spend-breakdown-btn .big{display:block}

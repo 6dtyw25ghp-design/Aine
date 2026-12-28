@@ -140,8 +140,9 @@ export function createViewHoy(ctx) {
     // resto visual va aria-hidden para no anunciarlo tres veces.
     return `<section class="card spend-hero patrimonio-hero">
       <button class="patrimonio-head" data-action="goto" data-tab="finanzas" data-scroll="fin-cuentas" aria-label="${esc(aria)}. Ver tus cuentas en Finanzas">${head('<span class="patrimonio-chev" aria-hidden="true">'+icon('chevR')+'</span>')}</button>
-      <p class="home-spend-label" aria-hidden="true">Puedes gastar <span class="home-spend-horizon">hasta el ${horizonLabel}</span></p>
-      <p class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-hidden="true">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</p>
+      <button type="button" class="home-spend-btn" data-action="spend-breakdown" aria-label="Puedes gastar ${M.fmtEUR(hm.hero.puedesGastar).replace('€','euros')} hasta el ${horizonLabel}. Ver desglose">
+      <span class="home-spend-label" aria-hidden="true">Puedes gastar <span class="home-spend-horizon">hasta el ${horizonLabel}</span></span>
+      <span class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-hidden="true">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</span></button>
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${tiles}
       <p class="home-total-line" aria-hidden="true"><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>

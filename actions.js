@@ -108,6 +108,17 @@ export function createActions(ctx) {
       if (el.dataset.finCurrent) { nav.finMonth = today().slice(0, 7); nav.finShow = 30; }
       nav.pendingScroll = el.dataset.scroll || null; savePrefs(); },
     after: () => {} }),
+  'spend-breakdown': () => {
+    const f = M.forecast(getState(), today());
+    const horizon = f.horizonMode === 'payday' ? f.nextPayDate : f.horizonDate;
+    const rows = f.reservedPayments.map(p => `<div class="totals-line"><span>${esc(p.name)} · ${fmtDate(p.date, { day:'numeric', month:'short' })}</span><strong>−${M.fmtEUR(p.amountCents)}</strong></div>`).join('');
+    openSheet(`<h2>Puedes gastar</h2>
+      <p class="muted small">Hasta el ${fmtDate(horizon, { day:'numeric', month:'long' })}. Solo pagos ya apuntados o previstos en ese horizonte; sin nómina futura.</p>
+      <div class="totals-line"><span>Saldo que cuenta</span><strong>${M.fmtEUR(f.spendable)}</strong></div>
+      ${rows || '<p class="muted small">Sin pagos reservados en el horizonte.</p>'}
+      <div class="totals-line"><span>Puedes gastar</span><strong>${M.fmtEUR(f.puedesGastar)}</strong></div>
+      ${f.excludedCents ? `<p class="muted small">Fuera de esta cifra: ${M.fmtEUR(f.excludedCents)} en cuentas excluidas.</p>` : ''}`);
+  },
   // v195: subpantalla push dentro de la pestaña (índice de Ajustes,
   // «Resumen del año» de Calendario) con el push/pop de siempre.
   'push-view': el => dispatch({ undo: false, persist: false, mutate: () => {

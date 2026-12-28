@@ -1202,7 +1202,7 @@ export function allPaymentsForMonth(st, period, today = todayStr()) {
     if (!paid && isDateStr(rec.endDate) && due > rec.endDate) continue;
     // Vencimiento anterior al alta en el mismo mes: apuntable a mano, pero
     // no vencido (la previsión tampoco lo descuenta).
-    const status = !paid && !isSkippedPeriod(rec, period) && isDateStr(rec.createdAt) && due < rec.createdAt ? 'pendiente' : recurringStatus(st, rec, period, today);
+    const status = !paid && !isSkippedPeriod(rec, period) && isDateStr(rec.createdAt) && due < rec.createdAt ? 'anterior-alta' : recurringStatus(st, rec, period, today);
     const paidMov = paid ? movements.find(mv => mv?.id === rec.paidPeriods[period]) : null;
     out.push({ type: 'recurring', id: rec.id, period, name: rec.name, amountCents: paidMov ? paidMov.amountCents : rec.amountCents, date: isDateStr(paidMov?.date) ? paidMov.date : due, kind: rec.kind || 'gasto', status });
   }
@@ -1476,12 +1476,17 @@ export function financialYearSummary(st, year, today) {
   const refYear = Number(ref.slice(0, 4));
   const elapsedMonths = !Number.isFinite(y) || y > refYear ? 0
     : y < refYear ? 12 : Number(ref.slice(5, 7));
-  // v273: media sobre lo transcurrido; totales anuales intactos.
+  // v312: media desde el primer mes del año con datos (ingreso o
+  // gasto); los intermedios vacíos cuentan. Sin datos: null.
   const elapsed = months.slice(0, elapsedMonths);
-  const avg = key => elapsedMonths
-    ? Math.round(elapsed.reduce((s, m) => s + m[key], 0) / elapsedMonths) : null;
+  const firstData = elapsed.findIndex(m => m.incomeCents || m.expenseCents);
+  const avgSlice = firstData < 0 ? [] : elapsed.slice(firstData);
+  const avgMonths = avgSlice.length;
+  const avg = key => avgMonths
+    ? Math.round(avgSlice.reduce((s, m) => s + m[key], 0) / avgMonths) : null;
   return { year: y, months, income, incomeCents, expenseCents, netCents,
-    elapsedMonths, avgIncomeCents: avg('incomeCents'),
+    elapsedMonths, avgMonths, firstDataPeriod: firstData < 0 ? null : elapsed[firstData].period,
+    avgIncomeCents: avg('incomeCents'),
     avgExpenseCents: avg('expenseCents'), avgNetCents: avg('netCents'),
     savedPct: incomeCents > 0 && expenseCents > 0
       ? Math.round(netCents / incomeCents * 1000) / 10 : null };
@@ -1658,7 +1663,9 @@ export function forecast(st, today = todayStr(), pendingList = null) {
   const pendingBoteCents = st.settings?.boteIncome === false ? 0 : st.bote
     .filter(b => b.status === 'pendiente' && b.amountCents > 0 && b.date <= horizon.monthEnd)
     .reduce((s, b) => s + b.amountCents, 0);
-  return { total, spendable, excludedCents: total - spendable, pending, pendingCents,
+  const reservedPayments = [...pending, ...programmedPending]
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'es'));
+  return { total, spendable, excludedCents: total - spendable, pending, pendingCents, reservedPayments,
     pendingIncomeCents, pendingBoteCents, puedesGastar,
     programmedPending, programmedPendingCents, programmedMonthCents,
     perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote,

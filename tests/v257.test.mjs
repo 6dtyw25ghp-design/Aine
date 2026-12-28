@@ -55,9 +55,9 @@ test('v257-1 · año financiero: gastos y neto registrados sin transferencias', 
   assert.equal(y.months[11].expenseCents, 32735);
   assert.equal(y.months[11].netCents, 149500 - 32735);
   assert.equal(y.elapsedMonths, 12);
-  assert.equal(y.avgIncomeCents, Math.round(y.incomeCents / 12));
-  assert.equal(y.avgExpenseCents, Math.round(y.expenseCents / 12));
-  assert.equal(y.avgNetCents, Math.round(y.netCents / 12));
+  assert.equal(y.avgIncomeCents, Math.round(y.incomeCents / 2)); // v312 desde noviembre, primer mes con datos
+  assert.equal(y.avgExpenseCents, Math.round(y.expenseCents / 2)); // v312 desde noviembre, primer mes con datos
+  assert.equal(y.avgNetCents, Math.round(y.netCents / 2)); // v312 desde noviembre, primer mes con datos
   assert.equal(y.savedPct, Math.round(y.netCents / y.incomeCents * 1000) / 10);
 });
 test('v257-2 · medias: meses transcurridos, año cerrado y año futuro', () => {
@@ -131,7 +131,7 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
 test('v257-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v311'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v311'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v311$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
 });

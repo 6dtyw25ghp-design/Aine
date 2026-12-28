@@ -167,7 +167,7 @@ test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con form
 });
 
 test('v260-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v311'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v311'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v311$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
 });

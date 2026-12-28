@@ -25,7 +25,7 @@ export function createViewFinanzas(ctx) {
       <button class="row pay-main" data-action="edit-payment" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}"
         aria-label="Editar ${esc(p.name)}, ${esc(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))}, ${esc(p.status)}, ${M.fmtEUR(p.amountCents)}"><span class="grow">
         <span class="title lg">${esc(p.name)}</span>
-        <span class="detail lg${p.status === 'vencido' ? ' detail-overdue' : ''}">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${programmed ? 'Programado' : p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : 'Pendiente'}</span></span></button>
+        <span class="detail lg${p.status === 'vencido' ? ' detail-overdue' : ''}">${capFirst(fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${programmed ? 'Programado' : p.status === 'pagado' ? 'Apuntado' : p.status === 'omitido' ? 'Omitido' : p.status === 'vencido' ? 'Vencido' : p.status === 'hoy' ? 'Vence hoy' : p.status === 'anterior-alta' ? 'Anterior al alta, no cuenta' : 'Pendiente'}</span></span></button>
       <span class="amount">${p.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(p.amountCents)}</span>
       ${p.status === 'pagado'
         ? `<button class="pay-btn secondary" data-action="unpay" data-type="${esc(p.type)}" data-id="${esc(p.id)}" data-period="${esc(p.period || '')}" aria-label="Desapuntar ${esc(p.name)}">Desapuntar</button>`
@@ -176,8 +176,8 @@ export function createViewFinanzas(ctx) {
       </div>
       ${pctText === null ? '<p class="muted small mt-8">% neto registrado: aún no calculable sin ingresos y gastos registrados (neto ÷ ingresos registrados).</p>' : '<p class="muted small mt-8">% neto registrado = neto ÷ ingresos registrados; no es el ahorro en cuentas.</p>'}
       ${incBlock(incYear)}
-      ${finYear.elapsedMonths ? `
-      <p class="muted small mt-8">Media mensual (${finYear.elapsedMonths} ${finYear.elapsedMonths === 1 ? 'mes transcurrido' : 'meses transcurridos'}): ingresos ${M.fmtEUR(finYear.avgIncomeCents)} · gastos ${M.fmtEUR(finYear.avgExpenseCents)} · neto ${M.fmtEUR(finYear.avgNetCents)}.</p>` : '<p class="muted small mt-8">Media mensual: el año aún no ha empezado.</p>'}
+      ${finYear.avgMonths ? `
+      <p class="muted small mt-8">Media mensual (${finYear.avgMonths} ${finYear.avgMonths === 1 ? 'mes' : 'meses'} desde ${capFirst(monthName(finYear.firstDataPeriod))}): ingresos ${M.fmtEUR(finYear.avgIncomeCents)} · gastos ${M.fmtEUR(finYear.avgExpenseCents)} · neto ${M.fmtEUR(finYear.avgNetCents)}.</p>` : '<p class="muted small mt-8">Media mensual: aún sin datos este año.</p>'}
       <details class="fold" data-lazy-fin="ingresos-mes"><summary>De dónde entra en ${monthLabel}<span class="chev" aria-hidden="true">›</span></summary>
       <div class="fold-body" data-lazy-body></div></details>
       <details class="fold" data-lazy-fin="mes-a-mes"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
@@ -225,8 +225,9 @@ export function createViewFinanzas(ctx) {
     // cabecera de otro mes se ocultan (queda el ancla para el scroll).
     const cuentas = !isCurrent ? '<span class="section-anchor" id="fin-cuentas"></span>' : `
     <section class="card section-anchor spend-banner" id="fin-cuentas" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar)}">
-      <p class="spend-kicker">Puedes gastar</p>
-      <div class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</div>
+      <button type="button" class="spend-breakdown-btn" data-action="spend-breakdown" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar).replace('€','euros')}. Ver desglose">
+      <span class="spend-kicker">Puedes gastar</span>
+      <span class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</span></button>
       <p class="spend-sub">≈ ${M.fmtEUR(fc.perDay)}/día hasta el ${fmtDate(fc.horizonMode==='payday'?fc.nextPayDate:fc.horizonDate,{day:'numeric',month:'short'})}</p>
       <div class="mt-16">${getState().accounts.map(a => { const prog = M.accountProgrammedCents(getState(), a, today());
         return `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}"${a.confirmed ? '' : ` aria-label="${esc(a.name)}: saldo sin fijar, toca para fijarlo. ${M.fmtEUR(M.accountBalance(getState(), a, today()))}"`}>
@@ -345,7 +346,7 @@ export function createViewFinanzas(ctx) {
           <span class="detail lg">${esc(freqLabel(r))}${r.kind === 'ingreso' ? ' · ingreso' : ''}${r.endDate ? ` · hasta el ${fmtDate(r.endDate)}` : ''}</span></span>
           <span class="amount">${r.kind === 'ingreso' ? '+' : '−'}${M.fmtEUR(r.amountCents)}</span>
           <span class="chev" aria-hidden="true">›</span></button>`).join('')}` : ''}
-      ${isCurrent && cuotas.length ? `<div class="totals-line"><span>Todas las cuotas pendientes, incl. vencidas y este mes (${cuotas.length})</span>
+      ${isCurrent && cuotas.length ? `<div class="totals-line"><span>Pagos con fecha exacta sin apuntar, incl. vencidos y futuros (${cuotas.length})</span>
         <strong>${M.fmtEUR(cuotasTotal)}</strong></div>` : ''}`
       : `<div class="empty"><div class="glyph"><span class="glyph-circle">${icon('clock')}</span></div>
          <p class="empty-title">Sin pagos ${isCurrent ? 'este mes' : 'en ' + monthLabel}</p><p>Añade tu coche, tu préstamo o lo que sea fijo y Áine te lo recordará aquí antes de que venza.</p>

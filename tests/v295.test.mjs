@@ -27,7 +27,7 @@ test('v295: sonda coherente pointerdown→handler→DOM→paint y descarta filas
     { route: 'pestana:hoy', tapToFirstMs: 104 },
   ])]]);
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v311' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v312' });
   assert.deepEqual(log.read(), []);
   log.record(rows[0]);
   assert.match(perfRowsText(log.read()), /cache hit · nodos 207 · dedo en pantalla — · dedo→handler 12 ms · handler→DOM 8 ms · DOM→paint 5 ms · handler→paint 13 ms/);
@@ -44,6 +44,6 @@ test('v295: prewarm no se reinicia en cada render y marca paint/caché', () => {
 });
 
 test('v295: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v311'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v311'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
 });

@@ -137,7 +137,7 @@ test('v249 P1-9 · Finanzas en un mes pasado no enseña cifras de hoy', () => {
   assert.match(cur, /spend-banner/);
   assert.match(cur, /Puedes gastar/);
   assert.match(cur, /overdue-fold/);
-  assert.match(cur, /Todas las cuotas pendientes, incl\. vencidas y este mes \(1\)/);
+  assert.match(cur, /Pagos con fecha exacta sin apuntar, incl\. vencidos y futuros \(1\)/);
 });
 
 test('v249 P1-10 · vencidos: el recuento cuenta lo mismo que la suma (gastos)', () => {
@@ -287,7 +287,7 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
 });
 
 test('v249 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v311'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v311'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v311$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
 });
