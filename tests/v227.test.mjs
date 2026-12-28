@@ -34,7 +34,7 @@ test('v227 C5: docs sincronizada con el workflow real y estado honesto', () => {
   // propósito y no se finge que el real ya cambió.
   assert.match(doc, /needs: \[build, e2e\]/);
   assert.match(doc, /typescript@5\.9\.3/);
-  assert.ok(!doc.endsWith(wf), 'docs preparado != pages.yml real hasta copiarlo');
+  assert.ok(doc.endsWith(wf), 'v304: Adri copió el cuerpo; docs y pages.yml real coinciden');
   assert.match(doc, /Paso manual exacto/);
   assert.match(doc, /workflow creado/i);
   assert.match(doc, /AINE_PAGES_ACTIONS/);

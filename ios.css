@@ -1405,13 +1405,3 @@ html[data-theme="light"] body.motion-animating #tabbar{background:rgba(248,248,2
 details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout paint;will-change:clip-path,transform,opacity}
 .fold-flip{will-change:transform}
 
-/* v304 · márgenes con fuentes más anchas que SF (CI Linux): que
-   «Transferencia» no parta a 320, Finanzas no desborde a 195 y la
-   fila de Lo que viene no crezca por envoltura extra. */
-.quick-actions button{min-width:0;padding-inline:2px;letter-spacing:-.02em}
-.quick-actions{grid-template-columns:1fr 1fr 1.22fr}
-html,body{overflow-x:clip}
-select,input,textarea{max-width:100%;min-width:0;box-sizing:border-box}
-.fin-hero,.fin-tiles,.fin-tiles>*,.fin-summary{min-width:0;max-width:100%}
-.home-coming-row{row-gap:0;padding-block:6px}
-.home-coming-row .title,.home-coming-row .detail{line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
