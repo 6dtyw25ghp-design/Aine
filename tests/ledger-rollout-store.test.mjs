@@ -35,7 +35,7 @@ function fakeLocks() {
 }
 
 const makeStore = (storage = fakeStorage(), locks = fakeLocks()) =>
-  createLedgerRolloutStore({ storage, locks });
+  createLedgerRolloutStore({ storage, locks, settleMs: 0 });
 
 test('persistencia rollout: ausente es legacy solo para esa cuenta', async () => {
   const storage = fakeStorage();
@@ -66,6 +66,38 @@ test('persistencia rollout: CAS evita que una pestaña obsoleta sobrescriba', as
   assert.match(attempts.find(x => x.status === 'rejected').reason.message,
     /AINE_LEDGER_ROLLOUT_STALE/);
   assert.equal(store.read(account).revision, 1);
+});
+
+test('persistencia rollout: CAS aguanta localStorage obsoleto tras el lock (WebKit)', async () => {
+  // WebKit serializa el Web Lock entre pestañas, pero la escritura
+  // localStorage de la ganadora puede tardar en verse en la otra:
+  // sin ventana de asentamiento dentro del lock, la perdedora lee
+  // «absent» obsoleto y ambas transiciones ganan (CI WebKit v309).
+  const shared = fakeStorage();
+  const locks = fakeLocks();
+  let writtenAt = 0;
+  let ownWrite = false;
+  const staleStorage = {
+    getItem: key => (!ownWrite && writtenAt && Date.now() - writtenAt < 25
+      ? null : shared.getItem(key)),
+    setItem(key, value) { ownWrite = true; shared.setItem(key, value); },
+  };
+  const winner = createLedgerRolloutStore(
+    { storage: { getItem: shared.getItem,
+        setItem(key, value) { writtenAt = Date.now(); shared.setItem(key, value); } },
+      locks, settleMs: 0 });
+  const loser = createLedgerRolloutStore(
+    { storage: staleStorage, locks, settleMs: 60 });
+  const attempts = await Promise.allSettled([
+    winner.transition({ account, nextPhase: 'pilot', gates: allGates,
+      expectedRevision: 0, updatedAt: 10 }),
+    loser.transition({ account, nextPhase: 'pilot', gates: allGates,
+      expectedRevision: 0, updatedAt: 11 }),
+  ]);
+  assert.equal(attempts.filter(x => x.status === 'fulfilled').length, 1,
+    'solo una pestaña gana aunque localStorage llegue tarde');
+  assert.match(attempts.find(x => x.status === 'rejected').reason.message,
+    /AINE_LEDGER_ROLLOUT_STALE/);
 });
 
 test('persistencia rollout: misma fase es idempotente y no reescribe', async () => {

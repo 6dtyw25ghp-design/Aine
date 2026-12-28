@@ -9,6 +9,15 @@
 // - Mutaciones solo bajo Web Lock por cuenta y con expectedRevision;
 //   sin lock no se muta. No hay API de borrado: borrar una fase ledger
 //   reactivaría legacy en silencio.
+// - El lock serializa pestañas, pero en WebKit la escritura
+//   localStorage de la pestaña anterior puede tardar unos ms en
+//   verse en la siguiente (procesos distintos, sin orden garantizado
+//   entre relevo del lock y propagación del storage): sin esperar
+//   dentro del lock, la segunda lee la revisión obsoleta y el CAS
+//   deja ganar a las dos (CI WebKit v309, 2≠1). Por eso transition
+//   espera una ventana de asentamiento ya con el lock tomado antes
+//   de leer; las transiciones son rarísimas y el ledger sigue
+//   inactivo, así que el coste es irrelevante.
 
 import {
   LEDGER_PHASES, defaultLedgerAccountConfig, evaluateLedgerRollout,
@@ -64,15 +73,20 @@ function defaultLocks() {
 }
 
 /**
- * @param {{storage?:any, locks?:any}} [options]
+ * @param {{storage?:any, locks?:any, settleMs?:number}} [options]
  * storage/locks inyectables para tests; por defecto localStorage y
  * navigator.locks del navegador. Pasar null desactiva explícitamente.
+ * settleMs: ventana de asentamiento dentro del lock antes de leer
+ * (propagación localStorage entre pestañas en WebKit); 0 en tests
+ * con storage síncrono compartido.
  */
 export function createLedgerRolloutStore(options = {}) {
   const storage = Object.hasOwn(options, 'storage')
     ? options.storage : defaultStorage();
   const locks = Object.hasOwn(options, 'locks')
     ? options.locks : defaultLocks();
+  const settleMs = Number.isFinite(options.settleMs) && options.settleMs >= 0
+    ? options.settleMs : 300;
 
   function read(account) {
     const accountKey = ledgerAccountKey(account);
@@ -120,6 +134,8 @@ export function createLedgerRolloutStore(options = {}) {
     if (!locks || typeof locks.request !== 'function')
       throw new Error('AINE_LEDGER_ROLLOUT_LOCK_UNAVAILABLE: no se muta sin lock por cuenta.');
     return locks.request(`aine-ledger-rollout:${accountKey}`, async () => {
+      if (settleMs > 0)
+        await new Promise(resolve => setTimeout(resolve, settleMs));
       const stored = read(account);
       if (stored.status === 'corrupt')
         throw new Error('AINE_LEDGER_ROLLOUT_CORRUPT: registro no sobrescrito.');

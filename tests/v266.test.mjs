@@ -21,6 +21,6 @@ test('v266-2 · plegables anuncian estado y segmentados aria-pressed', () => {
 });
 
 test('v266-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v309'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v302$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v310'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v303$/m);
 });

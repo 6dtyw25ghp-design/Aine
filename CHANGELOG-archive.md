@@ -1,3 +1,60 @@
+## aine-v302 · Auditoría final de v301: datos, sync, accesibilidad y herramientas
+
+Hecho:
+- Marcas por campo completas y deterministas (backfill sin depender
+  del orden de claves, también en mapas parciales heredados); en
+  fusión, un mapa parcial ya no cae a `row.updatedAt`: la unidad que
+  difiere sin marca propia es conflicto explícito. La poda por tope
+  retira filas enteras, nunca campos sueltos.
+- Bote: identidad y patas siguen al ganador del núcleo (no al de la
+  nota); si las patas no suman el importe o el reparto, conflicto
+  explícito y el importe no se revierte a la suma de patas. Mover un
+  bote contra una edición en la fecha vieja con el mismo id es
+  conflicto y no duplica importe ni estadísticas.
+- Recovery: el hash se parsea antes de limpiarlo; `type=recovery`
+  adopta la sesión y abre contraseña nueva, la confirmación de
+  cuenta va aparte y en iframe no se procesa ninguno. En iframe
+  tampoco hay sync, storage, persistencia ni service worker.
+- Cifrado: activación interrumpida con verificador seguro de la
+  frase pendiente (constante cifrada con la frase, sin guardarla) o
+  recuperación de la frase con el código; nunca se reutiliza `rec`
+  sin demostrar la frase, así una frase errónea o el código tecleado
+  como frase ya no suben rompiendo la recuperación.
+- Importación: copia canónica sin Efectivo o con cuentas huérfanas
+  no inventa ni remapea en silencio (grave, no se aplica); la legacy
+  repara pero lo reporta y se avisa antes de aplicar. `hasData`
+  cuenta `freeDaysTarget` y todo setting no local. CSV de bote
+  conserva cuenta, patas y reparto exactos al exportar/reimportar;
+  `(-12,50)` y signos contradictorios ya no se aceptan. `maxStamp`
+  considera todas las marcas.
+- Interfaz/accesibilidad: swipe anterior con cierre accesible
+  completo; labels/`aria-pressed`/foco y folds abiertos sin esperar
+  al idle; firma keep-alive de Hoy/Ajustes con última exportación,
+  recordatorio y elevación de cierre; toast de actualización repone
+  «Deshacer», un solo live region e inert tras hoja modal salvo
+  deshacer seguro; «Mi dinero» se anuncia una vez; fold cerrando
+  inert; celdas con importe/minutos partidos en líneas a 12 px
+  mínimo y altura que crece, sin cortar.
+- Herramientas: E2E espera por condición con mensaje de lo
+  observado; build con guarda contra destino destructivo; registro
+  de caché doble siempre idéntico; `check-holidays` con fecha real
+  y argumentos estrictos; grafo de imports recursivo con
+  subcarpetas y test de módulos puros sin efectos; regresión del
+  modelo a la semántica vigente e integrada en la suite.
+
+Parcial:
+- Scripts de capturas y screenshots antiguos siguen en el repo: no
+  se borran sin decisión de Adri.
+- CSS/vars sin uso literal son casi todo clases dinámicas
+  (`mark-*`, `detent-*`, `seg-*`…) y tokens de tema: no se borra
+  nada no verificado seguro. Exports del modelo sin importadores: 0.
+- Fluidez, texto grande y VoiceOver en iPhone: pendientes del
+  veredicto de Adri; Chromium/Node en verde no lo certifican.
+
+No hecho:
+- Ledger, SQL/producción Supabase y workflows: sin tocar, como
+  estaba acordado. Barra inferior y degradado superior: intactos.
+
 ## aine-v301 · Bordes de sincronización: campos, renombres, cuentas y onboarding
 
 Hecho:
