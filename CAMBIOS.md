@@ -51,9 +51,11 @@ Hecho:
   borrados. Intactos runtime, tests vivos, workflows y ledger.
 
 Parcial:
-- Borrado remoto de los 41: el conector de GitHub borra de uno en
-  uno (delete_file); se agrupa en una sola tanda tras publicar y si
-  una tarjeta caduca queda informado, no dado por borrado.
+- Borrado remoto: 40 de 41 hechos (28 + 12, delete_file de uno en
+  uno). Queda `tests/e2e/capturas-v278.mjs`: su tarjeta de aprobación
+  caducó sin respuesta el 2026-12-28 y no se reintenta sin el sí de
+  Adri. El test v303 tolera solo ese archivo hasta borrarlo, porque
+  sin eso el build de Pages fallaba y v303 no se servía.
 - Fluidez, tick y splash en iPhone: pendientes del veredicto de
   Adri con las filas «Fluidez» schema 3; Chromium/Node en verde no
   lo certifican. Objetivo DOM→paint <16 ms por verificar en su
