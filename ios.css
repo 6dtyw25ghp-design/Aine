@@ -979,8 +979,8 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
  .fin-hero,.fin-summary,.fin-tiles,.fin-tiles>*{min-width:0;max-width:100%}
  .month-nav,.month-nav>*{min-width:0;max-width:100%}
  .month-nav select{width:auto;max-width:100%}
- .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .card,.row,.list-row{min-width:0;max-width:100%}
+ .card,.row{min-width:0;max-width:100%}
+ .bars>*{min-width:0;flex:1 1 0}
  #tabbar .tabs{padding-inline:2px}
  #tabbar .tab{min-width:0;padding-inline:0}
 }
