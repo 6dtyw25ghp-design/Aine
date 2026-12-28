@@ -11,7 +11,7 @@ test('v298 movimiento iOS sin Pixel/Material',()=>{
 test('v298 pestañas iOS sin escala/fade Material',()=>{
  assert.doesNotMatch(read('app.js'),/scale\(\.92\).*delay:90|tab-switching/);
 });
-test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v307/);assert.match(read('sw.js'),/aine-v307/);});
+test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v308/);assert.match(read('sw.js'),/aine-v308/);});
 import * as M from '../model.js'; import * as I from '../import-csv.js';
 test('v298 import bote gasto no se convierte en ingreso ni pisa bote',()=>{
  const st=M.emptyState();

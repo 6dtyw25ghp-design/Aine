@@ -2117,7 +2117,12 @@ export const scenarios = [
   // Ajustes, mismo escenario: la fila de estado «Última copia exportada»
   // empujaba el body 17px a raíz 19 (y su chev ya salía de la fila a
   // raíz 16): el texto debe envolver dentro de su fila, chev dentro.
-  ['estrecho 195 fuente ancha: Finanzas y Ajustes sin desborde, chev dentro',
+  // Hoy, al quitar content-visibility del aviso de copia (v307) salió
+  // el mismo defecto tapado: «Exportar» + «En 7 días» (flex:none,
+  // nowrap) dejaban el texto a 0 y el segundo botón empujaba el body
+  // 2px a raíz 16 (17px a raíz 19) en Chromium y WebKit de CI. Los
+  // botones deben envolver dentro de su fila y el texto seguir visible.
+  ['estrecho 195 fuente ancha: Hoy, Finanzas y Ajustes sin desborde, chev dentro',
   async (browser, baseURL) => {
     for (const root of [16, 19]) {
       const { ctx, page, errors } = await newPage(browser, baseURL, { width: 195 });
@@ -2125,6 +2130,34 @@ export const scenarios = [
         document.documentElement.style.setProperty('--font', '"DejaVu Sans",sans-serif');
         document.documentElement.style.fontSize = r + 'px';
       }, root);
+      await page.evaluate(() => document.querySelector('#tab-hoy')?.click());
+      await page.waitForTimeout(400);
+      const h = await page.evaluate(() => {
+        const row = document.querySelector('.active-page .backup-row');
+        const rr = row?.getBoundingClientRect();
+        const tr = row?.querySelector('.backup-text')?.getBoundingClientRect();
+        const btns = [...(row?.querySelectorAll('button') || [])].map(b => {
+          const r = b.getBoundingClientRect();
+          return { text: b.textContent.trim(), left: r.left, right: r.right,
+            clipped: b.scrollWidth > b.clientWidth + 1 };
+        });
+        return { doc: document.documentElement.scrollWidth - innerWidth,
+          body: document.body.scrollWidth - innerWidth,
+          hayAviso: !!row, rowLeft: rr?.left, rowRight: rr?.right,
+          textWidth: tr?.width, btns };
+      });
+      assert.ok(h.hayAviso, `raíz ${root}: hay aviso de copia en Hoy`);
+      assert.ok(h.doc <= 1 && h.body <= 1,
+        `raíz ${root}: Hoy desborda ${JSON.stringify(h)}`);
+      assert.equal(h.btns.length, 2, `raíz ${root}: botones del aviso`);
+      for (const b of h.btns) {
+        assert.ok(b.left >= h.rowLeft - 1 && b.right <= h.rowRight + 1,
+          `raíz ${root}: «${b.text}» fuera de su fila ${JSON.stringify(h)}`);
+        assert.ok(!b.clipped,
+          `raíz ${root}: «${b.text}» recortado ${JSON.stringify(h)}`);
+      }
+      assert.ok(h.textWidth > 40,
+        `raíz ${root}: texto del aviso aplastado ${JSON.stringify(h)}`);
       await page.evaluate(() => document.querySelector('#tab-finanzas')?.click());
       await page.waitForTimeout(400);
       const g = await page.evaluate(() => {

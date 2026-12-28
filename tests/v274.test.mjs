@@ -81,6 +81,6 @@ test('v274-10 · E2E puede servir dist/ por entorno', () => {
 });
 
 test('v274-11 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v307'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v308'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

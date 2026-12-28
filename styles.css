@@ -826,11 +826,17 @@ html[data-theme="dark"] /* Sobre fila pastel manda el rojo oscuro en ambos temas
 
 /* ---------- Fase 2 v9: reestructurar interfaz ---------- */
 /* Hoy: Tu día compacto, primarias visibles sin scroll en 375×667 */
-/* Aviso de copia en una sola fila (~56px), sin tarjeta gigante */
-.backup-row{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 0 14px;
+/* Aviso de copia en una sola fila (~56px), sin tarjeta gigante.
+   Estrecho o fuente ancha (DejaVu en CI, texto grande): los dos
+   botones flex:none+nowrap no caben con el texto a 195 y el segundo
+   empujaba el body (2px a raíz 16, 17px a raíz 19) dejando el texto
+   a 0; al quitar content-visibility del aviso (v307) dejó de estar
+   tapado. La fila envuelve y el texto pide una base mínima legible
+   (encogible si ni eso cabe): a ancho normal no envuelve nada. */
+.backup-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:56px;margin:0 0 14px;
   padding:6px 6px 6px 14px;border-radius:var(--radius-md);background:var(--amber-bg);
   border:1px solid color-mix(in srgb,var(--amber) 45%,transparent)}
-.backup-text{flex:1;min-width:0;display:grid;line-height:1.2}
+.backup-text{flex:1 1 64px;min-width:0;display:grid;line-height:1.2}
 .backup-text strong{font-size:var(--fs-body);overflow-wrap:anywhere}
 .backup-text small{color:var(--dim);font-size:var(--fs-xs);overflow-wrap:anywhere}
 .backup-row button{flex:none;min-height:44px;padding:0 12px;border-radius:var(--radius-sm);

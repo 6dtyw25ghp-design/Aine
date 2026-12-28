@@ -50,7 +50,7 @@ test('v253 Supabase URL Configuration documentada como hecha', () => {
 });
 
 test('v253 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v307'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v307'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v308'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v308'/);
   assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });

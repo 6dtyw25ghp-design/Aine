@@ -1,3 +1,17 @@
+## aine-v308 · Aviso de copia estrecho sin desborde
+
+Hecho:
+- Al hacer visible el aviso de copia en WebKit salió su
+  desborde real a 195 px: «Exportar» y «En 7 días» no
+  cabían junto al texto. La fila ahora envuelve y el texto
+  conserva ancho legible, sin recortar ni enmascarar.
+- Escenario E2E de fuente ancha cubre Hoy, Finanzas y
+  Ajustes a raíz 16 y 19.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican
+  tras publicar.
+
 ## aine-v307 · WebKit: contenido bajo el pliegue visible
 
 Hecho:
@@ -209,31 +223,6 @@ Parcial:
 - Sin base común, la misma unidad de dinero sigue mandando la edición
   reciente y contándose; no se inventa una base que no existe.
 - Veredicto iPhone de fluidez sigue pendiente; sin cambios de interfaz.
-
-No hecho:
-- Ledger, SQL/producción, workflows y cifras: intactos.
-
-## aine-v300 · Enlaces y ancla: el dinero vivo no se poda
-
-Hecho:
-- Auditoría de la v299: si un aparato borraba un pago (o
-  desapuntaba) y otro editaba después su movimiento, la
-  poda de enlaces de la fusión borraba el movimiento
-  entero y el dinero desaparecía. Ahora solo se poda el
-  duplicado demostrado (mismo propietario/periodo o fecha
-  de bote y mismo dinero que el referenciado) y la pata
-  superada de un bote vivo; el movimiento vivo cuyo
-  propietario/entrada se borró queda suelto sin enlace,
-  como al borrar el pago en local.
-- `anchorPeriod` entra como entrada con tombstone/marca:
-  borrar el ancla ya no resucita desde el aparato viejo
-  ni la recrea la normalización.
-
-Parcial:
-- Igual que v299: aparato viejo sin soporte puede perder
-  la meta nueva al subir; garantía completa exige
-  actualizar todos los aparatos. Veredicto iPhone de
-  fluidez sigue pendiente; sin cambios de interfaz.
 
 No hecho:
 - Ledger, SQL/producción, workflows y cifras: intactos.

@@ -1,3 +1,28 @@
+## aine-v300 · Enlaces y ancla: el dinero vivo no se poda
+
+Hecho:
+- Auditoría de la v299: si un aparato borraba un pago (o
+  desapuntaba) y otro editaba después su movimiento, la
+  poda de enlaces de la fusión borraba el movimiento
+  entero y el dinero desaparecía. Ahora solo se poda el
+  duplicado demostrado (mismo propietario/periodo o fecha
+  de bote y mismo dinero que el referenciado) y la pata
+  superada de un bote vivo; el movimiento vivo cuyo
+  propietario/entrada se borró queda suelto sin enlace,
+  como al borrar el pago en local.
+- `anchorPeriod` entra como entrada con tombstone/marca:
+  borrar el ancla ya no resucita desde el aparato viejo
+  ni la recrea la normalización.
+
+Parcial:
+- Igual que v299: aparato viejo sin soporte puede perder
+  la meta nueva al subir; garantía completa exige
+  actualizar todos los aparatos. Veredicto iPhone de
+  fluidez sigue pendiente; sin cambios de interfaz.
+
+No hecho:
+- Ledger, SQL/producción, workflows y cifras: intactos.
+
 ## aine-v299 · Lo borrado no resucita al sincronizar (Adri: «Arregla que lo borrado no resucite al sincronizar»)
 
 Hecho:

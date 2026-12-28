@@ -65,7 +65,7 @@ test('v256-3 · Finanzas pinta apartado Ingresos con mes, año y totales', () =>
   assert.match(html, /pendiente de cobrar/);
 });
 test('v256-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v307'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v307'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v308'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v308'/);
   assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v301$/m);
 });
