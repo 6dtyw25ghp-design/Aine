@@ -1,5 +1,3 @@
-# CI (v12 Fase 5): suite Node, tsc --checkJs de todos los módulos (*.js
-# en jsconfig.json, lib ES2023 por useGrouping de Intl) y E2E Playwright.
 name: CI
 on: [push, pull_request]
 jobs:
@@ -11,8 +9,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/*.test.mjs
-      - run: npx --yes --package=typescript@5.6.3 tsc --noEmit --checkJs -p jsconfig.json
+      - run: |
+          set -o pipefail
+          node --test tests/*.test.mjs | tee /tmp/aine-tests.txt
+          grep -Eq 'cancelled 0' /tmp/aine-tests.txt
+          grep -Eq 'fail 0' /tmp/aine-tests.txt
+          awk '/tests [0-9]+/{n=$NF} END{exit !(n>=1136)}' /tmp/aine-tests.txt
+      - run: node tests/check-cache-version.mjs
+      - run: npx --yes --package=typescript@5.9.3 tsc --noEmit --checkJs -p jsconfig.json
+      - run: node scripts/build.mjs dist
   postgres-harness:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -61,7 +66,6 @@ jobs:
       - name: Stop and remove disposable database
         if: always()
         run: docker compose -f tests/postgres/docker-compose.yml down -v
-
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10
