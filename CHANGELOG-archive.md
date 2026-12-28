@@ -1,3 +1,23 @@
+## aine-v297 · Correcciones de auditoría v296: cierre sin salto y keep-alive en su caja
+
+Hecho:
+- Plegables: altura final fijada una vez al empezar (cerrar ya
+  no salta al quitar open), FLIP de hermanos de ancestros
+  hasta la raíz de scroll e interrupción desde el clip visual.
+- Keep-alive dentro de la caja de #app (absolute, mismo
+  padding), no fixed a viewport; época validada por página al
+  usarla sin reconstruir todo en idle.
+- Push/pop: la página saliente vuelve a keep-alive al acabar
+  la transición. Fade-through secuencial (salida 90 ms +
+  entrada 210 ms con delay). Predictive back con traslación
+  Pixel (ancho/20−8). Ripple cancelable al arrastrar/scroll.
+
+Parcial:
+- Veredicto iPhone pendiente; límites PWA de v296 intactos.
+
+No hecho:
+- Datos, formato, cifras, sync, SQL, ledger y workflows.
+
 ## aine-v296 · Keep-alive + movimiento Pixel/Material 3 (Adri: «cuando despliegas algo va a tirones»; «animaciones de android puro, como si fuera un pixel»)
 
 Hecho:
