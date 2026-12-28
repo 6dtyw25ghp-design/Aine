@@ -1,0 +1,1409 @@
+/* Áine v76 · capa iOS nativa. Sin @layer: gana a styles.css sin tocar su cascada.
+   Acento systemBlue; el relleno lleva texto blanco (--ios-fill, v194: #0066d6 en oscuro
+   para ≥4,5:1 con blanco; el azul de sistema se quedaba en 3,65:1), el texto/icono usa --accent. */
+:root{--fs-movement-amount:max(12px,min(56px,14.4vw));--fs-note:12px;--fs-row:15px;--fs-list-amount:16px;--fs-hero-amount:20px;
+  --accent:#66b0ff;--silver:#66b0ff;--accent-soft:rgba(102,176,255,.16);
+  --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(0.32,0.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--switch-on:var(--sys-green);
+  --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
+  --hairline:rgba(255,255,255,.24);--border:transparent;
+  --dim:#9a9aa0;--muted:#9a9aa0;
+  --radius:20px;--card-shadow:none;--shadow-card:none;
+  /* v94 · Estados con los colores de sistema (antes pasteles de la paleta plata, que convivían con
+     iconos de rojo y verde vivos). El texto rojo en oscuro es más claro que --sys-red: con el rojo
+     de sistema --danger bajaba de 4,5:1 sobre --surface2. Los fondos son tintes del mismo color. */
+  --ok:var(--sys-green);--danger:#ff776f;--amber:var(--sys-orange);
+  --ok-bg:rgba(48,209,88,.16);--danger-bg:rgba(255,69,58,.16);--amber-bg:rgba(255,159,10,.16);
+  --overdue-dot:var(--sys-red);
+  --contrast-dim:#c7c7cc;--contrast-hairline:rgba(255,255,255,.4);--pay-btn-bg:var(--surface2);
+}
+html[data-theme="light"]{
+  --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.32);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
+  --ios-fill:#005ec2;--switch-on:var(--sys-green);
+  --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
+  --hairline:rgba(60,60,67,.32);--dim:#5c5c62;--muted:#5c5c62;
+  --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;--contrast-dim:#2c2c2e;--contrast-hairline:rgba(0,0,0,.45);--sheet-bg:#f2f2f7;
+  --p-fest-d:#917a38;--p-trab-d:#b06a5c;--p-libre-d:#5f8a6b;--p-vac-d:#5d7d9c;--p-baja-d:#7d6899;
+  --ok-bg:rgba(52,199,89,.12);--danger-bg:rgba(255,59,48,.12);--amber-bg:rgba(255,149,0,.12);
+  
+}
+
+header.top h1{font-weight:700;letter-spacing:.01em}
+/* v288/v293: compacta literal de página, opaca, sin blur/degradado; fundido directo JS. */
+#compact-bar{background:#000;border-bottom-color:var(--hairline);opacity:0;transform:translate3d(0,-10px,0);transition:none}
+html[data-theme="light"] #compact-bar{background:#f2f2f7}
+
+html[data-theme] #tabbar .tab.active{color:var(--accent);font-weight:600}
+
+.btn:not(.secondary):not(.danger),.chip.active,.fin-chip.active,.quick-amounts button.active,.month-nav .today-btn.away,.swipe .actions button.pay,.backup-export,.boot-btn,.alert-action,.work-actions button.primary{background:var(--ios-fill);color:rgb(255,255,255)}
+
+/* Secundario: acento sobre superficie sólida (≥4.5:1). El rgba de --accent-soft
+   compuesto en WebKit bajaba a ~1.8:1 en el botón «Añadir» de categorías. */
+.btn.secondary{background:var(--surface2);color:var(--accent);font-weight:600}
+.pay-btn:not(.secondary){background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tile-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:rgb(255,255,255)}
+.tile-ico .svg-ico{width:18px;height:18px;stroke-width:2}
+.tile-ico.red{background:var(--sys-red)}.tile-ico.orange{background:var(--sys-orange)}.tile-ico.green{background:var(--sys-green)}
+.tile-ico.blue{background:var(--sys-blue)}.tile-ico.purple{background:var(--sys-purple)}
+
+/* Finanzas: movimientos y acciones rápidas con el mismo lenguaje que Hoy. */
+.move-ico{width:32px;height:32px;border-radius:9px;color:rgb(255,255,255)}
+.move-ico.ingreso{background:var(--sys-green)}.move-ico.gasto{background:var(--sys-red)}.move-ico.bote{background:var(--sys-orange)}
+
+.quick-actions [data-action="quick-gasto"] .svg-ico{color:var(--sys-red)}
+.quick-actions [data-action="quick-ingreso"] .svg-ico{color:var(--sys-green)}
+.quick-actions [data-action="transfer"] .svg-ico{color:var(--accent)}
+/* Calendario: navegación de mes y acceso «›» como en iOS. */
+
+/* Chevrones sin opacity: --dim ya cumple AA; opacity:.5 bajaba a ~2.8:1. */
+.row .chev,.account-row .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1}
+/* Ajustes: interruptores en verde de sistema y botones tintados (el relleno queda para la acción principal). */
+.settings-card .btn:not(.secondary):not(.danger){background:var(--accent-soft);color:var(--accent)}
+/* Hojas: menú Añadir con iconos de color de sistema, acción principal en azul, grabber visible. */
+
+.menu-item .ico{width:32px;height:32px;border-radius:9px}
+.menu-item .ico .svg-ico{width:18px;height:18px;stroke-width:2}
+.menu-item[data-menu] .ico{color:rgb(255,255,255)}
+.menu-item[data-menu="bote"] .ico{background:var(--sys-orange)}.menu-item[data-menu="shift"] .ico{background:var(--sys-purple)}
+.menu-item[data-menu="gasto"] .ico{background:var(--sys-red)}.menu-item[data-menu="ingreso"] .ico{background:var(--sys-green)}
+.menu-item[data-menu="transfer"] .ico{background:var(--sys-blue)}.menu-item[data-menu="hora"] .ico{background:var(--sys-gray)}
+
+/* Detalle sobre azul de sistema: opacity alta para ≥4.5:1 (0.85 quedaba en 3.86). */
+/* Listas agrupadas: separador fino que empieza tras el icono (o a 12px si no hay icono). */
+.list-card .row+.row,.fold-body .row+.row,.list-card .swipe+.swipe .content .row,.account-row+.account-row,
+.home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{
+  border-top:0;background-image:linear-gradient(var(--hairline),var(--hairline));background-repeat:no-repeat;
+  background-position:right top;background-size:calc(100% - 12px) 1px}
+.list-card .row+.row:has(>.tile-ico,>.move-ico),.fold-body .row+.row:has(>.tile-ico),
+.list-card .swipe+.swipe .content .row:has(>.move-ico){background-size:calc(100% - 56px) 1px}
+.home-coming .swipe+.swipe .home-coming-row,.home-coming .home-coming-row+.home-coming-row{background-size:calc(100% - 48px) 1px}
+/* Cuentas: un solo grupo con separadores, no píldoras sueltas. */
+.account-row{background-color:transparent;border-radius:12px;margin-bottom:0;padding:12px 4px}
+.account-row+.account-row{background-size:calc(100% - 4px) 1px}
+/* Hojas de formulario: campos, segmentado, teclado y cierre al estilo iOS. */
+.field input,.field select,.field textarea,.text-input{border-radius:14px;min-height:50px}
+.seg-thumb{background:var(--seg-sel);box-shadow:none}
+html[data-theme="light"] .seg-thumb{background:var(--white);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+
+.segmented button.active{font-weight:600}
+
+.sheet-close{background:var(--surface2);color:var(--dim)}
+/* Ajustes: filas con interruptor en grupo, separadas por una línea fina. */
+.settings-card .row.plain+.row.plain{background-image:linear-gradient(var(--hairline),var(--hairline));
+  background-repeat:no-repeat;background-position:right top;background-size:100% 1px}
+
+/* v84: previsto en claro (se confundía con «hoy/seleccionado») */
+html[data-theme="light"] #app .day.previsto{background:repeating-linear-gradient(45deg,var(--surface2) 0 7px,var(--surface3) 7px 14px);color:var(--text);border:1.5px dashed var(--dim);box-shadow:none}
+html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var(--text)}
+
+/* Gráfico anual de 12 meses: caben etiquetas completas sin scroll desde 320. */
+
+.bars:not(.weeks) .bar-col .lab{font-size:max(12px,min(.75rem,3.4vw));letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+
+/* v84: pantallas de 320 px */
+@media (max-width:340px){
+  
+  .home-coming-row .grow{flex-basis:130px}
+  .home-coming-row{grid-template-columns:auto minmax(0,1fr) auto}
+  .home-coming-row .tile-ico{grid-row:1/4}
+  .home-coming-row .amount{grid-column:3}
+  .home-coming-row .detail{grid-column:2/4}
+  .home-coming-row .pay-btn{grid-column:2;grid-row:3;justify-self:start}
+  .home-coming-row .more-btn{grid-column:3;grid-row:3;justify-self:end}
+  .row .title.lg{white-space:normal}
+  /* Celdas del mes: «Fes.» / «Lib.» a 12 px sin desbordar. */
+  .cal{gap:2px}
+  .day{padding-left:1px;padding-right:1px}
+  .day .meta.word{letter-spacing:-.05em}
+}
+
+/* v85: selector con una sola opción (Efectivo) */
+.segmented.seg-1{grid-template-columns:1fr}
+
+/* v86 */
+.fin-chart-bar.in,.fin-chart-legend span:first-child::before{background-color:var(--ok)}
+.fin-chart-bar.out,.fin-chart-legend span:last-child::before{background-color:var(--danger)}
+.fin-chart-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.fin-chart-bars[hidden]{display:none}
+@media (min-width:341px) and (max-width:400px){
+}
+
+/* v88 · Ajustes como Ajustes de iOS: título fuera de la tarjeta, filas con icono,
+   campo con etiqueta a la izquierda y valor a la derecha, texto de apoyo como pie. */
+.set-group{margin:0 0 24px}
+.set-group>h2{margin:0 16px 8px;font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.set-card.settings-card{padding:0;margin:0;overflow:hidden}
+.set-card>*+*{border-top:1px solid var(--hairline)}
+
+button.set-row{cursor:pointer}
+button.set-row:active{transform:none;background:var(--surface2)}
+.set-row .grow{flex:1;min-width:0}
+
+.set-detail strong{color:var(--text);font-weight:600}
+
+.set-action{color:var(--accent);font-weight:600}
+.set-action.danger{color:var(--danger)}
+.set-empty{color:var(--dim);font-size:var(--fs-body)}
+.set-item{padding:0}
+.set-label{flex:1 1 auto;min-width:0;font-size:var(--fs-base);font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.set-input{flex:0 1 5.5rem;min-width:0;min-height:44px;padding:0;margin:0;text-align:right;background:transparent;border:0;border-radius:0;
+  color:var(--text);font:inherit;font-size:var(--fs-base);-webkit-appearance:none;appearance:none}
+.set-input.wide{flex:1 1 9rem}
+.set-input[type="date"]{flex:none;width:auto;-webkit-appearance:auto;appearance:auto}
+.set-input::placeholder{color:var(--dim);opacity:1}
+.set-input:focus-visible{outline:2px solid var(--silver);outline-offset:2px;border-radius:var(--radius-xs)}
+.set-suffix{flex:none;color:var(--dim);font-size:var(--fs-body)}
+.set-hint{margin:0;padding:0 16px 12px;font-size:var(--fs-sm);line-height:1.4;color:var(--dim)}
+.set-seg{padding:12px 16px 4px}
+.set-seg .set-label{display:block;margin:0 0 8px}
+.set-seg .segmented{margin:0}
+.set-seg .set-hint{padding:8px 0 8px}
+.set-row .switch{margin-left:auto}
+.set-fold{padding:6px 16px}
+.set-fold.flush{padding:0}
+.set-fold.flush summary{padding:6px 16px}
+.set-fold.flush .desc{margin:0;padding:0 16px 12px}
+.set-fold.flush .set-row{border-top:1px solid var(--hairline)}
+.set-card .adv-fold{margin:0;padding-top:0;border-top:0}
+.set-card .holiday-form{margin-top:0}
+.set-card .holiday-form>*+*{border-top:1px solid var(--hairline)}
+.set-card>.auto-backup-row{padding:10px 16px;border-top:1px solid var(--hairline)}
+.set-card>.auto-backup-row:first-child{border-top:0}
+.tile-ico.gray{background:var(--sys-gray)}
+@media (max-width:340px){
+  .set-row,.set-seg{padding-left:12px;padding-right:12px}
+  .set-hint,.set-foot,.set-group>h2{padding-left:12px;padding-right:12px;margin-left:0;margin-right:0}
+  .set-input{flex-basis:4.5rem}
+  .set-input:placeholder-shown{flex-basis:6rem}
+  .set-input.wide:placeholder-shown{flex-basis:9rem}
+}
+/* Dynamic Type: la barra de pestañas tiene alto fijo y cinco columnas, y las etiquetas de
+   iOS no escalan con el tamaño de texto; a 17 px de raíz es el mismo 13 px de siempre. */
+
+/* v90 · Pulido.
+   1) Sin barra de desplazamiento visible: ni el indicador lateral de la página ni el de las
+      hojas y listas. El desplazamiento no cambia, solo se oculta el indicador. */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+/* 2) Saltos de línea: títulos equilibrados y textos de apoyo sin palabra huérfana en la última
+      línea. Solo cambia dónde se parte la línea, nunca el ancho; si el navegador no lo
+      entiende (iOS < 17.5 / < 26), lo ignora. */
+h1,h2,.card h2,.sheet-head h2,.cb-title,.hero-state{text-wrap:balance}
+p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line,.backup-text small,
+.spend-sub,.alert-card p{text-wrap:pretty}
+/* 3) Cifras con ancho fijo también donde van dentro de una frase o de un detalle: así las filas
+      con importes y fechas se leen alineadas al recorrer la lista. */
+.spend-sub,.hero-state,.history-line,.budget-line,.fin-chart-value,.home-budget small,.row .detail,.set-detail,.toast-msg{
+  font-variant-numeric:tabular-nums}
+/* v91 · Contraste AA en lo pintado (WebKit E2E): sin opacity residual de
+   animaciones de pestaña (el medidor multiplica la cadena de opacidades).
+   styles.css ya anima solo con transform; aquí se fuerza el texto legible. */
+.page{opacity:1}
+.page .card{opacity:1}
+
+.muted,.muted.small,p.muted,p.muted.small{color:var(--dim);opacity:1}
+.chip>button,.chip button.min44,.chip button{color:var(--text);opacity:1}
+.fold-body .muted,.fold-body .muted.small{color:var(--dim);opacity:1}
+.fold-body .chip>button,.fold-body .btn.secondary{opacity:1}
+.row .title,.row .title.lg,.row .detail,.row .detail.lg,.row .amount,.row .chev{opacity:1}
+.btn.secondary,.btn.secondary.cat-add-btn{opacity:1;color:var(--accent);background:var(--surface2)}
+/* v93 · Importar CSV del banco. Hoja de revisión: una fila por movimiento (casilla,
+   concepto, fecha, importe y categoría). Solo tokens del tema y sin opacity, para no
+   volver a diluir el contraste AA en WebKit: lo desmarcado se atenúa con --dim. */
+.csv-map{margin:0 0 14px;border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:0 14px}
+.csv-map summary{display:flex;align-items:center;min-height:44px;font-weight:600;color:var(--accent);cursor:pointer}
+.csv-map[open] summary{margin-bottom:8px}
+.csv-summary{margin:0 0 8px;font-variant-numeric:tabular-nums}
+.csv-extra{display:block;margin-top:2px;color:var(--dim);font-size:var(--fs-sm)}
+.csv-bulk{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.csv-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px;row-gap:4px;
+  align-items:center;padding:8px 0;border-bottom:1px solid var(--hairline)}
+.csv-check{grid-row:1 / span 2;display:flex;align-items:center;justify-content:center;width:44px;height:44px}
+.csv-check input{width:22px;height:22px;accent-color:var(--accent)}
+.csv-main{grid-column:2;display:flex;flex-direction:column;gap:2px;min-width:0}
+.csv-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-body);font-weight:600}
+.csv-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--dim);font-size:var(--fs-sm)}
+.csv-tag{padding:1px 8px;border-radius:var(--radius-pill);font-size:var(--fs-xs);font-weight:600}
+.csv-tag.dup{background:var(--surface2);color:var(--dim)}
+.csv-tag.near{background:var(--amber-bg);color:var(--amber)}
+.csv-side{display:contents}
+.csv-amt{grid-column:3;grid-row:1;justify-self:end;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.csv-amt.in{color:var(--ok)}
+.csv-cat{grid-column:2 / 4;grid-row:2;justify-self:start;max-width:100%;min-height:44px;
+  padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);
+  font:inherit;font-size:var(--fs-sm)}
+.csv-pay{grid-column:2 / 4;grid-row:3;justify-self:start;max-width:100%;min-height:44px;
+  padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--accent);
+  font:inherit;font-size:var(--fs-sm);font-weight:600;text-overflow:ellipsis}
+.csv-row.off .csv-note,.csv-row.off .csv-amt{color:var(--dim)}
+.csv-keep{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding:12px;
+  border-radius:var(--radius-sm);background:var(--surface2)}
+.csv-keep[hidden]{display:none}
+.csv-keep input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.csv-help{display:block;margin-top:2px;color:var(--dim);font-size:var(--fs-sm)}
+.csv-balance{margin:12px 0 0;font-variant-numeric:tabular-nums}
+/* v94 · Gráficos y avisos con los tokens de arriba. Los gráficos dejan los grises plateados
+   (--chart*): la línea y las barras seleccionadas usan el acento; el resto, el gris de sistema.
+   Todo son gráficos, no texto: se miden a 3:1 en tests/v94.test.mjs. */
+
+.bar{background:var(--sys-gray)}
+.bar.current{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.bar.selected{background:var(--accent)}
+/* v94 · Calendario «Puntos» (por defecto). `data-cal="relleno"` en <html> (Ajustes → Apariencia,
+   preferencia de este aparato) devuelve las casillas de color de styles.css. Casilla sin fondo:
+   número, dato corto y una pestañita del color del tipo de día colgada del borde de arriba (--p-*-d: ≥3:1 sobre --surface y
+   --surface2, medido en tests/v94.test.mjs). Hoy es el número en círculo azul, sin aro. El
+   previsto sigue con borde discontinuo, sin rayas. Con #app para empatar en especificidad con
+   las reglas del claro de más arriba y ganar por orden. */
+html:not([data-cal="relleno"]) #app .day{background:transparent;color:var(--text);--day-bar:transparent}
+html:not([data-cal="relleno"]) #app .week-strip .day{background:var(--surface2)}
+html:not([data-cal="relleno"]) #app .day .meta{opacity:1}
+html:not([data-cal="relleno"]) #app .day .meta.word{color:var(--dim)}
+html:not([data-cal="relleno"]) #app .day::after{content:"";position:absolute;left:50%;top:0;width:20px;height:5px;
+  margin-left:-10px;border-radius:0 0 4px 4px;background:var(--day-bar)}
+html:not([data-cal="relleno"]) #app .day.trabajado{--day-bar:var(--p-trab-d)}
+html:not([data-cal="relleno"]) #app .day.libre{--day-bar:var(--p-libre-d)}
+html:not([data-cal="relleno"]) #app .day.vacaciones{--day-bar:var(--p-vac-d)}
+html:not([data-cal="relleno"]) #app .day.baja{--day-bar:var(--p-baja-d)}
+html:not([data-cal="relleno"]) #app .day.festivo{--day-bar:var(--p-fest-d)}
+
+html:not([data-cal="relleno"]) #app .week-strip .day.previsto{background:var(--surface2)}
+html:not([data-cal="relleno"]) #app .day.today,html:not([data-cal="relleno"]) #app .day.previsto.today{box-shadow:none}
+html:not([data-cal="relleno"]) #app .day.today .num{background:var(--ios-fill);color:var(--white);box-shadow:none}
+html:not([data-cal="relleno"]) .legend .dot.dot-trab,html:not([data-cal="relleno"]) .legend .dot.dot-libre,
+html:not([data-cal="relleno"]) .legend .dot.dot-vac,html:not([data-cal="relleno"]) .legend .dot.dot-baja,
+html:not([data-cal="relleno"]) .legend .dot.dot-festivo{width:16px;height:5px;border-radius:3px;box-shadow:none}
+html:not([data-cal="relleno"]) .legend .dot.dot-trab{background:var(--p-trab-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-libre{background:var(--p-libre-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-vac{background:var(--p-vac-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-baja{background:var(--p-baja-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-festivo{background:var(--p-fest-d)}
+html:not([data-cal="relleno"]) .legend .dot.dot-prev{background:transparent;border:1.5px dashed var(--dim);box-shadow:none}
+/* v94 · Hoy. Las tres cifras clave son una sola tarjeta agrupada con separadores finos (mismo
+   DOM y mismos botones que antes: solo cambia el pintado). «Evolución del mes» es un botón y
+   ahora lo parece (›). En «Lo que viene» solo lo vencido y lo de hoy lleva «Apuntar»; lo que
+   aún no vence es una fila tranquila: importe y «›», que abre el menú del pago. */
+
+.home-coming-row.calm .amount{grid-column:3;grid-row:1/3;align-self:center}
+.home-coming-row.calm .more-btn{grid-column:4;grid-row:1/3;align-self:center;font-size:1.25rem;font-weight:600}
+@media (max-width:340px){
+  /* v214: dos tiles en una fila también a 320 (Patrimonio es el hero). */
+  .home-coming-row.calm{grid-template-columns:auto minmax(0,1fr) auto auto}
+  .home-coming-row.calm .tile-ico{grid-row:1/3}
+  .home-coming-row.calm .detail{grid-column:2}
+}
+/* v95 · Finanzas y hojas del día. Los gastos de las listas y el «Sale» del resumen vuelven al texto
+   normal: con el rojo de sistema de v94 cada fila de gasto gritaba (el signo − ya lo dice); el rojo
+   queda para lo vencido, el sobre superado y los avisos, y los ingresos siguen en verde. Las tarjetas
+   que aún llevaban radios de la paleta antigua (30 y 24 px) pasan a --radius, como el resto. La hoja
+   de un día, en «Puntos», es una pastilla neutra con la barrita de color a la izquierda. */
+.fin-flow.sale .fvalue{color:var(--danger)}
+.fin-summary,.cal-card{border-radius:var(--radius)}
+
+html:not([data-cal="relleno"]) .day-block{background:var(--surface2);color:var(--dim);box-shadow:inset 4px 0 0 var(--day-bar,transparent)}
+html:not([data-cal="relleno"]) .day-block .db-type{color:var(--text)}
+html:not([data-cal="relleno"]) .day-block .db-detail{opacity:1}
+html:not([data-cal="relleno"]) .day-block.trabajado{--day-bar:var(--p-trab-d)}
+html:not([data-cal="relleno"]) .day-block.libre{--day-bar:var(--p-libre-d)}
+html:not([data-cal="relleno"]) .day-block.vacaciones{--day-bar:var(--p-vac-d)}
+html:not([data-cal="relleno"]) .day-block.baja{--day-bar:var(--p-baja-d)}
+html:not([data-cal="relleno"]) .day-block.festivo{--day-bar:var(--p-fest-d)}
+/* v96 · El botón central de la barra lleva el trisquel de la app en vez del «+». El trazo de 2,6 px
+   del «+» empasta las tres vueltas a 21 px: 24 px con 1,9 las deja separadas. */
+
+/* v98 · «Pagos del mes» de Finanzas. Lo que aún no toca (ni vencido, ni de hoy, ni apuntado u
+   omitido) es una fila tranquila, como en «Lo que viene» de Hoy: estado, importe y «›», que abre el
+   menú del pago. En una sola línea y sin envolver: el cuerpo de la fila ocupa lo que sobra. */
+.pay-row.pay-calm{flex-wrap:nowrap;align-items:center}
+.pay-row.pay-calm .pay-main{flex:1 1 0;min-width:0}
+.pay-row.pay-calm .more-btn{flex:none;margin-left:0;font-size:1.25rem;font-weight:600}
+/* v100 · Pulido. El foco de teclado de las tres cifras de Hoy se dibuja hacia dentro: la tarjeta
+   agrupada recorta lo que sale de ella (overflow:hidden) y el foco global les pone radio y desplazamiento
+   de fuera. El «›» de «Evolución del mes» es un indicio visual: con texto alternativo vacío, VoiceOver no
+   lo lee (la declaración anterior es el respaldo para motores que no entienden la sintaxis). */
+
+/* v101 · Visto en las capturas reales de v100: en «El bote por semanas» solo se destaca la semana de
+   hoy, y al 55 % de acento (el término medio que usa el gráfico anual para «el mes de hoy sin
+   seleccionar») quedaba apagada, junto a las barras grises. Aquí no hay selección: va entera. */
+.bars.weeks .bar.current{background:var(--accent)}
+
+/* Referencia iOS de Adri (390×844, oscuro): tokens y medidas literales. */
+body{font-size:1.0625rem;line-height:1.25;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
+
+button,a,.tab,.row,.set-row,.menu-item{-webkit-user-select:none;user-select:none}
+input,select,textarea{font-size:max(16px,1rem)}
+header.top{margin:0 0 16px;align-items:flex-start}
+header.top .date-line{font-size:0.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--contrast-dim);margin:0 0 2px}
+header.top h1,header.top h1.hoy-title{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;letter-spacing:0}
+header.top .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(28,28,30,.8);border:.5px solid var(--hairline);color:var(--text)}
+html[data-theme="light"] header.top .icon-btn{background:rgba(255,255,255,.8)}
+.card{border-radius:20px;background:var(--surface);box-shadow:none;border:0}
+.section-title{font-size:0.8125rem;font-weight:600;color:var(--dim);margin:20px 16px 6px;letter-spacing:0;text-transform:none}
+.chev,.more-btn{color:var(--chev);font-size:1.25rem;font-weight:600}
+.tile-ico,.menu-item .ico{width:30px;height:30px;border-radius:8px}
+.tile-ico .svg-ico,.menu-item .ico .svg-ico{width:18px;height:18px}
+.tile-ico.cyan{background:var(--sys-cyan)}
+.pay-btn{min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:var(--pay-btn-bg);color:var(--accent);font-weight:600;font-size:0.9375rem}
+html[data-theme="light"] .pay-btn{color:var(--accent)}
+.btn{box-shadow:none;min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;transition:transform .2s var(--ease-ref),opacity .2s var(--ease-ref)}
+.btn:active{transition-duration:.09s;transition-timing-function:var(--ease-out)}
+.btn:active,.pay-btn:active,.add-hero:active{filter:brightness(1.18)}
+.btn.secondary.tonal{background:rgba(10,132,255,.18);color:var(--accent)}
+/* Hoy */
+
+.spend-hero .spend-kicker{font-size:0.9375rem;font-weight:600;color:var(--dim)}
+.spend-hero .spend-amount{font-size:max(12px,min(2.75rem,11.5vw));line-height:max(50px,1.14em);font-weight:700;letter-spacing:0}
+.spend-hero .spend-sub{font-size:0.9375rem;color:var(--dim);margin-top:2px}
+
+
+.home-coming-row,.pay-row{min-height:60px;padding:8px 16px;gap:12px}
+.row .detail,.pay-row .detail{font-size:0.9375rem;color:var(--dim)}
+.amount{font-size:1.0625rem;font-weight:600;font-variant-numeric:tabular-nums}
+.home-coming-row .detail-overdue{color:var(--danger)}
+/* Calendario */
+.month-nav{margin:0 0 8px;gap:4px}
+.month-nav .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent);font-size:1.5rem}
+.month-nav .title{color:var(--accent);font-size:max(12px,min(1.0625rem,4.4vw));white-space:nowrap;font-weight:600;text-align:left;flex:1}
+.month-nav .today-btn{background:transparent;color:var(--accent);font-weight:600;min-height:44px}
+.weekdays{font-size:0.8125rem;font-weight:600;color:var(--dim)}
+
+.day .num{width:30px;height:30px}
+.day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%}
+html:not([data-cal="relleno"]) .day .meta::before{
+  width:6px;height:6px;border-radius:50%;background:var(--day-bar,transparent);margin:2px auto 0}
+.day .meta{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;line-height:max(12px,1.15em)}
+.legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;margin:10px 0 14px;font-size:clamp(12px,3.4vw,13px)} /* v250 P2-18 rejilla alineada */
+
+.mini-stats .card{border-radius:20px;padding:16px}
+.mini-stats .label{font-size:0.8125rem;font-weight:600;color:var(--dim)}
+.mini-stats .value{font-size:1.375rem;font-weight:600;font-variant-numeric:tabular-nums}
+/* Finanzas */
+.fin-summary{border-radius:20px;padding:16px}
+.fin-summary h3{font-size:1.0625rem;font-weight:600;color:var(--text)}
+.fin-flow{margin-top:10px}.fin-flow .flabel{font-size:1.0625rem;color:var(--text);min-width:0;overflow-wrap:anywhere}
+.fin-flow .fvalue{font-size:max(12px,min(1.0625rem,5.4vw));font-weight:600;min-width:0;white-space:nowrap;text-align:right}
+.fin-flow.entra .fvalue{color:var(--ok)}
+.fin-summary .queda-row{border-top:.5px solid var(--hairline);margin-top:12px;padding-top:12px}
+.fin-summary .queda-row .flabel{font-weight:600}.fin-summary .queda-row .fvalue{font-size:1.0625rem;font-weight:600}
+.fin-bag{margin-top:14px}
+.fin-progress{height:8px;border-radius:999px;background:var(--surface3);overflow:hidden;margin-top:8px;box-shadow:inset 0 0 0 1px var(--hairline)}
+.fin-progress i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.fin-month-row{padding:2px 4px 8px;border-bottom:.5px solid var(--hairline)}
+.fin-month-row:last-child{border-bottom:0}
+.fin-month-row p{margin:4px 0 0;overflow-wrap:anywhere}
+/* Ajustes */
+.set-row{display:flex;align-items:center;width:100%;margin:0;box-sizing:border-box;text-align:left;background:transparent;color:var(--text);border-radius:0;font:inherit;font-size:var(--fs-base);min-height:52px;padding:8px 16px;gap:12px}
+.set-title{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere;font-size:1.0625rem}.set-detail{display:block;margin-top:2px;line-height:1.35;overflow-wrap:anywhere;font-size:0.9375rem;color:var(--dim)}
+.set-value{margin-left:auto;color:var(--dim);font-size:1.0625rem;font-variant-numeric:tabular-nums}
+.set-seg-inline .segmented{width:min(200px,52vw);flex:none;margin-left:auto}
+.set-seg-inline .segmented:has(>button:nth-of-type(3)){width:min(248px,68vw)}
+
+.segmented button{min-height:44px;font-size:max(12px,min(.9375rem,4.2vw));border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;min-width:0;padding-left:6px;padding-right:6px}
+.segmented .seg-thumb{background:var(--seg-sel);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+html[data-theme="light"] .segmented .seg-thumb{background:var(--white)}
+.set-foot{line-height:1.4;font-size:0.8125rem;color:var(--dim);margin:6px 16px 0}
+/* Barra inferior: Liquid Glass como la nativa de iOS 26 (medida en dispositivo):
+   cápsula flotante de 64pt, inset 16, radio 32, sin borde lateral — solo hairlines
+   especulares arriba/abajo. En reposo el indicador es un inset oscuro y plano de
+   56pt (no es cristal); al mantener el dedo se forma la lente de 73pt que
+   sobresale 4,5pt por arriba y abajo, con laterales oscuros. La refracción y la
+   dispersión reales no existen en web: esto es la aproximación más fiel y suave. */
+#tabbar{left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));width:auto;max-width:560px;margin:0 auto;padding:0;bottom:max(32px,calc(env(safe-area-inset-bottom) - 2px));min-height:52px;border-radius:26px;transform:translateZ(0);background:rgba(15,15,15,.48);background-color:rgba(15,15,15,.48);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);/* La burbuja nunca asoma por Hoy/Ajustes (clampPillX, v192) y la
+     lente sobresale por arriba/abajo como la nativa al arrastrar. */
+  /* v199 (captura de Adri, iPhone con texto grande): el recorte solo en X
+     con Y visible puede computar en Safari como recorte
+     vertical y cortar iconos/etiquetas por abajo; la lente ya queda
+     dentro en horizontal por clampPillX (v192), así que visible en
+     ambos ejes. min-height (no height) para que la barra crezca si
+     el contenido crece con Dynamic Type, y translateZ(0) para que
+     fixed tenga capa propia y no se corte al bajar. */
+  border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.45);isolation:isolate}
+html[data-theme="light"] #tabbar{background:rgba(248,248,248,.55);background-color:rgba(248,248,248,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),0 10px 30px rgba(20,20,40,.20)}
+#tabbar .tabs{min-height:52px;height:52px;padding:0 4px}
+/* v211 (Adri): sin nombres, icono más grande (25→30px) centrado en
+   la misma barra de 64px; objetivo táctil de 56px intacto. */
+#tabbar .tab{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:500;color:rgb(255,255,255);min-width:0;min-height:52px;padding:0;transition:none}/* v234: sin transición de color/fondo (pintura por frame) */
+#tabbar .tab .ico{width:32px;height:32px;background:transparent;color:inherit;border-radius:0;transform:none;transition:none;box-shadow:none}
+#tabbar .tab.add>.ico{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb(255,255,255);box-shadow:none;border:2px solid currentColor}/* v239: círculo silver al trisquel (Adri), trisquel oscuro por contraste, márgenes -4 para alinear la etiqueta */
+#tabbar .tab .svg-ico{width:26px;height:26px;stroke-width:1.8}/* v246: trazo SF iOS */
+#tabbar .tab.active{color:rgb(255,255,255);font-weight:600}
+#tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}
+#tabbar .pill-bg{top:6px;height:40px;background:rgba(255,255,255,.20);border-radius:20px;box-shadow:none;border:0;filter:none;will-change:auto;transition:none}
+#tabbar.dragging .pill-bg{height:40px;top:6px;border-radius:20px;background:rgba(255,255,255,.20);box-shadow:none;will-change:transform;transition:none}
+html[data-theme="light"] #tabbar .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
+html[data-theme="light"] #tabbar.dragging .pill-bg{background:rgba(0,0,0,.08);box-shadow:none}
+#tabbar,#tabbar .tab{touch-action:none}
+#tabbar .tab .ico,#tabbar .tab .svg-ico{box-shadow:none;filter:none;text-shadow:none}
+#tabbar .tab.active .svg-ico,#tabbar .tab.focused .svg-ico{stroke-width:1.8}/* v237: mismo grosor que en reposo */
+#tabbar .tab.add.active .svg-ico,#tabbar .tab.add.focused .svg-ico{stroke-width:1.6}/* v237: trisquel igual que en reposo */
+@media (prefers-reduced-motion:reduce){#tabbar.dragging .pill-bg{height:40px;top:6px}}
+/* v212 (Adri): hueco bajo la barra +6px (12→18 sin safe-area,
+   safe-area-13→safe-area-7 en iPhone), igual en toda pestaña.
+   v200 (captura de Adri): en Ajustes, la única página corta, la barra
+   «se subía» respecto al resto. En Safari/PWA con viewport-fit=cover,
+   si el documento no llena la pantalla el fixed con bottom puede
+   quedar referido a un viewport recortado por el safe-area inferior.
+   La página llena siempre el viewport y la barra se ancla por arriba
+   al alto visible real (100dvh) menos el hueco de siempre, subiendo
+   su propio alto: el borde inferior queda idéntico en toda pestaña.
+   Sin dvh (Safari antiguo) manda la regla base con bottom. */
+html,body{min-height:100dvh;background:var(--bg)}
+@supports (height:100dvh){#tabbar{top:100dvh;bottom:auto;transform:translateY(calc(-100% - max(32px,calc(env(safe-area-inset-bottom) - 2px)))) translateZ(0)}}
+body.welcome-open #tabbar,body.welcome-open #compact-bar{display:none}
+/* Hojas */
+.scrim{background:rgba(0,0,0,.58)}
+.sheet{border-top:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:none}
+html[data-theme="light"] .sheet{background:var(--bg)}
+.sheet .grab{opacity:.45;width:36px;height:5px;border-radius:3px;background:var(--chev);margin:8px auto 4px}
+.sheet.detent-medium{max-height:72dvh}
+.sheet.detent-tall{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)}
+.sheet.detent-day{height:calc(100dvh - 230px);max-height:calc(100dvh - 230px);min-height:min(420px,calc(100dvh - 12px))}
+/* v224: sin escalar toda la app tras la hoja (repintado entero). */
+#app{position:relative;touch-action:pan-y;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+
+.sheet-nav-btn{background:none;border:0;color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0;text-align:left}
+.sheet-nav-btn:last-child{text-align:right}.sheet-nav-btn.strong{font-weight:600}
+.menu-item{min-height:60px;padding:8px 16px;gap:12px;font-size:1.0625rem;background:var(--surface2);border-radius:0}
+.menu-item,.set-row,.row{transition:transform .18s var(--ease-out),background-color .16s ease-out}
+.menu-item:active,.set-row:active,.row:active{background:var(--surface2)}
+html[data-theme="light"] .menu-item:active{background:var(--surface2)}
+.add-hero{color:rgb(255,255,255);min-height:50px;border-radius:14px;background:var(--ios-fill);color:var(--white);font-size:1.0625rem;font-weight:600;padding:0 16px}
+.add-hero .ico{color:rgb(255,255,255);background:transparent;width:auto;height:auto}
+.menu-context{font-size:0.8125rem;font-weight:600;color:var(--dim);margin:20px 16px 6px}
+.sheet-group{background:var(--surface2);border-radius:20px;overflow:hidden}
+html[data-theme="light"] .sheet-group{background:var(--white)}
+.sheet-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;font-size:1.0625rem}
+.sheet-row+.sheet-row{border-top:.5px solid var(--hairline);margin-left:16px;padding-left:0}
+.sheet-row select{appearance:none;-webkit-appearance:none}.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:1.0625rem;text-align:right;min-height:44px;max-width:55%}
+.sheet-row input::placeholder{color:var(--dim)}
+.amount-display{padding:12px 0}
+.amount-display .amt{font-size:max(12px,min(3.5rem,15vw));line-height:max(64px,1.14em);font-weight:700;letter-spacing:0}
+.amount-display .eur{font-size:max(12px,min(3.5rem,15vw));font-weight:700;color:var(--dim)}
+.keypad{gap:8px}.keypad button{min-height:52px;height:52px;border-radius:12px;background:var(--surface2);font-size:1.5rem;transition:transform .16s var(--spring-soft),background .2s var(--ease-ref)}
+.keypad button:active{background:var(--key-active)}
+html[data-theme="light"] .keypad button{background:var(--white)}
+.day-block{background:var(--surface2);border-radius:20px;padding:16px;box-shadow:none}
+html[data-theme="light"] .day-block{background:var(--white)}
+.day-block .db-type{font-size:1.0625rem;font-weight:600}
+.day-block .db-detail{font-size:0.9375rem;color:var(--dim);opacity:1}
+/* Bienvenida */
+.welcome{min-height:calc(100dvh - 110px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(20px,6dvh,56px) 24px 24px;box-sizing:border-box}
+.welcome-logo{width:min(96px,24vw);height:min(96px,24vw);border-radius:24px;animation:welcome-in .35s var(--ease-ref) backwards}
+.welcome-caption{font-size:max(12px,min(0.8125rem,4.2vw));font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--dim);margin:clamp(10px,3dvh,24px) 0 6px}
+.welcome h1{font-size:max(12px,min(2rem,11vw));line-height:max(38px,1.18em);font-weight:700;margin:0}
+.welcome-text{font-size:max(12px,min(1.0625rem,5.3vw));color:var(--dim);margin:12px 0 0;max-width:320px}
+.welcome-actions{margin-top:auto;width:100%;display:grid;gap:12px}
+.welcome-link{background:none;border:0;color:var(--accent);font-size:max(12px,min(1.0625rem,5.3vw));min-height:44px}
+.welcome .btn{font-size:max(12px,min(var(--fs-base),5.3vw))}
+.welcome-legal{font-size:max(12px,min(0.75rem,3.8vw));color:var(--dim);margin:4px 0 0}
+@keyframes welcome-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.day:active{opacity:.72}
+.context-menu{border-radius:20px;background:rgba(44,44,46,.92);-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1)}
+@media (prefers-reduced-motion:reduce){
+  /* Sin duraciones .15s: la regla universal de styles.css (@layer, animation/transition none con important) ya las anulaba; queda el fade-only de abajo como intención si esa regla cambia. */
+  .welcome-logo{animation-name:fade-only}
+  body.sheet-tall #app{transform:none}
+  .btn:active,.pay-btn:active,.day:active{transform:none}
+}
+@keyframes fade-only{from{opacity:0}to{opacity:1}}
+/* v218 S1: el trisquel va a 26px dentro del círculo (regla v218 arriba). */
+
+.segmented{border:0;background:var(--surface2);border-radius:10px;padding:2px;grid-auto-flow:column;grid-auto-columns:1fr}
+.movement-kind{grid-template-columns:1fr 1fr 1.22fr}
+.sheet-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;padding:0 16px;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px}
+.sheet-nav h2{font-size:1.0625rem;font-weight:600;text-align:center;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.day-nav-head .sheet-nav-btn{font-size:0.9375rem;white-space:nowrap}
+.mini-stats{grid-template-columns:1fr 1fr}
+html:not([data-cal="relleno"]) .day.previsto{border:0;background:transparent;box-shadow:none}
+.legend .dot{flex:none;width:14px;height:14px;margin-right:0;border-radius:50%}
+
+.pay-row .pay-btn{grid-column:2;justify-self:end}.pay-row .more-btn{grid-column:3;grid-row:1/3}
+
+.pay-row{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px;display:flex}
+.pay-row .pay-main{grid-column:1;flex:1 1 auto;min-width:0}
+
+html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:none;border:0;background:transparent}
+
+/* v188: 320px con texto grande (sonda hoja de día/resumen/Finanzas).
+   La fila de botones envuelve en vez de salirse; importe semanal acotado
+   por ancho como los de v183/v185. */
+.btn-row{flex-wrap:wrap}.btn-row>*{flex:1 1 140px;min-width:0}
+.bars.weeks .bar-value{font-size:max(12px,min(var(--fs-xs),4.6vw))}
+@media (max-width:360px){.day-nav-head .sheet-nav-btn{font-size:max(12px,min(.9375rem,4.4vw))}}
+
+.home-coming-row .title{line-height:max(20px,1.18em)}.home-coming-row .detail{line-height:max(18px,1.2em)}
+/* Push/pop iOS desde Ajustes: entrante con sombra de borde, saliente en
+   paralaje −30% (clon visual .push-out). Solo transform/opacity. */
+body.nav-animating #app{padding:0}
+.page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));will-change:transform}
+.page.push-in,.page.edge-drag{z-index:2;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
+.page.pop-in{z-index:1}
+.push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform}
+.push-out.pop-out{z-index:3;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
+.push-out-inner{max-width:672px;margin:0 auto;height:100%;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.push-out-inner .page{min-height:100%;background:var(--bg);pointer-events:none}
+.push-dim{position:absolute;inset:0;background:rgb(0,0,0);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.push-out{display:none}.page.push-in,.page.edge-drag{box-shadow:none}}
+/* Auditoría externa v162: título del día completo (envuelve, no se corta),
+   filas de Hoy en rejilla (importe y Apuntar nunca saltan de línea). */
+
+.home-coming-row{row-gap:2px;padding-top:8px;padding-bottom:8px;display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;grid-template-areas:"ico grow amount more" "ico grow pay more";align-items:center;column-gap:12px}
+.home-coming-row .tile-ico{grid-column:1;grid-row:1/3;align-self:center;grid-area:ico}
+.home-coming-row .grow{grid-area:grow;min-width:0}
+.home-coming-row .amount{grid-column:3/5;grid-area:amount;white-space:nowrap;text-align:right}
+.home-coming-row .pay-btn{grid-column:3;grid-area:pay;white-space:nowrap;justify-self:end}
+.home-coming-row .more-btn{grid-column:4;grid-area:more}
+.pay-row .amount{grid-column:2;white-space:nowrap}
+.day .meta.word{font-size:max(12px,min(.75rem,3.2vw))}
+
+.pay-row-exit{position:fixed;z-index:65;margin:0;overflow:hidden;pointer-events:none;background:var(--surface);box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.pay-row-exit{display:none}}
+
+/* v165 · Solo el trisquel en la barra (sin fondo/sombra) y título de hoja sin recuadro de foco. */
+.sheet-head h2:focus-visible{outline:none}
+
+/* v168 · auditoría exhaustiva: separación uniforme en Hoy (14px, como
+   el resto de tarjetas), fila sin solape a 320px, grupos de hoja con
+   radio iOS y separador inset, chevron del mes con aire y fold sin
+   radio de píldora. */
+@media (max-width:360px){.home-coming-row{grid-template-columns:30px minmax(0,1fr) auto;
+grid-template-areas:"ico grow more" "ico amount more" "ico pay more"}
+.home-coming-row .amount{justify-self:start;text-align:left}
+.home-coming-row .pay-btn{justify-self:start}}
+.sheet-group .menu-item{width:100%}
+.sheet-group .menu-item+.menu-item{border-top:.5px solid var(--hairline)}
+.month-nav .title .chev{display:inline-block;margin-left:4px;transform:rotate(90deg)}
+details.fold summary{border-radius:20px}
+details.fold[open] summary{border-radius:20px 20px 0 0}
+details.fold .fold-body{opacity:1;border-radius:0 0 20px 20px}
+
+/* v168 · la capa sin @layer ganaba a las adaptaciones de accesibilidad
+   de styles.css: se redeclaran aquí, donde mandan. */
+.add-hero .chev{color:inherit}
+@media (prefers-contrast:more){:root{--dim:var(--contrast-dim);--muted:var(--contrast-dim);--chev:var(--contrast-dim);--hairline:var(--contrast-hairline)}}
+@media (prefers-reduced-transparency:reduce){#tabbar{background:rgb(15,15,15);-webkit-backdrop-filter:none;backdrop-filter:none}.context-menu{-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="light"] #tabbar{background:rgb(248,248,248)}
+#tabbar.dragging .pill-bg{background:var(--surface2)}}
+@media (forced-colors:active){.card,#tabbar,.segmented,.sheet{border:1px solid ButtonText}}
+.sheet-foot{background:var(--sheet-bg,var(--surface))}
+html[data-theme="light"] .sheet-foot{background:var(--sheet-bg)}
+
+
+/* v180 · importe del calendario legible (captura de Adri: el € se veía
+   mal): 12px sin el tracking negativo heredado que lo aplastaba contra
+   el borde, y la tarjeta/celda ceden su aire lateral para que quepa. */
+.cal-card{padding:8px 4px}
+.day{height:auto;min-height:68px;padding-left:0;padding-right:0}
+.day .meta.amt{font-size:max(12px,min(.75rem,3.2vw));font-weight:600;letter-spacing:-.04em;max-width:100%;white-space:nowrap}
+/* v219 A5: suelo 12px también aquí; se retira la excepción v201 que
+   bajaba a 9,5-10px para que el € no se cortara. A 12px «41,20€»
+   mide ~42px y la celda cede su aire lateral (.cal-card 4px); el
+   importe de 3 cifras aprieta el tracking en vez de encoger la
+   letra. El importe completo sigue en la hoja del día y el aria. */
+.day .meta.amt-lines{display:flex;flex-direction:column;align-items:center;line-height:1.08;font-size:max(12px,min(.75rem,3.2vw));letter-spacing:-.04em}
+.day .meta.amt-lines>span{white-space:nowrap}
+/* v223: excepción documentada al suelo de 12px solo para el importe
+   largo de celda («127,55 €»): entero y legible antes que grande y
+   cortado (Adri, 2026-12-21); a 402px son ~11,5px. */
+/* v180 · hoja Ir a un mes: años centrados y recuadro del mes entero,
+   redondeado igual a izquierda y derecha (el control nativo de mes
+   desbordaba por su ancho intrínseco en iOS). */
+/* v180 · vista relleno: hoy se marca con un solo borde azul sobre el
+   pastel, sin el círculo azul ni el doble anillo heredado que lo
+   ensuciaban; importe a plena opacidad y previsto sólido, sin rayas. */
+html[data-cal="relleno"] #app .day.today{box-shadow:none}
+html[data-cal="relleno"] #app .day.today .num{background:var(--ios-fill);color:var(--white);box-shadow:none}
+html[data-cal="relleno"] #app .day .meta.amt{opacity:1;color:inherit}
+html[data-cal="relleno"] #app .day.previsto{background:var(--p-prev);color:var(--p-prev-t);border:1.5px dashed var(--dim)}
+
+/* v181 · Hoy: importe de tile en px acotado, Dynamic Type no corta el € */
+
+/* v218 · V3+S1 (Adri: «Quiero V3 y S1 aunque cambien mi barra
+   actual»): en oscuro la activa va en acento sobre cápsula clara y
+   las inactivas atenuadas (antes v182: blanco sobre óvalo negro,
+   casi invisible); Añadir es un círculo relleno de acento con el
+   trisquel blanco, acción y no lugar. Sin nombres, 30px, 64px. */
+html:not([data-theme="light"]) #tabbar{background:rgba(15,15,15,.48);background-color:rgba(15,15,15,.48)}
+html:not([data-theme="light"]) #tabbar .tab{color:rgb(255,255,255)}
+html:not([data-theme="light"]) #tabbar .tab.active{color:rgb(255,255,255)}
+html:not([data-theme="light"]) #tabbar .pill-bg{background:rgba(255,255,255,.20);border-radius:20px}
+#tabbar .tab.add .svg-ico{width:18px;height:18px;stroke-width:1.6}
+
+/* v183 · texto grande: detalle de fila envuelve, no se corta */
+.row .detail,.home-coming-row .detail{overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
+.home-coming-row .title,.home-coming-row .detail{grid-column:2;min-width:0}
+
+/* v185 · texto grande: importe de «Este mes» acotado por ancho, no se corta el € */
+
+/* v194 · Fase 2 auditoría v192: accesibilidad.
+   1) «media €/día» sin el 0,83em del <small> del navegador (10,8px). */
+/* 4) Los H2 de tarjeta de Finanzas conservan el aspecto de los H3 que eran. */
+.card h2.fin-card-title{font-size:1.0625rem;font-weight:600;color:var(--text);letter-spacing:0;margin:0 0 10px}
+/* 2) Barras del gráfico anual: 12 columnas no caben a 44px reales en
+   320-430, así que la zona táctil se amplía con pseudo-elemento. El
+   contenedor gana 12px de aire a cada lado (margen negativo) para que
+   el pseudo de Ene/Dic no se recorte con el overflow-x:hidden; como los
+   pseudos se solapan sobre el centro de la vecina, el clic elige el mes
+   por centro más cercano (actions.js), no por el pseudo que lo recibe. */
+.bars:not(.weeks){gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));overflow-x:hidden;padding-inline:12px;margin-inline:-12px}
+.bars:not(.weeks) .bar-col{min-width:0;position:relative}
+.bars:not(.weeks) .bar-col::after{content:"";position:absolute;inset:0 -12px}
+/* Barras de Finanzas (6 meses): mismo truco, sin solapar centros. */
+.fin-chart-col button{position:relative}
+.fin-chart-col button::after{content:"";position:absolute;inset:0 -11px}
+/* 2) Celdas de día y tira semanal ≥44px reales: a ≤380 el contenido
+   cede aire lateral (16→8) y las tarjetas de calendario/trabajo el suyo;
+   a ≤340 esas tarjetas van a sangre (7×44=308 ≤ 320). La tira semanal
+   necesita el aire hasta 400 (a 381-385 se quedaba en 43,3px). El texto
+   de la tarjeta de trabajo recupera su sangría con padding propio. */
+@media (max-width:400px){
+  .work-strip{padding-inline:8px}
+  .work-line,.work-actions,.week-fold summary{padding-inline:8px}
+}
+@media (max-width:380px){
+  #app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .cal-card{padding-inline:2px}
+  .cal,.weekdays,.week-strip{gap:1px}
+  .work-strip{padding-inline:4px}
+  .work-line,.work-actions,.week-fold summary{padding-inline:12px}
+}
+@media (max-width:340px){
+  .cal-card{margin-inline:-8px}
+  .work-strip{margin-inline:-8px;padding-inline:2px}
+  .work-line,.work-actions,.week-fold summary{padding-inline:14px}
+  .card.card-bars{margin-inline:-8px}
+  .card.card-bars :is(.chart-head,.chart-foot){padding-inline:4px}
+}
+
+/* v195 · Fase 3 auditoría v192: diseño y estructura.
+   Hoy: tiles con filas compartidas (subgrid) para que etiqueta e
+   importe alineen entre columnas; etiqueta en una línea acotada por
+   ancho (Dynamic Type no la parte ni corta el €). */
+/* Hero con menos aire inferior. */
+.spend-hero{padding:16px 16px 10px}
+/* v209: «Venció hace 14 días» envuelve dentro de su columna. Con el
+   texto grande de Adri el importe y «Apuntar» crecen en rem, la
+   columna se estrecha y el nowrap de v195 metía el detalle bajo el
+   botón; a tamaño normal sigue en una línea porque cabe. */
+/* Fila de pago unificada Hoy/Finanzas: icono, título/detalle,
+   importe, Apuntar y menú en la misma rejilla; iconos del set, sin
+   glifos. Título y detalle son celdas propias (display:contents en
+   el contenedor) para que el detalle vencido tenga su ancho y no
+   solape importe ni botón a 320. */
+.pay-unified{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;
+  grid-template-areas:"ico title amount more" "ico detail pay more";
+  align-items:center;column-gap:10px;row-gap:2px}
+.pay-unified .tile-ico{grid-area:ico}
+.pay-unified .grow,.pay-unified .pay-main{display:contents}
+.pay-unified .title{grid-area:title;min-width:0}
+.pay-unified .detail{grid-area:detail;min-width:0;overflow-wrap:anywhere;font-size:max(12px,min(.9375rem,3.1vw));letter-spacing:-.01em}
+.pay-unified .amount{grid-area:amount;white-space:nowrap;text-align:right}
+.pay-unified .pay-btn{grid-area:pay;white-space:nowrap;justify-self:end;padding-inline:12px}
+.pay-unified .more-btn{grid-area:more;align-self:end}
+.pay-unified.calm .more-btn{align-self:center}
+.pay-unified.calm{grid-template-areas:"ico title amount more" "ico detail amount more"}
+.pay-unified .more-btn .svg-ico{width:20px;height:20px}
+@media (max-width:360px){
+  .pay-unified{grid-template-columns:30px minmax(0,1fr) auto;
+    grid-template-areas:"ico title more" "ico detail more" "amount amount pay"}
+  .pay-unified.calm{grid-template-areas:"ico title more" "ico detail more" "amount amount amount"}
+  .pay-unified .amount{justify-self:start;text-align:left}
+  .pay-unified .pay-btn{justify-self:end}
+  .pay-unified .more-btn{align-self:center}
+}
+/* «Cerrar el día» elevado: franja compacta, acción inmediata. */
+.work-strip.elevated{padding-top:12px;padding-bottom:12px;border:1.5px solid var(--accent);border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 1px var(--accent-soft)}
+.work-strip.elevated .work-actions{margin-top:10px}
+/* Pista de presupuesto visible: --surface3, 8px (styles.css) y borde
+   interior para separarla de la tarjeta en ambos temas. */
+.envelope-track{box-shadow:inset 0 0 0 1px var(--hairline)}
+/* Subpantallas push (Ajustes y Resumen del año): cabecera con volver. */
+.sub-top{display:block;margin:0 0 16px}
+.sub-top h1{font-size:max(12px,min(2.125rem,11vw));line-height:max(41px,1.2em);font-weight:700;margin:2px 0 0}
+.back-btn{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 8px 0 0;
+  background:transparent;color:var(--accent);font-size:1.0625rem;font-weight:600}
+.back-btn .svg-ico{width:20px;height:20px}
+.set-link .chev .svg-ico{width:18px;height:18px;display:block}
+.set-link .chev{font-size:1.25rem;font-weight:600;color:var(--dim);opacity:1;display:grid;place-items:center}
+/* Ayudas de una línea y resto tras ⓘ. */
+.set-hint-row,.set-foot-row{display:flex;align-items:flex-start;gap:4px;flex-wrap:wrap}
+.set-hint-row .set-hint{flex:1;min-width:0}
+.set-foot-row .set-foot{flex:1;min-width:0}
+.set-info{flex:none;min-width:0}
+.set-info[open]{flex:1 1 100%;order:2}
+.set-info summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;
+  margin:-10px -8px -10px 0;color:var(--dim);cursor:pointer}
+.set-info summary::-webkit-details-marker{display:none}
+.set-info summary .svg-ico{width:18px;height:18px}
+.set-info p{margin:0 16px 12px;font-size:var(--fs-sm);line-height:1.45;color:var(--dim);overflow-wrap:break-word}
+.set-foot-row .set-info p{margin-left:16px}
+/* «Ir a un mes»: año ‹ 2026 › y rejilla de meses. */
+.mj-year{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px}
+.mj-year .nav-btn{width:44px;height:44px;background:transparent;color:var(--accent)}
+.mj-year .nav-btn .svg-ico{width:22px;height:22px}
+.mj-year-label{font-size:1.25rem;font-weight:700;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
+/* Finanzas: acciones arriba del todo. */
+.quick-actions{margin:14px 0}
+/* 3,9vw (v199): a 4,4vw «Transferencia» tocaba los bordes a 320/375
+   con texto grande; a 320 quedan 12,5px, sobre el suelo de 12. */
+.quick-actions button{background:var(--surface);border-radius:18px;font-size:max(12px,min(1rem,3.9vw));white-space:normal;overflow-wrap:anywhere;line-height:1.15;min-height:64px;padding-inline:6px}
+/* Gráfico 6 meses: cuadrícula con valores a la izquierda, gastos con
+   relleno sólido en punta (forma, no solo color) y atípico marcado. */
+.fin-chart-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:12px}
+.fin-chart-grid{display:flex;flex-direction:column;justify-content:space-between;
+  height:104px;padding-bottom:50px;box-sizing:content-box;
+  font-size:max(12px,var(--fs-xs));color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.fin-chart-bars{margin-top:0}
+.fin-chart-pair{background-image:linear-gradient(var(--hairline),var(--hairline)),linear-gradient(var(--hairline),var(--hairline));
+  background-size:100% 1px;background-repeat:no-repeat;background-position:0 0,0 50%}
+.fin-chart-bar{position:relative}
+.fin-chart-bar.out{clip-path:polygon(50% 0,100% 14px,100% 100%,0 100%,0 14px);border-radius:0}
+.fin-chart-bar.capped::after{content:"";position:absolute;left:0;right:0;top:10px;height:6px;
+  background:repeating-linear-gradient(45deg,var(--surface) 0 4px,transparent 4px 8px)}
+.fin-chart-cap{position:absolute;top:20px;left:50%;transform:translateX(-50%);
+  font-size:max(12px,var(--fs-xs));font-weight:700;color:var(--text);white-space:nowrap;
+  background:var(--surface);padding:1px 5px;border-radius:8px}
+.fin-chart-legend span:last-child::before{clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%);border-radius:0}
+
+/* Subpantalla: el título de grupo que repite el H1 no se pinta. */
+.sub-page[data-sub="dinero"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="turnos"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="apariencia"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="datos"]>.set-group:first-of-type>h2,
+.sub-page[data-sub="cuenta"]>.set-group:first-of-type>h2{display:none}
+
+/* v209 · Fase 2 interfaz: cabecera de «Lo que viene» y título de día
+   en una línea con texto grande, acotados por ancho de pantalla. */
+.pending-head h2{white-space:nowrap;font-size:max(12px,min(1.25rem,5.2vw))}
+.pending-head .day-nav-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.day-nav-head .sheet-nav-btn:first-child{justify-self:start}
+.day-nav-head .sheet-nav-btn:last-child{justify-self:end}
+/* Tras .sheet-nav h2 (misma especificidad, ganaba su 1.0625rem en rem
+   y con texto grande el título corto aún envolvía). */
+.day-nav-head h2{font-size:max(12px,min(1.0625rem,4.3vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:max(20px,1.18em);padding:6px 4px;text-align:center}
+/* v213 (Adri): banner Puedes gastar en Finanzas.
+   v214 (Adri): en Hoy manda Patrimonio total como banner principal
+   (hero) y debajo quedan solo Cierre previsto y Próx. 7 días en dos
+   columnas, también a 320 (fuera el tile ancho de v213 y la regla
+   antigua que ponía el primer tile a todo el ancho). */
+.spend-banner .spend-kicker{font-size:0.9375rem;font-weight:600;color:var(--dim);margin:0}
+.spend-banner .spend-sub{font-size:0.9375rem;color:var(--dim);margin:2px 0 0}
+
+/* v215 (Adri): rediseño de la tarjeta Patrimonio total de Hoy, nativa
+   iOS — cabecera como fila de Ajustes (icono en cuadrado verde de
+   sistema, título y chevron, tocable a las cuentas de Finanzas),
+   cifra que manda y desglose por cuentas como lista agrupada con
+   separadores finos. Sin barra de color bajo la cifra y sin
+   degradados: tarjeta --surface sobre --bg, como el resto. Todos
+   los importes acotados por ancho de pantalla (vw), no solo en rem,
+   para que con el texto grande de Adri no se corte ningún €. */
+.patrimonio-hero{padding:10px 16px 2px}
+.patrimonio-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;text-align:left}
+.patrimonio-head:active{transform:none}
+.patrimonio-head-static{min-height:36px;margin:0 0 6px}
+.patrimonio-ico{width:30px;height:30px;border-radius:8px}
+.patrimonio-ico .svg-ico{width:17px;height:17px;stroke-width:2.1}
+.patrimonio-title{flex:1;min-width:0;font-size:max(var(--fs-row),min(1.0625rem,4.6vw));font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.patrimonio-chev{flex:none;display:grid;place-items:center;color:var(--chev)}
+.patrimonio-chev .svg-ico{width:18px;height:18px;stroke-width:2.4}
+.patrimonio-amount{font-size:max(var(--fs-hero-amount),min(2.375rem,10.5vw));line-height:max(44px,1.08em);font-weight:700;letter-spacing:-.02em;margin:0 0 2px}
+
+/* v217 · prompt visual sobre v216. Preferencias de Adri intactas: barra
+   WhatsApp sin nombres con trisquel sin fondo (V3/S1 no se aplican),
+   Patrimonio manda en Hoy y «Puedes gastar» solo en Finanzas. */
+/* V7/V5: contraste y regla de color simétrica (signo siempre visible). */
+.more-btn{color:var(--text)}
+.neg{color:var(--danger)}
+.pos{color:var(--ok)}
+.forecast-amount{color:var(--text);font-weight:700}
+
+/* V2: hoja Gasto/Ingreso compacta. Filas y teclas a 44px (mínimo Apple)
+   para que la fila de la coma entre sobre el pie sin scroll a
+   390x844 y 375x667; el pie sigue fuera del scroll (sheets.js). */
+.movement-sheet .sheet-scroll{padding-bottom:8px;display:flex;flex-direction:column}
+.movement-sheet .segmented button{min-height:44px}
+.movement-sheet .amount-display{font-size:max(12px,min(2.5rem,12vw));line-height:1.05;margin:0 0 8px;padding:4px 0}
+.movement-sheet .sheet-row{min-height:44px;padding-block:0;font-size:max(12px,min(1.0625rem,4.6vw))}
+.movement-sheet .quick-amounts{margin-top:8px}
+.movement-sheet .keypad{gap:8px;margin-bottom:0;margin-top:auto}
+.movement-sheet .keypad button{min-height:44px;height:44px;font-size:1.375rem}
+.movement-sheet .sheet-foot{padding-top:10px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+@media (max-height:700px){
+  .movement-sheet .amount-display{font-size:max(12px,min(2rem,10vw));margin:0 0 8px}
+  .movement-sheet .sheet-row{min-height:44px;padding-block:0}
+}
+
+/* V4: símbolos de leyenda con forma además de color. La paleta
+   pastel y el modo puntos/relleno no cambian. (v219 A3: la rejilla
+   de 3 con el último a todo el ancho se sustituye por 4+3 flex.) */
+.legend span{display:inline-flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.legend .dot.dot-trab{background:var(--p-trab-d);border-radius:50%}
+.legend .dot.dot-libre{background:transparent;border:3px solid var(--p-libre-d);border-radius:50%;box-sizing:border-box}
+.legend .dot.dot-vac{background:var(--p-vac-d);border-radius:2px}
+.legend .dot.dot-baja{background:var(--p-baja-d);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.legend .dot.dot-festivo{background:var(--p-fest-d);border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.legend .dot.dot-prev{background:transparent;border:2px dashed var(--dim);border-radius:3px;box-sizing:border-box}
+.legend .dot.overdue-legend-dot{width:10px;height:10px}
+/* Marcador de celda (puntos): más grande y con forma por tipo. */
+html:not([data-cal="relleno"]) #app .day.libre::after{background:transparent;border:2px solid var(--p-libre-d);top:1px;height:7px;box-sizing:border-box}
+html:not([data-cal="relleno"]) #app .day.vacaciones::after{width:10px;margin-left:-5px;height:8px;border-radius:0 0 2px 2px}
+html:not([data-cal="relleno"]) #app .day.baja::after{clip-path:polygon(50% 100%,0 0,100% 0);height:8px;border-radius:0}
+html:not([data-cal="relleno"]) #app .day.festivo::after{width:10px;height:10px;margin-left:-5px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
+html:not([data-cal="relleno"]) #app .day.previsto::after{background:transparent;border:2px dashed var(--dim);top:1px;height:8px;box-sizing:border-box}
+/* v221 (Adri): el número del finde igual que el resto, sin atenuar. */
+html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1px var(--hairline)}
+
+/* S3: Cerrar el día elevado como tarjeta destacada; cerrado con marca. */
+.work-strip.elevated .work-actions button.primary{min-height:52px;font-size:1.0625rem}
+.work-elevated-note,.work-closed-note{margin:8px 0 0;color:var(--dim);font-size:.9375rem;line-height:1.35;overflow-wrap:anywhere}
+.work-closed-note{color:var(--ok);font-weight:600}
+.overdue-fold{margin:0}
+.overdue-fold summary{min-height:52px;padding-inline:16px}
+.overdue-fold .fold-body{padding:0}
+
+/* S5: tarjeta de estado de Ajustes. */
+.settings-status{padding:6px 16px;margin:0 0 18px}
+.settings-status-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.settings-status-row+.settings-status-row{border-top:1px solid var(--hairline)}
+.settings-status .status-warn{color:var(--amber);font-weight:600}
+
+/* S4: vista Semana. */
+.cal-view-switch{margin:0 0 12px}
+.cal-view-switch button{min-height:44px}
+.week-nav{align-items:center}
+.week-range{flex:1;min-width:0;text-align:left;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.week-card{padding:0;overflow:hidden}
+.week-day-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;text-align:left}
+.week-day-row+.week-day-row{border-top:1px solid var(--hairline)}
+.week-day-row.today{background:var(--accent-soft)}
+.week-day-date{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.week-day-date span{font-size:max(12px,var(--fs-xs));font-weight:600;text-transform:capitalize}
+.week-day-date strong{font-size:1.25rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.week-day-row .detail{overflow-wrap:anywhere}
+.week-foot{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-top:1px solid var(--hairline);color:var(--dim);font-size:.9375rem}
+.week-foot strong{color:var(--text);font-variant-numeric:tabular-nums}
+
+/* V1: zoom 200% / anchos ≤260px. Nada de una letra por línea, solapes
+   ni «…»: la fila pasa a dos líneas y las etiquetas envuelven. La barra
+   ya va sin nombres (Adri), así que no hay etiqueta que truncar. */
+@media (max-width:260px){
+  #app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .pay-unified{grid-template-columns:30px minmax(0,1fr) 36px;grid-template-areas:"ico title more" "detail detail detail" "amount amount amount" "pay pay pay";column-gap:8px;padding-inline:10px}
+  .pay-unified.calm{grid-template-areas:"ico title more" "detail detail detail" "amount amount amount"}
+  .pay-unified .title{overflow-wrap:normal;hyphens:none}
+  .pay-unified .detail{overflow-wrap:normal;font-size:max(12px,min(.9375rem,7vw))}
+  .pay-unified .amount{justify-self:start;text-align:left;white-space:nowrap}
+  .pay-unified .pay-btn{justify-self:end;max-width:100%;white-space:nowrap;padding-inline:10px}
+  .pay-unified .more-btn{justify-self:end}
+  .pending-head{flex-wrap:wrap;gap:4px 8px}
+  .pending-head h2,.pending-head   .row .grow,.menu-item .grow,.set-row .grow{min-width:0}
+  .row .title,.row .detail,.menu-item .grow{overflow-wrap:anywhere}
+  .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .quick-actions button{padding-inline:4px;font-size:max(12px,min(.9375rem,6vw));hyphens:auto}
+  .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .week-day-row{padding-inline:10px;gap:8px}
+  .week-day-date{width:36px}
+  .settings-status{padding-inline:12px}
+  .fin-flow .fvalue{overflow-wrap:anywhere;text-align:right}
+  .month-nav{flex-wrap:wrap}
+  .work-actions{flex-wrap:wrap}
+  .work-actions button{min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
+  .month-nav .title{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* v219 visual (A1-A3, A5, B, C): solo presentación. Barra V3/S1,
+   Patrimonio en Hoy, «Puedes gastar» en Finanzas, semana, Entra/Sale,
+   marcadores y Semana intactos; sin subnav. */
+/* C: título de hoja centrado también sin nav (X a la derecha). */
+.sheet-head:not(.sheet-nav){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-bottom:12px}
+.sheet-head:not(.sheet-nav) h2{grid-column:2;text-align:center;font-size:max(12px,min(1.25rem,5.2vw))}
+.sheet-head:not(.sheet-nav) .sheet-close{grid-column:3;justify-self:end}
+/* A2: «Transferencia» en una línea de 320 a 430, suelo 12px (A5). */
+@media (min-width:300px){
+  .movement-kind button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,3.75vw,0.9375rem);padding-inline:2px;letter-spacing:-.02em}
+  .quick-actions button{white-space:nowrap;overflow-wrap:normal;font-size:clamp(12px,3.9vw,1rem)}
+}
+/* A1: hoja de dinero — bloques y teclas separados ≥8px. */
+.movement-sheet .segmented{margin-bottom:8px}
+.movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount);line-height:1.05}
+.movement-sheet .movement-fields{margin-bottom:8px}
+.movement-sheet .sheet-nav-btn{font-size:max(12px,min(1.0625rem,4.6vw))}
+.movement-sheet .sheet-nav h2{font-size:max(12px,min(1.0625rem,4.6vw));white-space:nowrap}
+.movement-sheet .sheet-foot .btn{font-size:max(12px,min(1.0625rem,4.6vw));min-height:50px}
+.movement-sheet .sheet-row select,.movement-sheet .sheet-row input{font-size:max(12px,min(1.0625rem,4.6vw));min-height:44px}
+@media (max-height:740px){
+  /* 375×667: la hoja alta usa casi toda la altura y el teclado
+     entero entra sin scroll, también con raíz 23 (la letra de la
+     hoja va acotada por vw con suelo 12px, no crece con la raíz). */
+  .sheet.movement-sheet.detent-tall{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding-top:6px}
+  .movement-sheet .grab{margin:6px auto 2px}
+  .movement-sheet .sheet-nav{min-height:48px}
+  .movement-sheet .amount-display{padding:2px 0;margin-bottom:8px}
+  .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:max(12px,min(44px,12vw))}
+  .movement-sheet .sheet-foot{padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+}
+/* B: Hoy — franja compacta en una línea y Patrimonio compacto. */
+.work-strip{padding-block:12px}
+.work-main{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.work-main .work-line{flex:1 1 140px;min-width:0;flex-direction:column;align-items:flex-start;gap:2px}
+.work-main .work-actions{margin-top:0;flex:none}
+.work-main .work-actions button{flex:none;min-height:44px;padding-inline:14px;white-space:nowrap;font-size:max(12px,min(1rem,4.4vw))}
+.work-strip.elevated .work-main{flex-direction:column;align-items:stretch}
+.work-strip.elevated .work-actions button{width:100%}
+/* B: Finanzas — título Pagos y grupos alineados a 16px. */
+.pay-card-title{margin:16px 16px 4px}
+.pay-group-title{margin:14px 16px 6px}
+/* C: cabeceras bajas de Calendario y Ajustes. */
+.cal-index header.top{margin-bottom:8px}
+.cal-index .cal-view-switch{margin:0 0 12px}
+.cal-index .month-nav{margin:0 0 8px}
+.ajustes-index header.top{margin-bottom:12px}
+@media (max-width:260px){
+  .work-main{flex-direction:column;align-items:stretch}
+  .work-main .work-line{flex-basis:auto}
+  .work-main .work-actions button{width:100%;white-space:normal}
+}
+
+/* v222: vencidos visibles, roles tipográficos y hoja protagonista. */
+.overdue-pill{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:4px 0 8px;padding:8px 12px;border-radius:14px;background:var(--surface2);color:var(--danger);font-size:var(--fs-row);font-weight:700;text-align:left}
+.overdue-pill span{flex:1;min-width:0;overflow-wrap:anywhere}.overdue-pill .svg-ico{flex:none;width:20px;height:20px}
+.home-budget .grow{font-size:var(--fs-row)}.home-budget small{font-size:var(--fs-note);overflow-wrap:normal}
+@media (max-width:300px){
+ .home-budget{flex-direction:column;align-items:stretch;gap:8px;padding-inline:0}
+ .home-budget .envelope-track{flex:none;width:100%}
+ .row .title,.pay-unified .title{font-size:var(--fs-row)}
+ .row .amount,.pay-unified .amount{font-size:var(--fs-list-amount)}
+}
+@media (max-width:260px){
+ #tabbar{left:8px;right:8px}
+ .bars{margin-inline:0;padding-inline:0}
+ .fin-hero,.fin-summary,.fin-tiles,.fin-tiles>*{min-width:0;max-width:100%}
+ #tabbar .tabs{padding-inline:2px}
+ #tabbar .tab{min-width:0;padding-inline:0}
+}
+@media (min-height:741px){
+ .movement-sheet .amount-display.compact .amt,.movement-sheet .amount-display.compact .eur{font-size:var(--fs-movement-amount)}
+}
+@media (min-width:300px){
+ .movement-sheet .movement-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
+ .movement-sheet .movement-fields .sheet-row{flex-direction:column;align-items:stretch;gap:0;min-height:58px;padding:6px 12px;margin:0;border-top:.5px solid var(--hairline)}
+ .movement-sheet .movement-fields .sheet-row:nth-child(-n+2){border-top:0}
+ .movement-sheet .movement-fields .sheet-row:nth-child(even){border-left:.5px solid var(--hairline)}
+ .movement-sheet .movement-fields .sheet-row>span:first-child{font-size:var(--fs-note);color:var(--dim)}
+ .movement-sheet .movement-fields .sheet-row select,.movement-sheet .movement-fields .sheet-row input{margin:0;max-width:100%;width:100%;text-align:left;min-height:32px}
+ .movement-sheet .movement-fields .chev{display:none}
+}
+
+/* v225: sin backdrop-filter mientras un plegable se mueve o hay hoja
+   abierta; el fondo opaco de las barras no cambia de aspecto. */
+
+/* v230 · horario del previsto y libre previsto en la celda (Adri).
+   Dos líneas (horario con minutos/partido o «Libre / prev.») piden
+   celda más alta: 68px en Mes y 90px en la tira de Tu semana, para
+   que a texto grande nada se corte. La letra del horario se acota
+   por ancho de pantalla como el importe; el tramo partido con
+   minutos se aprieta más (excepción documentada, como amt-long:
+   entero antes que cortado; completo en aria/hoja). */
+.day-blank{min-height:68px}
+.week-strip .day{min-height:90px}
+.day .meta.schedule{font-size:max(12px,min(.75rem,3.2vw));font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.day .meta.schedule-2,.day .meta.word-2{display:flex;flex-direction:column;align-items:center;line-height:1.08}
+.day .meta.schedule-2{font-size:max(12px,min(.75rem,3.2vw))}
+.day .meta.meta-lines>span{white-space:nowrap}
+/* v302 UI5: la celda crece con sus líneas (sin encoger meta/num). */
+.day .num,.day .meta{flex:none}
+.day .meta.word-2{font-size:max(12px,min(.75rem,3.2vw))}
+html[data-cal="relleno"] #app .day.libre-previsto{border:1.5px dashed var(--p-libre-d)}
+html:not([data-cal="relleno"]) #app .day.libre-previsto::after{border-style:dashed}
+.day-block.libre-previsto{border:1.5px dashed var(--p-libre-d)}
+.legend .dot.dot-libre-prev{background:transparent;border:2px dashed var(--p-libre-d);border-radius:50%;box-sizing:border-box}
+
+/* v231 · Barra inferior rediseñada (Adri: «por completo, animación
+   incluida»). Cristal flotante con borde especular, cápsula clara en
+   oscuro / tinta suave en claro, lente al arrastrar solo con
+   transform (scale en el mismo translate3d, ver gestures.js: sin
+   width/height/top por frame y sin backdrop-filter mientras el dedo
+   mueve, que Safari repintaba el cristal en cada frame). Iconos
+   30px sin nombres, activa en acento, Añadir círculo de acento con
+   trisquel blanco: lo aprobado se conserva, cambia el tacto. */
+#tabbar .tab.add .ico{box-shadow:none}
+#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(255,255,255)}/* v239: trisquel oscuro también activa, sobre silver */
+#tabbar.dragging .tab.active .ico{transform:none}
+#tabbar.dragging .tab.add.focused .ico{transform:none}
+@media (prefers-reduced-motion:reduce){
+  #tabbar .tab .ico{transition:none}
+  #tabbar .tab.active .ico{transform:none;color:rgb(255,255,255)}#tabbar .tab.add.active .ico,#tabbar .tab.add.focused .ico{transform:none;color:rgb(255,255,255)}/* v239: activa blanca sobre silver oscuro; trisquel oscuro sobre silver */
+}
+
+/* v232 · Barra fluida en Safari + iconos rediseñados (Adri: la v231
+   «sigue sin ir fluida en mi iPhone»). Perfil: el cristal volvía al
+   soltar y Safari repintaba el backdrop-filter en cada frame del
+   muelle; ahora .moving lo apaga durante todo el viaje (arrastre y
+   asentamiento) y vuelve solo en reposo. Iconos outline/fill
+   precargados apilados: el cambio es crossfade opacity/transform,
+   sin parsear SVG al cruzar. Trisquel intacto. */
+/* v234 · Barra opaca sin cristal + muelle en compositor (Adri:
+   v233 «sigue transparentándose o sin ir fluida»). El parche .97
+   dejaba dos materiales (reposo con blur .90 / viaje sin blur .97)
+   y Safari enseñaba el cambio como transparencia; el muelle en rAF
+   competía con el render de la pestaña. Replanteo: un solo material
+   sólido y opaco en todo estado (reposo, arrastre, hoja, plegable:
+   nada se enciende ni se apaga, nada se transparenta), cápsula
+   sólida, y muelle WAAPI muestreado que corre en el compositor
+   (gestures.js springFrames) arrancado antes del render. Se pierde
+   el cristal translúcido a propósito: en su iPhone manda que no se
+   transparente y que viaje fluida sobre el efecto. */
+
+
+/* v235 · Barra Material 3 (Android nativo, Adri): etiqueta visible
+   y ripple; el resto de la barra se editó en sus reglas de arriba
+   (todo ancho, 80px + safe-area, indicador 64×32, icono 24px,
+   opaca sin cristal). La etiqueta se acota por ancho para que
+   «Calendario» quepa entera a 320px con texto grande. */
+#tabbar .tab.focused{color:rgb(255,255,255);font-weight:600}
+html[data-theme="light"] #tabbar .tab.focused{color:rgb(32,33,36)}
+html[data-theme="light"] #tabbar .tab.active .ico{color:rgb(15,15,15)}
+
+/* v242 · Barra flotante tipo YouTube sin nombres (Adri): cápsula
+   opaca de 64px, solo iconos centrados, indicador 64×44 tras el
+   activo, sin ripple; trisquel en su círculo silver. Nombres en
+   aria-label. Sustituye etiquetas v235/v241.
+   v236 · Barra flotante con iconos iOS (Adri, tras v235 Android):
+   se conserva Material (etiquetas, indicador 64×32, ripple,
+   colores tonales, opaca sin cristal, muelle WAAPI) y solo cambia
+   lo pedido: cápsula flotante separada de los bordes (12px
+   laterales, hueco inferior con safe-area, radio 36, sombra) e
+   iconos estilo iOS/SF Symbols con .fill en la activa (Finanzas
+   creditcard; trisquel intacto). */
+
+/* v243 · Barra exactamente YouTube (captura de Adri): cristal
+   negro translúcido siempre (un solo material en reposo, arrastre
+   y asentamiento: nada se enciende/apaga), inset 16, 56px, radio
+   28, pastilla gris 48px a 4px del borde, iconos blancos 26px
+   (casa maciza siempre, resto trazo, sin cambiar al seleccionar)
+   y Añadir círculo de trazo con el trisquel dentro. En claro, el
+   mismo cristal en blanco con iconos negros. */
+html[data-theme="light"] #tabbar .tab{color:rgb(15,15,15)}
+html[data-theme="light"] #tabbar .tab.add>.ico{color:rgb(15,15,15)}
+html[data-theme="light"] #tabbar .tab.add.active .ico,html[data-theme="light"] #tabbar .tab.add.focused .ico{color:rgb(15,15,15)}
+
+/* v250 P2-16: degradado inferior tras la barra flotante para que el
+   texto que pasa por detrás no compita con los iconos, sobre todo en
+   claro. La cápsula no cambia de forma ni se opaca: sigue translúcida
+   como YouTube (v244-245, petición de Adri); un solo material. */
+body::after{contain:strict;content:"";position:fixed;left:0;right:0;bottom:0;height:118px;background:linear-gradient(transparent,var(--bg));opacity:.62;pointer-events:none;z-index:49}
+body.sheet-open::after,body.welcome-open::after{display:none}
+/* v250 P2-13: sin hueco vacío bajo el teclado (margin-top:auto en
+   .keypad y columna flex en .sheet-scroll, arriba); guardar sigue en
+   el sheet-foot, alcanzable sin scroll. */
+/* v250 P2-18: leyenda en rejilla (regla .legend de arriba). */
+.legend-5,.legend-6{grid-template-columns:repeat(3,minmax(0,1fr))} /* 3+2 / 3+3, sin huérfano */
+@media (max-width:360px){.legend{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v254 · iPhone texto grande (Adri): fecha/hora nativas dentro de la
+   hoja (Safari les da ancho intrínseco y se salían en Bote/Cerrar el
+   día), Semana sin «Toca para marcar» en días marcados, nombre de
+   Movimientos a todo el ancho y separadores/aire/Buscar sin corte. */
+.sheet input[type="date"],.sheet input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;font-size:max(12px,min(1rem,4.6vw));padding-inline:12px;text-align:left;-webkit-appearance:none;appearance:none;border-radius:14px}
+.sheet .grid2>.field{min-width:0}
+.week-day-row .title,.week-day-row .detail{display:block}
+.week-day-row .detail:empty{display:none}
+[data-action="copy-week"]{margin-top:12px}
+.pay-row:has(>.movement-main){padding-inline:0;gap:0}
+.movement-main{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center}
+.movement-main .move-ico{grid-column:1;grid-row:1/3}
+.movement-main .grow{display:contents}
+.movement-main .title{grid-column:2/4;grid-row:1;min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.movement-main .detail{grid-column:2/4;grid-row:2;min-width:0;overflow-wrap:anywhere}
+.movement-main .amount{grid-column:3;grid-row:3;justify-self:end}
+.search-input:focus{border-color:transparent}
+.search-input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--silver)}
+
+/* v255 (Adri): «Puedes gastar» destacada en Hoy de un vistazo —fondo,
+   aire y cifra mayor acotada por pantalla— sin quitar total ni
+   cuentas; en Semana «Vencido» debajo del texto. */
+.week-overdue-pill{display:inline-flex;margin-top:6px}
+
+/* v258 (Adri): Finanzas entera rehecha, nativo iOS. Hero del mes,
+   tiles 2 columnas con importes acotados por vw (texto grande sin
+   cortar euros), secciones agrupadas y bolsa de días libres
+   destacada. Sin paletas nuevas: fondo y tarjetas vía tokens,
+   azul iOS, verde/rojo solo Entra/Sale. */
+.fin-hero{padding:18px 16px 16px;border-radius:24px}
+.fin-hero-kicker{margin:0;font-size:max(12px,min(.9375rem,4.2vw));font-weight:600;color:var(--dim)}
+.fin-hero-amount{font-size:max(var(--fs-hero-amount),min(3rem,11vw));line-height:1.08;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0 14px}
+.fin-hero-amount.neg{color:var(--danger)}
+.fin-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fin-tile{min-width:0;container-type:inline-size;background:var(--surface2);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.fin-tile-wide{grid-column:1/-1}
+.fin-tile-label{display:flex;align-items:center;gap:7px;font-size:max(12px,min(.875rem,4vw));font-weight:600;color:var(--dim);overflow-wrap:anywhere}
+/* v259: importe acotado por el ancho real del tile (cqw), no por vw:
+   a 402px 6,2vw eran ~25px y «+2.046,35 €» no cabía en medio tile;
+   overflow:hidden cortaba el € en el iPhone de Adri. */
+.fin-tile-value{font-size:max(12px,min(1.375rem,13cqw));letter-spacing:-.01em;min-width:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:visible;text-overflow:clip}
+.fin-tile-wide .fin-tile-value{font-size:max(12px,min(1.5rem,7.5cqw))}
+.fin-tile-value.pos{color:var(--ok)}.fin-tile-value.neg{color:var(--danger)}
+.fin-tile-detail{font-size:max(12px,min(.8125rem,3.8vw));font-weight:500;color:var(--dim);white-space:normal;overflow-wrap:anywhere}
+.fin-hero .flow-dot,.fin-summary .flow-dot{flex:none}
+.fin-summary .fin-tiles{margin-bottom:6px}
+.spend-banner{padding:16px;border-radius:24px}
+.spend-banner .big.fin{font-size:max(var(--fs-hero-amount),min(2.75rem,11vw));white-space:nowrap}
+.month-grid{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+.month-grid .chip{min-width:0;width:100%;padding-inline:4px;justify-content:center;font-size:max(12px,min(1rem,4.4vw));white-space:nowrap}
+.month-grid .chip.active{box-shadow:inset 0 0 0 2px var(--accent)}
+@media (max-width:340px){
+  .fin-hero,.spend-banner{padding-inline:14px}
+  .fin-tile{padding:11px 12px}
+  .fin-tile-value{font-size:max(12px,min(1.25rem,13cqw))}
+  .fin-tile-wide .fin-tile-value{font-size:max(12px,min(1.375rem,7.5cqw))}
+}
+
+
+/* v260 (Adri, rediseño Calendario aprobado): cabecera con Hoy y
+   buscador, mes protagonista con celdas altas y un solo dato, tipo
+   marcado por forma además de color, tres bolsas, mes en cifras en
+   tiles (cqw, v259) y resumen del año plegable en la misma página.
+   La tira de semana de Hoy no cambia: todo va acotado a .cal/.cal-index. */
+.cal-top{align-items:center;container-type:inline-size}
+.cal-top h1{font-size:max(12px,min(2.125rem,11.5cqw));min-width:0}
+.cal-top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.cal-top .today-btn{padding:0 min(16px,4cqw);border-radius:var(--radius-pill);background:transparent;color:var(--accent);border:0;font-size:min(1.0625rem,5.5cqw);font-weight:600;flex:none;min-height:44px}
+.cal-top .today-btn.away{background:var(--accent);color:var(--white)}
+.cal-index .month-nav .title{font-size:max(12px,min(1.5rem,6.2vw));font-weight:700;letter-spacing:-.01em}
+.cal-index .week-range{font-size:max(12px,min(1.25rem,5.4vw));font-weight:700}
+.cal .day,.cal .day-blank{min-height:66px}
+.cal .day{padding:8px 2px 6px;gap:3px;container-type:inline-size}
+.cal .day .num{width:30px;height:30px;font-size:min(1.0625rem,55cqw);font-weight:700}
+.cal .day.today .num{background:var(--ios-fill);color:var(--white);border-radius:50%;box-shadow:none}
+.cal .day .meta{font-size:max(12px,min(.8125rem,3.4vw))}
+/* Partido/minutos en dos líneas: acotado por la celda, entero siempre. */
+.cal .day .meta.schedule-2{font-size:max(12px,min(var(--fs-xs),19cqw));line-height:1.15}
+.cal .day .meta.amt{color:var(--ok);font-weight:800}
+html[data-cal="relleno"] .cal .day .meta.amt{color:var(--bote-ink)}
+.day-mark{display:block;width:11px;height:11px;margin-top:4px;flex:none}
+.mark-libre{background:var(--p-libre-d);border-radius:50%}
+.mark-libre-prev{background:transparent;border:2px dashed var(--p-libre-d);border-radius:50%}
+.mark-vacaciones{background:var(--p-vac-d);transform:rotate(45deg);border-radius:2px}
+.mark-baja{background:var(--p-baja-d);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mark-festivo{background:var(--p-fest-d);clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)}
+.mark-trabajado{background:var(--p-trab-d);border-radius:3px}
+.mark-previsto{background:transparent;border:2px dashed var(--dim);border-radius:3px}
+/* Leyenda con la misma forma que la celda (gana a las barritas v94). */
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-libre,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-vacaciones,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-baja,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-festivo,
+html:not([data-cal="relleno"]) .legend .dot.mark-legend-trabajado{width:11px;height:11px;border-radius:3px}
+.legend .dot.mark-legend-libre{background:var(--p-libre-d);border-radius:50%}
+.legend .dot.mark-legend-libre-prev{background:transparent;border:2px dashed var(--p-libre-d);border-radius:50%}
+.legend .dot.mark-legend-vacaciones{background:var(--p-vac-d);transform:rotate(45deg);border-radius:2px}
+.legend .dot.mark-legend-baja{background:var(--p-baja-d);clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+.legend .dot.mark-legend-festivo{background:var(--p-fest-d);clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%);border-radius:0}
+.legend .dot.mark-legend-trabajado{background:var(--p-trab-d)}
+.legend .dot.mark-legend-previsto{background:transparent;border:2px dashed var(--dim)}
+.cal-bolsas{padding:16px}
+.cal-bolsas-title{margin:0 0 4px;font-size:1.0625rem;font-weight:700}
+.cal-bolsas .fin-bag{margin-top:14px}
+.cal-bolsas .fin-bag:first-of-type{margin-top:8px}
+.cal-bolsas .fin-progress{height:10px}
+.cal-month-stats{padding:16px}
+.cal-year-fold{margin-top:14px}
+.week-day-row.trabajado{box-shadow:inset 4px 0 0 var(--p-trab-d)}
+.week-day-row.libre{box-shadow:inset 4px 0 0 var(--p-libre-d)}
+.week-day-row.vacaciones{box-shadow:inset 4px 0 0 var(--p-vac-d)}
+.week-day-row.baja{box-shadow:inset 4px 0 0 var(--p-baja-d)}
+.week-day-row.festivo{box-shadow:inset 4px 0 0 var(--p-fest-d)}
+.week-day-row.previsto{box-shadow:inset 4px 0 0 var(--dim)}
+@media (max-width:340px){
+  .cal .day,.cal .day-blank{min-height:62px}
+  .cal-top .today-btn{padding:0 10px}
+}
+
+/* v261 */
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin:2px 20px 10px;padding:5px 12px;border-radius:999px;background:var(--card);color:var(--muted);font-size:.82rem;font-weight:600}
+.home-spend-label{margin:10px 0 0;color:var(--muted);font-size:.9rem;font-weight:600}
+.home-spend-horizon{font-weight:500;opacity:.85}
+.home-spend-amount{white-space:nowrap;font-size:max(2rem,min(13.5vw,3.4rem));line-height:1.08;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+.home-account-tiles{margin-top:4px}
+.home-month-tiles{grid-template-columns:1fr 1fr}
+.home-month-progress-label{margin:12px 0 6px;text-align:right;color:var(--muted);font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums}
+.home-month-progress{height:4px;border-radius:999px;background:var(--track,rgba(127,127,127,.25));overflow:hidden;margin:0 0 4px}
+.home-month-progress i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.add-tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;min-height:92px;border-radius:16px;background:var(--surface2);box-shadow:inset 0 0 0 1px var(--hairline);text-align:left}
+.add-tile .ico{color:var(--accent)}
+.add-tile-label{font-weight:650;font-size:max(12px,min(1.02rem,4.2vw));white-space:nowrap}
+.add-small-row{min-height:52px}
+.fin-chart-fold>summary::-webkit-details-marker,.fin-cat-fold>summary::-webkit-details-marker{display:none}
+.fin-chart-fold[open ] .chev,.fin-cat-fold[open ] .chev{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.fin-chart-fold .chev,.fin-cat-fold .chev{transition:none}}
+.fin-chart-fold,.fin-cat-fold{background:var(--card);border-radius:var(--radius-card,20px);padding:16px;margin:0 20px 14px}
+.fin-chart-fold>summary,.fin-cat-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;min-height:44px;font-weight:700;font-size:1.05rem}
+#fin-categorias{scroll-margin-top:12px}
+@media (max-width:360px){.home-week{margin-inline:2px;padding-inline:0}.home-week .week-fold summary{padding-inline:14px}}
+
+/* v262 */
+#app .home-coming-row{padding-block:6px;row-gap:0}
+#app .home-coming-row .title{line-height:1.15}
+#app .home-coming-row .detail{line-height:1.18}
+#app .home-coming-row .amount{line-height:1.15}
+
+/* v263 */
+button.settings-status-row{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.ajustes-version{text-align:center;color:var(--muted);font-size:.85rem;margin:18px 0 8px}
+
+/* v264 */
+body .sheet{--sheet-radius:28px;--sheet-pad:20px;border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
+.sheet .sheet-row,.sheet .menu-item{min-height:52px}
+body .sheet input[type="date"],body .sheet input[type="time"]{box-sizing:border-box;min-width:0;max-width:100%}
+.sheet .btn[id$="-save"]{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.sheet h2{letter-spacing:-.01em}
+
+/* v265 */
+.empty{text-align:center;padding:20px 16px}
+.empty .empty-title{font-weight:700}
+.search-suggests{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.search-suggest{min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--accent);font-weight:650;border:0}
+.home-month-empty{margin:10px 0 0}
+
+/* v266 */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+details>summary{min-height:44px}
+html[data-theme="light"] .fin-tile{background:var(--surface2)}
+html[data-theme="light"] .add-tile,html[data-theme="light"] .search-suggest{background:var(--surface);box-shadow:inset 0 0 0 1px var(--hairline)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+/* v267 */
+html{--card:var(--surface);--radius-card:20px;}
+#app .card{border-radius:var(--radius-card)}
+.amount,.fin-tile-value,.fvalue{font-variant-numeric:tabular-nums}
+.hero-cents{font-size:.62em;font-weight:700}
+#app .pos{color:var(--ok)}
+#app .neg{color:var(--danger)}
+.card .svg-ico,.sheet .svg-ico{stroke-width:2}
+button.card:active,.set-link:active{opacity:.72}
+button.card,.set-link{transition:transform .15s ease}
+#app .fin-chart-bar{border-radius:6px 6px 0 0}
+@media (prefers-reduced-motion:reduce){button.card:active,.set-link:active{transform:none}}
+
+/* v268 */
+@media (max-width:360px){#app .home-week{margin-inline:-6px;padding-inline:0}#app .home-week .week-strip{gap:1px}}
+
+/* v270 */
+/* Hoja de dinero: hijos sin encoger; importe acotado por ancho. */
+.movement-sheet .sheet-scroll>*{flex:none}
+.movement-sheet .movement-fields .sheet-row select,.movement-sheet .movement-fields .sheet-row input{min-height:44px}
+#q-results .title,#q-results .detail{display:block}
+.sheet-head h2{font-size:max(12px,min(1.25rem,5.2vw));overflow-wrap:normal}
+button[data-action="fin-chart-month"]{position:relative}
+button[data-action="fin-chart-month"]::after{content:"";position:absolute;inset:0 -10px}
+button[data-action="fin-chart-month"].active{color:var(--accent);font-weight:700}
+.aname-main{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+/* v272: sin relleno fantasma de 84px (pie fuera del scroll). */
+.sheet.movement-sheet:has(> .sheet-foot) .sheet-scroll{padding-bottom:8px}
+@media (max-height:740px){
+  .movement-sheet .movement-fields .sheet-row{padding-block:2px}
+  .movement-sheet .quick-amounts{grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 8px}
+  .movement-sheet .quick-amounts button{padding-inline:2px;font-size:max(12px,min(.95rem,3.8vw))}
+  .movement-sheet #m-opening-warn{margin-block:0}
+  .movement-sheet .segmented{padding:2px}
+  .movement-sheet .movement-fields .sheet-row>span:first-child{line-height:1.1}
+}
+#tabbar .tab.add-pressing .ico{transform:scale(.92);transition:transform .16s var(--ease-out)}
+.segmented button:active{transform:none}
+
+.home-account-tile{appearance:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:64px;width:100%}
+.home-account-tile .fin-tile-label .svg-ico{width:14px;height:14px;margin-left:auto;color:var(--dim)}
+.home-account-tile:active{opacity:.72}
+.home-total-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline)}
+.home-total-label{font-size:max(12px,min(.9375rem,4.4vw));font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.home-total-value{font-size:max(12px,min(1.625rem,8.5vw));font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.home-total-value.neg{color:var(--danger)}
+
+/* v283 · texto grande extremo (320/r28): las palabras no se parten a
+   mitad; la columna de texto envuelve por palabras y las etiquetas de
+   semanas se acotan por ancho de columna. */
+.row .grow,.set-row .grow{min-width:0}
+.row .title,.row .detail,.set-title,.set-detail{overflow-wrap:break-word;hyphens:none}
+.bars.weeks .lab{font-size:max(12px,min(var(--fs-xs),3.4vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* v284 · Resumen mensual del año (Adri): filas mes a mes bajo la
+   gráfica; importe acotado por ancho para que el € no se corte a
+   texto grande en 320, detalle que envuelve sin solapar. */
+.year-months{padding-top:16px;padding-bottom:8px}
+.year-month-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;padding:10px 0;border-top:1px solid var(--hairline)}
+.chart-head + .year-month-row{border-top:0}
+.year-month-name{font-weight:600;font-size:max(12px,min(1rem,5vw));min-width:0;overflow-wrap:anywhere}
+.year-month-amount{font-weight:700;font-variant-numeric:tabular-nums;font-size:max(12px,min(1.0625rem,5.2vw));white-space:nowrap;text-align:right}
+.year-month-detail{grid-column:1/-1;color:var(--dim);font-size:max(12px,min(.875rem,4.4vw));line-height:1.35;overflow-wrap:anywhere}
+.year-month-row.current .year-month-name{color:var(--accent)}
+.year-months .chart-head{flex-wrap:wrap;row-gap:2px}
+.year-months .chart-head h2{font-size:max(12px,min(1.25rem,6vw));overflow-wrap:normal;word-break:normal}
+.year-months .chart-total{font-size:max(12px,min(.875rem,4.4vw))}
+
+/* v285/v288 · banda anti-degradado: fija, todo ancho, opaca,
+   sin gate standalone; WebKit no pinta su blur de borde. */
+#top-edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),18px);background:#000;z-index:47;pointer-events:auto;visibility:visible;opacity:1;transform:none}
+html[data-theme="light"] #top-edge{background:#f2f2f7}
+
+/* v289/v293 · fundido título ligado a scroll. */
+body.compact-in #compact-bar,body.scrolled #compact-bar{visibility:visible}
+body.scrolled #compact-bar{transform:none;pointer-events:auto}
+body.compact-in header.top{pointer-events:none}
+
+/* v290 · velo del pop sobre la vista que entra; filas resaltan sin encogerse. */
+.page>.push-dim{position:absolute;inset:0;z-index:5;pointer-events:none}
+.row:active,.menu-item:active,.account-row:active{background:var(--surface3)}
+.fin-chip .chev{transition:transform 300ms var(--ease-ios)}
+@keyframes switch-flip-on{from{transform:translateX(0)}to{transform:translateX(20px)}}
+@keyframes switch-flip-off{from{transform:translateX(20px)}to{transform:translateX(0)}}
+.switch-flip-on::after{animation:switch-flip-on 250ms var(--spring-soft)}
+.switch-flip-off::after{animation:switch-flip-off 250ms var(--spring-soft)}
+@keyframes activity-spin{to{transform:rotate(360deg)}}
+.sync-pill::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--dim);animation:activity-spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.sync-pill::before{animation:none}}
+.cb-back{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:600;min-height:44px}
+.cb-spacer{width:76px;flex:none}
+@keyframes day-in-next{from{opacity:.35;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes day-in-prev{from{opacity:.35;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+.sheet.day-swap-next .sheet-scroll{animation:day-in-next 300ms var(--ease-ios)}
+.sheet.day-swap-prev .sheet-scroll{animation:day-in-prev 300ms var(--ease-ios)}
+@media (prefers-reduced-motion:reduce){.sheet.day-swap-next .sheet-scroll,.sheet.day-swap-prev .sheet-scroll{animation:none}}
+
+/* v292: mientras algo se mueve (push/pop, hoja, plegable) la barra no
+   repinta backdrop-filter sobre contenido en movimiento en cada frame;
+   fondo casi opaco del mismo tono, sin cambio visible de material. */
+body.nav-animating #tabbar,body.sheet-open #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] body.nav-animating #tabbar,html[data-theme="light"] body.sheet-open #tabbar,html[data-theme="light"] body.fold-animating #tabbar{background:rgba(248,248,248,.94)}
+
+/* v293 · Rendimiento: lo fuera de pantalla no se pinta ni se mide en
+   cada apertura; el tamaño intrínseco auto recuerda el real tras la
+   primera pintura para no dar saltos de scroll. */
+#app .cal-panel.side{content-visibility:auto;contain-intrinsic-size:auto 420px}
+body.scrolling #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] body.scrolling #tabbar{background:rgba(248,248,248,.94)}
+body.sheet-dragging .context-menu,body.sheet-animating .context-menu{background:rgba(44,44,46,.97);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
+
+/* v294: vistas precalentadas montadas fuera de pantalla (layout ya hecho, inertes) */
+/* v294: resaltado al tocar inmediato, como iOS (sin fundido de entrada) */
+.row:active,.menu-item:active,.set-row:active,#tabbar .tab:active{transition-duration:0s}
+
+/* v298 iOS + keep-alive · v303 rasterizado de verdad: con
+   visibility:hidden WebKit no rasteriza la capa y al mostrarla
+   pagaba DOM→paint 42 ms (sonda v302 de Adri). Capa visible con
+   opacidad casi 0 bajo la página activa opaca, misma geometría
+   (inset/padding idénticos), inert + aria-hidden en el DOM: no se
+   ve, no se toca, no se anuncia, pero sus tiles ya están pintados
+   y cambiar de pestaña es componer, no rasterizar. Sin will-change
+   por página (memoria de capas acotada: máx. 10 retenidas). */
+.nav-keepalive{position:absolute;inset:0;height:100dvh;overflow:hidden;pointer-events:none;z-index:0;opacity:.01;contain:layout paint style}
+.nav-keepalive .keepalive-page{position:absolute;inset:0;overflow:hidden;transform:translateZ(0);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.page.active-page:not(.push-in):not(.pop-in):not(.edge-drag){position:relative;z-index:1;background:var(--bg);transform:translateZ(0)}
+.early-pressed{transition-duration:0s}
+button.early-pressed,.row.early-pressed,summary.early-pressed{background:var(--surface3)}
+body.motion-animating #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] body.motion-animating #tabbar{background:rgba(248,248,248,.94)}
+[data-home-section="week"],[data-home-section="coming"],[data-home-section="soft"],.cal-year-fold{content-visibility:auto;contain-intrinsic-size:auto 320px}
+details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout paint;will-change:clip-path,transform,opacity}
+.fold-flip{will-change:transform}
+
