@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   buildAuthorizationRequest, evaluateLegacyInventory,
 } from '../experimental/ledger-legacy-inventory.js';
-import { ledgerAccountKey } from '../ledger-rollout.js';
+import { ledgerAccountKey } from '../experimental/ledger-rollout.js';
 
 const account = {
   projectRef: 'goczmevlwvinnbhzgpyf',
@@ -158,7 +158,7 @@ test('paquete se niega con otra cuenta/proyecto, scopes extra o caducidad larga'
 });
 
 test('aislamiento: inventario/autorización no se conectan a UI ni a sync', () => {
-  for (const file of ['sync-ui.js', 'app.js', 'ledger-observe.js', 'sw.js']) {
+  for (const file of ['sync-ui.js', 'app.js', 'experimental/ledger-observe.js', 'sw.js']) {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.ok(!src.includes('ledger-legacy-inventory'), file);
   }

@@ -27,8 +27,8 @@ pide fresco con `getState()`).
   `bench.mjs`); la suite E2E con Playwright vive en `tests/e2e/`.
 - `experimental/` — ledger por tombstones **no activo**: ningún módulo
   de runtime lo importa y moverlo ahí no lo activa (ver su README).
-  La observación del ledger (`ledger-observe.js` y compañía) sigue en
-  la raíz, servida, en modo observación.
+  Desde aine-v314 (Fase 4a) también viven ahí los seis módulos de
+  observación del ledger, retirados del runtime con OK de Adri.
 - `docs/` — diseño del ledger (`tombstone-ledger-*.md`,
   `ledger-*.md`), propuestas y la copia documentada del workflow
   de Pages (`pages-workflow.yml`).

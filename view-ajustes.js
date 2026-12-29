@@ -100,7 +100,7 @@ const edgeDiagnostics = () => {
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createViewAjustes(ctx) {
   const { getState, prefs, header, vacMode, today, dias, corrupt, safeGet,
-    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, ledgerObservationText, hasLegacyCopy, getSubView, readPerfLog } = ctx;
+    syncStatusText, syncClient, localHolidayEntries, readHistory, readErrorLog, gesturesOff, autoBackupInfo, e2eState, hasLegacyCopy, getSubView, readPerfLog } = ctx;
   // ---------- Ajustes ----------
   function renderAjustes() {
     const s = getState().settings;
@@ -278,7 +278,6 @@ export function createViewAjustes(ctx) {
         <div class="set-fold flush"><details class="privacy-fold adv-fold">
           <summary>Modo diagnóstico${chev}</summary>
           ${row('pulse', 'gray', 'Tombstones', `${(getState().tombstones||[]).length + (getState().entryTombstones||[]).length} registros · ${JSON.stringify(getState().tombstones||[]).length + JSON.stringify(getState().entryTombstones||[]).length} caracteres (sin purga)`)}
-          ${row('pulse', 'gray', 'Sincronización ledger', ledgerObservationText ? ledgerObservationText() : 'Ledger: observación no disponible.')}
           ${hasLegacyCopy?.() ? action('delete-legacy-copy', 'Borrar copia antigua de Argent', 'danger') : ''}
         </details></div>`);
     const errores = readErrorLog ? readErrorLog() : [];

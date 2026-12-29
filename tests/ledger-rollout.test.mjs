@@ -5,7 +5,7 @@ import {
   LEDGER_GATES, authLifecycleAllowsSync, defaultLedgerAccountConfig,
   evaluateLedgerRollout, initialAuthLifecycle, ledgerAccountKey,
   reduceAuthLifecycle, transitionLedgerPhase,
-} from '../ledger-rollout.js';
+} from '../experimental/ledger-rollout.js';
 
 const account = {
   projectRef: 'goczmevlwvinnbhzgpyf',
@@ -146,9 +146,9 @@ test('Auth: fallos de login/refresh cierran sesión y bloquean E2E', () => {
     ['signed-out', null, false]);
 });
 
-test('observación: ledger-rollout entra solo vía ledger-observe, sin escritura', () => {
+test('observación: ledger-rollout solo en experimental vía ledger-observe, fuera del runtime', () => {
   const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  assert.match(read('ledger-observe.js'), /ledger-rollout/);
+  assert.match(read('experimental/ledger-observe.js'), /ledger-rollout/);
   assert.doesNotMatch(read('app.js'), /ledger-rollout/);
-  assert.match(read('sw.js'), /'ledger-rollout\.js'/);
+  assert.doesNotMatch(read('sw.js'), /'ledger-rollout\.js'/);
 });

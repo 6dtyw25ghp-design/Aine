@@ -182,9 +182,10 @@ test('v195 · Ajustes: índice iOS con subpantallas push y Avanzado oculto', () 
   assert.match(ajustesHtml(st, 'cuenta'), /Sin cuenta|Sesión iniciada/);
   assert.match(ajustesHtml(st, 'apariencia'), /Gestos avanzados/); // v250 P2-20
   const avanzado = ajustesHtml(st, 'avanzado');
-  for (const t of ['Diagnóstico', 'Tombstones', 'Sincronización ledger',
+  for (const t of ['Diagnóstico', 'Tombstones',
     'Registro de errores', 'Últimas acciones'])
     assert.ok(avanzado.includes(t), `Avanzado: ${t}`);
+  assert.ok(!avanzado.includes('Sincronización ledger'), 'v314: fila ledger retirada');
   for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado'])
     assert.match(ajustesHtml(st, sub), /data-action="pop-view"/, `${sub}: volver`);
 });
@@ -199,6 +200,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v314'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v314'/);
 });

@@ -21,6 +21,6 @@ test('v268-2 · tira semanal a 320 con celdas ≥44', () => {
 });
 
 test('v268-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v314'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v314$/m);
 });

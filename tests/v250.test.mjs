@@ -158,7 +158,7 @@ test('v250 P2-20 · jerga tras modo diagnóstico; Gestos en Apariencia', () => {
   assert.doesNotMatch(adv, /Gestos avanzados/);
   const foldAt = adv.indexOf('Modo diagnóstico');
   assert.ok(foldAt >= 0 && foldAt < adv.indexOf('Tombstones'));
-  assert.ok(foldAt < adv.indexOf('Sincronización ledger'));
+  assert.ok(!adv.includes('Sincronización ledger'), 'v314: fila ledger retirada');
   assert.ok(foldAt < adv.indexOf('Borrar copia antigua de Argent'));
   assert.doesNotMatch(ajustesHtml(st, 'datos'), /Borrar copia antigua de Argent/);
 });

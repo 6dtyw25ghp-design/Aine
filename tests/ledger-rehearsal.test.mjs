@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { evaluateAccountRehearsal } from '../experimental/ledger-rehearsal.js';
-import { ledgerAccountKey } from '../ledger-rollout.js';
+import { ledgerAccountKey } from '../experimental/ledger-rollout.js';
 
 const account = {
   projectRef: 'goczmevlwvinnbhzgpyf',
@@ -130,11 +130,11 @@ test('la autorización nunca se infiere del ensayo', () => {
 });
 
 test('aislamiento: el ensayo no se conecta a UI ni a sync', () => {
-  for (const file of ['sync-ui.js', 'app.js', 'ledger-observe.js', 'sw.js']) {
+  for (const file of ['sync-ui.js', 'app.js', 'experimental/ledger-observe.js', 'sw.js']) {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.ok(!src.includes('ledger-rehearsal'), `${file} no debe importar el ensayo`);
   }
-  const observe = readFileSync(new URL('../ledger-observe.js', import.meta.url), 'utf8');
+  const observe = readFileSync(new URL('../experimental/ledger-observe.js', import.meta.url), 'utf8');
   assert.ok(observe.includes('backupVerified: false'));
   assert.ok(observe.includes('rollbackVerified: false'));
   assert.ok(observe.includes('legacyClientsCutOver: false'));

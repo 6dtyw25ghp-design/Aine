@@ -20,8 +20,8 @@ export const ledgerRolloutScenarios = [
       const setup = async target => target.evaluate(async account => {
         const [{ LEDGER_GATES }, { createLedgerRolloutStore,
           ledgerRolloutStorageKey }] = await Promise.all([
-          import(new URL('ledger-rollout.js', location.href).href),
-          import(new URL('ledger-rollout-store.js', location.href).href),
+          import(new URL('experimental/ledger-rollout.js', location.href).href),
+          import(new URL('experimental/ledger-rollout-store.js', location.href).href),
         ]);
         localStorage.removeItem(ledgerRolloutStorageKey(account));
         window.__aineRollout = {
@@ -60,8 +60,8 @@ export const ledgerRolloutScenarios = [
       const afterReload = await page.evaluate(async ({ account, other }) => {
         const [{ LEDGER_GATES }, { createLedgerRolloutStore,
           ledgerRolloutStorageKey }] = await Promise.all([
-          import(new URL('ledger-rollout.js', location.href).href),
-          import(new URL('ledger-rollout-store.js', location.href).href),
+          import(new URL('experimental/ledger-rollout.js', location.href).href),
+          import(new URL('experimental/ledger-rollout-store.js', location.href).href),
         ]);
         const store = createLedgerRolloutStore();
         const gates = Object.fromEntries(LEDGER_GATES.map(gate => [gate, true]));

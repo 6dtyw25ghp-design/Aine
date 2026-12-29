@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createLedgerSyncObserver } from '../ledger-sync-observer.js';
-import { LEDGER_GATES, ledgerAccountKey } from '../ledger-rollout.js';
+import { createLedgerSyncObserver } from '../experimental/ledger-sync-observer.js';
+import { LEDGER_GATES, ledgerAccountKey } from '../experimental/ledger-rollout.js';
 
 const projectRef = 'goczmevlwvinnbhzgpyf';
 const userId = 'a1000000-0000-4000-8000-000000000001';
@@ -256,9 +256,9 @@ test('cambios durante capabilities descartan la decisión escribible obsoleta', 
   }
 });
 
-test('observación: ledger-sync-observer entra solo vía ledger-observe, sin escritura', () => {
+test('observación: ledger-sync-observer solo en experimental vía ledger-observe, fuera del runtime', () => {
   const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  assert.match(read('ledger-observe.js'), /ledger-sync-observer/);
+  assert.match(read('experimental/ledger-observe.js'), /ledger-sync-observer/);
   assert.doesNotMatch(read('app.js'), /ledger-sync-observer/);
-  assert.match(read('sw.js'), /'ledger-sync-observer\.js'/);
+  assert.doesNotMatch(read('sw.js'), /'ledger-sync-observer\.js'/);
 });

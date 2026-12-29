@@ -1,3 +1,22 @@
+## aine-v306 · Estrecho 195 con fuentes anchas: Finanzas y Ajustes
+
+Hecho:
+- Causa del único rojo E2E Chromium en Actions: a 195 px con
+  DejaVu Sans (sans-serif de CI Linux), el summary de «Vencidos»
+  en Finanzas empujaba su chevron 8 px fuera del body. Los
+  plegables ahora envuelven título/recuento/chevron cuando no
+  caben, sin enmascarar con overflow y sin cambiar el ancho
+  normal; las líneas de totales envuelven igual.
+- Ajustes a 195 px y raíz 19 desbordaba 17 px por el chevron
+  de «Última copia exportada»: su texto ahora puede encoger
+  como en el resto de filas, sin mover nada a ancho normal.
+- Escenario E2E nuevo con fuente ancha a raíz 16 y 19 que
+  exige Finanzas y Ajustes sin desborde y chevrones dentro.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente; verde de Actions y
+  Pages sirviendo v306 se verifican tras publicar.
+
 ## aine-v305 · Márgenes CI con fuentes anchas
 
 Hecho:

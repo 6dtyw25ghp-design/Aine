@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('v310 · versión aine-v313', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
+test('v310 · versión aine-v314', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v314'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v314'/);
 });
 
 test('v310 · transition espera asentamiento dentro del lock antes de leer', () => {
-  const src = read('ledger-rollout-store.js');
+  const src = read('experimental/ledger-rollout-store.js');
   assert.match(src, /settleMs[\s\S]*?: 300;/);
   const lockAt = src.indexOf('locks.request');
   const settleAt = src.indexOf('setTimeout(resolve, settleMs)');

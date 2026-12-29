@@ -16,13 +16,16 @@ necesitando el OK explícito de Adri y los gates de
 - `ledger-auth-lifecycle.js`, `ledger-batches.js`, `ledger-commit.js`,
   `ledger-coordinator.js`, `ledger-legacy-inventory.js`,
   `ledger-queue-runner.js`, `ledger-read.js`, `ledger-rehearsal.js`.
+- Observación retirada del runtime en aine-v314 (Fase 4a, OK de Adri):
+  `ledger-capabilities.js`, `ledger-observe.js`, `ledger-queue.js`,
+  `ledger-rollout.js`, `ledger-rollout-store.js`,
+  `ledger-sync-observer.js`. Sin fila de diagnóstico en Ajustes;
+  datos locales huérfanos (flag, config, IndexedDB de cola) no se
+  borran. El adaptador RPC de `sync.js` y el cifrado de lotes de
+  `crypto.js` quedan intactos: sacarlos sería otra decisión.
 
 Los cubren sus tests en `tests/ledger-*.test.mjs` (importan desde
-`../experimental/`) y el harness PostgreSQL de CI. `ledger-legacy-inventory.js`
-y `ledger-rehearsal.js` importan `../ledger-rollout.js`, que sigue en
-la raíz porque la observación del ledger sí está en la app
-(`ledger-observe.js`, `ledger-sync-observer.js`, `ledger-rollout.js`,
-`ledger-rollout-store.js`, `ledger-capabilities.js`, `ledger-queue.js`).
+`../experimental/`) y el harness PostgreSQL de CI.
 
 Diseño completo en [`docs/`](../docs/): `tombstone-ledger-*.md` y
 `ledger-*.md`.

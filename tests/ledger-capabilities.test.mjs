@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { negotiateLedgerCapabilities } from '../ledger-capabilities.js';
+import { negotiateLedgerCapabilities } from '../experimental/ledger-capabilities.js';
 
 const USER = '94000000-0000-4000-8000-000000000001';
 const OTHER = '95000000-0000-4000-8000-000000000001';
@@ -72,11 +72,11 @@ test('capabilities: errores de red se propagan sin inventar estado', async () =>
   }), /red interrumpida/);
 });
 
-test('observación: capabilities entra solo vía ledger-observe, sin escritura', () => {
+test('observación: capabilities solo en experimental vía ledger-observe, fuera del runtime', () => {
   const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  assert.match(read('ledger-observe.js'), /ledger-capabilities/);
+  assert.match(read('experimental/ledger-observe.js'), /ledger-capabilities/);
   assert.doesNotMatch(read('app.js'), /ledger-capabilities/);
-  assert.match(read('sw.js'), /'ledger-capabilities\.js'/);
+  assert.doesNotMatch(read('sw.js'), /'ledger-capabilities\.js'/);
 });
 
 test('capabilities: la misma cuenta UUID con distinta capitalización no es cambio de sesión', async () => {

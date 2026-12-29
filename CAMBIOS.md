@@ -1,5 +1,26 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v314
+
+## Fase 4a: ledger fuera del runtime
+
+Hecho:
+- Con OK de Adri, los seis módulos de observación del ledger
+  (capabilities, observe, queue, rollout, rollout-store,
+  sync-observer) se mueven a `experimental/`: fuera de imports,
+  ASSETS, modulepreload y `dist/`; fila «Sincronización ledger»
+  de Diagnóstico eliminada. Reachability fija que ningún
+  `ledger-*` vuelve al bundle sin decisión expresa.
+- Sin cambios visibles salvo esa fila; cifras, formato,
+  sincronización, cifrado, SQL y barra intactos. Datos locales
+  huérfanos no se borran; adaptador RPC y cifrado de lotes
+  intactos; piloto/migración/grants sin activar.
+- Fases 4b–4d y 5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 # Cambios · aine-v313
 
 ## Fase 3: Finanzas operativa e Informes
@@ -127,24 +148,3 @@ Hecho:
 Parcial:
 - Veredicto iPhone pendiente; CI WebKit se verifica tras
   publicar.
-
-# Cambios · aine-v306
-
-## Estrecho 195 con fuentes anchas: Finanzas y Ajustes
-
-Hecho:
-- Causa del único rojo E2E Chromium en Actions: a 195 px con
-  DejaVu Sans (sans-serif de CI Linux), el summary de «Vencidos»
-  en Finanzas empujaba su chevron 8 px fuera del body. Los
-  plegables ahora envuelven título/recuento/chevron cuando no
-  caben, sin enmascarar con overflow y sin cambiar el ancho
-  normal; las líneas de totales envuelven igual.
-- Ajustes a 195 px y raíz 19 desbordaba 17 px por el chevron
-  de «Última copia exportada»: su texto ahora puede encoger
-  como en el resto de filas, sin mover nada a ancho normal.
-- Escenario E2E nuevo con fuente ancha a raíz 16 y 19 que
-  exige Finanzas y Ajustes sin desborde y chevrones dentro.
-
-Parcial:
-- Veredicto iPhone de Adri pendiente; verde de Actions y
-  Pages sirviendo v306 se verifican tras publicar.

@@ -34,7 +34,7 @@ import { reconcileLedgerCommit } from '../../experimental/ledger-coordinator.js'
 import { readLedgerConsistent } from '../../experimental/ledger-read.js';
 import { evaluateAccountRehearsal } from '../../experimental/ledger-rehearsal.js';
 import { LEDGER_GATES, evaluateLedgerRollout, ledgerAccountKey,
-  transitionLedgerPhase } from '../../ledger-rollout.js';
+  transitionLedgerPhase } from '../../experimental/ledger-rollout.js';
 
 const stable = value => {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;

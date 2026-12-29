@@ -1,6 +1,6 @@
 {
-  "version": "aine-v313",
-  "hash": "5697e1fd7078a6c1",
+  "version": "aine-v314",
+  "hash": "85e5a75ad53de0a0",
   "files": [
     "actions.js",
     "app.js",
@@ -22,12 +22,6 @@
     "index.html",
     "ios.css",
     "keypad.js",
-    "ledger-capabilities.js",
-    "ledger-observe.js",
-    "ledger-queue.js",
-    "ledger-rollout-store.js",
-    "ledger-rollout.js",
-    "ledger-sync-observer.js",
     "manifest-light.webmanifest",
     "manifest.webmanifest",
     "migrations.js",

@@ -4,7 +4,7 @@
 // evidencia declarada de clientes y, si ensayo + inventario están
 // completos para la misma cuenta/proyecto, prepara el texto exacto que
 // Adri tendría que confirmar explícitamente por separado.
-import { ledgerAccountKey } from '../ledger-rollout.js';
+import { ledgerAccountKey } from './ledger-rollout.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_CLIENT_AGE = 30 * DAY;

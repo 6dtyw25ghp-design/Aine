@@ -11,7 +11,7 @@
 import {
   LEDGER_GATES, evaluateLedgerRollout, ledgerAccountKey,
   transitionLedgerPhase,
-} from '../ledger-rollout.js';
+} from './ledger-rollout.js';
 
 const SHA256 = /^[0-9a-f]{64}$/i;
 const MAX_BACKUP_AGE = 7 * 24 * 60 * 60 * 1000;

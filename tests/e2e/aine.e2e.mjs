@@ -1268,7 +1268,7 @@ export const scenarios = [
         req.onsuccess = resolve; req.onerror = () => reject(req.error);
         req.onblocked = () => reject(new Error('DB E2E bloqueada'));
       });
-      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { createLedgerQueue } = await import('/experimental/ledger-queue.js');
       const queue = createLedgerQueue({ dbName });
       const operation = {
         kind: 'commit',
@@ -1315,7 +1315,7 @@ export const scenarios = [
 
     await page.reload();
     const afterReload = await page.evaluate(async () => {
-      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { createLedgerQueue } = await import('/experimental/ledger-queue.js');
       const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
       const userId = '71000000-0000-4000-8000-000000000001';
       const rows = await queue.list(userId);
@@ -1336,7 +1336,7 @@ export const scenarios = [
       'el acknowledge conserva el cuerpo confirmado para auditoría durable');
 
     const reset = await page.evaluate(async () => {
-      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { createLedgerQueue } = await import('/experimental/ledger-queue.js');
       const queue = createLedgerQueue({ dbName: 'aine-ledger-queue-e2e' });
       const op = { kind: 'reset', id: '75000000-0000-4000-8000-000000000001',
         userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000001 };
@@ -1354,7 +1354,7 @@ export const scenarios = [
         req.onsuccess = resolve; req.onerror = () => reject(req.error);
         req.onblocked = () => reject(new Error('DB race E2E bloqueada'));
       });
-      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { createLedgerQueue } = await import('/experimental/ledger-queue.js');
       const a = createLedgerQueue({ dbName }), b = createLedgerQueue({ dbName });
       const same = { kind: 'reset', id: '76000000-0000-4000-8000-000000000001',
         userId: '71000000-0000-4000-8000-000000000001', accountEpoch: 3, createdAt: 1797500000002 };
@@ -1385,7 +1385,7 @@ export const scenarios = [
     // Ciclo real de preparación E2E -> cifrado -> IndexedDB -> recarga.
     const prepared = await page.evaluate(async () => {
       const { createE2ESession, encryptWithSession, decryptLedgerBatch } = await import('/crypto.js');
-      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { createLedgerQueue } = await import('/experimental/ledger-queue.js');
       const { enqueueLedgerCommit } = await import('/experimental/ledger-commit.js');
       const userId = '71000000-0000-4000-8000-000000000001';
       const session = await createE2ESession('browser durable commit integration passphrase');
@@ -1416,7 +1416,7 @@ export const scenarios = [
     assert.deepEqual(prepared.decoded, [[{ c: 'accounts', id: 'deleted-account', at: 20 }]]);
     await page.reload();
     const durableCommit = await page.evaluate(async id => {
-      const { createLedgerQueue } = await import('/ledger-queue.js');
+      const { createLedgerQueue } = await import('/experimental/ledger-queue.js');
       const queue = createLedgerQueue({ dbName: 'aine-ledger-commit-e2e' });
       return queue.get(id, '71000000-0000-4000-8000-000000000001');
     }, prepared.result.id);
@@ -1425,7 +1425,7 @@ export const scenarios = [
     await ctx.close();
   }],
 
-  ['piloto ledger en observación: diagnóstico legacy sin RPC, rollback y reapertura',
+  ['ledger retirado del runtime: sin fila de diagnóstico ni RPC, flag huérfano intacto',
   async (browser, baseURL) => {
     const session = { access_token: 'e2e-access-token',
       expires_at: Date.now() + 3600_000,
@@ -1456,27 +1456,11 @@ export const scenarios = [
       await pg.waitForTimeout(200);
     };
     const esperaDiag = async (pg, texto, fase) => {
-      try {
-        // La observación puede terminar con una hoja abierta y su
-        // repintado se salta a propósito: re-entrar en Ajustes lo pinta.
-        for (let i = 0; i < 4; i++) {
-          try { await waitText(pg, texto); return; }
-          catch {
-            await pg.evaluate(() =>
-              document.querySelector('#tab-hoy')?.click());
-            await pg.waitForTimeout(300);
-            await pg.evaluate(() =>
-              document.querySelector('#tab-ajustes')?.click());
-            await pg.waitForTimeout(450);
-            await pg.locator('.set-link[data-action="push-view"][data-v="avanzado"]').click();
-            await pg.waitForTimeout(450);
-            await pg.evaluate(() => { const d = [...document.querySelectorAll('details')]
-              .find(x => x.textContent.includes('Modo diagnóstico')); if (d) d.open = true; });
-            await pg.waitForTimeout(200);
-          }
-        }
-        await waitText(pg, texto);
-      }
+      // v314: la fila ya no existe; texto es lo que NO debe aparecer.
+      const app = await pg.evaluate(() =>
+        document.querySelector('#app')?.innerText || '');
+      if (!app.includes(texto)) return;
+      try { throw new Error('sigue presente'); }
       catch (e) {
         const diag = await pg.evaluate(() => ({
           app: (document.querySelector('#app')?.innerText || '').slice(-1500),
@@ -1488,7 +1472,7 @@ export const scenarios = [
     };
     await page.waitForTimeout(800);
     await ajustes(page);
-    await esperaDiag(page, 'observación legacy', 'inicial');
+    await esperaDiag(page, 'Sincronización ledger', 'inicial');
     assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
       `observación sin RPC ledger: ${supabaseCalls.join(', ')}`);
     // Rollback por flag: tras recargar, observación desactivada.
@@ -1499,7 +1483,8 @@ export const scenarios = [
       document.querySelector('#app')?.innerText.trim().length > 0);
     await page.waitForTimeout(500);
     await ajustes(page);
-    await esperaDiag(page, 'observación desactivada (rollback)', 'rollback');
+    await esperaDiag(page, 'Sincronización ledger', 'rollback');
+    assert.equal(await page.evaluate(() => localStorage.getItem('aine-ledger-observe-v1')), 'off', 'flag huérfano no se borra');
     // Quitar el flag y cerrar/reabrir pestaña: vuelve a observar legacy.
     await page.evaluate(() =>
       localStorage.removeItem('aine-ledger-observe-v1'));
@@ -1512,7 +1497,7 @@ export const scenarios = [
       document.querySelector('#app')?.innerText.trim().length > 0);
     await page2.waitForTimeout(800);
     await ajustes(page2);
-    await esperaDiag(page2, 'observación legacy', 'reapertura');
+    await esperaDiag(page2, 'Sincronización ledger', 'reapertura');
     assert.ok(!supabaseCalls.some(c => c.includes('/rpc/')),
       `sin RPC ledger tras reapertura: ${supabaseCalls.join(', ')}`);
     assert.deepEqual(errors, []);

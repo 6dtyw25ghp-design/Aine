@@ -98,13 +98,14 @@ test('v198 · 2: ledger no activo en experimental/, sin activar', () => {
       .includes(`'../experimental/${f}'`), `tests/${name} importa experimental/`);
   }
   assert.ok(exists('experimental/README.md'), 'experimental/README.md');
-  // La observación sigue en la raíz, servida y precargada.
+  // v314: la observación también vive en experimental/, fuera del bundle.
   const index = read('index.html');
   const sw = read('sw.js');
   for (const f of OBSERVE) {
-    assert.ok(exists(f), `${f} sigue en raíz`);
-    assert.ok(index.includes(`modulepreload" href="${f}"`), `${f} precargado`);
-    assert.ok(sw.includes(`'${f}'`), `${f} en ASSETS`);
+    assert.ok(!exists(f), `${f} fuera de raíz`);
+    assert.ok(exists(`experimental/${f}`), `experimental/${f} existe`);
+    assert.ok(!index.includes(`modulepreload" href="${f}"`), `${f} sin precarga`);
+    assert.ok(!sw.includes(`'${f}'`), `${f} fuera de ASSETS`);
   }
   // El E2E que ejercita el commit apunta a experimental/.
   assert.ok(read('tests/e2e/aine.e2e.mjs')
@@ -154,7 +155,7 @@ test('v198 · 4: docs del ledger en docs/, CHANGELOG archivado, README corto', (
 });
 
 test('v198 · versión y caché aine-v198', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
-  assert.match(read('sw.js'), /const CACHE = 'aine-v313'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v314'/);
+  assert.match(read('sw.js'), /const CACHE = 'aine-v314'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v314$/m);
 });

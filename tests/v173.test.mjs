@@ -23,12 +23,13 @@ test('v173 · build: dist solo lleva runtime, sin muertos ni tests', async () =>
     'ledger-coordinator.js', 'ledger-commit.js', 'tests', 'docs',
     'CHANGELOG.md', 'CAMBIOS.md', 'schema.sql'])
     assert.ok(!files.includes(dead), `${dead} fuera de dist`);
-  // El ledger en observación sigue en el bundle: retirarlo es 3.2 y
-  // necesita OK de Adri, esta fase no lo ejecuta.
+  // v314: con OK de Adri el ledger salió del bundle (Fase 4a).
   for (const keep of ['index.html', 'app.js', 'sw.js', 'styles.css',
     'ios.css', 'manifest.webmanifest', 'icon-512.png',
-    'ledger-observe.js', 'ledger-queue.js'])
+    ])
     assert.ok(files.includes(keep), `${keep} dentro de dist`);
+  for (const out of ['ledger-observe.js', 'ledger-queue.js'])
+    assert.ok(!files.includes(out), `${out} fuera de dist`);
   // VERSION y huella inyectadas en el sw.js de dist.
   const version = read('constants.js').match(/VERSION = '([^']+)'/)[1];
   assert.equal(manifest.version, version);
@@ -59,12 +60,12 @@ test('v173/v227 · pipeline Pages creado por Adri, despliegue tras variable', ()
   assert.match(read('README.md'), /GitHub Actions/);
 });
 
-test('v173 · ledger: propuesta documentada, bundle intacto', () => {
+test('v173/v314 · ledger: propuesta documentada, retirado del bundle', () => {
   const doc = read('docs/fase3-ledger-bundle-propuesta.md');
   assert.match(doc, /Necesita OK de Adri/);
   assert.match(doc, /ledger-observe\.js/);
-  assert.match(read('index.html'), /modulepreload" href="ledger-observe\.js"/);
-  assert.match(read('sw.js'), /'ledger-observe\.js'/);
+  assert.doesNotMatch(read('index.html'), /modulepreload" href="ledger-observe\.js"/);
+  assert.doesNotMatch(read('sw.js'), /'ledger-observe\.js'/);
 });
 
 test('v173 · documentación: CHANGELOG manda, CAMBIOS generado', () => {

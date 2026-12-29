@@ -143,7 +143,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v313/); // v272: manuales al día
+  assert.match(doc, /aine-v314/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -171,8 +171,8 @@ test('v251 P3-30 · propuesta ledger-runtime con bytes, vuelta atrás y pérdida
   assert.match(doc, /[Vv]olver|rollback/);
   assert.match(doc, /observación/);
   assert.match(doc, /OK de Adri|pendiente de.*OK/);
-  // No retirado sin OK: sigue en ASSETS del SW.
-  assert.match(src('sw.js'), /ledger-observe\.js/);
+  // v314: retirado con OK de Adri (Fase 4a): fuera de ASSETS.
+  assert.doesNotMatch(src('sw.js'), /ledger-observe\.js/);
 });
 
 test('v251 P3-31 · capturas parametrizadas: parseo y plan sin navegador', async () => {

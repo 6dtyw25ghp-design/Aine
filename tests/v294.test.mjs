@@ -18,7 +18,7 @@ test('v294: Fluidez separa dedo, handler y primer frame; >25 y Hz', async () => 
   assert.equal(rows[0].tapToFirstMs, 8); // v303
   const mem = new Map();
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v313' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v314' });
   log.record(rows[0]);
   assert.match(perfRowsText(log.read()), /dedo en pantalla — · dedo→handler 0 ms · handler→DOM 0 ms · DOM→paint 8 ms · handler→paint 8 ms/);
   assert.match(perfRowsText(log.read()), />25 ms: 0 · >34 ms: 0 · peor 18 ms · 59 Hz/);
@@ -40,6 +40,6 @@ test('v294: navegación no captura tecleados ni segmentados salientes', () => {
 });
 
 test('v294: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v314'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v314'/);
 });

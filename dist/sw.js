@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v313';
+const CACHE = 'aine-v314';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -25,12 +25,6 @@ const ASSETS = [
   'index.html',
   'ios.css',
   'keypad.js',
-  'ledger-capabilities.js',
-  'ledger-observe.js',
-  'ledger-queue.js',
-  'ledger-rollout-store.js',
-  'ledger-rollout.js',
-  'ledger-sync-observer.js',
   'manifest-light.webmanifest',
   'manifest.webmanifest',
   'migrations.js',

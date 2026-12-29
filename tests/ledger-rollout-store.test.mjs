@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEDGER_GATES, ledgerAccountKey } from '../ledger-rollout.js';
+import { LEDGER_GATES, ledgerAccountKey } from '../experimental/ledger-rollout.js';
 import {
   createLedgerRolloutStore, ledgerRolloutStorageKey,
-} from '../ledger-rollout-store.js';
+} from '../experimental/ledger-rollout-store.js';
 
 const account = {
   projectRef: 'goczmevlwvinnbhzgpyf',

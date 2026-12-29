@@ -44,7 +44,7 @@ export const ledgerQueueScenarios = [
           tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
         });
         oldDb.close();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const before = await queue.list(USER);
         // Un commit ya confirmado conserva sus batch IDs: tampoco pueden
@@ -159,7 +159,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch, batch2, batch3 }) => {
         const dbName = 'aine-ledger-queue-chain-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const op = (id, createdAt, batchId) => ({
           kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
@@ -194,7 +194,7 @@ export const ledgerQueueScenarios = [
     const { ctx, page } = await newPage(browser, baseURL);
     try {
       const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch }) => {
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const validOperation = (id, createdAt = 10) => ({
           kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
           expectedSnapshotVersion: 8, snapshot: { v: 1, ct: id },
@@ -312,7 +312,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER }) => {
         const dbName = 'aine-ledger-queue-batch-case-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const lower = '74000000-0000-4000-8000-00000000000a';
         const upper = lower.toUpperCase();
@@ -354,7 +354,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async () => {
         const dbName = 'aine-ledger-queue-uuid-case-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const user = '71000000-0000-4000-8000-00000000000a';
         const id = '73000000-0000-4000-8000-00000000000b';
@@ -405,7 +405,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD, batch }) => {
         const dbName = 'aine-ledger-queue-jsonb-size-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         // Compacto queda bajo 256 KiB, pero PostgreSQL jsonb::text añade
         // espacios tras ':' y ',' y la RPC lo rechazaría siempre.
@@ -435,7 +435,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD }) => {
         const dbName = 'aine-ledger-queue-jsonb-string-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         // PostgreSQL jsonb rechaza \u0000 y surrogados sueltos: persistirlos
         // dejaría una operación que la RPC rechaza en cada reintento.
@@ -463,7 +463,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD }) => {
         const dbName = 'aine-ledger-queue-depth-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         // Miles de niveles: la validación recursiva agota la pila según
         // el aparato y jsonb puede rechazarlo siempre; no debe quedar
@@ -492,7 +492,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER }) => {
         const dbName = 'aine-ledger-queue-order-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const commit = (id, createdAt, version) => ({
           kind: 'commit', id, userId: USER, accountEpoch: 3, createdAt,
@@ -541,7 +541,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD, NEXT, OTHER, batch, batch2 }) => {
         const dbName = 'aine-ledger-queue-batch-reuse-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const op = (id, createdAt, batchId, userId = USER) => ({
           kind: 'commit', id, userId, accountEpoch: 3, createdAt,
@@ -587,7 +587,7 @@ export const ledgerQueueScenarios = [
     try {
       const result = await page.evaluate(async ({ USER, OLD, NEXT }) => {
         const dbName = 'aine-ledger-queue-counter-max-' + crypto.randomUUID();
-        const { createLedgerQueue } = await import(new URL('ledger-queue.js', location.href).href);
+        const { createLedgerQueue } = await import(new URL('experimental/ledger-queue.js', location.href).href);
         const queue = createLedgerQueue({ dbName });
         const outcome = async fn => {
           try { await fn(); return 'ok'; }

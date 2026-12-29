@@ -52,7 +52,7 @@ test('reachability: módulos puros sin side effects al importar', () => {
   // lee/escribe storage ni DOM al cargarse (sin efectos laterales).
   const pure = ['constants.js', 'holidays.js', 'model.js',
     'migrations.js', 'crypto.js', 'sync.js', 'import-csv.js',
-    'home-model.js', 'ledger-queue.js'];
+    'home-model.js'];
   const code = `
     globalThis.localStorage = {
       getItem() { throw new Error('storage read'); },

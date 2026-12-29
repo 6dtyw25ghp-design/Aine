@@ -7,8 +7,6 @@ import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, passphraseBits, MIN_PASSPHRASE,
   createPassphraseVerifier, verifyPassphraseVerifier, recoverPassphraseFromRec } from './crypto.js';
 import { $, esc, announce, icon, sepCorto } from './util.js';
-import { createLedgerObservation } from './ledger-observe.js';
-import { createLedgerQueue } from './ledger-queue.js';
 
 // Igual que en sheets-misc: tras descargar, un estado con problemas graves
 // no sobrescribe lo local. Solo se tolera un pago fijo apuntado fuera de
@@ -60,22 +58,9 @@ export function createSyncUI(ctx) {
   // Sin cuenta, Áine sigue siendo local como siempre. Con cuenta, cada
   // guardado sube con debounce; sin conexión queda en cola y reintenta.
   const syncClient = createSyncClient();
-  // Ledger en modo observación (Fase E): solo lee config/cola y, si la
-  // decisión sería escribible, capabilities. No impone nada ni escribe;
-  // legacy sigue siendo la única ruta. Rollback: flag en ledger-observe.
-  const ledgerObservation = createLedgerObservation({
-    syncClient,
-    storage: (() => { try { return localStorage; } catch { return null; } })(),
-    getE2EState: () => !syncClient.session ? 'local'
-      : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked',
-    countPending: userId => createLedgerQueue().count(userId),
-    onObserved: () => {
-      const typing = getTab() === 'ajustes' &&
-        document.activeElement?.closest?.('#app input,#app select,#app textarea');
-      if (getTab() === 'ajustes' && !$('.sheet') && !typing) render();
-    },
-  });
-  const observeLedger = () => { ledgerObservation.observeNow().catch(() => {}); };
+  // v314 (Fase 4a, OK de Adri): ledger en observación retirado del
+  // runtime; los módulos viven fuera del runtime y la sync legacy es
+  // la única ruta. Datos locales huérfanos no se borran.
   let syncStatus = syncClient.session ? 'idle' : 'local';
   let lastSyncRetry = true; // v271: el último error, ¿se reintenta solo?
   let syncAlertKind = ''; // cloud-deleted | conflict (aviso crítico de Hoy) // local|idle|syncing|pending|offline|error
@@ -178,7 +163,6 @@ export function createSyncUI(ctx) {
   const syncErrorText = e => syncErrorInfo(e).text;
   async function runSync(reason = 'auto') {
     if (!syncClient.session || isCorruptDecisionPending()) return;
-    observeLedger();
     if (syncRunning) { syncQueued = true; if (reason === 'manual') syncQueuedManual = true; return; }
     const gen = syncGeneration;
     const startStamp = Number(syncMeta().localUpdatedAt) || 0;
@@ -1106,7 +1090,5 @@ export function createSyncUI(ctx) {
     getSyncStatus: () => syncStatus,
     syncAlertState: () => ({ status: syncStatus, e2e: e2eState(), cloudDeleted: syncAlertKind==='cloud-deleted', conflict: syncAlertKind==='conflict' }),
     setSyncStatus: next => { syncStatus = next; },
-    ledgerObservationText: () => ledgerObservation.diagnosticText(),
-    setLedgerObservationEnabled: on => ledgerObservation.setEnabled(on),
   };
 }

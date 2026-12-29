@@ -49,7 +49,7 @@ test('v313 navegación push Informes y atrás Finanzas',()=>{
  assert.match(nav,/\['finanzas', 'informes'\]/);
 });
 test('v313 versión',()=>{
- assert.match(src('constants.js'),/VERSION = 'aine-v313'/);
- assert.match(src('sw.js'),/CACHE = 'aine-v313'/);
- assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v313$/m);
+ assert.match(src('constants.js'),/VERSION = 'aine-v314'/);
+ assert.match(src('sw.js'),/CACHE = 'aine-v314'/);
+ assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v314$/m);
 });

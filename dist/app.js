@@ -59,7 +59,7 @@ const {
   syncClient, scheduleSync, runSync, syncErrorText, openAuthSheet, markImportedState,
   openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, e2eState,
   syncStatusText, syncAlertState,
-  syncMeta, setSyncStatus, bumpSyncGeneration, ledgerObservationText,
+  syncMeta, setSyncStatus, bumpSyncGeneration,
 } = syncUI;
 // --- Adaptadores finos sobre el modelo (sin respaldo: el modelo viaja en
 // eran inalcanzables; verificado en la auditoría v54) ---
@@ -263,7 +263,7 @@ const appCtx = {
   deleteCategoryReassignEverywhere, recurringStart, freqLabel,
   vibrate, today, clampPeriod, shiftPeriod, fmtSignedEUR, dias,
   prefs, corrupt, ensureStateShape, STORE_KEY, LEGACY_STORE_KEY, safeGet, hasLegacyCopy, deleteLegacyCopy,
-  syncStatusText, syncMeta, openAuthSheet, markImportedState, e2eState, syncAlertState, ledgerObservationText,
+  syncStatusText, syncMeta, openAuthSheet, markImportedState, e2eState, syncAlertState,
   openDeleteCloudSheet, openDeleteAccountSheet, openE2ESheet, runSync,
   setSyncStatus, bumpSyncGeneration,
   getTab: () => ui.tab, setTab: (next, scrollId = null) => setUI({ tab: next, pendingScroll: scrollId, subView: null }), getSubView: () => ui.subView,
@@ -318,7 +318,7 @@ Object.assign(extracted,
   createViewHoy(pickCtx('getState save dispatch render toast openSheet closeSheet header holidayName today fmtSignedEUR prefs corrupt safeGet setTab setFinMonth openBoteSheet openDaySheet syncClient swipeRow syncAlertState syncStatusText'.split(' '))),
   createViewCalendario(pickCtx('getState render openSheet closeSheet field header holidaysForYear vacMode vacUsedCount today clampPeriod dias getCalMonth setCalMonth getHoraShow getChartSel setMonthSlide shiftPeriod dayCell prepareDayCells getSubView prefs holidayName getCalWeek'.split(' '))),
   createViewFinanzas(pickCtx('getState header categorySummaryRows freqLabel today fmtSignedEUR dias getFinMonth getFinCatKind monthNav getFinFilter swipeRow getFinShow getFinFiltersOpen getChartSel'.split(' '))),
-  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog readPerfLog gesturesOff autoBackupInfo e2eState ledgerObservationText getSubView'.split(' '))),
+  createViewAjustes(pickCtx('getState prefs field header holidayYearsLoaded vacMode today dias corrupt safeGet hasLegacyCopy syncStatusText syncClient localHolidayEntries readHistory readErrorLog readPerfLog gesturesOff autoBackupInfo e2eState getSubView'.split(' '))),
   createSheetsDia(pickCtx('getState toast dispatch openSheet closeSheet chainSheet amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions holidayName vibrate today dayType'.split(' '))),
   createSheetsDinero(pickCtx('getState toast dispatch openSheet closeSheet openSheetAfterClose amountKeypadHTML bindAmountKeypad field signField accountOptions categoryOptions renameCategoryEverywhere deleteCategoryReassignEverywhere recurringStart today getFinMonth openBoteSheet openContextMenu prefs savePrefs'.split(' '))),
   createSheetsMisc(pickCtx('getState setState save saveDurable render toast snapshot pushUndo dispatch markImportedState accountOptions categoryOptions openSheet closeSheet closeSheetIfCurrent chainSheet holidayName freqLabel today dias corrupt safeGet saveAutoBackup getAutoBackups getTab setTab setCalMonth setCatKind setSkipTypedOnce openHoraAdjust openBoteSheet openShiftSheet openCloseDay openDaySheet openTransferSheet openMovementSheet openRecurringSheet openScheduledSheet'.split(' '))));

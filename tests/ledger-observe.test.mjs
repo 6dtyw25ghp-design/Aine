@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLedgerObservation, LEDGER_OBSERVE_FLAG }
-  from '../ledger-observe.js';
+  from '../experimental/ledger-observe.js';
 
 const userId = 'a1000000-0000-4000-8000-000000000001';
 const storageOf = (initial = {}) => {
@@ -49,7 +49,7 @@ test('config corrupta observa blocked, nunca legacy', async () => {
   const obs = createLedgerObservation({ syncClient: client([]), storage,
     getE2EState: () => 'off', countPending: async () => 0 });
   // Siembra un registro corrupto en la clave por cuenta del store.
-  const { ledgerRolloutStorageKey } = await import('../ledger-rollout-store.js');
+  const { ledgerRolloutStorageKey } = await import('../experimental/ledger-rollout-store.js');
   const { SUPABASE_URL } = await import('../sync.js');
   const projectRef = new URL(SUPABASE_URL).hostname.split('.')[0];
   storage.setItem(ledgerRolloutStorageKey({ projectRef, userId }), '{corrupto');
@@ -58,16 +58,15 @@ test('config corrupta observa blocked, nunca legacy', async () => {
   assert.match(obs.diagnosticText(), /bloqueada/i);
 });
 
-test('cableado: sync-ui observa sin imponer, app expone diagnóstico, ASSETS completo', () => {
+test('cableado v314: observación retirada del runtime, sin diagnóstico', () => {
   const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-  assert.match(read('sync-ui.js'), /createLedgerObservation/);
-  assert.match(read('sync-ui.js'), /observeNow\(\)\.catch/);
+  assert.doesNotMatch(read('sync-ui.js'), /createLedgerObservation|observeNow/);
   assert.doesNotMatch(read('sync-ui.js'), /ledger\.commit|ledger\.reset/);
-  assert.match(read('app.js'), /ledgerObservationText/);
-  assert.match(read('view-ajustes.js'), /ledgerObservationText/);
+  assert.doesNotMatch(read('app.js'), /ledgerObservationText/);
+  assert.doesNotMatch(read('view-ajustes.js'), /ledgerObservationText|Sincronización ledger/);
   for (const asset of ['ledger-observe.js', 'ledger-sync-observer.js',
     'ledger-rollout.js', 'ledger-rollout-store.js', 'ledger-capabilities.js'])
-    assert.match(read('sw.js'), new RegExp(`'${asset}'`), asset);
+    assert.doesNotMatch(read('sw.js'), new RegExp(`'${asset}'`), asset);
 });
 
 test('piloto observación: avisa al terminar para repintar diagnóstico, sin romper si el aviso falla', async () => {
