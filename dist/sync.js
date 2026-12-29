@@ -191,7 +191,7 @@ export function syncErrorInfo(e) {
   if (e?.code === '23514' || /check constraint/i.test(msg))
     return { kind: 'data', retry: false,
       text: 'Tus datos pasan del límite de tamaño de la nube (5 MB): exporta una copia y avisa a quien administra el proyecto. Lo de este aparato no se ha tocado.' };
-  if (/dañados|no se ha sobrescrito|pasan del límite|no abre tus datos|frase de cifrado/i.test(msg))
+  if (/dañados|dañada|versión más nueva|no es una lista|no se ha sobrescrito|pasan del límite|no abre tus datos|frase de cifrado/i.test(msg))
     return { kind: 'data', retry: false, text: msg };
   return { kind: 'unknown', retry: true,
     text: msg ? `${msg} Áine lo reintentará solo; si sigue fallando, toca «Sincronizar ahora» en Ajustes.`

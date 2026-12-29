@@ -482,9 +482,9 @@ test('v210/v226: diseño vigente, C3 activado y OK por punto restante', () => {
     assert.ok(diseno.includes(marca), `diseño lleva: ${marca}`);
   // CSP estricta intacta, sin unsafe-inline.
   assert.ok(!read('index.html').includes('unsafe-inline'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -515,9 +515,9 @@ test('v221 · el número del finde no va atenuado en Mes ni en Semana', () => {
 });
 
 test('v221 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -573,9 +573,9 @@ test('v227 C5: docs sincronizada con el workflow real y estado honesto', () => {
 });
 
 test('v227 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -612,9 +612,9 @@ test('v228 CI preparada en docs y guardia viva en Pages', () => {
 });
 
 test('v228 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -639,9 +639,9 @@ test('v229 Tipo: rejilla 3×2 uniforme con letra acotada por ancho', () => {
 });
 
 test('v229 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -669,9 +669,9 @@ test('v241 etiqueta acotada, sustituida en v242 por sin nombres', () => {
 });
 
 test('v241 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -730,9 +730,9 @@ test('v253 Supabase URL Configuration documentada como hecha', () => {
 });
 
 test('v253 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -768,9 +768,9 @@ test('v262-2 · fila Lo que viene compacta, Apuntar sigue ≥44', () => {
 });
 
 test('v262-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -804,7 +804,7 @@ test('v263-1 · índice agrupado con estado arriba y versión al pie', () => {
   const at = marks.map(m => h.indexOf(m));
   assert.ok(at.every(i => i >= 0), `faltan: ${marks.filter((_, i) => at[i] < 0)}`);
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
-  assert.match(h, /ajustes-version[^>]*>Áine aine-v317</);
+  assert.match(h, /ajustes-version[^>]*>Áine aine-v318</);
 });
 
 test('v263-2 · estado tocable y las seis subpáginas una sola vez', () => {
@@ -816,9 +816,9 @@ test('v263-2 · estado tocable y las seis subpáginas una sola vez', () => {
   assert.match(h, /settings-status-row[^>]*data-action="push-view" data-v="datos"/);
 });
 
-test('v263-3 · versión aine-v317', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+test('v263-3 · versión aine-v318', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -854,8 +854,8 @@ test('v269-2 · los módulos que faltaban en main llevan su cambio', () => {
 });
 
 test('v269-3 · versión aine-v301 en constants y service worker', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v318'/);
 });
 
 });
@@ -871,7 +871,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v272-1 · PRUEBAS-MANUALES al día: versión, Hoy, bote pendiente trabajado', () => {
   const p = src('PRUEBAS-MANUALES.md');
-  assert.match(p, /estado aine-v317/);
+  assert.match(p, /estado aine-v318/);
   assert.doesNotMatch(p, /bajo Banco, «Puedes gastar»/);
   assert.match(p, /«Puedes gastar»\s+como cifra héroe/);
   assert.doesNotMatch(p, /ni el día como trabajado hasta apuntar el cobrado/);
@@ -904,9 +904,9 @@ test('v272-4 · RESULTADOS marcado histórico, no estado actual', () => {
   assert.match(r, /No es el estado actual/);
 });
 
-test('v272-5 · versión aine-v317', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+test('v272-5 · versión aine-v318', () => {
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 test('v272-6 · E2E rojos de v270 corregidos por causa', () => {
@@ -1010,8 +1010,8 @@ test('v274-10 · E2E puede servir dist/ por entorno', () => {
 });
 
 test('v274-11 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -1048,8 +1048,8 @@ test('v291: cambiar de día desliza en su dirección; scrim encadenado fijo', ()
 });
 
 test('v291: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
 });
 
 });
@@ -1085,7 +1085,7 @@ test('v295: sonda coherente pointerdown→handler→DOM→paint y descarta filas
     { route: 'pestana:hoy', tapToFirstMs: 104 },
   ])]]);
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v317' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v318' });
   assert.deepEqual(log.read(), []);
   log.record(rows[0]);
   assert.match(perfRowsText(log.read()), /cache hit · nodos 207 · dedo en pantalla — · dedo→handler 12 ms · handler→DOM 8 ms · DOM→paint 5 ms · handler→paint 13 ms/);
@@ -1102,8 +1102,8 @@ test('v295: prewarm no se reinicia en cada render y marca paint/caché', () => {
 });
 
 test('v295: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
 });
 
 });
@@ -1165,7 +1165,7 @@ test('v297 keepalive misma caja y época validada al usar',()=>{const n=read('na
  assert.match(c,/\.nav-keepalive\{position:absolute/); assert.doesNotMatch(n,/schedulePrewarm\(40\)/); assert.match(n,/dataset\.epoch !== String\(epoch\)/);});
 test('v297 push saliente vuelve a keepalive',()=>{assert.match(read('app.js'),/onDone:.*navCache\.put/); assert.match(read('gestures.js'),/opts\.onDone/);});
 test('v298 atrás iOS 1:1 sin predictive Pixel',()=>{const g=read('gestures.js'); assert.match(g,/NAV_PARALLAX = 0\.30/); assert.doesNotMatch(g,/width \/ 20 - 8/);});
-test('v297 versión',()=>{assert.match(read('constants.js'),/aine-v317/);assert.match(read('sw.js'),/aine-v317/);});
+test('v297 versión',()=>{assert.match(read('constants.js'),/aine-v318/);assert.match(read('sw.js'),/aine-v318/);});
 
 });
 
@@ -1218,7 +1218,7 @@ test('v303 sonda schema 3: dwell y segmentos separados, sin ceros fabricados', a
     { route: 'plegable', tapToFirstMs: 0 },
   ])]]);
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v317' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v318' });
   assert.deepEqual(log.read(), []);
   log.record(r);
   assert.equal(log.read()[0].schema, 3);
@@ -1360,8 +1360,8 @@ test('v303 punto 8: scripts/capturas antiguos fuera, runtime/tests vivos intacto
 });
 
 test('v303 versión y registros', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
   assert.match(read('index.html'), /early-tap\.js/);
   assert.match(read('sw.js'), /'early-tap\.js'/);
 });
@@ -1386,9 +1386,9 @@ const readFileSync = __imp6;
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('v310 · versión aine-v317', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+test('v310 · versión aine-v318', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
 });
 
 test('v310 · transition espera asentamiento dentro del lock antes de leer', () => {

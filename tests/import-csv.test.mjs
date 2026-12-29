@@ -237,3 +237,76 @@ test('[texto] v93 · el módulo está registrado y la hoja cableada', async () =
   assert.match(read('sheets-misc.js'), /dispatch\(\{ msg: `Importados/);
   assert.doesNotMatch(read('import-csv.js'), /document\.|window\.|localStorage/, 'el módulo es puro');
 });
+
+test('v318 · csv bote pendiente no degrada un cobrado mixto del mismo total', () => {
+  const st = state();
+  M.upsertBote(st, { date: '2026-12-10', amountCents: 5000, status: 'cobrado',
+    method: 'mixto', cashCents: 3000, cardCents: 2000 });
+  const before = st.movements.length;
+  const item = { line: 2, date: '2026-12-10', kind: 'ingreso', amountCents: 5000,
+    note: '', csvType: 'bote', boteStatus: 'pendiente', include: true, status: 'new' };
+  assert.throws(() => I.applyImport(st, [item], 'banco'), /ya está cobrado/);
+  assert.equal(st.bote[0].status, 'cobrado');
+  assert.equal(st.movements.length, before);
+});
+
+test('v318 · csv bote pendiente a 0 entra y no bloquea el resto del archivo', () => {
+  const st = state();
+  const items = [
+    { line: 2, date: '2026-12-10', kind: 'ingreso', amountCents: 0, note: '',
+      csvType: 'bote', boteStatus: 'pendiente', include: true, status: 'new' },
+    { line: 3, date: '2026-12-11', kind: 'gasto', amountCents: 1000, note: 'Mercado',
+      category: 'Comida', include: true, status: 'new' },
+  ];
+  I.applyImport(st, items, 'banco');
+  assert.equal(st.bote.find(b => b.date === '2026-12-10')?.status, 'pendiente');
+  assert.equal(st.bote.find(b => b.date === '2026-12-10')?.amountCents, 0);
+  assert.ok(st.movements.some(m => m.note === 'Mercado'));
+});
+
+test('v318 · summarize: bote pendiente no suma ingreso ni saldo previsto', () => {
+  const st = state();
+  const banco = st.accounts.find(a => a.id === 'banco');
+  const items = [{ line: 2, date: '2026-12-10', kind: 'ingreso', amountCents: 9000,
+    note: '', csvType: 'bote', boteStatus: 'pendiente', include: true, status: 'new' }];
+  const s = I.summarize(items, banco, '2026-12-29', st.accounts);
+  assert.equal(s.income, 0);
+  assert.equal(s.net, 0);
+  assert.equal(s.byAccount.reduce((sum, r) => sum + r.net, 0), 0);
+});
+
+test('v318 · csv bote: cuenta con ; en el nombre conserva su pata ida y vuelta', () => {
+  const st = state();
+  st.accounts.push({ id: 'caja', name: 'Caja; fuerte', type: 'efectivo',
+    openingCents: 0, openingDate: null });
+  M.upsertBote(st, { date: '2026-12-10', amountCents: 5000, status: 'cobrado',
+    legs: [{ accountId: 'caja', amountCents: 5000 }] });
+  const csv = M.boteCSV(st);
+  const rows = I.parseCsv(csv);
+  const { mapping } = I.guessMapping(rows);
+  const { items } = I.buildItems(rows, mapping);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].accountName, 'Caja; fuerte');
+});
+
+test('v318 · cabecera Cargo/Abono en una columna es importe con signo', () => {
+  const rows = I.parseCsv('Fecha;Concepto;Cargo/Abono\n13/12/2026;Café;-2,50\n14/12/2026;Nómina;1.500,00');
+  const { mapping } = I.guessMapping(rows);
+  assert.equal(mapping.mode, 'signed');
+  const { items } = I.buildItems(rows, mapping);
+  assert.deepEqual(items.map(i => [i.kind, i.amountCents]), [['gasto', 250], ['ingreso', 150000]]);
+});
+
+test('v318 · csv bote histórico no crea patas ni saldo al reimportar', () => {
+  const st = state();
+  M.upsertBote(st, { date: '2026-12-10', amountCents: 5000, status: 'cobrado' },
+    { historical: true });
+  assert.equal(st.movements.length, 0);
+  const rows = I.parseCsv(M.boteCSV(st));
+  const { mapping } = I.guessMapping(rows);
+  const { items } = I.buildItems(rows, mapping);
+  const clean = state();
+  I.applyImport(clean, items.map(i => ({ ...i, include: true, status: 'new' })), 'banco');
+  assert.equal(clean.movements.length, 0);
+  assert.equal(clean.bote[0].amountCents, 5000);
+});

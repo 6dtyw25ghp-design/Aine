@@ -110,9 +110,7 @@ export function createViewHoy(ctx) {
       <button class="btn" data-action="setup">Fijar mi dinero</button></section>`;
     const f = hm.hero.forecast;
     const total = hm.tiles ? hm.tiles.total.cents : f.total;
-    const horizonLabel = hm.hero.horizonMode==='payday'
-      ? fmtDate(hm.hero.nextPayDate,{day:'numeric',month:'short'})
-      : fmtDate(hm.hero.horizonDate,{day:'numeric',month:'short'});
+    const horizonLabel = fmtDate(hm.hero.horizonDate,{day:'numeric',month:'short'}); // v318: horizonte real
     // El aviso de margen cero/negativo se queda: es una alerta, no el
     // banner; la línea €/día y el extra del horizonte se van con el
     // banner a Finanzas.

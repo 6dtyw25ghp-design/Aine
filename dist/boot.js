@@ -117,7 +117,11 @@
     return new Promise(function (resolve) {
       if (typeof indexedDB === 'undefined' || !indexedDB) return resolve(null);
       var req;
-      try { req = indexedDB.open('aine-backups', 1); } catch (e) { return resolve(null); }
+      try { req = indexedDB.open('aine-backups', 2); } catch (e) { return resolve(null); }
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains('auto'))
+          req.result.createObjectStore('auto');
+      };
       req.onerror = function () { resolve(null); };
       req.onblocked = function () { resolve(null); };
       req.onsuccess = function () {

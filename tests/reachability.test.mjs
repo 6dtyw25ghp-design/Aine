@@ -50,15 +50,34 @@ test('reachability: ASSETS y modulepreload salen del grafo, sin muertos', () => 
 test('reachability: módulos puros sin side effects al importar', () => {
   // Importar en subproceso con storage que explota: un módulo puro no
   // lee/escribe storage ni DOM al cargarse (sin efectos laterales).
-  const pure = ['constants.js', 'holidays.js', 'model.js',
+  // v316 (Fase 4c): model.js es fachada de dinero/turnos/pagos; pagos
+  // va antes que la fachada para fijar que el ciclo dinero↔pagos no
+  // se usa al cargar. La fachada conserva los 135 exports de v315 y
+  // ningún consumidor importa los submódulos directamente.
+  const pure = ['constants.js', 'holidays.js', 'model-pagos.js',
+    'model-turnos.js', 'model-dinero.js', 'model.js',
     'migrations.js', 'crypto.js', 'sync.js', 'import-csv.js',
     'home-model.js'];
+  const facade = read('model.js');
+  assert.match(facade, /model-dinero\.js/);
+  assert.match(facade, /model-turnos\.js/);
+  assert.match(facade, /model-pagos\.js/);
+  for (const f of inventoryFiles().filter(f => f.endsWith('.js')
+    && !f.startsWith('model') && f !== 'migrations.js' && f !== 'sw.js')) {
+    assert.doesNotMatch(read(f), /model-(dinero|turnos|pagos)\.js/,
+      `${f} importa model.js, no los submódulos`);
+  }
   const code = `
     globalThis.localStorage = {
       getItem() { throw new Error('storage read'); },
       setItem() { throw new Error('storage write'); },
     };
     for (const m of ${JSON.stringify(pure)}) await import('./' + m);
+    const facade = await import('./model.js');
+    const keys = Object.keys(facade);
+    if (keys.length !== 135) throw new Error('exports fachada: ' + keys.length);
+    if (keys.some(k => /Impl$/.test(k) || k === 'atomicMutator'))
+      throw new Error('la fachada filtra internos');
     console.log('pure-ok');`;
   const out = execFileSync(process.execPath,
     ['--input-type=module', '-e', code], { cwd: root, encoding: 'utf8' });

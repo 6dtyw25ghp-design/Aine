@@ -224,6 +224,7 @@ const ROLE = [
   ['concept', /concepto|descripc|detalle|movimiento|observac|beneficiario|comercio|description|memo|payee|referencia|\bnota\b/, h =>
     /concepto|descripc|description/.test(h) ? 5 : /detalle|comercio|payee|^nota$/.test(h) ? 4
       : /movimiento|beneficiario/.test(h) ? 3 : /observ|memo/.test(h) ? 2 : 1],
+  ['amount', /cargo.*abono|abono.*cargo|debe.*haber|haber.*debe/, () => 5], // v318: una columna con signo
   ['debit', /\b(cargo|cargos|debe|debit|salida|retirada)\b/, () => 3],
   ['credit', /\b(abono|abonos|haber|credit|entrada|deposito)\b/, () => 3],
   ['amount', /^(importe|amount|cantidad|monto|valor)\b|\b(importe|amount)$/, () => 3],
@@ -344,7 +345,7 @@ const cleanNote = s => String(s ?? '').replace(/^'(?=[=+@\t\r-])/, '').replace(/
  *   include: boolean, edited: boolean, payCandidates: PayCandidate[],
  *   csvType?: string, categoryName?: string, accountName?: string, accountId?: string,
  *   payLink: {type: 'recurring'|'scheduled', id: string, period?: string}|null,
- *   boteStatus?: 'cobrado'|'pendiente'}} CsvItem */
+ *   boteStatus?: 'cobrado'|'pendiente'|'historico', accountUnresolved?: boolean}} CsvItem */
 /** Convierte las filas de datos según la correspondencia. `positive` dice qué
  * son los importes positivos cuando hay una sola columna con signo: lo
  * normal en una cuenta son los ingresos; en el extracto de una tarjeta suelen
@@ -368,11 +369,14 @@ export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = 
     if (mapping.mode === 'bote') {
       const total = parseAmountCents(r[mapping.amount]);
       if (total === null || total < 0) { skipped.importe++; return; }
-      const pending = normalizeText(r[mapping.status] ?? '').trim() === 'pendiente';
+      const statusText = normalizeText(r[mapping.status] ?? '').trim();
+      const pending = statusText === 'pendiente';
+      const historical = statusText === 'historico' || statusText === 'sin patas';
       const note = cleanNote(r[mapping.concept]);
-      if (pending || total === 0) {
+      if (pending || total === 0 || historical) {
         items.push({ line, date, kind: 'ingreso', amountCents: total,
-          note, csvType: 'bote', boteStatus: 'pendiente' });
+          note, csvType: 'bote',
+          boteStatus: historical && total > 0 ? 'historico' : 'pendiente' });
         return;
       }
       const legsText = mapping.legs >= 0 ? String(r[mapping.legs] ?? '').trim() : '';
@@ -382,7 +386,7 @@ export function buildItems(rows, mapping, { positive = 'ingreso', dateOrder } = 
           const eq = part.lastIndexOf('=');
           const cents = eq > 0 ? parseAmountCents(part.slice(eq + 1)) : null;
           if (cents === null || cents <= 0) { legs.length = 0; break; }
-          legs.push({ accountName: cleanNote(part.slice(0, eq)), amountCents: cents });
+          legs.push({ accountName: cleanNote(part.slice(0, eq).replaceAll('%3B', ';').replaceAll('%3D', '=').replaceAll('%25', '%')), amountCents: cents });
         }
       }
       if (!legs.length) {
@@ -606,6 +610,7 @@ export function prepareImport(rows, mapping, st, accountId, opts = {}) {
       const hits = (st.accounts || []).filter(a =>
         normalizeText(a.name) === normalizeText(it.accountName));
       if (hits.length === 1) it.accountId = hits[0].id;
+      else it.accountUnresolved = true; // v318: no caer en silencio a la cuenta elegida
     }
   }
   const matches = matchExisting(built.items, st, accountId);
@@ -641,8 +646,9 @@ export function prepareImport(rows, mapping, st, accountId, opts = {}) {
  * @param {any[]} [accounts] */
 export function summarize(items, account, today, accounts = []) {
   const chosen = items.filter(i => i.include);
-  const signed = i => i.kind === 'ingreso' ? i.amountCents : -i.amountCents;
-  const income = chosen.filter(i => i.kind === 'ingreso').reduce((s, i) => s + i.amountCents, 0);
+  const signed = i => (i.csvType === 'bote' && i.boteStatus !== 'cobrado') ? 0
+    : i.kind === 'ingreso' ? i.amountCents : -i.amountCents; // v318: pendiente no es ingreso ni saldo
+  const income = chosen.filter(i => i.kind === 'ingreso' && signed(i) > 0).reduce((s, i) => s + i.amountCents, 0);
   const spent = chosen.filter(i => i.kind === 'gasto').reduce((s, i) => s + i.amountCents, 0);
   const byId = new Map((accounts || []).map(a => [a.id, a]));
   if (account && !byId.has(account.id)) byId.set(account.id, account);
@@ -695,9 +701,12 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
       throw new Error('Una fila tiene una fecha no válida: revisa la importación.');
     if (!['ingreso', 'gasto'].includes(i.kind))
       throw new Error('Una fila tiene un tipo no válido: revisa la importación.');
-    if (!Number.isInteger(i.amountCents) || i.amountCents <= 0 ||
+    if (!Number.isInteger(i.amountCents) || i.amountCents < 0 ||
+        (i.amountCents === 0 && !(i.csvType === 'bote' && i.boteStatus !== 'cobrado')) ||
         i.amountCents > LIMITS.MAX_CENTS)
       throw new Error('Una fila tiene un importe no válido: revisa la importación.');
+    if (i.accountUnresolved)
+      throw new Error('Una fila va a una cuenta que no existe o es ambigua: revisa la importación.');
     if (i.csvType === 'bote' && i.kind !== 'ingreso')
       throw new Error('Una fila de bote viene como gasto: corrige el archivo, el bote no puede entrar como ingreso.');
   }
@@ -708,6 +717,9 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     boteTotals.set(i.date, (boteTotals.get(i.date) || 0) + i.amountCents);
   for (const [date, total] of boteTotals) {
     const existing = (st.bote || []).find(b => b.date === date);
+    if (existing && existing.status !== 'pendiente' &&
+        chosen.some(i => i.csvType === 'bote' && i.date === date && i.boteStatus === 'pendiente'))
+      throw new Error(`El bote del ${date} ya está cobrado: un CSV pendiente no lo degrada.`);
     if (existing && existing.amountCents !== total)
       throw new Error(`El bote del ${date} ya está apuntado con otro importe: revisa la importación para no pisarlo.`);
   }
@@ -773,9 +785,10 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
   // resto tarjeta; mixto si hay de los dos.
   const boteByDate = new Map();
   for (const i of boteRows) {
-    const g = boteByDate.get(i.date) || { total: 0, cash: 0, note: '', legs: [], pending: false };
+    const g = boteByDate.get(i.date) || { total: 0, cash: 0, note: '', legs: [], pending: false, historical: false };
     g.total += i.amountCents;
     if (i.boteStatus === 'pendiente') g.pending = true;
+    if (i.boteStatus === 'historico') g.historical = true;
     const acc = st.accounts.find(a => a.id === (i.accountId || accountId));
     if (acc?.type === 'efectivo') g.cash += i.amountCents;
     // v302 M4: pata exacta por cuenta, no agregado efectivo/tarjeta.
@@ -788,6 +801,9 @@ export function applyImport(st, items, accountId, { keepBalance = true } = {}) {
     const beforeIds = new Set(st.movements.map(m => m.id));
     if (g.pending) {
       upsertBote(st, { date, amountCents: g.total, status: 'pendiente', note: g.note });
+    } else if (g.historical) {
+      upsertBote(st, { date, amountCents: g.total, status: 'cobrado', note: g.note },
+        { historical: true });
     } else {
       upsertBote(st, { date, amountCents: g.total, status: 'cobrado', note: g.note,
         method: g.cash === g.total ? 'efectivo' : g.cash === 0 ? 'tarjeta' : 'mixto',

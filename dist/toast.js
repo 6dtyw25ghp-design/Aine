@@ -14,12 +14,13 @@ export function createToast(ctx) {
     const kind = ['ok', 'info', 'error'].includes(opts.kind) ? opts.kind : 'ok';
     const glyph = kind === 'ok' ? '✓' : kind === 'error' ? '!' : 'i';
     root.classList?.toggle('toast-top', document.body?.classList?.contains('sheet-open'));
-    // v302 UI4: con hoja modal el toast es inert salvo deshacer seguro
-    // (la pila «Deshacer», que cierra la hoja de forma controlada antes
-    // de deshacer, u opts.modalSafeUndo explícito documentado).
+    // v318: el toast va sobre la hoja (toast-top) y nunca inert: un
+    // error de validación dentro de una hoja debe anunciarse
+    // (role=alert) y «Deshacer» debe poder tocarse; su handler ya
+    // cierra la hoja de forma controlada antes de deshacer.
     const modalSafeUndo = !!opts.modalSafeUndo;
     if (root.dataset) root.dataset.modalSafeUndo = modalSafeUndo ? '1' : '';
-    root.inert = !!document.body?.classList?.contains('sheet-open') && !modalSafeUndo;
+    root.inert = false;
     root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span class="toast-msg">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
     const node = root.firstChild;
     let undoBusy = false; // v283: doble toque no deshace dos acciones

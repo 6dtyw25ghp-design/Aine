@@ -314,7 +314,7 @@ export function createStore(ctx) {
   const idbOpen = () => new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined' || !indexedDB) return reject(new Error('sin IndexedDB'));
     let req;
-    try { req = indexedDB.open('aine-backups', 1); } catch (e) { return reject(e); }
+    try { req = indexedDB.open('aine-backups', 2); } catch (e) { return reject(e); }
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains('auto'))
         req.result.createObjectStore('auto');

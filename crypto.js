@@ -409,7 +409,7 @@ export async function encryptWithSession(session, state, recoveryCode = null) {
   const envelope = { v: 1, salt: session.salt, iv: b64(iv), ct: b64(ct),
     iter: session.iter, aad: 1, norm: 1 };
   if (recoveryCode)
-    envelope.rec = await encryptText(session.passphrase, recoveryCode);
+    envelope.rec = await encryptText(session.passphrase, String(recoveryCode).trim().toUpperCase());
   else if (session.rec) envelope.rec = session.rec;
   session.rec = envelope.rec || null;
   return envelope;
@@ -424,7 +424,7 @@ export async function encryptState(state, passphrase, recoveryCode = null, previ
   const box = await encryptText(JSON.stringify(state), passphrase);
   const envelope = /** @type {any} */ ({ v: 1, ...box });
   if (recoveryCode)
-    envelope.rec = await encryptText(normalizeSecret(passphrase), recoveryCode);
+    envelope.rec = await encryptText(normalizeSecret(passphrase), String(recoveryCode).trim().toUpperCase());
   else if (previous?.rec) envelope.rec = previous.rec;
   return envelope;
 }
@@ -479,7 +479,9 @@ export async function unlockState(envelope, secret, existingSession = null) {
   }
   if (envelope.rec) {
     try {
-      const recovered = await decryptText(envelope.rec, secret);
+      let recovered;
+      try { recovered = await decryptText(envelope.rec, String(secret).trim().toUpperCase()); }
+      catch { recovered = await decryptText(envelope.rec, secret); } // v318: códigos viejos tal cual
       try { return await openWith(recovered); }
       catch { return await openWith(normalizeSecret(recovered)); }
     } catch { /* ni frase ni código */ }

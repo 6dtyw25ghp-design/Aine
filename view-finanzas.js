@@ -222,7 +222,7 @@ export function createViewFinanzas(ctx) {
       <button type="button" class="spend-breakdown-btn" data-action="spend-breakdown" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar).replace('€','euros')}. Ver desglose">
       <span class="spend-kicker">Puedes gastar</span>
       <span class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</span></button>
-      <p class="spend-sub">≈ ${M.fmtEUR(fc.perDay)}/día hasta el ${fmtDate(fc.horizonMode==='payday'?fc.nextPayDate:fc.horizonDate,{day:'numeric',month:'short'})}</p>
+      <p class="spend-sub">≈ ${M.fmtEUR(fc.perDay)}/día hasta el ${fmtDate(fc.horizonDate,{day:'numeric',month:'short'})}</p>
       <div class="mt-16">${getState().accounts.map(a => { const prog = M.accountProgrammedCents(getState(), a, today());
         return `<button class="account-row" data-action="adjust" data-id="${esc(a.id)}"${a.confirmed ? '' : ` aria-label="${esc(a.name)}: saldo sin fijar, toca para fijarlo. ${M.fmtEUR(M.accountBalance(getState(), a, today()))}"`}>
         <span class="aname"><span class="aname-main">${esc(a.name)}${M.normalizeText(String(a.name).trim()) !== M.normalizeText(M.ACCOUNT_TYPES[a.type] || 'Otra') ? ` <span class="muted small">· ${M.ACCOUNT_TYPES[a.type] || 'Otra'}</span>` : ''}</span>${a.confirmed ? '' : '<span class="unfixed-pill">sin fijar</span>'}${a.excludeFromSpendable ? '<span class="excluded-tag">fuera de «puedes gastar»</span>' : ''}${prog ? `<span class="excluded-tag">Programado ${fmtSignedEUR(prog, prog > 0 ? '+' : '−')}</span>` : ''}</span>

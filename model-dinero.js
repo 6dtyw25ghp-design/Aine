@@ -859,9 +859,9 @@ export function boteCSV(st) {
   for (const b of [...(st.bote || [])].sort((a, b) => a.date.localeCompare(b.date))) {
     const legIds = [...new Set([...(b.movementIds || []), ...(b.movementId ? [b.movementId] : [])])];
     const legs = legIds.map(id => movementById.get(String(id))).filter(Boolean)
-      .map(m => `${accountName(m.accountId)}=${csvEUR(m.amountCents)}`).join(';');
+      .map(m => `${accountName(m.accountId).replaceAll('%', '%25').replaceAll(';', '%3B').replaceAll('=', '%3D')}=${csvEUR(m.amountCents)}`).join(';');
     rows.push([b.date, csvEUR(b.amountCents),
-      b.status === 'pendiente' ? 'Pendiente' : 'Cobrado', b.method || 'efectivo',
+      b.status === 'pendiente' ? 'Pendiente' : (b.historical || b.incomeOff) ? 'Histórico' : 'Cobrado', b.method || 'efectivo',
       Number.isFinite(b.cashCents) ? csvEUR(b.cashCents) : '',
       Number.isFinite(b.cardCents) ? csvEUR(b.cardCents) : '', b.note || '', legs]);
   }

@@ -104,7 +104,13 @@ export function restoreFocus({ document: doc, app, snapshot, hasSheet = false })
     restored = doc.querySelector('#compact-bar [data-action="search"]')
       || doc.querySelector('#compact-bar .cb-title');
   else if (focusInputId) restored = doc.getElementById(focusInputId);
-  else if (focusKey) restored = app.querySelector(focusSelectorFor(focusKey));
+  else if (focusKey) {
+    // v318: solo la página activa; un gemelo en .nav-keepalive
+    // (inert/aria-hidden) no debe robar el foco ni bloquear el H1.
+    const sel = focusSelectorFor(focusKey);
+    restored = app.querySelector(`:scope > .page.active-page ${sel}`) ||
+      [...(app.querySelectorAll?.(sel) || [])].find(el => !el.closest('.nav-keepalive')) || null;
+  }
   if (!restored && (focusKey || focusInputId)) {
     restored = doc.querySelector('header.top h1');
     if (restored) restored.tabIndex = -1;

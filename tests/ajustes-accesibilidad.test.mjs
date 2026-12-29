@@ -159,8 +159,8 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
 });
 
 });
@@ -267,9 +267,9 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
 });
 
 test('v288 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -319,8 +319,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {
@@ -658,4 +658,13 @@ test('v88 · Ajustes: ningún hex crudo de color de sistema y los iconos nuevos 
     assert.match(util, new RegExp(`\\n  ${n}: '`), `icono ${n}`);
 });
 
+});
+
+__imp1('v318 · toast de error/Deshacer no inert tras hoja y foco no cae en keepalive', async () => {
+  const fs = await import('node:fs');
+  const toast = fs.readFileSync(new URL('../toast.js', import.meta.url), 'utf8');
+  __imp2.doesNotMatch(toast, /root\.inert = !!document\.body/);
+  const rr = fs.readFileSync(new URL('../render-restore.js', import.meta.url), 'utf8');
+  __imp2.match(rr, /active-page/);
+  __imp2.match(rr, /nav-keepalive/);
 });

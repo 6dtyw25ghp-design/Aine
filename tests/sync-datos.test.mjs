@@ -1980,8 +1980,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2686,9 +2686,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -2732,9 +2732,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -3345,7 +3345,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v317/); // v272: manuales al día
+  assert.match(doc, /aine-v318/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -3873,9 +3873,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
 });
 
 });
@@ -4077,4 +4077,34 @@ test('v299 · export/import conserva marcas; aparato viejo las pierde sin dañar
   assert.equal(merged.settings.budgets.gasto.Comida, undefined);
 });
 
+});
+
+__imp9('v318 · boot crea el almacén auto si abre IndexedDB primero', async () => {
+  const fs = await import('node:fs');
+  const boot = fs.readFileSync(new URL('../boot.js', import.meta.url), 'utf8');
+  __imp2.match(boot, /onupgradeneeded[\s\S]{0,200}createObjectStore\('auto'\)/);
+});
+
+__imp9('v318 · código recuperación minúsculas y errores permanentes sin reintento', async () => {
+  const fs = await import('node:fs');
+  const crypto = fs.readFileSync(new URL('../crypto.js', import.meta.url), 'utf8');
+  __imp2.match(crypto, /toUpperCase\(\)/);
+  const sync = fs.readFileSync(new URL('../sync.js', import.meta.url), 'utf8');
+  __imp2.match(sync, /versión más nueva/);
+  __imp2.match(sync, /dañada/);
+});
+
+__imp9('v318 · sellado de subida no borra marcas aparecidas en vuelo', async () => {
+  const fs = await import('node:fs');
+  const ui = fs.readFileSync(new URL('../sync-ui.js', import.meta.url), 'utf8');
+  __imp2.match(ui, /pendingImportDecision: !!syncMeta\(\)\.pendingImportDecision/);
+  __imp2.match(ui, /pendingEncryptSeq/);
+  __imp2.doesNotMatch(ui, /pendingImportDecision: false,\n\s+\.\.\.\(e2eSeq/);
+});
+
+__imp9('v318 · marca servidor con microsegundos no se confunde en el mismo ms', async () => {
+  const fs = await import('node:fs');
+  const ui = fs.readFileSync(new URL('../sync-ui.js', import.meta.url), 'utf8');
+  __imp2.match(ui, /lastSyncedAtRaw/);
+  __imp2.match(ui, /updatedAtRaw !== meta.lastSyncedAtRaw/);
 });

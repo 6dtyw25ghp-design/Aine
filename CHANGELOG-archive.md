@@ -1,5 +1,26 @@
 ## aine-v309 · Calendario siempre con relleno
 
+## aine-v310 · CAS rollout: localStorage obsoleto en WebKit
+
+Hecho:
+- Causa del único rojo CI en v309 (E2E WebKit, «solo una pestaña
+  gana la transición CAS», 2≠1): el Web Lock serializa las
+  pestañas, pero en WebKit la escritura localStorage de la
+  ganadora puede tardar unos ms en verse en la otra pestaña
+  (procesos distintos, sin orden entre relevo del lock y
+  propagación del storage); la perdedora leía la revisión
+  obsoleta y ambas ganaban.
+- `transition` ahora espera una ventana de asentamiento de
+  300 ms ya con el lock tomado antes de leer la revisión.
+  Test unitario nuevo reproduce el 2≠1 con storage obsoleto
+  simulado y pasa con la espera. Ledger sigue inactivo; sin
+  tocar datos, cifras, sincronización ni cifrado.
+
+Parcial:
+- Veredicto iPhone pendiente; CI/Pages se verifican tras
+  publicar.
+
+
 Hecho:
 - Decisión de Adri: el calendario se ve con relleno por defecto y
   la opción «Puntos» desaparece de Ajustes → Apariencia.

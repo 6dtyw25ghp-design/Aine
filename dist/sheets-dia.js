@@ -219,6 +219,17 @@ export function createSheetsDia(ctx) {
           toast('Este día tiene bote: su marca de trabajado no se puede mover.', null, { kind: 'error' }); return;
         }
         const breakMinutes = Math.min(720, Math.max(0, parseInt($('#s-break', sheet).value, 10) || 0));
+        if (withTime && breakMinutes > 0) {
+          const mins = (a, b) => { const [ah, am] = String(a || '').split(':').map(Number);
+            const [bh, bm] = String(b || '').split(':').map(Number);
+            if (![ah, am, bh, bm].every(Number.isFinite)) return 0;
+            const d = (bh * 60 + bm) - (ah * 60 + am); return d > 0 ? d : d + 1440; };
+          const tramo = mins($('#s-start', sheet).value, $('#s-end', sheet).value) +
+            (shiftMode === 'partido' ? mins($('#s-start2', sheet).value, $('#s-end2', sheet).value) : 0);
+          if (breakMinutes > tramo) {
+            toast('El descanso es mayor que el turno: revisa las horas.', null, { kind: 'error' }); return;
+          }
+        }
         dispatch({ msg: 'Día apuntado.', mutate: () => {
           getState().shifts = getState().shifts.filter(s => s.date !== d && s.date !== date);
           const shift = { ...(sh || {}), id: sh?.id || M.uid(), date: d, type,
@@ -229,7 +240,7 @@ export function createSheetsDia(ctx) {
             shiftMode: withTime ? shiftMode : 'seguido',
             start2: withTime && shiftMode === 'partido' ? $('#s-start2', sheet).value : null,
             end2: withTime && shiftMode === 'partido' ? $('#s-end2', sheet).value : null,
-            breakMinutes: withTime ? breakMinutes : 0, note: sh?.note || '', auto: sh?.auto ?? false };
+            breakMinutes: withTime ? breakMinutes : 0, note: sh?.note || '', auto: false }; // v318: editar a mano limpia auto
           getState().shifts.push(shift);
           if (withTime && repeatDays.size) {
             const monday = M.addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));

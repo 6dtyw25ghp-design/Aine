@@ -78,7 +78,9 @@ export function createSyncUI(ctx) {
   // subir, o recargar entre activar y subir dejaba el código guardado
   // sin efecto. Ambos se limpian al confirmar la subida.
   let pendingEncryptUpload = !!syncClient.meta?.pendingEncryptUpload;
+  let pendingEncryptSeq = 0; // v318: marcas nuevas durante una subida
   const setPendingEncryptUpload = value => {
+    if (value) pendingEncryptSeq++;
     pendingEncryptUpload = !!value;
     syncClient.setMeta({ pendingEncryptUpload: pendingEncryptUpload });
   };
@@ -145,7 +147,9 @@ export function createSyncUI(ctx) {
   // qué copia manda (con copia previa de la que se sustituya), aunque
   // la nube sea justo la base conocida. La marca vive en meta para
   // sobrevivir a cerrar la app entre importar y sincronizar.
+  let importSeq = 0; // v318
   function markImportedState() {
+    importSeq++;
     syncClient.setMeta({ pendingImportDecision: true, dirty: true, localUpdatedAt: Date.now() });
     if (syncClient.session) { syncStatus = 'pending'; scheduleSync(1500); }
   }
@@ -240,6 +244,11 @@ export function createSyncUI(ctx) {
         cloudUpdatedAt: cloud?.updatedAt || 0,
         lastSyncedAt: Number(meta.lastSyncedAt) || 0, dirty: !!meta.dirty,
       });
+      // v318: timestamptz trae microsegundos; Date.parse los trunca.
+      // Mismo ms pero marca raw distinta = la nube se movió.
+      if ((decision === 'upload' || decision === 'none') && cloudRaw?.updatedAtRaw &&
+          meta.lastSyncedAtRaw && cloudRaw.updatedAtRaw !== meta.lastSyncedAtRaw)
+        decision = meta.dirty ? 'conflict' : 'download';
       // Subir/bajar reutilizables: la hoja de decisión sin base común
       // usa los mismos caminos, siempre con copia automática con sello
       // de lo que se va a pisar antes de tocar nada.
@@ -304,6 +313,9 @@ export function createSyncUI(ctx) {
         }
         assertCurrentSync();
         assertNotImportedPending();
+        const encryptSeqAtPush = pendingEncryptSeq;
+        const importSeqAtPush = importSeq;
+        const recoveryAtPush = syncMeta().pendingE2ERecovery || null;
         // updated_at lo pone el servidor: su marca devuelta es la base.
         const pushed = await syncClient.pushCloud(payload, Date.now(), cloud ? cloud.updatedAtRaw : null);
         assertCurrentSync();
@@ -315,17 +327,18 @@ export function createSyncUI(ctx) {
           // confirmó su guardado: base actualizada, dirty y sin ok.
           // Al reintentar, el hash casará y se sellará tras durable.
           syncClient.setMeta({ userId, localUpdatedAt: Date.now(),
-            lastSyncedAt: at, dirty: true, lastSyncedHash: pushedHash,
+            lastSyncedAt: at, lastSyncedAtRaw: pushed.updatedAtRaw || null, dirty: true, lastSyncedHash: pushedHash,
             ...(e2eSeq ? { e2eSyncSeqMax: Math.max(e2eSeq, Number(syncMeta().e2eSyncSeqMax) || 0) } : {}) });
           throw localSavePendingError();
         }
-        setPendingEncryptUpload(false);
-        syncClient.setMeta({ pendingE2ERecovery: null });
+        if (pendingEncryptSeq === encryptSeqAtPush) setPendingEncryptUpload(false);
+        if ((syncMeta().pendingE2ERecovery || null) === recoveryAtPush)
+          syncClient.setMeta({ pendingE2ERecovery: null });
         const stillDirty = stateHash(getState()) !== pushedHash;
         assertCurrentSync();
         sealMeta({ userId, localUpdatedAt: stillDirty ? (Number(syncMeta().localUpdatedAt) || at) : at,
-          lastSyncedAt: at, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash,
-          pendingImportDecision: false,
+          lastSyncedAt: at, lastSyncedAtRaw: pushed.updatedAtRaw || null, lastSyncOkAt: Date.now(), dirty: stillDirty, lastSyncedHash: pushedHash,
+          pendingImportDecision: importSeq !== importSeqAtPush, // v318: solo marca en vuelo
           ...(e2eSeq ? { e2eSyncSeqMax: Math.max(e2eSeq, Number(syncMeta().e2eSyncSeqMax) || 0) } : {}) });
         if (stillDirty) scheduleSync(800);
         if (doneMsg) toast(doneMsg, null, { kind: 'ok', duration: 8000 });
@@ -370,7 +383,7 @@ export function createSyncUI(ctx) {
         clearUndo();
         if ($('.sheet')) closeSheet(); // la hoja editaba el estado anterior
         sealMeta({ userId, localUpdatedAt: stillDirty ? Date.now() : cloud.updatedAt,
-          lastSyncedAt: cloud.updatedAt, lastSyncOkAt: Date.now(),
+          lastSyncedAt: cloud.updatedAt, lastSyncedAtRaw: cloud.updatedAtRaw || null, lastSyncOkAt: Date.now(),
           dirty: stillDirty, lastSyncedHash: downloadedHash,
           pendingImportDecision: false });
         if (stillDirty) scheduleSync(800);
@@ -672,9 +685,10 @@ export function createSyncUI(ctx) {
         assertCurrentSync();
         setPendingEncryptUpload(false);
         sealMeta({ userId, dirty: false, lastSyncedHash: localHash,
-          pendingImportDecision: false,
+          pendingImportDecision: !!syncMeta().pendingImportDecision, // v318: no borrar marca en vuelo
           lastSyncOkAt: Date.now(),
-          lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0) });
+          lastSyncedAt: Math.max(Number(meta.lastSyncedAt) || 0, cloud?.updatedAt || 0),
+          lastSyncedAtRaw: cloud?.updatedAtRaw || meta.lastSyncedAtRaw || null });
       }
       if (syncStatus !== 'pending' || decision !== 'none' || sameAsCloud) {
         syncStatus = syncMeta().dirty ? 'pending' : 'idle';

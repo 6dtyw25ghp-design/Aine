@@ -122,9 +122,8 @@ export function createSheets(ctx) {
     document.body.classList.toggle('sheet-tall', opts.detent === 'tall' || opts.detent === 'day');
     // Fondo inerte de verdad: VoiceOver/teclado no pasean por detrás de la hoja.
     for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = true;
-    // v302 UI4: toast inert tras la hoja salvo deshacer seguro.
-    { const tr = $('#toast-root');
-      if (tr) tr.inert = tr.dataset.modalSafeUndo !== '1'; }
+    // v318: toast sobre la hoja, nunca inert (errores anunciables).
+    { const tr = $('#toast-root'); if (tr) tr.inert = false; }
     const sheetLabel = opts.label || (m && !opts.context
       ? m[1].replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g,
           (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]))

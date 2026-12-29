@@ -193,7 +193,8 @@ export function createViewCalendario(ctx) {
       && getState().shifts.some(s => s.type === 'vacaciones' && s.date.startsWith(String(y + 1)));
     const festivos = holidaysForYear(y).filter(([d]) => d.startsWith(getCalMonth()));
     const yearLoaded = M.isHolidayYearOfficial(y, getState().settings);
-    const monthBote = M.boteInRange(getState(), first, `${getCalMonth()}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`);
+    const monthEnd = `${getCalMonth()}-${String(M.daysInMonth(y, m)).padStart(2, '0')}`;
+    const monthBote = M.boteInRange(getState(), first, monthEnd < today() ? monthEnd : today()); // v318: futuro no cuenta
     const workedDays = new Set([...getState().shifts.filter(s => s.type === 'trabajado' && s.date.startsWith(getCalMonth()) && s.date <= today()).map(s => s.date), ...getState().bote.filter(b => b.date.startsWith(getCalMonth()) && b.date <= today() && b.status !== 'pendiente' && b.amountCents > 0).map(b => b.date)]).size;
     const year = M.yearStats(getState(), y, today());
 
@@ -333,7 +334,7 @@ export function createViewCalendario(ctx) {
       const end = Math.min(dim, start + 6);
       const from = `${t.slice(0, 7)}-${String(start).padStart(2, '0')}`;
       const to = `${t.slice(0, 7)}-${String(end).padStart(2, '0')}`;
-      weeks.push({ label: `${start}–${end}`, current: t >= from && t <= to, ...M.boteInRange(getState(), from, to) });
+      weeks.push({ label: `${start}–${end}`, current: t >= from && t <= to, ...M.boteInRange(getState(), from, to < t ? to : t) }); // v318
     }
     return weeks;
   }
