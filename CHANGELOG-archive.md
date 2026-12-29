@@ -1,3 +1,22 @@
+## aine-v314 · Fase 4a: ledger fuera del runtime
+
+Hecho:
+- Con OK de Adri, los seis módulos de observación del ledger
+  (capabilities, observe, queue, rollout, rollout-store,
+  sync-observer) se mueven a `experimental/`: fuera de imports,
+  ASSETS, modulepreload y `dist/`; fila «Sincronización ledger»
+  de Diagnóstico eliminada. Reachability fija que ningún
+  `ledger-*` vuelve al bundle sin decisión expresa.
+- Sin cambios visibles salvo esa fila; cifras, formato,
+  sincronización, cifrado, SQL y barra intactos. Datos locales
+  huérfanos no se borran; adaptador RPC y cifrado de lotes
+  intactos; piloto/migración/grants sin activar.
+- Fases 4b–4d y 5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 ## aine-v313 · Fase 3: Finanzas operativa e Informes
 
 Hecho:

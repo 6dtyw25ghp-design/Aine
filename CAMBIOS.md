@@ -1,5 +1,25 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v322
+
+## Riesgo 2: el logout no borra la intención E2E
+
+Hecho:
+- Cerrar sesión ya solo limpia la memoria (frase, sesión E2E y sobre
+  en memoria): la intención pendiente de activar/desactivar el
+  cifrado, el sobre de recuperación y el verificador persisten en
+  metadatos locales con su dueño sellado.
+- Volver a entrar tras activar ya no muestra el falso «tu nube ha
+  dejado de estar cifrada» ni deja el código guardado sin efecto;
+  tras desactivar, la desactivación ya no se revierte sola.
+- Borrar la nube o la cuenta con éxito sí retira la intención; si el
+  borrado falla, se conserva. Cambiar de cuenta sigue limpiándola.
+- Sin cambio de formato de datos, SQL ni barra. El material que
+  persiste es el mismo cifrado que ya persistía al recargar.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v321
 
 ## Riesgos 1 y 4: transferencia atómica y sync sin atasco
@@ -167,27 +187,6 @@ Hecho:
   pendientes de borrado remoto: la integración borra de uno en
   uno con tarjeta, 172 tarjetas no se lanzan sin OK expreso.
 - Fases 4c, 4d y 5 no empezadas: esperan OK de Adri.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar.
-
-# Cambios · aine-v314
-
-## Fase 4a: ledger fuera del runtime
-
-Hecho:
-- Con OK de Adri, los seis módulos de observación del ledger
-  (capabilities, observe, queue, rollout, rollout-store,
-  sync-observer) se mueven a `experimental/`: fuera de imports,
-  ASSETS, modulepreload y `dist/`; fila «Sincronización ledger»
-  de Diagnóstico eliminada. Reachability fija que ningún
-  `ledger-*` vuelve al bundle sin decisión expresa.
-- Sin cambios visibles salvo esa fila; cifras, formato,
-  sincronización, cifrado, SQL y barra intactos. Datos locales
-  huérfanos no se borran; adaptador RPC y cifrado de lotes
-  intactos; piloto/migración/grants sin activar.
-- Fases 4b–4d y 5 no empezadas: esperan OK de Adri.
 
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras

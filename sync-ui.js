@@ -82,7 +82,13 @@ export function createSyncUI(ctx) {
   const setPendingEncryptUpload = value => {
     if (value) pendingEncryptSeq++;
     pendingEncryptUpload = !!value;
-    syncClient.setMeta({ pendingEncryptUpload: pendingEncryptUpload });
+    // v322 (riesgo 2): la intención lleva dueño desde que nace. Sin
+    // sello, activar antes de la primera sync dejaba meta sin userId
+    // y otra cuenta podía heredar intención/rec/verificador.
+    const owner = value ? syncClient.session?.user?.id : '';
+    syncClient.setMeta(owner
+      ? { pendingEncryptUpload: pendingEncryptUpload, userId: owner }
+      : { pendingEncryptUpload: pendingEncryptUpload });
   };
   // v208: el material E2E en memoria tiene dueño. Sin esto, entrar con
   // otra cuenta en el mismo aparato heredaba frase/sobre (y su código
@@ -141,7 +147,22 @@ export function createSyncUI(ctx) {
   let e2eProblemDismissedFor = '';
   let e2eProblemAcceptedFor = '';
   let syncGeneration = 0; // logout/borrado invalidan un sync en vuelo
-  const bumpSyncGeneration = () => { syncGeneration++; clearTimeout(syncTimer); syncChoiceOpen = false; syncChoiceDismissedFor = ''; e2ePassphrase = ''; e2eProvenPassphrase = ''; e2eSession = null; setPendingEncryptUpload(false); syncClient.setMeta({ pendingE2ERecovery: null, pendingE2EVerifier: null }); };
+  // v322 (riesgo 2): cerrar sesión limpia la memoria, no la intención
+  // persistida. Borrar pending/rec/verificador aquí hacía que volver
+  // a entrar tras activar mostrara «tu nube dejó de estar cifrada» y
+  // el código guardado dejara de abrir la nube; tras desactivar, la
+  // desactivación se revertía sola. Solo borrar nube/cuenta con éxito
+  // o cambiar de cuenta retiran la intención (clearE2EMemory).
+  const bumpSyncGeneration = () => {
+    syncGeneration++; clearTimeout(syncTimer);
+    syncChoiceOpen = false; syncChoiceDismissedFor = '';
+    e2ePassphrase = ''; e2eProvenPassphrase = '';
+    e2eSession = null; e2eEnvelope = null; e2eOwnerId = '';
+    // Intención legacy sin dueño: sellarla con la sesión que sale.
+    const owner = syncClient.session?.user?.id;
+    if (pendingEncryptUpload && owner && !syncMeta().userId)
+      syncClient.setMeta({ userId: owner });
+  };
   // v208: importar/restaurar una copia no la sella como edición nueva
   // que gana a la nube: queda marcada y la siguiente sync pregunta
   // qué copia manda (con copia previa de la que se sustituya), aunque
@@ -571,7 +592,11 @@ export function createSyncUI(ctx) {
             $('#sync-signout-keep', sheet).onclick = guardChoice(async () => {
               bumpSyncGeneration();
               await syncClient.signOut();
-              syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
+              // Con una transición E2E pendiente no se resetea dueño
+              // ni dirección: al volver a la misma cuenta se pedirá
+              // de nuevo y la resubida irá en el formato elegido.
+              if (!pendingEncryptUpload)
+                syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
               syncStatus = 'local'; syncChoiceOpen = false;
               closeSheetIfCurrent(sheet); render();
               toast('Sesión cerrada. Tus datos de este aparato no se han tocado.', null, { kind: 'ok', duration: 7000 });
@@ -886,6 +911,7 @@ export function createSyncUI(ctx) {
           bumpSyncGeneration();
           await syncClient.deleteCloud();
           await syncClient.signOut();
+          clearE2EMemory(); // borrado confirmado: la intención ya no aplica
           syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
           syncStatus = 'local';
           closeSheetIfCurrent(sheet); render();
@@ -914,6 +940,7 @@ export function createSyncUI(ctx) {
           bumpSyncGeneration();
           await syncClient.deleteAccount();
           await syncClient.signOut().catch(() => {});
+          clearE2EMemory(); // borrado confirmado: la intención ya no aplica
           syncClient.setMeta({ userId: '', lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2e: false });
           syncStatus = 'local';
           closeSheetIfCurrent(sheet); render();

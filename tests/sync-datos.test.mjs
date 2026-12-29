@@ -2014,8 +2014,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v321'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v321'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v322'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v322'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2743,9 +2743,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v321'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v321'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v321$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v322'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v322'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v322$/m);
 });
 
 });
@@ -2789,9 +2789,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v321'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v321'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v321$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v322'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v322'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v322$/m);
 });
 
 });
@@ -3231,6 +3231,89 @@ test('v248 P0-4 · desactivar E2E: si la subida en claro falla y se recarga, no 
   assert.equal(reloaded.ui.syncMeta().e2e, false);
 });
 
+test('v322 riesgo 2 · logout no borra la intención E2E pendiente ni su código', async () => {
+  const pass = 'frase de prueba larga';
+  const recovery = 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ';
+  const local = stateWith('local');
+  const envelope = await encryptState(clone(local), pass, recovery);
+  const { createPassphraseVerifier } = await import('../crypto.js');
+  const verifier = await createPassphraseVerifier(pass);
+  const made = makeSync({
+    // Sin userId a propósito (activación antes del primer sello): el
+    // logout debe sellar el dueño, no dejar la intención heredable.
+    meta: { e2e: true, pendingEncryptUpload: true,
+      pendingE2ERecovery: envelope.rec, pendingE2EVerifier: verifier,
+      lastSyncedAt: CLOUD_MS, dirty: false },
+    cloudData: clone(local), local,
+  });
+  made.ui.bumpSyncGeneration();
+  await made.ui.syncClient.signOut();
+  assert.equal(made.ui.syncMeta().pendingEncryptUpload, true);
+  assert.deepEqual(made.ui.syncMeta().pendingE2ERecovery, envelope.rec);
+  assert.deepEqual(made.ui.syncMeta().pendingE2EVerifier, verifier);
+  assert.equal(made.ui.syncMeta().e2e, true);
+  assert.equal(made.ui.syncMeta().userId, 'u1');
+  // Al volver a la misma cuenta no hay falso «dejó de estar cifrada»:
+  // pide desbloquear y sube cifrado abriendo con el mismo código.
+  const reloaded = makeSync({ cloudData: clone(local), local: clone(local),
+    mem: made.mem });
+  await reloaded.ui.runSync('manual');
+  assert.ok(!reloaded.sheets.some(s => /dejó de estar cifrada/.test(s.html)));
+  assert.match(reloaded.sheets.at(-1).html, /Desbloquear/);
+  const unlock = bindLast(reloaded.sheets);
+  unlock.querySelector('#e2e-secret').value = pass;
+  unlock.querySelector('#e2e-unlock-go').onclick();
+  for (let i = 0; i < 100 && !reloaded.writes().length; i++) await sleep(50);
+  const [write] = reloaded.writes();
+  assert.ok(isEncryptedData(write.body.data));
+  assert.deepEqual(write.body.data.rec, envelope.rec);
+  assert.equal((await decryptState(write.body.data, recovery)).movements[0].id,
+    'local');
+  assert.equal(reloaded.ui.syncMeta().pendingEncryptUpload, false);
+});
+
+test('v322 riesgo 2 · logout con desactivación pendiente no la revierte; borrar nube sí limpia', async () => {
+  const pass = 'frase de prueba larga';
+  const local = stateWith('local');
+  const envelope = await encryptState(clone(local), pass, 'ABCD-EFGH-JKLM-NPQR');
+  const made = makeSync({
+    meta: { userId: 'u1', e2e: false, pendingEncryptUpload: true,
+      lastSyncedAt: CLOUD_MS, dirty: false },
+    cloudData: envelope, local,
+  });
+  made.ui.bumpSyncGeneration();
+  await made.ui.syncClient.signOut();
+  assert.equal(made.ui.syncMeta().pendingEncryptUpload, true);
+  assert.equal(made.ui.syncMeta().e2e, false);
+  const reloaded = makeSync({ cloudData: envelope, local: clone(local),
+    mem: made.mem });
+  await reloaded.ui.runSync('manual');
+  assert.equal(reloaded.ui.syncMeta().e2e, false,
+    'ver la nube cifrada no reactiva una desactivación pendiente');
+  const unlock = bindLast(reloaded.sheets);
+  unlock.querySelector('#e2e-secret').value = pass;
+  unlock.querySelector('#e2e-unlock-go').onclick();
+  for (let i = 0; i < 100 && (!reloaded.writes().length ||
+    reloaded.ui.syncMeta().pendingEncryptUpload !== false); i++) await sleep(50);
+  assert.ok(!isEncryptedData(reloaded.writes()[0].body.data));
+  assert.equal(reloaded.ui.syncMeta().e2e, false);
+  // Borrar la nube con éxito sí retira intención, rec y verificador.
+  const del = makeSync({
+    meta: { userId: 'u1', e2e: true, pendingEncryptUpload: true,
+      pendingE2ERecovery: envelope.rec, pendingE2EVerifier: { v: 1 },
+      lastSyncedAt: CLOUD_MS, dirty: false },
+    cloudData: clone(local), local: clone(local),
+  });
+  del.ui.openDeleteCloudSheet();
+  const sheet = bindLast(del.sheets);
+  await sheet.querySelector('#dc-yes').onclick();
+  assert.equal(del.ui.syncMeta().pendingEncryptUpload, false);
+  assert.equal(del.ui.syncMeta().pendingE2ERecovery, null);
+  assert.equal(del.ui.syncMeta().pendingE2EVerifier, null);
+  assert.equal(del.ui.syncMeta().e2e, false);
+  assert.equal(del.ui.syncMeta().userId, '');
+});
+
 test('v248 P0-5 · fusión con edición coincidente: el aviso no dice «sin perder nada»', async () => {
   const local = stateWith('m1');
   local.movements[0].amountCents = 1500;
@@ -3402,7 +3485,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v321/); // v272: manuales al día
+  assert.match(doc, /aine-v322/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -3930,9 +4013,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v321'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v321'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v321$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v322'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v322'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v322$/m);
 });
 
 });
