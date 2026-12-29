@@ -103,13 +103,22 @@
   var recency = function (text) {
     try {
       var parsed = JSON.parse(text);
+      // v319: las copias automáticas envuelven el estado en .data y su
+      // fecha de guardado no es recencia del contenido.
+      var root = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
       var max = 0;
-      for (var k in parsed) {
-        var rows = parsed[k];
-        if (!Array.isArray(rows)) continue;
-        for (var i = 0; i < rows.length; i++)
-          max = Math.max(max, Number(rows[i] && rows[i].updatedAt) || 0);
-      }
+      var walk = function (v, depth) {
+        if (!v || typeof v !== 'object' || depth > 6) return;
+        for (var k in v) {
+          if ((k === 'updatedAt' || k === 'at' || k === 'onboardedUpdatedAt' ||
+               k === 'categoriesUpdatedAt') && typeof v[k] === 'number')
+            max = Math.max(max, v[k]);
+          else if (k === 'settingsUpdatedAt' || k === 'entryUpdatedAt' || k === 'rowFieldUpdatedAt')
+            walk(v[k], depth + 1);
+          else if (Array.isArray(v[k])) walk(v[k], depth + 1);
+        }
+      };
+      walk(root, 0);
       return max;
     } catch (e) { return 0; }
   };
@@ -149,7 +158,7 @@
           var slot = slots[i];
           if (slot && typeof slot.text === 'string' && slot.text)
             candidates.push({ text: slot.text,
-              at: Math.max(Date.parse(slot.at || '') || 0, recency(slot.text)),
+              at: recency(slot.text),
               rank: 2 });
         }
       }

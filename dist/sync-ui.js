@@ -176,6 +176,8 @@ export function createSyncUI(ctx) {
     const typingInSettings = getTab() === 'ajustes' && document.activeElement?.closest?.('#app input,#app select,#app textarea');
     if (getTab() === 'ajustes' && !$('.sheet') && !typingInSettings) render();
     try {
+      await ctx.initReady?.(); // v319: no subir el espejo antes de recuperar IndexedDB
+      if (gen !== syncGeneration || !syncClient.session) return;
       const userId = syncClient.session.user.id;
       // Una operación asíncrona no puede sobrevivir a un cambio de cuenta:
       // evita que una copia/cifrado iniciado con A termine escribiendo en B.

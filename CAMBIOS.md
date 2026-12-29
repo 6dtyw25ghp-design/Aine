@@ -1,5 +1,26 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v319
+
+## Auditoría: IndexedDB, espejo y rescate
+
+Hecho:
+- IndexedDB divergente del espejo con marcas iguales o viejas ya no
+  se sobrescribe al arrancar: ambos se conservan y se avisa.
+- Editar mientras IndexedDB se recupera ya no pierde la edición ni
+  pisa lo recuperado; la sincronización espera a esa recuperación
+  antes de subir o sellar.
+- El rescate de arranque valora las copias automáticas por la
+  recencia de su contenido (desenvuelto), no por cuándo se guardaron:
+  una copia descartada ya no se exporta como la reciente.
+- Sin cambio de formato de datos, cifrado, SQL ni barra. Fase 5
+  captcha no activada ni implementada.
+
+Parcial:
+- Si IndexedDB y espejo divergen sin marcas que decidan, quedan
+  ambos conservados y hace falta decisión/manual para elegir.
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v318
 
 ## Auditoría nocturna: defectos reales corregidos
@@ -168,25 +189,6 @@ Hecho:
   con fecha, igual al resultado. Hoy conserva acceso Mi dinero.
 - Sin tocar formato, sincronización, cifrado, SQL ni barra.
   Fases 3–5 no empezadas: esperan OK de Adri.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar.
-
-# Cambios · aine-v311
-
-## Fase 1: gráfico con mes y corte separados
-
-Hecho:
-- El gráfico de Finanzas ya no usa el día 15 del mes mostrado
-  como fecha de corte: `monthlyTotals` recibe por separado el mes
-  final y la fecha efectiva de hoy. Lo posterior al 15 cuenta si ya
-  ocurrió; lo futuro sigue sin contar.
-- Caso de prueba con semilla a 2026-12-28: diciembre da ingresos
-  150860 céntimos y gastos 7230 céntimos (antes 0 y 0 por el corte
-  al 15). También probado un mes pasado como mes final.
-- Sin tocar formato de datos, sincronización, cifrado, SQL ni la
-  barra de pestañas. Fases 2–5 no empezadas: esperan OK de Adri.
 
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras

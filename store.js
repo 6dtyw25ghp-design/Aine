@@ -392,6 +392,7 @@ export function createStore(ctx) {
         // es más nuevo que el espejo; si hubo edición previa sobre un
         // espejo viejo, no pisar IndexedDB (queda bloqueado, ambos a salvo).
         const editedBeforeInit = pendingPrimary !== null && pendingPrimary !== initialSaved;
+        const pendingAtInitStart = pendingPrimary;
         if (pendingPrimary === null || pendingPrimary === initialSaved || editedBeforeInit) {
           const text = await primaryStorage.read();
           if (text) {
@@ -403,9 +404,17 @@ export function createStore(ctx) {
                   Number(parsed.version) > M.SCHEMA_VERSION || Number(parsed.schemaVersion) > M.SCHEMA_VERSION)
                 throw new Error('IndexedDB principal no válido');
               const idbStamp = maxStamp(check.state), mirrorStamp = maxStamp(JSON.parse(initialSaved));
-              if (hadStoredData && !corrupt.decisionPending && idbStamp <= mirrorStamp)
+              const editedDuringInit = pendingPrimary !== pendingAtInitStart;
+              const divergent = JSON.stringify(check.state) !==
+                JSON.stringify(M.normalizeState(JSON.parse(initialSaved)));
+              if (hadStoredData && !corrupt.decisionPending && idbStamp <= mirrorStamp) {
+                // v319: marcas iguales/viejas no prueban mismo contenido
+                // (importar/descargar conserva marcas): si difiere, no
+                // pisar IndexedDB con el espejo; ambos quedan a salvo.
+                if (divergent) { mirrorWarning = 'IndexedDB y el espejo difieren: se conservan ambos y no se sobrescribe ninguno.'; throw new Error('IndexedDB y espejo divergentes'); }
                 throw new Error('espejo al día');
-              if (editedBeforeInit && idbStamp > mirrorStamp) { primaryBlocked = true; throw new Error('edición previa sobre espejo viejo'); }
+              }
+              if ((editedBeforeInit || editedDuringInit) && idbStamp > mirrorStamp) { primaryBlocked = true; throw new Error('edición previa sobre espejo viejo'); }
               state = ensureStateShape(check.state);
               if (corrupt.decisionPending) { corrupt.decisionPending = false; corrupt.raw = null; }
               lastSaved = JSON.stringify(state);

@@ -44,6 +44,7 @@ const frameProbe = createFrameProbe({ record: row => perfLog.record(row) }); // 
 const renderForSync = createDeferredRender(() => render());
 const syncUI = createSyncUI({
   getState: store.getState, setState, save, saveDurable, awaitDurableState, ensureStateShape, saveAutoBackup,
+  initReady: initAutoBackups,
   isCorruptDecisionPending: () => corrupt.decisionPending,
   getTab: () => ui.tab, render: renderForSync,
   toast: (...args) => toast(.../** @type {Parameters<typeof toast>} */ (args)),

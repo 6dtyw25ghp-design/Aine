@@ -1980,8 +1980,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v319'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v319'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2686,9 +2686,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v319'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v319'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v319$/m);
 });
 
 });
@@ -2732,9 +2732,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v318'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v318'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v319'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v319'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v319$/m);
 });
 
 });
@@ -3345,7 +3345,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v318/); // v272: manuales al día
+  assert.match(doc, /aine-v319/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -3873,9 +3873,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v318'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v318'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v318$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v319'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v319'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v319$/m);
 });
 
 });
@@ -4107,4 +4107,38 @@ __imp9('v318 · marca servidor con microsegundos no se confunde en el mismo ms',
   const ui = fs.readFileSync(new URL('../sync-ui.js', import.meta.url), 'utf8');
   __imp2.match(ui, /lastSyncedAtRaw/);
   __imp2.match(ui, /updatedAtRaw !== meta.lastSyncedAtRaw/);
+});
+
+__imp9('v319 · IndexedDB divergente sin marcas no se pisa con el espejo', async () => {
+  const map = new Map();
+  globalThis.localStorage = { get length(){return map.size;}, key:i=>[...map.keys()][i]??null,
+    getItem:k=>map.get(k)??null, setItem:(k,v)=>map.set(k,String(v)), removeItem:k=>map.delete(k) };
+  const data = new Map();
+  globalThis.indexedDB = { data, open(){ const db={objectStoreNames:{contains:n=>n==='auto'},createObjectStore:()=>({}),
+    transaction:(_n,mode)=>{ const writes=new Map(); const req=v=>{const r={result:v,error:null};queueMicrotask(()=>r.onsuccess?.());return r;};
+      const store={get:k=>req(writes.has(k)?writes.get(k):data.get(k)),put:(v,k)=>{writes.set(k,v);return req(k);},delete:k=>req(undefined)};
+      const tx={objectStore:()=>store}; queueMicrotask(()=>{if(mode==='readwrite')for(const [k,v] of writes)data.set(k,v);tx.oncomplete?.();}); return tx; },close(){}};
+    const r={result:db,error:null}; queueMicrotask(()=>{r.onupgradeneeded?.();r.onsuccess?.();}); return r; } };
+  const mk = cents => { const st=__imp4.emptyState(); st.onboarded=true; st.accounts[0].openingCents=cents; st.accounts[0].confirmed=true; return JSON.stringify(st); };
+  localStorage.setItem('aine-data-v1', mk(111111));
+  data.set('aine-data-v1', mk(424242));
+  const store = __imp7({ onLocalChange:()=>{}, notify:()=>{}, getTab:()=>'hoy' });
+  await store.initAutoBackups();
+  __imp2.equal(JSON.parse(data.get('aine-data-v1')).accounts[0].openingCents, 424242,
+    'IndexedDB divergente se conserva, no lo pisa el espejo');
+});
+
+__imp9('v319 · boot no exporta copia automática vieja por su fecha de guardado', async () => {
+  const fs = await import('node:fs');
+  const boot = fs.readFileSync(new URL('../boot.js', import.meta.url), 'utf8');
+  __imp2.doesNotMatch(boot, /Math\.max\(Date\.parse\(slot\.at/);
+  __imp2.match(boot, /parsed\.data/);
+});
+
+__imp9('v319 · sync espera a la recuperación IndexedDB antes de subir', async () => {
+  const fs = await import('node:fs');
+  const ui = fs.readFileSync(new URL('../sync-ui.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  __imp2.match(ui, /await ctx\.initReady\?\.\(\)/);
+  __imp2.match(app, /initReady: initAutoBackups/);
 });
