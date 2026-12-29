@@ -378,8 +378,8 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
 });
 
 test('v197 · versión aine-v197 en constants y caché del SW', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(sw, /const CACHE = 'aine-v323'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(sw, /const CACHE = 'aine-v324'/);
 });
 
 });
@@ -663,8 +663,8 @@ test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(15,15,15,\.48\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.20\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
 });
 
 });
@@ -734,8 +734,8 @@ test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
 });
 
 });
@@ -774,8 +774,8 @@ test('v212: altura, iconos y colores sin cambio', () => {
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
 });
 
 });
@@ -1001,7 +1001,7 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /background-color:rgba\(15,15,15,\.48\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v323/);
+  assert.match(read('constants.js'), /aine-v324/);
 });
 
 });
@@ -1054,8 +1054,8 @@ test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versi�
   assert.match(ios, /#tabbar\{[^}]*min-height:52px/);
   assert.match(ios, /bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
 });
 
 });
@@ -1109,9 +1109,9 @@ test('v231 barra: DOM persistente y muelle con velocidad, solo transform', () =>
 });
 
 test('v231 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1159,9 +1159,9 @@ test('v232 iconos de barra rediseñados, trisquel intacto', () => {
 });
 
 test('v232 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1206,9 +1206,9 @@ test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => 
 });
 
 test('v233 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1294,9 +1294,9 @@ test('v234 muelle: keyframes WAAPI en compositor, interrumpible, antes del rende
 });
 
 test('v234 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1341,9 +1341,9 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
 });
 
 test('v235 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1393,9 +1393,9 @@ test('v236 barra flotante Material con iconos iOS', () => {
 });
 
 test('v236 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1436,9 +1436,9 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
 });
 
 test('v237 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1477,9 +1477,9 @@ test('v238/v239 círculo al trisquel y barra silver, sin azul ni rojo', () => {
 });
 
 test('v238 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1511,9 +1511,9 @@ test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
 });
 
 test('v239 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1561,9 +1561,9 @@ test('v240 la geometría mide los centros de los botones', () => {
 });
 
 test('v240 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1596,9 +1596,9 @@ test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
 });
 
 test('v242 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1635,9 +1635,9 @@ test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
 });
 
 test('v243 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1664,9 +1664,9 @@ test('v244 barra YouTube: 32px sobre el borde y cristal translúcido', () => {
 });
 
 test('v244 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1704,9 +1704,9 @@ test('v245 barra YouTube: cápsula baja, pastilla ancha, cristal ligero', () => 
 });
 
 test('v245 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1754,9 +1754,9 @@ test('v246 iconos de barra como iOS (SF en contorno), trisquel intacto', () => {
 });
 
 test('v246 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1786,8 +1786,8 @@ test('v266-2 · plegables anuncian estado y segmentados aria-pressed', () => {
 });
 
 test('v266-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -1831,8 +1831,8 @@ test('v267-3 · color con significado, trazo único y micro-respuesta', () => {
 });
 
 test('v267-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });

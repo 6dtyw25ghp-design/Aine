@@ -342,6 +342,9 @@ export function createSyncUI(ctx) {
             e2eSession = await createE2ESession(e2ePassphrase,
               e2eEnvelope || (syncMeta().pendingE2ERecovery
                 ? { rec: syncMeta().pendingE2ERecovery } : null));
+          // v324 (riesgo 5): marca autenticada de si este sobre debe
+          // llevar `rec`; sin ella, retirar rec era indetectable.
+          payload = { ...payload, e2eRec: e2eSession.rec ? 1 : 0 };
           payload = await encryptWithSession(e2eSession, payload);
           e2eEnvelope = payload;
         }
@@ -433,9 +436,25 @@ export function createSyncUI(ctx) {
         render();
       };
       const cloudSeq = cloud?.data && Number.isSafeInteger(cloud.data.syncSeq) ? cloud.data.syncSeq : null;
-      const e2eProblem = pendingEncryptUpload ? null : e2eCloudProblem({
+      const recStamp = `${userId}:${cloudRaw?.updatedAtRaw || cloudRaw?.updatedAt || ''}:${cloudSeq ?? ''}`;
+      let e2eProblem = pendingEncryptUpload ? null : e2eCloudProblem({
         e2e: e2eEnabled(), encrypted: !!(cloudRaw && isEncryptedData(cloudRaw.data)),
-        cloudExists: !!cloudRaw, seq: cloudSeq, maxSeq: syncMeta().e2eSyncSeqMax || 0 });
+        cloudExists: !!cloudRaw, seq: cloudSeq, maxSeq: syncMeta().e2eSyncSeqMax || 0,
+        recExpected: cloud?.data?.e2eRec === 1,
+        recPresent: !!(cloudRaw && isEncryptedData(cloudRaw.data) && cloudRaw.data.rec) });
+      // Aceptado seguir sin código para este sobre exacto: no repetir.
+      if (e2eProblem === 'rec' && syncMeta().e2eRecAcceptedFor === recStamp)
+        e2eProblem = null;
+      // Sobre viejo sin marca y sin rec: indetectable si se retiró
+      // antes de v324; aviso suave una vez por sobre, sin bloquear.
+      if (!e2eProblem && !pendingEncryptUpload && e2eEnabled() &&
+          cloudRaw && isEncryptedData(cloudRaw.data) && !cloudRaw.data.rec &&
+          cloud?.data && cloud.data.e2eRec === undefined &&
+          (reason === 'manual' || reason === 'auth') &&
+          syncMeta().e2eRecWarnedFor !== recStamp) {
+        syncClient.setMeta({ e2eRecWarnedFor: recStamp });
+        toast('Tu nube cifrada no lleva código de recuperación: si olvidas la frase, no se podrá abrir. Desactiva y vuelve a activar el cifrado para generar uno nuevo.', null, { kind: 'info', duration: 9000 });
+      }
       const e2eProblemKey = `${userId}:${e2eProblem}:${cloudRaw?.updatedAtRaw || cloudRaw?.updatedAt || ''}:${cloudSeq ?? ''}`;
       if (!e2eProblem && cloudSeq && cloudSeq > (syncMeta().e2eSyncSeqMax || 0))
         syncClient.setMeta({ e2eSyncSeqMax: cloudSeq });
@@ -445,13 +464,25 @@ export function createSyncUI(ctx) {
         if (!syncChoiceOpen && !(reason === 'auto' && e2eProblemDismissedFor === e2eProblemKey)) {
           syncChoiceOpen = true;
           const plain = e2eProblem === 'plain';
-          openSheet(`<h2>${plain ? 'Tu nube ha dejado de estar cifrada' : 'Tu nube parece una copia antigua'}</h2>
+          const recGone = e2eProblem === 'rec';
+          const recLocal = !!(e2eSession?.rec || e2eEnvelope?.rec ||
+            syncMeta().pendingE2ERecovery);
+          openSheet(`<h2>${plain ? 'Tu nube ha dejado de estar cifrada'
+            : recGone ? 'Falta tu código de recuperación'
+            : 'Tu nube parece una copia antigua'}</h2>
             <p class="muted">${plain
               ? 'En este aparato el cifrado está activado, pero tu cuenta ahora trae los datos en claro. ¿Lo hiciste tú desde otro aparato?'
+              : recGone
+              ? 'El sobre cifrado de tu cuenta debería llevar tu código de recuperación y ya no lo lleva: el código que guardaste no abriría la nube tal cual está. Tu frase sigue abriéndola.'
               : 'El sobre cifrado de tu cuenta es anterior al último que este aparato ya vio. No se aplicará sin que lo confirmes.'}
             Antes de cualquier cambio se guardará una copia automática.</p>
-            <button class="btn" id="e2e-problem-accept">${plain ? 'Sí, desactivar el cifrado aquí' : 'Sí, aceptar esta copia'}</button>
-            <button class="btn secondary mt-10" id="e2e-problem-reencrypt">No, volver a cifrar y subir lo mío</button>
+            <button class="btn" id="e2e-problem-accept">${plain ? 'Sí, desactivar el cifrado aquí'
+              : recGone ? 'Seguir sin código de recuperación'
+              : 'Sí, aceptar esta copia'}</button>
+            <button class="btn secondary mt-10" id="e2e-problem-reencrypt">${recGone
+              ? (recLocal ? 'Restaurar el código y subir lo mío'
+                : 'Subir lo mío sin código')
+              : 'No, volver a cifrar y subir lo mío'}</button>
             <button class="btn secondary mt-10" id="e2e-problem-cancel">Cancelar</button>`, sheet => {
             const backupBoth = async () => {
               await saveAutoBackup(M.exportBackup(getState()));
@@ -467,6 +498,15 @@ export function createSyncUI(ctx) {
                 if (plain) {
                   syncClient.setMeta({ e2e: false, e2eSyncSeqMax: 0 });
                   clearE2EMemory();
+                } else if (recGone) {
+                  // Seguir sin código: se olvida la copia local para
+                  // que la próxima subida marque e2eRec:0 y no
+                  // resucite un rec que la persona ya dio por perdido.
+                  if (e2eSession) e2eSession.rec = null;
+                  if (e2eEnvelope) e2eEnvelope = { ...e2eEnvelope, rec: undefined };
+                  syncClient.setMeta({ e2eRecAcceptedFor: recStamp,
+                    pendingE2ERecovery: null });
+                  e2eProblemAcceptedFor = e2eProblemKey;
                 } else {
                   e2eProblemAcceptedFor = e2eProblemKey;
                   syncClient.setMeta({ e2eSyncSeqMax: cloudSeq || 0 });

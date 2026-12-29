@@ -1629,8 +1629,8 @@ test('v204/v205/v253: C2 sin activar, C5 activado; C3 ya en schema.sql', () => {
   // cerrado tras la variable, copia documentada en docs/.
   assert.ok(read('.github/workflows/pages.yml').includes('AINE_PAGES_ACTIONS'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
 });
 
 });
@@ -1713,8 +1713,8 @@ test('v205/v253: C2 sin activar, C5 activado, C3 activado; versión aine-v301', 
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v323'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
 });
 
 });
@@ -1937,9 +1937,9 @@ test('v214 · Finanzas: «Puedes gastar» sustituye a «Entre todas tus cuentas�
 });
 
 test('v214 · versión y caché aine-v214', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -2027,9 +2027,9 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -2369,9 +2369,9 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
 });
 
 test('v249 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -2781,9 +2781,9 @@ test('v256-3 · Finanzas pinta apartado Ingresos con mes, año y totales', () =>
   assert.match(html, /pendiente de cobrar/);
 });
 test('v256-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -2924,9 +2924,9 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
 test('v257-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -3034,9 +3034,9 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
 });
 
 test('v258-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -3215,9 +3215,9 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
 });
 
 test('v261-10 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -3293,8 +3293,8 @@ test('v271-6 · vacUsedCount no cuenta vacaciones con bote (como la bolsa)', () 
 });
 
 test('v271-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -3458,8 +3458,8 @@ test('v273-8 · reimport del CSV propio conserva cuenta, categoría y transferen
 });
 
 test('v273-9 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v323$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
 });
 
 });
@@ -3979,7 +3979,7 @@ test('v298 movimiento iOS sin Pixel/Material',()=>{
 test('v298 pestañas iOS sin escala/fade Material',()=>{
  assert.doesNotMatch(read('app.js'),/scale\(\.92\).*delay:90|tab-switching/);
 });
-test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v323/);assert.match(read('sw.js'),/aine-v323/);});
+test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v324/);assert.match(read('sw.js'),/aine-v324/);});
 test('v298 import bote gasto no se convierte en ingreso ni pisa bote',()=>{
  const st=M.emptyState();
  const item={include:true,status:'new',date:'2026-12-20',kind:'gasto',amountCents:5000,accountId:'efectivo',category:'Bote',note:'',csvType:'bote'};

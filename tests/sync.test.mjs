@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSyncClient, decideSync, hasData } from '../sync.js';
+import { createSyncClient, decideSync, hasData, e2eCloudProblem } from '../sync.js';
 
 const memStorage = () => {
   const m = new Map();
@@ -390,4 +390,15 @@ test('v323 riesgo 3 · logout o cambio de cuenta en otra pestaña detiene esta',
   seed('u1', 'tok-nuevo');
   await e.fetchCloud();
   assert.equal(calls.at(-1)[1].headers.Authorization, 'Bearer tok-nuevo');
+});
+
+test('v324 riesgo 5 · e2eCloudProblem detecta rec retirado', () => {
+  assert.equal(e2eCloudProblem({ e2e: true, encrypted: true, seq: 5,
+    maxSeq: 5, recExpected: true, recPresent: false }), 'rec');
+  assert.equal(e2eCloudProblem({ e2e: true, encrypted: true, seq: 5,
+    maxSeq: 5, recExpected: true, recPresent: true }), null);
+  assert.equal(e2eCloudProblem({ e2e: true, encrypted: true, seq: 5,
+    maxSeq: 5, recExpected: false, recPresent: false }), null);
+  assert.equal(e2eCloudProblem({ e2e: true, encrypted: true, seq: 5,
+    maxSeq: 5 }), null, 'sobre viejo sin marca: compatible');
 });

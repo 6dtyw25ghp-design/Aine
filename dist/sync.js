@@ -39,13 +39,17 @@ export const stateBytes = state => {
 export const SYNC_META_KEY = 'aine-sync-meta-v1';
 // v171: con E2E activo, nube en claro o sobre con seq menor que el mayor
 // visto exige decisión; nunca se aplica en silencio.
-/** @param {{e2e?: boolean, encrypted?: boolean, cloudExists?: boolean, seq?: number|null, maxSeq?: number}} [opts] */
-export function e2eCloudProblem({ e2e, encrypted, cloudExists = true, seq = null, maxSeq = 0 } = {}) {
+/** @param {{e2e?: boolean, encrypted?: boolean, cloudExists?: boolean, seq?: number|null, maxSeq?: number, recExpected?: boolean, recPresent?: boolean}} [opts] */
+export function e2eCloudProblem({ e2e, encrypted, cloudExists = true, seq = null, maxSeq = 0, recExpected = false, recPresent = false } = {}) {
   if (!e2e || !cloudExists) return null;
   if (!encrypted) return 'plain';
   const max = Number.isSafeInteger(maxSeq) && maxSeq > 0 ? maxSeq : 0;
-  if (!max) return null;
-  return Number.isSafeInteger(seq) && seq >= max ? null : 'replay';
+  if (max && !(Number.isSafeInteger(seq) && seq >= max)) return 'replay';
+  // v324 (riesgo 5): `rec` va fuera del cifrado y del AAD; retirarlo
+  // no rompía nada y el código dejaba de abrir la nube en silencio.
+  // La marca autenticada e2eRec dentro del cifrado lo delata.
+  if (recExpected && !recPresent) return 'rec';
+  return null;
 }
 
 // ¿Hay datos de verdad? `onboarded` solo no cuenta: terminar la puesta

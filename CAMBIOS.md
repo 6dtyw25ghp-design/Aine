@@ -1,5 +1,30 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v324
+
+## Riesgo 5: `rec` retirado ya se detecta
+
+Hecho:
+- Cada subida cifrada lleva dentro del cifrado la marca `e2eRec`
+  (1 si el sobre debe llevar código de recuperación, 0 si no),
+  como ya viajaba `syncSeq`. Retirar `rec` del sobre ya no pasa en
+  silencio: la siguiente sync abre «Falta tu código de
+  recuperación» antes de subir o bajar nada.
+- Con copia local de `rec` (sesión/sobre/pendiente) se ofrece
+  restaurarlo tal cual y resubir; sin copia, seguir sin código
+  queda registrado para ese sobre exacto y la próxima subida marca
+  `e2eRec:0`, sin resucitar un código dado por perdido.
+- Sobre viejo sin marca: compatible. Con `rec`, la próxima subida
+  adopta la marca; sin `rec`, aviso suave una vez por sobre (no se
+  puede distinguir de una retirada anterior a v324) sin bloquear.
+- Sin cambio de formato de datos locales, SQL ni barra; la marca
+  viaja solo dentro del sobre cifrado.
+
+Parcial:
+- Sustituir `rec` por otro válido no se detecta con la marca
+  booleana; haría falta su huella dentro del cifrado.
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v323
 
 ## Riesgo 3: sesión y meta entre pestañas
@@ -162,31 +187,3 @@ Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras
   publicar. El borrado remoto del stub `ios.css` queda para
   una tanda de borrados con su tarjeta.
-
-# Cambios · aine-v316
-
-## Fase 4c: model.js dividido con fachada
-
-Hecho:
-- Con OK de Adri (los 172 archivos vacíos de 4b se quedan), model.js
-  (3392 líneas) se divide en model-dinero.js (núcleo, cuentas, bote,
-  resúmenes, copia y fusión), model-turnos.js (turnos, bolsa,
-  vacaciones) y model-pagos.js (fijos, fecha exacta, filtros).
-  model.js queda como fachada de 40 líneas con lista explícita: los
-  mismos 135 exports de v315 y ningún consumidor cambia su import.
-- Los mutadores atómicos se envuelven en la fachada; las
-  implementaciones viven en cada submódulo. migrations.js importa de
-  los submódulos, no de la fachada, para que cargar cualquier módulo
-  primero no ejecute la fachada antes que dinero. Ciclos
-  dinero↔pagos y dinero↔migrations solo con llamadas en runtime;
-  el test de reachability importa pagos antes que la fachada y fija
-  135 exports sin filtrar internos.
-- Manifiesto de casos idéntico: 1380, mismos nombres salvo la
-  versión; las aserciones de texto que leían model.js apuntan ahora
-  al submódulo dueño. Sin cambios visibles: cifras, formato,
-  sincronización, cifrado, SQL y barra intactos.
-- Fases 4d y 5 no empezadas: esperan OK de Adri.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar.
