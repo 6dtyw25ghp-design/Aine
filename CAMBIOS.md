@@ -1,5 +1,25 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v321
+
+## Riesgos 1 y 4: transferencia atómica y sync sin atasco
+
+Hecho:
+- Una transferencia se fusiona como unidad atómica: borrar la pareja
+  en un aparato y editar la nota de una pata en otro, o tocar el
+  importe de una sola pata contra la nota de la otra, ya no deja una
+  pata suelta que cree o destruya dinero. Es conflicto explícito y el
+  provisional conserva la pareja válida o su ausencia.
+- Hash distinto con base común y sin dirty ya no queda atascado en
+  «sin resolver»: se fusiona por registro y, si hay conflicto real,
+  decide la persona.
+- Copia importada pendiente con la nube vacía hace la primera subida
+  y consume la marca, en vez de redecidir cada 300 ms sin subir.
+- Sin cambio de formato de datos, cifrado, SQL ni barra.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v320
 
 ## Auditoría UI: texto grande
@@ -168,24 +188,6 @@ Hecho:
   huérfanos no se borran; adaptador RPC y cifrado de lotes
   intactos; piloto/migración/grants sin activar.
 - Fases 4b–4d y 5 no empezadas: esperan OK de Adri.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar.
-
-# Cambios · aine-v313
-
-## Fase 3: Finanzas operativa e Informes
-
-Hecho:
-- Finanzas en el orden aprobado por Adri: balance del mes
-  compacto, Puedes gastar y saldos compactos tocables,
-  movimientos, pagos, categorías e Informes al final.
-- Nueva subpantalla Informes con push/atrás iOS: resumen
-  anual, gráfico de 6 meses, ingresos por tipo/desglose y
-  categorías del año. Cifras y cálculos intactos.
-- Sin tocar formato, sincronización, cifrado, SQL ni barra.
-  Fases 4–5 no empezadas: esperan OK de Adri.
 
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras

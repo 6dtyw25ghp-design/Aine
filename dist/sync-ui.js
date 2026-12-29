@@ -251,6 +251,14 @@ export function createSyncUI(ctx) {
       if ((decision === 'upload' || decision === 'none') && cloudRaw?.updatedAtRaw &&
           meta.lastSyncedAtRaw && cloudRaw.updatedAtRaw !== meta.lastSyncedAtRaw)
         decision = meta.dirty ? 'conflict' : 'download';
+      // v321: hash distinto con base común y sin dirty (edición en otra
+      // pestaña cerrada antes de subir, meta revertido…) no puede
+      // quedarse en 'none' sin salida: se fusiona por registro y, si
+      // hay conflicto real, decide la persona en la hoja.
+      if (decision === 'none' && cloud?.data && hasData(cloud.data) &&
+          hasData(getState()) && !sameAsCloud && !pendingEncryptUpload &&
+          Number(meta.lastSyncedAt) > 0)
+        decision = 'conflict';
       // Subir/bajar reutilizables: la hoja de decisión sin base común
       // usa los mismos caminos, siempre con copia automática con sello
       // de lo que se va a pisar antes de tocar nada.
@@ -260,7 +268,10 @@ export function createSyncUI(ctx) {
         // eligió en la hoja de decisión (explicit); si la marca apareció
         // con un sync ya en vuelo, se redecide y se pregunta.
         const assertNotImportedPending = () => {
-          if (!explicit && syncMeta().pendingImportDecision) {
+          // v321: nube sin datos = primera subida; la marca se
+          // consume al subir. Bloquearla aquí redecidía cada 300 ms.
+          if (!explicit && syncMeta().pendingImportDecision &&
+              cloud?.data && hasData(cloud.data)) {
             const e = /** @type {Error & {code?: string}} */ (new Error('Copia importada pendiente de decisión.'));
             e.code = 'AINE_SYNC_RACE';
             throw e;

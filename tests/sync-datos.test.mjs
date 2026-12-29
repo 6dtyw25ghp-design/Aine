@@ -678,6 +678,40 @@ test('3.2 tombstones: borrado posterior gana, edición posterior resucita, sin p
   assert.equal(r2.state.shifts[0].type, 'vacaciones');
 });
 
+test('v321 · transferencia atómica: borrar contra editar nota no crea dinero', () => {
+  const leg = (id, kind, accountId, updatedAt, over = {}) => mov(id, 10000, updatedAt, {
+    kind, accountId, category: 'Transferencia', note: 'Entre cuentas',
+    link: { type: 'transfer', id: 't1' }, ...over });
+  const pair = at => [leg('out', 'gasto', 'banco', at),
+    leg('in', 'ingreso', 'efectivo', at)];
+  const deleted = baseState();
+  deleted.tombstones = [{ c: 'movements', id: 'out', at: 2000 },
+    { c: 'movements', id: 'in', at: 2000 }];
+  const edited = baseState();
+  edited.movements = pair(1000);
+  edited.movements[1] = { ...edited.movements[1], note: 'Nota nueva', updatedAt: 3000 };
+  for (const [local, cloud, kept] of [[deleted, edited, 0], [edited, deleted, 2]]) {
+    const r = M.mergeStates(structuredClone(local), structuredClone(cloud), 5000,
+      { baseAt: 1500 });
+    assert.equal(r.conflicts.length, 1, 'pareja a medias = conflicto explícito');
+    assert.equal(r.state.movements.length, kept, 'provisional local íntegro o ausente');
+    assert.equal(r.state.movements.reduce((s, m) =>
+      s + (m.kind === 'ingreso' ? m.amountCents : -m.amountCents), 0), 0,
+      'la fusión provisional no crea ni destruye dinero');
+  }
+  // Importe de una pata contra nota de la otra: tampoco descuadra en silencio.
+  const amount = baseState(); amount.movements = pair(1000);
+  amount.movements[0] = { ...amount.movements[0], amountCents: 15000, updatedAt: 3000 };
+  const note = baseState(); note.movements = pair(1000);
+  note.movements[1] = { ...note.movements[1], note: 'Otra nota', updatedAt: 3000 };
+  const r = M.mergeStates(amount, note, 5000, { baseAt: 1500 });
+  assert.equal(r.conflicts.length, 1);
+  assert.deepEqual(r.state.movements.map(m => m.amountCents).sort(), [10000, 10000],
+    'provisional es la pareja válida, no la descuadrada');
+  assert.ok(r.state.movements.every(m => m.link?.type === 'transfer'),
+    'provisional conserva el enlace para decidir');
+});
+
 test('3.2 guardar sella updatedAt, crea tombstones y la copia los conserva', () => {
   const backing = new Map();
   globalThis.localStorage = {
@@ -1980,8 +2014,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v320'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v320'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v321'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v321'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2167,6 +2201,29 @@ test('v208 · importar una copia vieja no gana a la nube sin decidir', async () 
   assert.match(src('sheets-misc.js'), /saveDurable\(\{ stamp: false \}\)/, 'v281: importar espera durable sin sellar');
   assert.match(src('sheets-misc.js'), /markImportedState\?\.\(\)/);
   assert.match(src('app.js'), /markImportedState/);
+});
+
+test('v321 · hash distinto sin dirty fusiona y copia importada sube a nube vacía', async () => {
+  const stuck = makeSync({
+    meta: { userId: 'u1', lastSyncedAt: CLOUD_MS, dirty: false },
+    cloudData: stateWith('cloud'), local: stateWith('local'),
+  });
+  await stuck.ui.runSync('manual');
+  assert.equal(stuck.writes().length, 1,
+    'hash distinto con base común no queda atascado en none');
+  assert.deepEqual(stuck.getState().movements.map(m => m.id).sort(),
+    ['cloud', 'local'], 'la salida es fusionar, no elegir copia a ciegas');
+
+  const imported = makeSync({
+    meta: { userId: 'u1', lastSyncedAt: 0, dirty: true,
+      localUpdatedAt: 5, pendingImportDecision: true },
+    cloudData: null, local: stateWith('importado'),
+  });
+  await imported.ui.runSync('manual');
+  assert.equal(imported.writes().length, 1,
+    'sin datos en la nube es primera subida, no bucle de redecisión');
+  assert.equal(imported.calls.filter(c => c.method === 'GET').length, 1);
+  assert.equal(imported.ui.syncMeta().pendingImportDecision, false);
 });
 
 test('v208 · edición durante la copia previa de descarga no se pisa', async () => {
@@ -2686,9 +2743,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v320'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v320'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v320$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v321'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v321'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v321$/m);
 });
 
 });
@@ -2732,9 +2789,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v320'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v320'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v320$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v321'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v321'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v321$/m);
 });
 
 });
@@ -3345,7 +3402,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v320/); // v272: manuales al día
+  assert.match(doc, /aine-v321/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -3873,9 +3930,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v320'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v320'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v320$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v321'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v321'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v321$/m);
 });
 
 });

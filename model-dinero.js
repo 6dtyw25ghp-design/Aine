@@ -2469,6 +2469,53 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
     if (Object.keys(stamps).length) out.entryUpdatedAt = stamps;
     else delete out.entryUpdatedAt;
   }
+  // v321: una transferencia es una unidad atómica de dinero. Borrar
+  // la pareja en un aparato y editar la nota de una pata en otro (o
+  // tocar el importe de una sola pata contra la nota de la otra) no
+  // puede dejar una pata suelta que cree/destruya saldo al soltar el
+  // enlace en la normalización: conflicto explícito y provisional
+  // local íntegro (pareja completa o ausencia), como el resto de
+  // conflictos de fila. Editar importe en ambas patas contra nota en
+  // una sigue fusionando: la pareja resultante es válida.
+  const transferConflictLegs = new Map();
+  {
+    const groupsOf = rows => {
+      const groups = new Map();
+      for (const m of rows || []) if (m?.link?.type === 'transfer') {
+        const id = String(m.link.id);
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(m);
+      }
+      return groups;
+    };
+    const validPair = rows => rows?.length === 2 &&
+      rows[0].kind !== rows[1].kind &&
+      rows[0].amountCents === rows[1].amountCents &&
+      rows[0].date === rows[1].date &&
+      String(rows[0].accountId) !== String(rows[1].accountId);
+    const lGroups = groupsOf(L.movements), cGroups = groupsOf(C.movements);
+    const outGroups = groupsOf(out.movements);
+    for (const tid of new Set([...lGroups.keys(), ...cGroups.keys(),
+        ...outGroups.keys()])) {
+      const lRows = lGroups.get(tid) || [], cRows = cGroups.get(tid) || [];
+      const mergedRows = outGroups.get(tid) || [];
+      if (!validPair(lRows) && !validPair(cRows)) continue;
+      if (!mergedRows.length || validPair(mergedRows)) continue;
+      const legIds = new Set([...lRows, ...cRows, ...mergedRows]
+        .map(m => String(m.id)));
+      if (!conflicts.some(x => x.c === 'movements' && legIds.has(String(x.id))))
+        conflicts.push({ c: 'movements', id: 'transfer:' + tid,
+          local: lRows, cloud: cRows });
+      const provisional = validPair(lRows) || !lRows.length ? lRows
+        : validPair(cRows) ? cRows : lRows;
+      out.movements = (out.movements || [])
+        .filter(m => !legIds.has(String(m.id)));
+      for (const row of provisional) {
+        out.movements.push(cloneJSON(row));
+        transferConflictLegs.set(String(row.id), cloneJSON(row.link));
+      }
+    }
+  }
   // Movimientos enlazados que la fila ganadora ya no referencia:
   // solo se poda el duplicado demostrado (mismo propietario/periodo
   // o fecha de bote y mismo dinero que el referenciado, p. ej. el
@@ -2547,6 +2594,12 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
         if (ref !== undefined) row.accountId = ref;
       }
   }
+  // La pareja provisional en conflicto conserva su enlace aunque la
+  // normalización lo suelte por descuadre: decidir sobre dos
+  // movimientos sueltos escondería que eran una transferencia.
+  for (const m of normalized.movements || [])
+    if (transferConflictLegs.has(String(m.id)))
+      m.link = transferConflictLegs.get(String(m.id));
   normalized.onboarded = out.onboarded;
   if (out.onboardedUpdatedAt) normalized.onboardedUpdatedAt = out.onboardedUpdatedAt;
   else delete normalized.onboardedUpdatedAt;
