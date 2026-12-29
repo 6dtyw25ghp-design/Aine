@@ -1,3 +1,26 @@
+## aine-v323 · Riesgo 3: sesión y meta entre pestañas
+
+Hecho:
+- `setMeta` fusiona sobre lo guardado ahora conservando el diff
+  local no persistido: dos pestañas ya no se pisan claves ajenas ni
+  resucitan/borran la intención E2E, el sello de sync o el dueño.
+- Antes de operar, la sesión guardada manda: logout o cambio de
+  cuenta en otra pestaña cancela la operación nacida bajo la cuenta
+  anterior (nunca subir datos de B a la nube de A); el token rotado
+  de la misma cuenta se adopta en silencio.
+- `signOut` de una pestaña vieja ya no borra la sesión nueva de
+  otra cuenta.
+- Evento `storage` de sesión/meta: la pestaña adopta lo guardado,
+  cancela lo en vuelo si cambió el usuario y actualiza estado; un
+  evento solo de meta no programa sync (sin ping-pong).
+- Sin cambio de formato de datos, SQL ni barra.
+
+Parcial:
+- La misma clave de meta escrita a la vez en dos pestañas sigue
+  siendo «último escritor gana» (sin lock no hay más); las claves
+  ajenas ya sobreviven.
+- Veredicto iPhone de Adri pendiente.
+
 ## aine-v322 · Riesgo 2: el logout no borra la intención E2E
 
 Hecho:
@@ -141,29 +164,6 @@ Hecho:
   al submódulo dueño. Sin cambios visibles: cifras, formato,
   sincronización, cifrado, SQL y barra intactos.
 - Fases 4d y 5 no empezadas: esperan OK de Adri.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar.
-## aine-v315 · Fase 4b: tests por función
-
-Hecho:
-- Con OK de Adri, los 172 archivos de test por versión se agrupan
-  por función en 11 archivos (dinero-modelo, finanzas-informes,
-  hoy-calendario-turnos, pagos-prevision, sync-datos,
-  importacion-copia, interfaz-ios, gestos-animaciones,
-  ajustes-accesibilidad, build-publicacion, ledger-experimental):
-  de 204 a 43 archivos en tests/*.test.mjs. Cada bloque conserva
-  ámbito e imports; temporizadores mock por suite con before/after.
-- Manifiesto antes/después idéntico en v314: 1380 casos, mismos
-  nombres; fijado en tests/test-manifest.json (los nombres con la
-  versión se actualizan al subirla). Sin borrar cobertura.
-- Runtime visible intacto: sin cambios de app salvo versión/caché;
-  cifras, formato, sincronización, cifrado, SQL y barra intactos.
-- Los 172 archivos antiguos quedan vacíos (solo comentario)
-  pendientes de borrado remoto: la integración borra de uno en
-  uno con tarjeta, 172 tarjetas no se lanzan sin OK expreso.
-- Fases 4c, 4d y 5 no empezadas: esperan OK de Adri.
 
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras

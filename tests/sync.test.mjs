@@ -323,3 +323,71 @@ test('ledger RPC adapter renueva sesión caducada antes de llamar la RPC', async
   assert.equal(calls[1].opts.headers.Authorization, 'Bearer fresh-access');
   assert.equal(c.session.refresh_token, 'rotated-refresh');
 });
+
+test('v323 riesgo 3 · setMeta entre pestañas no pisa claves ajenas ni resucita E2E', () => {
+  const storage = memStorage();
+  storage.set('aine-sync-meta-v1', JSON.stringify(
+    { userId: 'u1', lastSyncedAt: 100, dirty: false }));
+  const a = createSyncClient({ storage, fetchFn: async () => jsonRes([]) });
+  const b = createSyncClient({ storage, fetchFn: async () => jsonRes([]) });
+  a.setMeta({ lastSyncedAt: 200, lastSyncedHash: 'h2',
+    e2e: true, pendingEncryptUpload: true,
+    pendingE2ERecovery: { rec: 1 }, pendingE2EVerifier: { v: 1 } });
+  b.setMeta({ dirty: true, localUpdatedAt: 999 });
+  const stored = JSON.parse(storage.get('aine-sync-meta-v1'));
+  assert.equal(stored.lastSyncedAt, 200);
+  assert.equal(stored.lastSyncedHash, 'h2');
+  assert.equal(stored.dirty, true);
+  assert.equal(stored.pendingEncryptUpload, true);
+  assert.deepEqual(stored.pendingE2ERecovery, { rec: 1 });
+  assert.equal(b.meta.lastSyncedAt, 200);
+  // Y al revés: limpiar la intención en A no resucita por B.
+  a.setMeta({ pendingEncryptUpload: false, pendingE2ERecovery: null,
+    pendingE2EVerifier: null });
+  b.setMeta({ localUpdatedAt: 1000 });
+  const stored2 = JSON.parse(storage.get('aine-sync-meta-v1'));
+  assert.equal(stored2.pendingEncryptUpload, false);
+  assert.equal(stored2.pendingE2ERecovery, null);
+  assert.equal(stored2.lastSyncedAt, 200);
+});
+
+test('v323 riesgo 3 · logout o cambio de cuenta en otra pestaña detiene esta', async () => {
+  const storage = memStorage();
+  const seed = (id, tok) => storage.set('aine-supabase-session-v1',
+    JSON.stringify({ access_token: tok, refresh_token: 'r-' + tok,
+      expires_at: Date.now() + 3600_000, user: { id, email: id + '@b.es' } }));
+  seed('u1', 'tok-u1');
+  const calls = [];
+  const fetchFn = async (url, opts) => { calls.push([url, opts]); return jsonRes([]); };
+  const b = createSyncClient({ storage, fetchFn });
+  // Logout en la otra pestaña: esta no baja nada con el token viejo.
+  storage.del('aine-supabase-session-v1');
+  await assert.rejects(() => b.fetchCloud(), /sesión cambió|Sin sesión/i);
+  assert.equal(calls.length, 0);
+  assert.equal(b.session, null);
+  // Cambio de cuenta: no se sube nada a la cuenta anterior; la
+  // operación nacida bajo u1 se cancela y la sesión u2 se adopta.
+  seed('u1', 'tok-u1');
+  const c = createSyncClient({ storage, fetchFn });
+  seed('u2', 'tok-u2');
+  await assert.rejects(() => c.pushCloud({ onboarded: true }),
+    /sesión cambió/i);
+  assert.equal(calls.length, 0, 'cero peticiones a la cuenta anterior');
+  assert.equal(c.session.user.id, 'u2');
+  await c.fetchCloud();
+  assert.match(calls.at(-1)[0], /user_id=eq\.u2/);
+  assert.equal(calls.at(-1)[1].headers.Authorization, 'Bearer tok-u2');
+  // signOut de una pestaña vieja no borra la sesión nueva.
+  seed('u1', 'tok-u1');
+  const d = createSyncClient({ storage, fetchFn });
+  seed('u2', 'tok-u2');
+  await d.signOut();
+  assert.equal(d.session, null);
+  assert.equal(JSON.parse(storage.get('aine-supabase-session-v1')).user.id, 'u2');
+  // Token rotado de la misma cuenta se adopta sin cancelar.
+  seed('u1', 'tok-viejo');
+  const e = createSyncClient({ storage, fetchFn });
+  seed('u1', 'tok-nuevo');
+  await e.fetchCloud();
+  assert.equal(calls.at(-1)[1].headers.Authorization, 'Bearer tok-nuevo');
+});

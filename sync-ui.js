@@ -2,7 +2,7 @@
 // Estado fresco con getState(), nunca capturado; sync.js no se toca.
 import * as M from './model.js';
 import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eCloudProblem,
-  syncRetryDelay, syncErrorInfo } from './sync.js';
+  syncRetryDelay, syncErrorInfo, SESSION_KEY, SYNC_META_KEY } from './sync.js';
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, passphraseBits, MIN_PASSPHRASE,
   createPassphraseVerifier, verifyPassphraseVerifier, recoverPassphraseFromRec } from './crypto.js';
@@ -366,7 +366,10 @@ export function createSyncUI(ctx) {
           throw localSavePendingError();
         }
         if (pendingEncryptSeq === encryptSeqAtPush) setPendingEncryptUpload(false);
-        if ((syncMeta().pendingE2ERecovery || null) === recoveryAtPush)
+        // v323: setMeta fusiona desde storage y los objetos anidados
+        // cambian de identidad; comparar por contenido, no por ===.
+        if (JSON.stringify(syncMeta().pendingE2ERecovery || null) ===
+            JSON.stringify(recoveryAtPush))
           syncClient.setMeta({ pendingE2ERecovery: null });
         const stillDirty = stateHash(getState()) !== pushedHash;
         assertCurrentSync();
@@ -1135,8 +1138,32 @@ export function createSyncUI(ctx) {
       : m.dirty ? `Cambios pendientes de subir…${lastOk}`
       : when ? `Sincronizado · ${when}` : 'Conectado, aún sin sincronizar.';
   };
+  // v323 (riesgo 3): sesión/meta cambiadas en otra pestaña. Se adopta
+  // lo guardado; si cambió el usuario se cancela lo en vuelo y se
+  // limpia la memoria E2E (la intención persistida no se toca: es de
+  // su dueño y el cambio de cuenta la retira al sincronizar). Un
+  // evento solo de meta no programa sync: nada de ping-pong de sellos.
+  function handleStorageEvent(e) {
+    if (!e || (e.key !== null && e.key !== SESSION_KEY &&
+        e.key !== SYNC_META_KEY)) return false;
+    const wasPending = pendingEncryptUpload;
+    const { userChanged } = syncClient.reloadExternal();
+    const m = syncMeta();
+    const ownerOk = !m.userId ||
+      m.userId === syncClient.session?.user?.id;
+    pendingEncryptUpload = !!m.pendingEncryptUpload && ownerOk;
+    if (pendingEncryptUpload && !wasPending) pendingEncryptSeq++;
+    if (e.key === SESSION_KEY || e.key === null) {
+      if (userChanged) { bumpSyncGeneration(); syncAlertKind = ''; }
+      syncStatus = syncClient.session ? 'pending' : 'local';
+      if (syncClient.session) scheduleSync(300);
+    }
+    render();
+    return true;
+  }
   return {
     syncClient, markLocalChange, markImportedState, scheduleSync, runSync, syncErrorText,
+    handleStorageEvent,
     openAuthSheet, openNewPasswordSheet, openDeleteCloudSheet, openDeleteAccountSheet,
     openE2ESheet, openUnlockSheet, e2eState,
     syncStatusText, syncMeta,

@@ -214,17 +214,54 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
   if (!session?.access_token || !session?.user?.id) session = null;
   let meta = readJSON(SYNC_META_KEY) || {};
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) meta = {};
+  // v323 (riesgo 3): foto de lo último que esta pestaña sabe guardado.
+  // setMeta fusiona sobre lo guardado ahora (otra pestaña pudo sellar
+  // claves ajenas) conservando el diff local aún no persistido (cuota).
+  let persistedMeta = { ...meta };
+  const validMeta = v => v && typeof v === 'object' && !Array.isArray(v);
+  const validSession = v => v?.access_token && v?.user?.id ? v : null;
 
+  // v323: texto de sesión que esta pestaña ya conoce en storage. Si
+  // no cambió, no hay otra pestaña de por medio (también cubre la
+  // sesión solo en memoria cuando guardar falló por cuota).
+  let knownSessionRaw = (() => { try { return store.get(SESSION_KEY); }
+    catch { return null; } })();
   const saveSession = s => {
     session = s;
     if (s) store.set(SESSION_KEY, JSON.stringify(s)); else store.del(SESSION_KEY);
+    try { knownSessionRaw = store.get(SESSION_KEY); } catch { /* idem */ }
   };
   const saveMeta = () => {
     store.set(SYNC_META_KEY, JSON.stringify(meta));
     // v281: la marca solo cuenta si persistió; con cuota, setItem
     // falla en silencio y al recargar el sello no estaría.
-    try { return store.get(SYNC_META_KEY) === JSON.stringify(meta); }
-    catch { return false; }
+    try {
+      const ok = store.get(SYNC_META_KEY) === JSON.stringify(meta);
+      if (ok) persistedMeta = { ...meta };
+      return ok;
+    } catch { return false; }
+  };
+  // v323 (riesgo 3): antes de operar, la sesión guardada manda. Otra
+  // pestaña pudo cerrar sesión o entrar con otra cuenta: esta adopta
+  // lo guardado y cancela la operación nacida bajo la cuenta anterior
+  // (jamás subir datos de B a la nube de A). Token rotado de la misma
+  // cuenta se adopta en silencio.
+  const adoptStoredSession = () => {
+    let raw = null;
+    try { raw = store.get(SESSION_KEY); } catch { /* sin storage */ }
+    if (raw === knownSessionRaw) return; // nada cambió fuera
+    knownSessionRaw = raw;
+    const stored = validSession(readJSON(SESSION_KEY));
+    const mine = session?.user?.id || '';
+    const theirs = stored?.user?.id || '';
+    if (mine !== theirs) {
+      session = stored;
+      const e = /** @type {SyncError} */ (new Error(
+        'La sesión cambió en otra pestaña. Vuelve a intentarlo.'));
+      e.code = 'AINE_SYNC_CANCELLED';
+      throw e;
+    }
+    if (stored) session = stored;
   };
 
   /** @param {string} path
@@ -325,6 +362,7 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
   // Cada petición queda ligada a la sesión que la inició: nunca reintentar
   // una operación antigua con el token de una cuenta que acaba de entrar.
   async function authed(path, opts = {}) {
+    adoptStoredSession();
     const startedWith = session;
     if (!startedWith?.user?.id) throw new Error('Sin sesión.');
     let active = await token(startedWith);
@@ -350,7 +388,36 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
   return {
     get session() { return session; },
     get meta() { return meta; },
-    setMeta(patch) { meta = { ...meta, ...patch }; return saveMeta(); },
+    setMeta(patch) {
+      const stored = readJSON(SYNC_META_KEY);
+      const base = validMeta(stored) ? stored : meta;
+      const diff = {};
+      for (const k of Object.keys(meta))
+        if (JSON.stringify(meta[k]) !== JSON.stringify(persistedMeta[k]))
+          diff[k] = meta[k];
+      if (validMeta(stored)) persistedMeta = { ...stored };
+      meta = { ...base, ...diff, ...patch };
+      return saveMeta();
+    },
+    // v323: otra pestaña cambió sesión/meta (evento storage): adoptar
+    // lo guardado sin operar. Devuelve si cambió el usuario.
+    reloadExternal() {
+      const before = session?.user?.id || '';
+      try { knownSessionRaw = store.get(SESSION_KEY); } catch { /* idem */ }
+      session = validSession(readJSON(SESSION_KEY));
+      const storedMeta = readJSON(SYNC_META_KEY);
+      if (validMeta(storedMeta)) {
+        // Conserva el diff local no persistido, como setMeta.
+        const diff = {};
+        for (const k of Object.keys(meta))
+          if (JSON.stringify(meta[k]) !== JSON.stringify(persistedMeta[k]))
+            diff[k] = meta[k];
+        meta = { ...storedMeta, ...diff };
+        persistedMeta = { ...storedMeta };
+      }
+      return { userChanged: before !== (session?.user?.id || ''),
+        session, meta };
+    },
     async signUp(email, password, redirectTo) {
       const problem = passwordProblem(password);
       if (problem) throw new Error(problem);
@@ -419,7 +486,16 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
     // red no cierra los demás aparatos y no debe anunciarse como hecho).
     async signOut(scope = 'local') {
       const t = session?.access_token;
-      saveSession(null);
+      const mine = session?.user?.id || '';
+      session = null;
+      // v323: si en storage ya vive otra cuenta, esta pestaña vieja
+      // no la cierra: solo olvida la suya y manda su logout.
+      let raw = null;
+      try { raw = store.get(SESSION_KEY); } catch { /* sin storage */ }
+      const stored = validSession(readJSON(SESSION_KEY));
+      if (raw === knownSessionRaw || !stored || stored.user.id === mine)
+        store.del(SESSION_KEY);
+      try { knownSessionRaw = store.get(SESSION_KEY); } catch { /* idem */ }
       if (!t) return true;
       const safeScope = scope === 'global' ? 'global' : 'local';
       try { await request(`/auth/v1/logout?scope=${safeScope}`, { method: 'POST', token: t }); return true; }

@@ -93,8 +93,8 @@ test('v216 F1 · hojas no cierran si dispatch falla (guardia v208)', () => {
 });
 
 test('v216 · versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v322'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v322'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v323'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v323'/);
 });
 
 });

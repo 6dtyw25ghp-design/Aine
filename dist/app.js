@@ -669,6 +669,9 @@ addEventListener('unhandledrejection', e => {
 // Otra pestaña de Áine guarda: esta se pone al día sin recargar.
 // v302 B3: en iframe ni esto: solo el aviso, sin efectos.
 if (!framed) addEventListener('storage', e => {
+  // v323 (riesgo 3): sesión/meta de otra pestaña primero; sync-ui
+  // decide por clave y adopta sin operar bajo la cuenta anterior.
+  if (syncUI.handleStorageEvent(e)) return;
   if (![STORE_KEY, LEGACY_STORE_KEY].includes(e.key) || !e.newValue) return;
   if (e.newValue === JSON.stringify(state)) return;
   try {
