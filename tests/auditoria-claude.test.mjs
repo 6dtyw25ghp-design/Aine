@@ -9,7 +9,13 @@ const read = f => readFileSync(join(root, f), 'utf8');
 const ios = read('ios.css');
 
 test('auditoría · v95–v100 se ejecutan desde tests/ y la raíz no duplica contenido', () => {
-  for (const v of [95, 96, 97, 98, 99, 100]) assert.ok(existsSync(join(root, `tests/v${v}.test.mjs`)), `tests/v${v}`);
+  // Fase 4b: ya no hay archivos por versión; casos agrupados por
+  // función y fijados por nombre+conteo en el manifiesto.
+  for (const f of readdirSync(join(root, 'tests')).filter(f => /^v\d+.*\.test\.mjs$/.test(f)))
+    assert.doesNotMatch(read(`tests/${f}`), /\btest\(/, `${f} vacío tras agrupar`);
+  const manifest = JSON.parse(read('tests/test-manifest.json'));
+  assert.equal(manifest.total, manifest.names.length);
+  assert.equal(new Set(manifest.names).size, manifest.total);
   for (const f of readdirSync(root).filter(f => f.endsWith('.test.mjs')))
     assert.match(read(f), new RegExp(`^import '\\./tests/${f.replaceAll('.', '\\.')}';`), `${f} es shim`);
   assert.equal(read('cache-version.json'), read('tests/cache-version.json'));

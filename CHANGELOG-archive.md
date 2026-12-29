@@ -1,3 +1,17 @@
+## aine-v307 · WebKit: contenido bajo el pliegue visible
+
+Hecho:
+- Fuera `content-visibility:auto` de Tu semana, Lo que viene,
+  aviso de copia y Resumen del año: WebKit saltaba ese
+  contenido, «Exportar» quedaba sin nombre accesible y el
+  alto reservado falseaba el real. Solo se salta el panel
+  lateral duplicado del calendario.
+- Test v306 guarda que no vuelva a contenido principal.
+
+Parcial:
+- Veredicto iPhone pendiente; CI WebKit se verifica tras
+  publicar.
+
 ## aine-v306 · Estrecho 195 con fuentes anchas: Finanzas y Ajustes
 
 Hecho:

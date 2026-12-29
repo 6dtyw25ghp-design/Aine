@@ -1,5 +1,31 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v315
+
+## Fase 4b: tests por función
+
+Hecho:
+- Con OK de Adri, los 172 archivos de test por versión se agrupan
+  por función en 11 archivos (dinero-modelo, finanzas-informes,
+  hoy-calendario-turnos, pagos-prevision, sync-datos,
+  importacion-copia, interfaz-ios, gestos-animaciones,
+  ajustes-accesibilidad, build-publicacion, ledger-experimental):
+  de 204 a 43 archivos en tests/*.test.mjs. Cada bloque conserva
+  ámbito e imports; temporizadores mock por suite con before/after.
+- Manifiesto antes/después idéntico en v314: 1380 casos, mismos
+  nombres; fijado en tests/test-manifest.json (los nombres con la
+  versión se actualizan al subirla). Sin borrar cobertura.
+- Runtime visible intacto: sin cambios de app salvo versión/caché;
+  cifras, formato, sincronización, cifrado, SQL y barra intactos.
+- Los 172 archivos antiguos quedan vacíos (solo comentario)
+  pendientes de borrado remoto: la integración borra de uno en
+  uno con tarjeta, 172 tarjetas no se lanzan sin OK expreso.
+- Fases 4c, 4d y 5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 # Cambios · aine-v314
 
 ## Fase 4a: ledger fuera del runtime
@@ -132,19 +158,3 @@ Hecho:
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican
   tras publicar.
-
-# Cambios · aine-v307
-
-## WebKit: contenido bajo el pliegue visible
-
-Hecho:
-- Fuera `content-visibility:auto` de Tu semana, Lo que viene,
-  aviso de copia y Resumen del año: WebKit saltaba ese
-  contenido, «Exportar» quedaba sin nombre accesible y el
-  alto reservado falseaba el real. Solo se salta el panel
-  lateral duplicado del calendario.
-- Test v306 guarda que no vuelva a contenido principal.
-
-Parcial:
-- Veredicto iPhone pendiente; CI WebKit se verifica tras
-  publicar.
