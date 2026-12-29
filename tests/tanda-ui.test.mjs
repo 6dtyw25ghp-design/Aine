@@ -168,3 +168,66 @@ test('tanda UI · Calendario futuro etiqueta mes, cifras y contrato', () => {
   assert.match(week, /Semana futura/);
   assert.doesNotMatch(week, /Horas trabajadas <strong>0/);
 });
+
+test('tanda UI · controles de hoja a 16px: fecha/hora y movement-sheet sin zoom', () => {
+  // Safari hace zoom al enfocar un control con fuente <16px. Las reglas
+  // acotadas por vw (4.6vw) bajaban a 14,7px a 320px de ancho aunque la
+  // regla base input/select ya era max(16px,1rem): el override ganaba.
+  const evalFs = (expr, width, root) => {
+    const e = expr.replace(/var\(--fs-base\)/g, 'max(16px,0.941rem)')
+      .replace(/([\d.]+)vw/g, (_, n) => String(Number(n) * width / 100))
+      .replace(/([\d.]+)rem/g, (_, n) => String(Number(n) * root))
+      .replace(/([\d.]+)px/g, '$1');
+    return Function('max','min','clamp',`return (${e})`)(Math.max,Math.min,(a,b,c)=>Math.min(c,Math.max(a,b)));
+  };
+  const rules = [
+    /\.movement-sheet \.sheet-row select,\.movement-sheet \.sheet-row input\{font-size:([^;]+);/,
+    /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*font-size:([^;]+);/,
+    /\.sheet-row select,\.sheet-row input\{[^}]*font-size:([^;]+);/,
+  ];
+  for (const re of rules) {
+    const expr = css.match(re)?.[1];
+    assert.ok(expr, `regla no encontrada: ${re}`);
+    for (const width of [320, 360, 390, 430])
+      for (const root of [14, 16, 23]) {
+        const px = evalFs(expr, width, root);
+        assert.ok(px >= 16, `${expr} a ${width}px/raíz ${root}: ${px.toFixed(1)}px < 16`);
+      }
+  }
+});
+
+test('tanda UI · contraste: «Hoy» away y filas presionadas cumplen AA', () => {
+  const ios = css.split('/* ── Fase 4d · capa iOS')[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  const toks = b => Object.fromEntries([...b.matchAll(/(--[a-z0-9-]+):([^;]+);/g)]
+    .map(m => [m[1], m[2].trim()]));
+  const dark = toks(ios.split(':root{')[1].split('}')[0]);
+  const light = { ...dark, ...toks(ios.split('html[data-theme="light"]{')[1].split('}')[0]) };
+  for (const T of [dark, light])
+    for (const k of Object.keys(T)) {
+      const m = T[k].match(/^var\((--[a-z-]+)\)$/);
+      if (m) T[k] = T[m[1]];
+    }
+  const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+    .reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + .05) / (lo + .05); };
+  // «Hoy» cuando estás en otro mes/semana: blanco sobre el fondo de la
+  // regla .cal-top .today-btn.away (con --accent eran 2,28:1 en oscuro).
+  const awayBg = css.match(/\.cal-top \.today-btn\.away\{background:var\((--[a-z-]+)\)/)?.[1];
+  assert.ok(awayBg, 'regla away no encontrada');
+  for (const [theme, T] of [['oscuro', dark], ['claro', light]]) {
+    assert.ok(ratio('#ffffff', T[awayBg]) >= 4.5,
+      `Hoy away en ${theme}: blanco sobre ${awayBg} (${T[awayBg]}) = ${ratio('#ffffff', T[awayBg]).toFixed(2)}:1`);
+    // Fila presionada: el detalle --dim y los importes de estado sobre
+    // --surface3 bajaban de AA (4,06 y 4,39 en oscuro; 4,32-4,42 en claro).
+    assert.ok(T['--pressed-bg'], `--pressed-bg sin definir en ${theme}`);
+    for (const fg of ['--dim', '--danger', '--ok', '--accent', '--amber'])
+      assert.ok(ratio(T[fg], T['--pressed-bg']) >= 4.5,
+        `${fg} sobre --pressed-bg en ${theme}: ${ratio(T[fg], T['--pressed-bg']).toFixed(2)}:1`);
+  }
+  for (const re of [/\.row:active,\.menu-item:active,\.account-row:active\{background:var\(--pressed-bg\)\}/,
+    /button\.early-pressed,\.row\.early-pressed,summary\.early-pressed\{background:var\(--pressed-bg\)\}/,
+    /\.pressing\{background:var\(--pressed-bg\)!important/])
+    assert.match(css, re);
+});

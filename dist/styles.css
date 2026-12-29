@@ -10,11 +10,11 @@
 /* Áine — acabado premium estilo iOS, acento silver.
    Oscuro principal sobre negro puro; claro opcional. */
 :root{--font:-apple-system,"SF Pro Text",system-ui,sans-serif;--fs-xs:max(13px,0.765rem);--fs-sm:max(13px,0.765rem);--fs-body:max(14px,0.824rem);--fs-md:max(15px,0.882rem);--fs-base:max(16px,0.941rem);--fs-lg:max(17px,1rem);--fs-xl:max(18px,1.059rem);--fs-2xl:max(20px,1.176rem);--fs-3xl:max(24px,1.412rem);--fs-display:max(12px,min(clamp(2rem,10.6vw,2.5rem),12.5vw));--tabbar-h:56px;--radius-xs:10px;--radius-lg:26px;--radius-pill:999px;--z-base:1;--z-compact:48;--z-fade:49;--z-tabbar:50;--z-scrim:60;--z-sheet:61;--z-toast:70;--z-toast-top:80;--overlay:rgba(0,0,0,.70);--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--surface3:#3a3a3c;--text:#f5f5f7;--border:rgba(255,255,255,.08);--hairline:rgba(255,255,255,.08);--silver:#c9ccd1;--accent:#c9ccd1;--accent-soft:rgba(201,204,209,.16);--on-accent:#17181a;--on-silver:#17181a;--danger-bg:#2c201d;--ok-bg:#1d2620;--chart1:#ffffff;--chart3:#a7b0bd;--chart4:#7f8b9a;--sheet-bg:#1c1c1e;--card-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 38px rgba(0,0,0,.42);--radius-sm:14px;--radius-md:20px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--motion-fast:140ms;--motion:200ms;--motion-slow:250ms;--shadow-card:var(--card-shadow);--shadow-sheet:0 -12px 40px rgba(0,0,0,.35);/* Pastel calendario (oscuro): fondo / texto / punto */
-  --p-trab:#dbb3a9;--p-trab-t:#47221c;--p-trab-d:#a96a5e;--p-libre:#b1c9b4;--p-libre-t:#203829;--p-libre-d:#6f9378;--p-vac:#b0c1d4;--p-vac-t:#24384e;--p-vac-d:#71879e;--p-baja:#c3b4d2;--p-baja-t:#352a45;--p-baja-d:#8d7b9f;--p-fest:#ddcda2;--p-fest-t:#413619;--p-fest-d:#a9905a;--p-prev:#26272b;--p-prev-t:#d8d4c9;--p-prev-d:#9a968c;--neutral:#2c2c2e;--fs-34:max(12px,min(2.125rem,14vw));--fs-30:max(12px,min(1.875rem,14vw));--fs-29:max(12px,min(1.8125rem,14vw));--fs-32:max(12px,min(2rem,14vw));--fs-40:max(12px,min(2.5rem,13.5vw));--fs-21:1.3125rem;--fs-fin-big:clamp(2.25rem,12.4vw,3rem);--fs-amount-display:clamp(2.25rem,12.6vw,3rem);--fs-mini-value:clamp(1rem,4.3vw,1.25rem);--fs-stat-xl:clamp(1.125rem,6vw,1.5rem);--fs-spend-amount:clamp(1.75rem,10vw,2.25rem);--radius-16:16px;--radius-18:18px;--radius-34:34px;--radius-30:30px;--radius-4:4px;--radius-8:8px;--radius-3:3px;--radius-24:24px;--radius-32:32px;--radius-12:12px;--radius-28:28px;--radius-13:13px;--radius-22:22px;--white:#fff;--previsto-stripe:#28292e;--previsto-bg:#1a1b1f;--previsto-text:#e8e4da;--previsto-border:#b8b4aa;--today-num-bg:#101012;--ink-on-light:#1c1c1e;--bar-current-light:#a8adb5;--tab-idle-light:#55555c;--overdue-dot:#d43d2a;--tab-idle-dark:#b9b9c0;--highlight-top:rgba(255,255,255,.35);--seg-thumb-edge:rgba(255,255,255,.08);--seg-shadow-light:rgba(0,0,0,.10);--switch-knob-drop:rgba(0,0,0,.32);--switch-knob-edge:rgba(0,0,0,.06);--tabbar-shadow:rgba(0,0,0,.52);--tabbar-edge:rgba(255,255,255,.06);--today-num-shadow:rgba(0,0,0,.35);--today-shadow:rgba(0,0,0,.55);--today-ring-light:rgba(255,255,255,.65);--legend-dot-shadow:rgba(0,0,0,.18);--scrim-dark:rgba(0,0,0,.70);--sheet-shadow:rgba(0,0,0,.28);--toast-shadow:rgba(0,0,0,.30);--scrim-light:rgba(0,0,0,.45);--add-hero-ico-bg:rgba(0,0,0,.08);--mini-line-fallback:rgba(128,128,128,.35);--tabbar-pill-edge:rgba(255,255,255,.14);--tabbar-border-light:rgba(20,20,30,.14);--tabbar-shadow-light:rgba(20,20,40,.20);--tabbar-pill-light:rgba(60,60,67,.16);--overdue-dot-ring:rgba(255,255,255,.85);--amber:#e0aa4e;--amber-bg:rgba(224,170,78,.16);--switch-on:#3d7a4c;--dim:#a7a7ae;--muted:#a7a7ae;--danger:#e2a08f;--ok:#a8c8ae;--ease-ios:cubic-bezier(0.32,0.72,0,1);/* --spring de Argent: asienta sin rebotar */
+  --p-trab:#dbb3a9;--p-trab-t:#47221c;--p-trab-d:#a96a5e;--p-libre:#b1c9b4;--p-libre-t:#203829;--p-libre-d:#6f9378;--p-vac:#b0c1d4;--p-vac-t:#24384e;--p-vac-d:#71879e;--p-baja:#c3b4d2;--p-baja-t:#352a45;--p-baja-d:#8d7b9f;--p-fest:#ddcda2;--p-fest-t:#413619;--p-fest-d:#a9905a;--p-prev:#26272b;--p-prev-t:#d8d4c9;--p-prev-d:#9a968c;--neutral:#2c2c2e;--fs-34:max(12px,min(2.125rem,14vw));--fs-30:max(12px,min(1.875rem,14vw));--fs-29:max(12px,min(1.8125rem,14vw));--fs-32:max(12px,min(2rem,14vw));--fs-40:max(12px,min(2.5rem,13.5vw));--fs-21:1.3125rem;--fs-fin-big:clamp(2.25rem,12.4vw,3rem);--fs-amount-display:clamp(2.25rem,12.6vw,3rem);--fs-mini-value:clamp(1rem,4.3vw,1.25rem);--fs-stat-xl:clamp(1.125rem,6vw,1.5rem);--fs-spend-amount:clamp(1.75rem,10vw,2.25rem);--radius-16:16px;--radius-18:18px;--radius-34:34px;--radius-30:30px;--radius-4:4px;--radius-8:8px;--radius-3:3px;--radius-24:24px;--radius-32:32px;--radius-12:12px;--radius-28:28px;--radius-13:13px;--radius-22:22px;--white:#fff;--previsto-stripe:#28292e;--previsto-bg:#1a1b1f;--previsto-text:#e8e4da;--previsto-border:#b8b4aa;--today-num-bg:#101012;--ink-on-light:#1c1c1e;--bar-current-light:#a8adb5;--tab-idle-light:#55555c;--overdue-dot:#d43d2a;--tab-idle-dark:#b9b9c0;--highlight-top:rgba(255,255,255,.35);--seg-thumb-edge:rgba(255,255,255,.08);--seg-shadow-light:rgba(0,0,0,.10);--switch-knob-drop:rgba(0,0,0,.32);--switch-knob-edge:rgba(0,0,0,.06);--tabbar-shadow:rgba(0,0,0,.52);--tabbar-edge:rgba(255,255,255,.06);--today-num-shadow:rgba(0,0,0,.35);--today-shadow:rgba(0,0,0,.55);--today-ring-light:rgba(255,255,255,.65);--legend-dot-shadow:rgba(0,0,0,.18);--scrim-dark:rgba(0,0,0,.70);--sheet-shadow:rgba(0,0,0,.28);--toast-shadow:rgba(0,0,0,.30);--scrim-light:rgba(0,0,0,.45);--add-hero-ico-bg:rgba(0,0,0,.08);--mini-line-fallback:rgba(128,128,128,.35);--tabbar-pill-edge:rgba(255,255,255,.14);--tabbar-border-light:rgba(20,20,30,.14);--tabbar-shadow-light:rgba(20,20,40,.20);--tabbar-pill-light:rgba(60,60,67,.16);--overdue-dot-ring:rgba(255,255,255,.85);--amber:#e0aa4e;--amber-bg:rgba(224,170,78,.16);--switch-on:#3d7a4c;--dim:#a7a7ae;--muted:#a7a7ae;--pressed-bg:#303033;--danger:#e2a08f;--ok:#a8c8ae;--ease-ios:cubic-bezier(0.32,0.72,0,1);/* --spring de Argent: asienta sin rebotar */
   --ease-out:cubic-bezier(0,0,0.2,1);/* --ease-out de Argent */
   --spring:cubic-bezier(0.32,0.72,0,1);/* muelle iOS: asienta con un pelín de vida, sin rebote */
   --spring-soft:cubic-bezier(0.32,0.72,0,1);/* casi crítico: segmentados, swipe, toast, botones */;--radius:28px}
-html[data-theme="light"]{--surface:#ffffff;--surface2:#e9e9ee;--surface3:#d9d9e0;--text:#1c1c1e;--silver:#4c5261;--accent:#4c5261;--accent-soft:rgba(76,82,97,.14);--on-accent:#ffffff;--on-silver:#ffffff;--danger-bg:#f6e7e3;--ok-bg:#e2eee4;--amber-bg:#f7ead0;--chart1:#111318;--chart3:#565f6d;--chart4:#767f8c;--sheet-bg:#ffffff;--p-trab:#efc0b4;--p-trab-t:#4a2019;--p-trab-d:#b06a5c;--p-libre:#b7d8c0;--p-libre-t:#1d3624;--p-libre-d:#5f8a6b;--p-vac:#b4cde6;--p-vac-t:#1f3247;--p-vac-d:#5d7d9c;--p-baja:#cfc0de;--p-baja-t:#31253f;--p-baja-d:#7d6899;--p-fest:#ecd9a4;--p-fest-t:#3d3010;--p-fest-d:#9c843f;--p-prev:#e6e6eb;--p-prev-t:#3a3a3c;--p-prev-d:#8e8e93;--neutral:#e9e9ee;color-scheme:light;--amber:#8a5f0e;--bote-ink:#14532d;--switch-on:#276b3c;--danger:#9c4a3c;--ok:#3d6b49;--bg:#eef0f4;--dim:#55555e;--muted:#55555e;--border:rgba(20,20,30,.09);--hairline:rgba(20,20,30,.09);--card-shadow:0 1px 2px rgba(20,20,40,.05),0 10px 28px rgba(20,20,40,.07)}
+html[data-theme="light"]{--surface:#ffffff;--surface2:#e9e9ee;--surface3:#d9d9e0;--text:#1c1c1e;--silver:#4c5261;--accent:#4c5261;--accent-soft:rgba(76,82,97,.14);--on-accent:#ffffff;--on-silver:#ffffff;--danger-bg:#f6e7e3;--ok-bg:#e2eee4;--amber-bg:#f7ead0;--chart1:#111318;--chart3:#565f6d;--chart4:#767f8c;--sheet-bg:#ffffff;--p-trab:#efc0b4;--p-trab-t:#4a2019;--p-trab-d:#b06a5c;--p-libre:#b7d8c0;--p-libre-t:#1d3624;--p-libre-d:#5f8a6b;--p-vac:#b4cde6;--p-vac-t:#1f3247;--p-vac-d:#5d7d9c;--p-baja:#cfc0de;--p-baja-t:#31253f;--p-baja-d:#7d6899;--p-fest:#ecd9a4;--p-fest-t:#3d3010;--p-fest-d:#9c843f;--p-prev:#e6e6eb;--p-prev-t:#3a3a3c;--p-prev-d:#8e8e93;--neutral:#e9e9ee;color-scheme:light;--amber:#8a5f0e;--bote-ink:#14532d;--switch-on:#276b3c;--danger:#9c4a3c;--ok:#3d6b49;--bg:#eef0f4;--dim:#55555e;--muted:#55555e;--pressed-bg:#e2e2e8;--border:rgba(20,20,30,.09);--hairline:rgba(20,20,30,.09);--card-shadow:0 1px 2px rgba(20,20,40,.05),0 10px 28px rgba(20,20,40,.07)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:auto;font-size:100%;scroll-padding-top:calc(env(safe-area-inset-top) + 64px);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-bottom:calc(118px + env(safe-area-inset-bottom));}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
@@ -444,9 +444,9 @@ details.fold summary:focus-visible{outline:2px solid var(--silver);outline-offse
 
 .sign-btn:active{transform:translateY(-50%) scale(.94)}
 .field .suffix-wrap input{padding-right:60px}
-.account-row:active{background:var(--surface3)}
+.account-row:active{background:var(--pressed-bg)}
 @media (hover:hover){
-  .account-row:hover{background:var(--surface3)}
+  .account-row:hover{background:var(--pressed-bg)}
   #tabbar .tab:hover{color:var(--text)}
   .btn:hover{opacity:.92}
 }
@@ -736,7 +736,7 @@ input[inputmode="decimal"],input[inputmode="numeric"]{font-variant-numeric:tabul
 button:active{opacity:.72;transition-duration:.12s;transition-timing-function:ease-out}/* v290: iOS atenúa/resalta, no encoge */
 .day,.row,.account-row,.menu-item{
   transition:transform .18s var(--ease-out),opacity .18s ease-out,background-color .16s ease-out}
-.pressing{background:var(--surface3)!important;transition:background-color .16s ease-out}
+.pressing{background:var(--pressed-bg)!important;transition:background-color .16s ease-out}
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:var(--radius-pill);background:var(--surface2);font-weight:600;font-size:var(--fs-md);max-width:100%;padding:0 4px 0 14px;min-height:44px;transition:background-color .22s ease-out,color .18s ease-out,transform .16s var(--spring-soft)}
 .chip:active,.quick-amounts button:active{opacity:.7}
 .quick-amounts button{min-height:44px;border-radius:var(--radius-pill);background:var(--surface2);font-weight:700;font-size:var(--fs-md);font-variant-numeric:tabular-nums;transition:background-color .2s ease-out,color .2s ease-out,transform .16s var(--spring-soft)}
@@ -1127,7 +1127,7 @@ details.fold-opening>summary .chev.chev{transform:rotate(90deg)}
   --ios-fill:#0066d6;--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#fff;--chev:#8e8e93;--ease-ref:cubic-bezier(0.32,0.72,0,1);--sys-cyan:#5ac8fa;--seg-sel:#636366;--key-active:#3a3a3c;--p-trab-d:#a96a5e;--p-libre-d:#6f9378;--p-vac-d:#7d9bb8;--p-baja-d:#8d7b9f;--p-fest-d:#a9905a;--switch-on:var(--sys-green);
   --sys-red:#ff453a;--sys-orange:#ff9f0a;--sys-green:#30d158;--sys-blue:#0a84ff;--sys-purple:#af52de;--sys-gray:#8e8e93;
   --hairline:rgba(255,255,255,.24);--border:transparent;
-  --dim:#9a9aa0;--muted:#9a9aa0;
+  --dim:#9a9aa0;--muted:#9a9aa0;--pressed-bg:#303033;/* presionado: sobre surface3 el detalle --dim bajaba a 4,06:1 */
   --radius:20px;--card-shadow:none;--shadow-card:none;
   /* v94 · Estados con los colores de sistema (antes pasteles de la paleta plata, que convivían con
      iconos de rojo y verde vivos). El texto rojo en oscuro es más claro que --sys-red: con el rojo
@@ -1141,7 +1141,7 @@ html[data-theme="light"]{
   --bg:#f2f2f7;--surface:#ffffff;--surface2:#e9e9ee;--text:#000000;--chev:#5c5c62;--hairline:rgba(60,60,67,.32);--accent:#005ec2;--silver:#005ec2;--accent-soft:rgba(0,94,194,.12);
   --ios-fill:#005ec2;--switch-on:var(--sys-green);
   --sys-red:#ff3b30;--sys-orange:#ff9500;--sys-green:#34c759;--sys-blue:#007aff;--sys-purple:#af52de;
-  --hairline:rgba(60,60,67,.32);--dim:#5c5c62;--muted:#5c5c62;
+  --hairline:rgba(60,60,67,.32);--dim:#5c5c62;--muted:#5c5c62;--pressed-bg:#e2e2e8;
   --ok:#1e7133;--danger:#b52a22;--amber:#8f5400;--contrast-dim:#2c2c2e;--contrast-hairline:rgba(0,0,0,.45);--sheet-bg:#f2f2f7;
   --p-fest-d:#917a38;--p-trab-d:#b06a5c;--p-libre-d:#5f8a6b;--p-vac-d:#5d7d9c;--p-baja-d:#7d6899;
   --ok-bg:rgba(52,199,89,.12);--danger-bg:rgba(255,59,48,.12);--amber-bg:rgba(255,149,0,.12);
@@ -1595,7 +1595,7 @@ html[data-theme="light"] .menu-item:active{background:var(--surface2)}
 html[data-theme="light"] .sheet-group{background:var(--white)}
 .sheet-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;font-size:1.0625rem}
 .sheet-row+.sheet-row{border-top:.5px solid var(--hairline);margin-left:16px;padding-left:0}
-.sheet-row select{appearance:none;-webkit-appearance:none}.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:1.0625rem;text-align:right;min-height:44px;max-width:55%}
+.sheet-row select{appearance:none;-webkit-appearance:none}.sheet-row select,.sheet-row input{margin-left:auto;background:transparent;border:0;color:var(--dim);font-size:max(16px,1.0625rem);text-align:right;min-height:44px;max-width:55%}
 .sheet-row input::placeholder{color:var(--dim)}
 .amount-display{padding:12px 0}
 .amount-display .amt{font-size:max(12px,min(3.5rem,15vw));line-height:max(64px,1.14em);font-weight:700;letter-spacing:0}
@@ -2056,7 +2056,8 @@ html[data-cal="relleno"] #app .day.weekend:not(.today){box-shadow:inset 0 0 0 1p
 .movement-sheet .sheet-nav-btn{font-size:max(12px,min(1.0625rem,4.6vw))}
 .movement-sheet .sheet-nav h2{font-size:max(12px,min(1.0625rem,4.6vw));white-space:nowrap}
 .movement-sheet .sheet-foot .btn{font-size:max(12px,min(1.0625rem,4.6vw));min-height:50px}
-.movement-sheet .sheet-row select,.movement-sheet .sheet-row input{font-size:max(12px,min(1.0625rem,4.6vw));min-height:44px}
+/* suelo 16px: a 320 el 4.6vw daba 14,7px y Safari hacía zoom al enfocar */
+.movement-sheet .sheet-row select,.movement-sheet .sheet-row input{font-size:max(16px,min(1.0625rem,4.6vw));min-height:44px}
 @media (max-height:740px){
   /* 375×667: la hoja alta usa casi toda la altura y el teclado
      entero entra sin scroll, también con raíz 23 (la letra de la
@@ -2234,7 +2235,7 @@ body.sheet-open::after,body.welcome-open::after{display:none}
    hoja (Safari les da ancho intrínseco y se salían en Bote/Cerrar el
    día), Semana sin «Toca para marcar» en días marcados, nombre de
    Movimientos a todo el ancho y separadores/aire/Buscar sin corte. */
-.sheet input[type="date"],.sheet input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;font-size:max(12px,min(1rem,4.6vw));padding-inline:12px;text-align:left;-webkit-appearance:none;appearance:none;border-radius:14px}
+.sheet input[type="date"],.sheet input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;font-size:max(16px,min(1rem,4.6vw));padding-inline:12px;text-align:left;-webkit-appearance:none;appearance:none;border-radius:14px}
 .sheet .grid2>.field{min-width:0}
 .week-day-row .title,.week-day-row .detail{display:block}
 .week-day-row .detail:empty{display:none}
@@ -2298,7 +2299,7 @@ body.sheet-open::after,body.welcome-open::after{display:none}
 .cal-top h1{font-size:max(12px,min(2.125rem,11.5cqw));min-width:0}
 .cal-top-actions{display:flex;align-items:center;gap:8px;flex:none}
 .cal-top .today-btn{padding:0 min(16px,4cqw);border-radius:var(--radius-pill);background:transparent;color:var(--accent);border:0;font-size:min(1.0625rem,5.5cqw);font-weight:600;flex:none;min-height:44px}
-.cal-top .today-btn.away{background:var(--accent);color:var(--white)}
+.cal-top .today-btn.away{background:var(--ios-fill);color:var(--white)}/* --accent con blanco: 2,28:1 en oscuro */
 .cal-index .month-nav .title{font-size:max(12px,min(1.5rem,6.2vw));font-weight:700;letter-spacing:-.01em}
 .cal-index .week-range{font-size:max(12px,min(1.25rem,5.4vw));font-weight:700}
 .cal .day,.cal .day-blank{min-height:66px}
@@ -2483,7 +2484,7 @@ body.compact-in header.top{pointer-events:none}
 
 /* v290 · velo del pop sobre la vista que entra; filas resaltan sin encogerse. */
 .page>.push-dim{position:absolute;inset:0;z-index:5;pointer-events:none}
-.row:active,.menu-item:active,.account-row:active{background:var(--surface3)}
+.row:active,.menu-item:active,.account-row:active{background:var(--pressed-bg)}
 .fin-chip .chev{transition:transform 300ms var(--ease-ios)}
 @keyframes switch-flip-on{from{transform:translateX(0)}to{transform:translateX(20px)}}
 @keyframes switch-flip-off{from{transform:translateX(20px)}to{transform:translateX(0)}}
@@ -2531,7 +2532,7 @@ body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
 .nav-keepalive .keepalive-page{position:absolute;inset:0;overflow:hidden;transform:translateZ(0);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .page.active-page:not(.push-in):not(.pop-in):not(.edge-drag){position:relative;z-index:1;background:var(--bg);transform:translateZ(0)}
 .early-pressed{transition-duration:0s}
-button.early-pressed,.row.early-pressed,summary.early-pressed{background:var(--surface3)}
+button.early-pressed,.row.early-pressed,summary.early-pressed{background:var(--pressed-bg)}
 body.motion-animating #tabbar,body.fold-animating #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme="light"] body.motion-animating #tabbar{background:rgba(248,248,248,.94)}
 /* v306: sin content-visibility:auto en contenido principal bajo el

@@ -1,3 +1,22 @@
+## aine-v319 · Auditoría: IndexedDB, espejo y rescate
+
+Hecho:
+- IndexedDB divergente del espejo con marcas iguales o viejas ya no
+  se sobrescribe al arrancar: ambos se conservan y se avisa.
+- Editar mientras IndexedDB se recupera ya no pierde la edición ni
+  pisa lo recuperado; la sincronización espera a esa recuperación
+  antes de subir o sellar.
+- El rescate de arranque valora las copias automáticas por la
+  recencia de su contenido (desenvuelto), no por cuándo se guardaron:
+  una copia descartada ya no se exporta como la reciente.
+- Sin cambio de formato de datos, cifrado, SQL ni barra. Fase 5
+  captcha no activada ni implementada.
+
+Parcial:
+- Si IndexedDB y espejo divergen sin marcas que decidan, quedan
+  ambos conservados y hace falta decisión/manual para elegir.
+- Veredicto iPhone de Adri pendiente.
+
 ## aine-v318 · Auditoría nocturna: defectos reales corregidos
 
 Hecho:

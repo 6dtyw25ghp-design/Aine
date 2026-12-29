@@ -2149,8 +2149,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2878,9 +2878,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
 });
 
 });
@@ -2924,9 +2924,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
 });
 
 });
@@ -3842,7 +3842,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v326/); // v272: manuales al día
+  assert.match(doc, /aine-v327/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -4370,9 +4370,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
 });
 
 });
