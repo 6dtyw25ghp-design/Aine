@@ -2014,8 +2014,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2743,9 +2743,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
 });
 
 });
@@ -2789,9 +2789,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v324'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v324'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
 });
 
 });
@@ -3428,6 +3428,73 @@ test('v324 riesgo 5 · con copia local de rec se restaura y la marca viaja cifra
     .movements[0].id, 'local', 'el código guardado vuelve a abrir la nube');
 });
 
+test('v325 auditoría · rec que solo vive en meta se reengancha al subir', async () => {
+  const pass = 'frase de prueba larga';
+  const recovery = 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ';
+  const local = stateWith('local');
+  const intact = await encryptState(
+    { ...clone(local), syncSeq: 5, e2eRec: 1 }, pass, recovery);
+  const stripped = { ...intact }; delete stripped.rec;
+  const { createPassphraseVerifier } = await import('../crypto.js');
+  const made = makeSync({
+    meta: { userId: 'u1', e2e: true, pendingEncryptUpload: true,
+      pendingE2ERecovery: intact.rec,
+      pendingE2EVerifier: await createPassphraseVerifier(pass),
+      e2eSyncSeqMax: 5, lastSyncedAt: CLOUD_MS, dirty: false },
+    cloudData: stripped, local: clone(local),
+  });
+  await made.ui.runSync('manual');
+  const unlock = bindLast(made.sheets);
+  unlock.querySelector('#e2e-secret').value = pass;
+  unlock.querySelector('#e2e-unlock-go').onclick();
+  for (let i = 0; i < 100 && !made.writes().length; i++) await sleep(50);
+  assert.equal(made.writes().length, 1);
+  assert.deepEqual(made.writes()[0].body.data.rec, intact.rec,
+    'el rec de meta vuelve al sobre');
+  assert.equal((await decryptState(made.writes()[0].body.data, recovery))
+    .movements[0].id, 'local');
+  assert.equal(made.ui.syncMeta().pendingE2ERecovery, null,
+    'meta se limpia solo tras subir con rec');
+});
+
+test('v325 auditoría · logout en otra pestaña y login en esta conserva la intención E2E', async () => {
+  const pass = 'frase de prueba larga';
+  const local = stateWith('local');
+  const envelope = await encryptState(clone(local), pass,
+    'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ');
+  const { createPassphraseVerifier } = await import('../crypto.js');
+  const made = makeSync({
+    meta: { userId: 'u1', e2e: true, pendingEncryptUpload: true,
+      pendingE2ERecovery: envelope.rec,
+      pendingE2EVerifier: await createPassphraseVerifier(pass),
+      lastSyncedAt: CLOUD_MS, dirty: false },
+    cloudData: clone(local), local: clone(local),
+  });
+  made.mem.delete('aine-supabase-session-v1');
+  made.ui.handleStorageEvent({ key: 'aine-supabase-session-v1', newValue: null });
+  assert.equal(made.ui.syncClient.session, null);
+  // Vuelve a entrar en esta misma pestaña/instancia.
+  made.mem.set('aine-supabase-session-v1', JSON.stringify({
+    access_token: 'tok-u1', refresh_token: 'r-u1',
+    expires_at: Date.now() + 3600_000,
+    user: { id: 'u1', email: 'a@b.es' } }));
+  made.ui.syncClient.reloadExternal();
+  assert.equal(made.ui.e2eState(), 'pending');
+  await made.ui.runSync('manual');
+  assert.ok(!made.sheets.some(s => /dejó de estar cifrada/.test(s.html)),
+    'sin falso aviso de nube descifrada');
+  assert.match(made.sheets.at(-1).html, /Desbloquear/);
+});
+
+test('v325 auditoría · importar marca la decisión antes de sustituir el estado', () => {
+  const misc = __imp3(new URL('../sheets-misc.js', import.meta.url), 'utf8');
+  const begin = misc.indexOf("markImportedState?.('begin')");
+  const set = misc.indexOf('setState(next)');
+  assert.ok(begin >= 0 && set > begin,
+    'la marca pendingImportDecision existe antes de setState/save');
+  assert.match(misc, /markImportedState\?\.\('cancel'\)/);
+});
+
 test('v248 P0-5 · fusión con edición coincidente: el aviso no dice «sin perder nada»', async () => {
   const local = stateWith('m1');
   local.movements[0].amountCents = 1500;
@@ -3599,7 +3666,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v324/); // v272: manuales al día
+  assert.match(doc, /aine-v325/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -4127,9 +4194,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v324'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v324'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v324$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
 });
 
 });

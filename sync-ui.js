@@ -169,11 +169,34 @@ export function createSyncUI(ctx) {
   // la nube sea justo la base conocida. La marca vive en meta para
   // sobrevivir a cerrar la app entre importar y sincronizar.
   let importSeq = 0; // v318
-  function markImportedState() {
+  // v325: 'begin' marca ANTES de sustituir el estado: guardar la
+  // copia disparaba markLocalChange y un sync en esa ventana subía
+  // la copia vieja sin hoja de decisión. 'cancel' retira la marca si
+  // el guardado durable falla y no se sustituyó nada.
+  function markImportedState(phase) {
+    if (phase === 'cancel') {
+      syncClient.setMeta({ pendingImportDecision: false });
+      return;
+    }
     importSeq++;
     syncClient.setMeta({ pendingImportDecision: true, dirty: true, localUpdatedAt: Date.now() });
-    if (syncClient.session) { syncStatus = 'pending'; scheduleSync(1500); }
+    if (phase !== 'begin' && syncClient.session) {
+      syncStatus = 'pending'; scheduleSync(1500);
+    }
   }
+  // v325: la intención E2E en memoria se refresca desde meta cuando
+  // hay sesión de su dueño (logout en otra pestaña + login en esta
+  // la dejaba a false y resucitaba el falso aviso / revertía la
+  // desactivación).
+  const refreshPendingFromMeta = () => {
+    const m = syncMeta();
+    const ownerOk = !m.userId || !syncClient.session ||
+      m.userId === syncClient.session?.user?.id;
+    const next = !!m.pendingEncryptUpload && ownerOk &&
+      !!syncClient.session;
+    if (next && !pendingEncryptUpload) pendingEncryptSeq++;
+    pendingEncryptUpload = next;
+  };
   const syncMeta = () => syncClient.meta || {};
   function markLocalChange() {
     if (suppressSyncMark) return;
@@ -217,6 +240,7 @@ export function createSyncUI(ctx) {
         syncClient.setMeta({ userId, localUpdatedAt: 0, lastSyncedAt: 0, dirty: false, lastSyncedHash: '', e2eSyncSeqMax: 0, e2e: false, e2eOfferPending: false, pendingImportDecision: false });
         meta = syncMeta();
       }
+      refreshPendingFromMeta();
       const cloudRaw = await syncClient.fetchCloud();
       if (gen !== syncGeneration || syncClient.session?.user?.id !== userId) return; // sesión cambió en vuelo
       // Cifrado E2E: lo de la nube puede ser un sobre {v:1,salt,iv,ct}.
@@ -342,6 +366,12 @@ export function createSyncUI(ctx) {
             e2eSession = await createE2ESession(e2ePassphrase,
               e2eEnvelope || (syncMeta().pendingE2ERecovery
                 ? { rec: syncMeta().pendingE2ERecovery } : null));
+          // v325: rec que solo vive en meta (respuesta perdida tras
+          // activar, sobre sin rec) se reengancha a la sesión ya
+          // demostrada; sin esto la subida lo borraba de meta y el
+          // código dejaba de abrir la nube en silencio.
+          if (!e2eSession.rec && syncMeta().pendingE2ERecovery)
+            e2eSession.rec = syncMeta().pendingE2ERecovery;
           // v324 (riesgo 5): marca autenticada de si este sobre debe
           // llevar `rec`; sin ella, retirar rec era indetectable.
           payload = { ...payload, e2eRec: e2eSession.rec ? 1 : 0 };
@@ -371,7 +401,8 @@ export function createSyncUI(ctx) {
         if (pendingEncryptSeq === encryptSeqAtPush) setPendingEncryptUpload(false);
         // v323: setMeta fusiona desde storage y los objetos anidados
         // cambian de identidad; comparar por contenido, no por ===.
-        if (JSON.stringify(syncMeta().pendingE2ERecovery || null) ===
+        if (payload?.rec &&
+            JSON.stringify(syncMeta().pendingE2ERecovery || null) ===
             JSON.stringify(recoveryAtPush))
           syncClient.setMeta({ pendingE2ERecovery: null });
         const stillDirty = stateHash(getState()) !== pushedHash;
@@ -742,7 +773,13 @@ export function createSyncUI(ctx) {
             : 'Cifrado desactivado: lo de la nube vuelve a ir en claro.');
           if (!e2eEnabled()) clearE2EMemory();
         }
-      } else if (pendingEncryptUpload && cloud && e2eEnabled() !== isEncryptedData(cloudRaw.data)) {
+      } else if (pendingEncryptUpload && cloud &&
+          (e2eEnabled() !== isEncryptedData(cloudRaw.data) ||
+           // v325: sobre ya cifrado pero sin rec y rec solo en meta:
+           // resubir para reengancharlo, no dar la intención por
+           // cumplida dejando el código fuera de la nube.
+           (e2eEnabled() && isEncryptedData(cloudRaw.data) &&
+            !cloudRaw.data.rec && syncMeta().pendingE2ERecovery))) {
         // Activar/desactivar cifrado con el contenido ya al día: se
         // resube el mismo estado en el nuevo formato.
         await applyUpload(false, e2eEnabled()
@@ -997,9 +1034,12 @@ export function createSyncUI(ctx) {
   }
 
   // ---------- Cifrado de extremo a extremo (Fase 3.3) ----------
-  const e2eState = () => !syncClient.session ? 'local'
+  const e2eState = () => {
+    if (syncClient.session) refreshPendingFromMeta();
+    return !syncClient.session ? 'local'
     : pendingEncryptUpload ? 'pending'
     : !e2eEnabled() ? 'off' : e2ePassphrase ? 'on' : 'locked';
+  };
   function openUnlockSheet() {
     openSheet(`<h2>Desbloquear tus datos cifrados</h2>
       <p class="muted">Lo de tu cuenta va cifrado con tu frase. Ponla aquí o usa tu

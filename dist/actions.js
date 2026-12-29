@@ -110,7 +110,7 @@ export function createActions(ctx) {
     after: () => {} }),
   'spend-breakdown': () => {
     const f = M.forecast(getState(), today());
-    const horizon = f.horizonMode === 'payday' ? f.nextPayDate : f.horizonDate;
+    const horizon = f.horizonDate; // v325: payday reserva antes del cobro
     const rows = f.reservedPayments.map(p => `<div class="totals-line"><span>${esc(p.name)} · ${fmtDate(p.date, { day:'numeric', month:'short' })}</span><strong>−${M.fmtEUR(p.amountCents)}</strong></div>`).join('');
     openSheet(`<h2>Puedes gastar</h2>
       <p class="muted small">Hasta el ${fmtDate(horizon, { day:'numeric', month:'long' })}. Solo pagos ya apuntados o previstos en ese horizonte; sin nómina futura.</p>

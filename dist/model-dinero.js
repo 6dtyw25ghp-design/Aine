@@ -782,7 +782,10 @@ export function closeDayImpl(st, { date, worked = true, start = null, end = null
     type: worked ? 'trabajado'
       : (target && ['vacaciones', 'baja', 'festivo', 'libre'].includes(target.type)
         ? target.type : 'libre'),
-    previousType: worked && target && !['trabajado', 'previsto'].includes(target.type)
+    // v325: horario manual confirmado ya no es marca automática del
+    // bote: borrar el bote no debe borrar turno ni bolsa.
+    previousType: worked && start && end ? null
+      : worked && target && !['trabajado', 'previsto'].includes(target.type)
       ? target.type : (worked ? (target?.previousType || null) : null),
     convertedFromPrevisto: !!(worked &&
       (target?.type === 'previsto' || target?.convertedFromPrevisto)),
@@ -793,7 +796,7 @@ export function closeDayImpl(st, { date, worked = true, start = null, end = null
     end2: worked && shiftMode === 'partido' ? end2 : null,
     breakMinutes: worked
       ? Math.min(LIMITS.MAX_BREAK_MINUTES, Math.max(0, Math.round(breakMinutes) || 0)) : 0,
-    note: target?.note ?? '', auto: target?.auto ?? false };
+    note: target?.note ?? '', auto: worked && start && end ? false : (target?.auto ?? false) };
   st.shifts.push(shift);
   let bote = null;
   if (boteCents !== null && boteCents !== undefined && boteCents >= 0 && (worked || boteCents > 0)) { // v206: no trabajado + bote 0 no crea bote ni pisa vacaciones/libre
@@ -960,7 +963,8 @@ export function incomeBreakdown(st, period, today) {
   for (const b of st.bote || []) {
     if (!b.date?.startsWith(period) || b.date > until || !(b.amountCents > 0)) continue;
     if (b.status === 'pendiente') { out.botePendienteCents += b.amountCents; continue; }
-    out.boteDays++;
+    // v325: días solo del bote que suma en Entra en esta fila.
+    if (st.settings?.boteIncome && !b.incomeOff) out.boteDays++;
     if (st.settings?.boteIncome && !b.incomeOff && !b.movementId && !b.movementIds?.length)
       out.boteCents += b.amountCents;
   }
@@ -1031,8 +1035,16 @@ export function forecastBote(st, period, today = todayStr()) {
   const pendiente = (st.bote || []).filter(b => b.date.startsWith(period) &&
     b.status === 'pendiente' && b.amountCents > 0)
     .reduce((sum, b) => sum + b.amountCents, 0);
-  if (!(avg > 0) || (!previstos && !pendiente)) return null;
-  return monthSummary(st, period, today).bote.totalCents + pendiente + Math.round(avg * previstos);
+  // v325: cobrado futuro ya apuntado también es cierre conocido;
+  // monthSummary corta a hoy y lo omitía.
+  const futuroCobrado = (st.bote || []).filter(b =>
+    b.date.startsWith(period) && b.date > today &&
+    b.status !== 'pendiente' && b.amountCents > 0)
+    .reduce((sum, b) => sum + b.amountCents, 0);
+  if (!previstos && !pendiente && !futuroCobrado) return null;
+  if (!(avg > 0) && previstos) return null;
+  return monthSummary(st, period, today).bote.totalCents + pendiente +
+    futuroCobrado + Math.round(avg * previstos);
 }
 export function spendHorizon(st, today = todayStr()) {
   const [y, m] = today.split('-').map(Number);

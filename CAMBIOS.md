@@ -1,5 +1,31 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v325
+
+## Auditoría: importación, rec en meta, meta entre pestañas y bote
+
+Hecho:
+- Importar/restaurar marca la decisión pendiente antes de sustituir
+  el estado: un sync en la ventana del guardado durable ya no sube
+  la copia vieja sin hoja de decisión.
+- `rec` que solo vive en meta se reengancha a la sesión demostrada
+  y se resube; meta solo se limpia si el sobre subido lleva `rec`.
+- Logout en otra pestaña + login en esta conserva la intención E2E
+  pendiente (sin falso «dejó de estar cifrada» ni desactivación
+  revertida).
+- Diff de meta no persistido por cuota ya no pisa claves nuevas de
+  otra pestaña: sellos/limpiezas rancios se descartan si storage
+  cambió fuera; marcas de seguridad se conservan.
+- Previsión de bote suma el cobrado futuro conocido; vista Semana
+  corta el bote a hoy; Informes no muestra días junto a 0 € si el
+  bote no suma en Entra; borrar bote no borra horario manual ni
+  bolsa; desglose «Puedes gastar» en modo cobro etiqueta el
+  horizonte real (antes del cobro).
+- Sin cambio de formato de datos, SQL ni barra.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v324
 
 ## Riesgo 5: `rec` retirado ya se detecta
@@ -161,29 +187,3 @@ Parcial:
 - Quedan defectos de auditoría más profundos por tandas
   siguientes (sync entre pestañas, marcas IDB/espejo, fusión de
   transferencia a medias) y el veredicto iPhone de Adri.
-
-# Cambios · aine-v317
-
-## Fase 4d: CSS unido por secciones
-
-Hecho:
-- Con OK de Adri, `styles.css` e `ios.css` se unen en una sola
-  hoja por secciones y sin reordenar la cascada: base en
-  `@layer aine`, plegables sin capa y capa iOS sin `@layer` al
-  final, el orden exacto en que cargaban las dos hojas. No se
-  entrelazan ni deduplican reglas entre secciones: en los
-  selectores repetidos cambiaría qué declaración gana.
-- `index.html` enlaza solo `styles.css`; `ios.css` queda como
-  stub vacío fuera de ASSETS y `dist/`, pendiente de borrado
-  remoto. Reachability lo fija en NO_RUNTIME. Barra intacta:
-  mismas reglas, mismo cristal, mismo orden.
-- Capturas antes/después a 390 px, raíz 23 px (texto grande),
-  claro y oscuro, 4 pestañas: idénticas píxel a píxel en
-  Chromium. Sin cambio visual pretendido; cifras, formato,
-  sincronización, cifrado y SQL intactos.
-- Fase 5 no empezada: espera OK de Adri para la propuesta.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar. El borrado remoto del stub `ios.css` queda para
-  una tanda de borrados con su tarjeta.

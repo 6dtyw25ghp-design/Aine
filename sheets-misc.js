@@ -229,6 +229,7 @@ export function createSheetsMisc(ctx) {
           catch { toast('No se pudo guardar la copia automática previa: no se ha sustituido nada.', null, { kind: 'error' }); return; }
           const before = snapshot();
           const wasCorruptPending = corrupt.decisionPending;
+          markImportedState?.('begin'); // v325: antes de sustituir
           setState(next);
           corrupt.decisionPending = false; // una copia válida es la decisión
           // v208: sin sellar. Guardar con sello marcaba cada fila de la
@@ -241,6 +242,7 @@ export function createSheetsMisc(ctx) {
           let durable = false;
           try { durable = await saveDurable({ stamp: false }); } catch { durable = false; }
           if (!durable) {
+            markImportedState?.('cancel');
             setState(JSON.parse(before));
             corrupt.decisionPending = wasCorruptPending;
             toast('No se ha podido guardar la copia en este aparato: no se ha sustituido nada.', null, { kind: 'error' });

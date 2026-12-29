@@ -402,3 +402,28 @@ test('v324 riesgo 5 · e2eCloudProblem detecta rec retirado', () => {
   assert.equal(e2eCloudProblem({ e2e: true, encrypted: true, seq: 5,
     maxSeq: 5 }), null, 'sobre viejo sin marca: compatible');
 });
+
+test('v325 auditoría · diff de meta no persistido no pisa claves nuevas de otra pestaña', () => {
+  const storage = memStorage();
+  storage.set('aine-sync-meta-v1', JSON.stringify(
+    { userId: 'u1', dirty: true, pendingE2ERecovery: { rec: 'viejo' },
+      e2eSyncSeqMax: 5 }));
+  const a = createSyncClient({ storage, fetchFn: async () => jsonRes([]) });
+  const realSet = storage.set;
+  storage.set = () => {}; // cuota: no persiste
+  a.setMeta({ dirty: false, pendingE2ERecovery: null, e2eSyncSeqMax: 5 });
+  storage.set = realSet;
+  // Otra pestaña persiste valores nuevos en esas claves.
+  storage.set('aine-sync-meta-v1', JSON.stringify(
+    { userId: 'u1', dirty: true, pendingE2ERecovery: { rec: 'nuevo' },
+      e2eSyncSeqMax: 9 }));
+  a.reloadExternal();
+  assert.equal(a.meta.dirty, true);
+  assert.deepEqual(a.meta.pendingE2ERecovery, { rec: 'nuevo' });
+  assert.equal(a.meta.e2eSyncSeqMax, 9);
+  a.setMeta({ localUpdatedAt: 123 });
+  const stored = JSON.parse(storage.get('aine-sync-meta-v1'));
+  assert.equal(stored.dirty, true);
+  assert.deepEqual(stored.pendingE2ERecovery, { rec: 'nuevo' });
+  assert.equal(stored.e2eSyncSeqMax, 9);
+});

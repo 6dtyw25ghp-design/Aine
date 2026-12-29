@@ -233,7 +233,7 @@ export function createSheetsDia(ctx) {
         dispatch({ msg: 'Día apuntado.', mutate: () => {
           getState().shifts = getState().shifts.filter(s => s.date !== d && s.date !== date);
           const shift = { ...(sh || {}), id: sh?.id || M.uid(), date: d, type,
-            previousType: d === date && type === 'trabajado' ? (sh?.previousType || null) : null,
+            previousType: d === date && type === 'trabajado' && !($('#s-start', sheet).value && $('#s-end', sheet).value) ? (sh?.previousType || null) : null, // v325 horario manual
             convertedFromPrevisto: d === date && type === 'trabajado' ? !!sh?.convertedFromPrevisto : false,
             confirmedFromPrevisto: d === date && type === 'trabajado' ? !!sh?.confirmedFromPrevisto : false,
             start: withTime ? $('#s-start', sheet).value : null, end: withTime ? $('#s-end', sheet).value : null,

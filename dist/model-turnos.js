@@ -101,7 +101,7 @@ export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
       payments, overdue: payments.some(x => x.status === 'vencido') };
   });
   const contract = weeklyContractSummary(st, weekStart, today);
-  const bote = boteInRange(st, weekStart, weekEnd);
+  const bote = boteInRange(st, weekStart, weekEnd < today ? weekEnd : today); // v325: solo ocurrido
   return { weekStart, weekEnd, days,
     workedMinutes: contract.workedMinutes,
     plannedMinutes: days.filter(d => d.type === 'previsto')
@@ -109,7 +109,7 @@ export function calendarWeek(st, anyDate = todayStr(), opts = {}) {
     contractMinutes: contract.contractMinutes,
     diffMinutes: contract.diffMinutes,
     boteCents: bote.totalCents, boteDays: bote.days,
-    botePending: days.filter(d => d.bote?.status === 'pendiente').length };
+    botePending: days.filter(d => d.date <= today && d.bote?.status === 'pendiente').length };
 }
 // Bolsa (v273): «trabajado» futuro no mueve la bolsa hasta su fecha.
 export function hoursBankMinutes(st, today = null) {

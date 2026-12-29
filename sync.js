@@ -222,6 +222,26 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
   // setMeta fusiona sobre lo guardado ahora (otra pestaña pudo sellar
   // claves ajenas) conservando el diff local aún no persistido (cuota).
   let persistedMeta = { ...meta };
+  let knownMetaRaw = (() => { try { return store.get(SYNC_META_KEY); }
+    catch { return null; } })();
+  // v325: diff local no persistido frente a una escritura externa
+  // posterior: solo sobreviven marcas de seguridad/aditivas; los
+  // sellos y limpiezas rancios no pisan lo nuevo de otra pestaña.
+  const filterStaleDiff = (diff, stored, externalChanged) => {
+    if (!externalChanged) return diff;
+    const out = {};
+    for (const [k, v] of Object.entries(diff)) {
+      if ((k === 'dirty' || k === 'pendingImportDecision' ||
+           k === 'pendingEncryptUpload') && v === true) out[k] = v;
+      else if ((k === 'pendingE2ERecovery' ||
+                k === 'pendingE2EVerifier') && v) out[k] = v;
+      else if (k === 'e2eSyncSeqMax' &&
+               Number(v) > (Number(stored?.[k]) || 0)) out[k] = v;
+      else if (k === 'localUpdatedAt' &&
+               Number(v) > (Number(stored?.[k]) || 0)) out[k] = v;
+    }
+    return out;
+  };
   const validMeta = v => v && typeof v === 'object' && !Array.isArray(v);
   const validSession = v => v?.access_token && v?.user?.id ? v : null;
 
@@ -241,7 +261,8 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
     // falla en silencio y al recargar el sello no estaría.
     try {
       const ok = store.get(SYNC_META_KEY) === JSON.stringify(meta);
-      if (ok) persistedMeta = { ...meta };
+      if (ok) { persistedMeta = { ...meta };
+        knownMetaRaw = store.get(SYNC_META_KEY); }
       return ok;
     } catch { return false; }
   };
@@ -396,11 +417,22 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       const stored = readJSON(SYNC_META_KEY);
       const base = validMeta(stored) ? stored : meta;
       const diff = {};
-      for (const k of Object.keys(meta))
-        if (JSON.stringify(meta[k]) !== JSON.stringify(persistedMeta[k]))
-          diff[k] = meta[k];
+      for (const k of Object.keys(meta)) {
+        if (JSON.stringify(meta[k]) === JSON.stringify(persistedMeta[k]))
+          continue;
+        // v325: si otra pestaña movió esta clave desde nuestra foto,
+        // el diff rancio no la pisa (salvo patch explícito abajo).
+        if (validMeta(stored) &&
+            JSON.stringify(stored[k]) !== JSON.stringify(persistedMeta[k]))
+          continue;
+        diff[k] = meta[k];
+      }
+      let rawNow = null;
+      try { rawNow = store.get(SYNC_META_KEY); } catch { /* idem */ }
+      const externalChanged = rawNow !== knownMetaRaw;
       if (validMeta(stored)) persistedMeta = { ...stored };
-      meta = { ...base, ...diff, ...patch };
+      meta = { ...base,
+        ...filterStaleDiff(diff, base, externalChanged), ...patch };
       return saveMeta();
     },
     // v323: otra pestaña cambió sesión/meta (evento storage): adoptar
@@ -411,13 +443,22 @@ export function createSyncClient({ fetchFn = (...a) => fetch(.../** @type {Param
       session = validSession(readJSON(SESSION_KEY));
       const storedMeta = readJSON(SYNC_META_KEY);
       if (validMeta(storedMeta)) {
-        // Conserva el diff local no persistido, como setMeta.
+        // Conserva el diff local no persistido, como setMeta, pero
+        // sin pisar claves que otra pestaña movió (v325).
         const diff = {};
-        for (const k of Object.keys(meta))
-          if (JSON.stringify(meta[k]) !== JSON.stringify(persistedMeta[k]))
-            diff[k] = meta[k];
-        meta = { ...storedMeta, ...diff };
+        for (const k of Object.keys(meta)) {
+          if (JSON.stringify(meta[k]) === JSON.stringify(persistedMeta[k]))
+            continue;
+          if (JSON.stringify(storedMeta[k]) !==
+              JSON.stringify(persistedMeta[k])) continue;
+          diff[k] = meta[k];
+        }
+        let rawNow = null;
+        try { rawNow = store.get(SYNC_META_KEY); } catch { /* idem */ }
+        meta = { ...storedMeta,
+          ...filterStaleDiff(diff, storedMeta, rawNow !== knownMetaRaw) };
         persistedMeta = { ...storedMeta };
+        knownMetaRaw = rawNow;
       }
       return { userChanged: before !== (session?.user?.id || ''),
         session, meta };
