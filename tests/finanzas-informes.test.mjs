@@ -177,8 +177,8 @@ test('v270-6 · gráfico Finanzas: activo visual y aria-controls en filtros', ()
 });
 
 test('v270-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -277,9 +277,9 @@ test('v313 navegación push Informes y atrás Finanzas',()=>{
  assert.match(nav,/\['finanzas', 'informes'\]/);
 });
 test('v313 versión',()=>{
- assert.match(src('constants.js'),/VERSION = 'aine-v315'/);
- assert.match(src('sw.js'),/CACHE = 'aine-v315'/);
- assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v315$/m);
+ assert.match(src('constants.js'),/VERSION = 'aine-v316'/);
+ assert.match(src('sw.js'),/CACHE = 'aine-v316'/);
+ assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v316$/m);
 });
 
 });

@@ -802,7 +802,7 @@ test('5.8 migrateState ligero e importLegacy con alias, mismo resultado', () => 
   assert.equal(legacy.accounts.some(a => a.name === 'Banco'), true);
   assert.equal(legacy.movements.length, 1);
   // normalizeState ya no pasa por JSON.stringify del estado entero.
-  const src = read('model.js');
+  const src = read('model-dinero.js'); // v316 Fase 4c
   const norm = src.slice(src.indexOf('export function normalizeStateWithReport'),
     src.indexOf('export function normalizeState('));
   assert.doesNotMatch(norm, /importBackup\(JSON\.stringify/);
@@ -1071,7 +1071,7 @@ test('v172 guardado incremental: caché validada no oculta mutaciones',()=>{
  assert.equal(M.stampStateChanges(prev,next,20),0);
  next.movements[0].amountCents=200;
  assert.equal(M.stampStateChanges(prev,next,30),1); assert.equal(next.movements[0].updatedAt,30);
- assert.match(read('model.js'),/WeakMap/); assert.doesNotMatch(read('store.js'),/stampStateChanges\(JSON\.parse\(lastSaved\)/);
+ assert.match(read('model-dinero.js'),/WeakMap/); assert.doesNotMatch(read('store.js'),/stampStateChanges\(JSON\.parse\(lastSaved\)/);
 });
 
 test('v172 diagnóstico tombstones y comportamiento categorías por entrada (v248)',()=>{
@@ -1629,8 +1629,8 @@ test('v204/v205/v253: C2 sin activar, C5 activado; C3 ya en schema.sql', () => {
   // cerrado tras la variable, copia documentada en docs/.
   assert.ok(read('.github/workflows/pages.yml').includes('AINE_PAGES_ACTIONS'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
 });
 
 });
@@ -1713,8 +1713,8 @@ test('v205/v253: C2 sin activar, C5 activado, C3 activado; versión aine-v301', 
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
 });
 
 });
@@ -1937,9 +1937,9 @@ test('v214 · Finanzas: «Puedes gastar» sustituye a «Entre todas tus cuentas�
 });
 
 test('v214 · versión y caché aine-v214', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -2027,9 +2027,9 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -2369,9 +2369,9 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
 });
 
 test('v249 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -2781,9 +2781,9 @@ test('v256-3 · Finanzas pinta apartado Ingresos con mes, año y totales', () =>
   assert.match(html, /pendiente de cobrar/);
 });
 test('v256-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -2924,9 +2924,9 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
 test('v257-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -3034,9 +3034,9 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
 });
 
 test('v258-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -3215,9 +3215,9 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
 });
 
 test('v261-10 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -3293,8 +3293,8 @@ test('v271-6 · vacUsedCount no cuenta vacaciones con bote (como la bolsa)', () 
 });
 
 test('v271-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -3458,8 +3458,8 @@ test('v273-8 · reimport del CSV propio conserva cuenta, categoría y transferen
 });
 
 test('v273-9 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -3915,7 +3915,7 @@ test('v286 · bolsa de horas por defecto usa fecha efectiva', () => {
   st.settings.dayCutoffHour = 4;
   const now = new Date(); // solo comprueba que acepta fecha explícita efectiva
   assert.equal(typeof M.hoursBankMinutes(st, M.effectiveToday(now, 4)), 'number');
-  assert.match(read('model.js'), /hoursBankMinutes\(st, today = null\)/);
+  assert.match(read('model-turnos.js'), /hoursBankMinutes\(st, today = null\)/);
 });
 
 test('v286 · Lo que viene no duplica el turno nocturno de ayer', () => {
@@ -3979,7 +3979,7 @@ test('v298 movimiento iOS sin Pixel/Material',()=>{
 test('v298 pestañas iOS sin escala/fade Material',()=>{
  assert.doesNotMatch(read('app.js'),/scale\(\.92\).*delay:90|tab-switching/);
 });
-test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v315/);assert.match(read('sw.js'),/aine-v315/);});
+test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v316/);assert.match(read('sw.js'),/aine-v316/);});
 test('v298 import bote gasto no se convierte en ingreso ni pisa bote',()=>{
  const st=M.emptyState();
  const item={include:true,status:'new',date:'2026-12-20',kind:'gasto',amountCents:5000,accountId:'efectivo',category:'Bote',note:'',csvType:'bote'};
@@ -4773,7 +4773,7 @@ test('v99 · el export a CSV no usa fmtEUR: los negativos siguen siendo numéric
 });
 
 test('[texto] v99 · el cambio vive en fmtEUR y parseEUR; ninguna otra pieza vuelve a escribir el signo a mano', () => {
-  const src = readFileSync(join(root, 'model.js'), 'utf8');
+  const src = readFileSync(join(root, 'model-dinero.js'), 'utf8'); // v316
   assert.match(src, /\.format\(v\)\.replace\(\/\^\[-\\u2212\]\/, '\\u2212'\)/);
   assert.match(src, /\.replace\(\/\\u2212\/g, '-'\)/);
 });

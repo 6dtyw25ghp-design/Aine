@@ -7,7 +7,7 @@ vía Supabase, una fila por persona protegida por RLS.
 
 Vanilla HTML/CSS/JS con módulos ES, sin framework ni bundler. El dinero
 va siempre en céntimos enteros. `app.js` es la raíz de composición;
-modelo (`model.js`, sin DOM), vistas (`view-*.js`), hojas
+modelo (`model.js` fachada de dinero/turnos/pagos, sin DOM), vistas (`view-*.js`), hojas
 (`sheets-*.js`), almacén (`store.js`, clave `aine-data-v1` con espejo
 localStorage e IndexedDB), sync (`sync.js` + `sync-ui.js`), cifrado E2E
 opcional (`crypto.js`) y gestos (`gestures.js`) viven en módulos

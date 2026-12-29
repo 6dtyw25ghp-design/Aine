@@ -1,3 +1,17 @@
+## aine-v308 · Aviso de copia estrecho sin desborde
+
+Hecho:
+- Al hacer visible el aviso de copia en WebKit salió su
+  desborde real a 195 px: «Exportar» y «En 7 días» no
+  cabían junto al texto. La fila ahora envuelve y el texto
+  conserva ancho legible, sin recortar ni enmascarar.
+- Escenario E2E de fuente ancha cubre Hoy, Finanzas y
+  Ajustes a raíz 16 y 19.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican
+  tras publicar.
+
 ## aine-v307 · WebKit: contenido bajo el pliegue visible
 
 Hecho:

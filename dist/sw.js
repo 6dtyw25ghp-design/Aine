@@ -1,5 +1,5 @@
 // Debe coincidir con VERSION de constants.js (test v11 Fase 5.11).
-const CACHE = 'aine-v315';
+const CACHE = 'aine-v316';
 // Todo lo que la app necesita sin conexión. La instalación es atómica
 // (cache.addAll): si falta un solo asset, la versión nueva no entra.
 // Al añadir un módulo, añádelo aquí o el test de ASSETS fallará.
@@ -28,6 +28,9 @@ const ASSETS = [
   'manifest-light.webmanifest',
   'manifest.webmanifest',
   'migrations.js',
+  'model-dinero.js',
+  'model-pagos.js',
+  'model-turnos.js',
   'model.js',
   'motion.js',
   'nav-cache.js',

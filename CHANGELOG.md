@@ -1,3 +1,29 @@
+## aine-v316 · Fase 4c: model.js dividido con fachada
+
+Hecho:
+- Con OK de Adri (los 172 archivos vacíos de 4b se quedan), model.js
+  (3392 líneas) se divide en model-dinero.js (núcleo, cuentas, bote,
+  resúmenes, copia y fusión), model-turnos.js (turnos, bolsa,
+  vacaciones) y model-pagos.js (fijos, fecha exacta, filtros).
+  model.js queda como fachada de 40 líneas con lista explícita: los
+  mismos 135 exports de v315 y ningún consumidor cambia su import.
+- Los mutadores atómicos se envuelven en la fachada; las
+  implementaciones viven en cada submódulo. migrations.js importa de
+  los submódulos, no de la fachada, para que cargar cualquier módulo
+  primero no ejecute la fachada antes que dinero. Ciclos
+  dinero↔pagos y dinero↔migrations solo con llamadas en runtime;
+  el test de reachability importa pagos antes que la fachada y fija
+  135 exports sin filtrar internos.
+- Manifiesto de casos idéntico: 1380, mismos nombres salvo la
+  versión; las aserciones de texto que leían model.js apuntan ahora
+  al submódulo dueño. Sin cambios visibles: cifras, formato,
+  sincronización, cifrado, SQL y barra intactos.
+- Fases 4d y 5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 ## aine-v315 · Fase 4b: tests por función
 
 Hecho:
@@ -126,17 +152,3 @@ Hecho:
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras
   publicar.
-
-## aine-v308 · Aviso de copia estrecho sin desborde
-
-Hecho:
-- Al hacer visible el aviso de copia en WebKit salió su
-  desborde real a 195 px: «Exportar» y «En 7 días» no
-  cabían junto al texto. La fila ahora envuelve y el texto
-  conserva ancho legible, sin recortar ni enmascarar.
-- Escenario E2E de fuente ancha cubre Hoy, Finanzas y
-  Ajustes a raíz 16 y 19.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican
-  tras publicar.

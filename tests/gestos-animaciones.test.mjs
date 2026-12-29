@@ -387,9 +387,9 @@ test('v224 la app tras la hoja ya no se escala entera', () => {
   assert.doesNotMatch(ios, /body\.sheet-tall #app\{transform:scale/);
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
-test('v224 versión aine-v315 (actualizada en v225)', () => {
-  assert.match(read('constants.js'), /aine-v315/);
-  assert.match(read('sw.js'), /aine-v315/);
+test('v224 versión aine-v316 (actualizada en v225)', () => {
+  assert.match(read('constants.js'), /aine-v316/);
+  assert.match(read('sw.js'), /aine-v316/);
 });
 
 });
@@ -431,9 +431,9 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v315', () => {
-  assert.match(read('constants.js'), /aine-v315/);
-  assert.match(read('sw.js'), /aine-v315/);
+test('v225 versión aine-v316', () => {
+  assert.match(read('constants.js'), /aine-v316/);
+  assert.match(read('sw.js'), /aine-v316/);
 });
 
 });
@@ -467,8 +467,8 @@ test('v264-2 · cada hoja de apuntar tiene un solo guardar principal', () => {
 });
 
 test('v264-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -753,8 +753,8 @@ test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no en
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
 });
 
 });
@@ -798,8 +798,8 @@ test('v292: segmentado no desborda sobre la opción vecina', () => {
 });
 
 test('v292: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
 });
 
 });
@@ -826,7 +826,7 @@ test('v294: Fluidez separa dedo, handler y primer frame; >25 y Hz', async () => 
   assert.equal(rows[0].tapToFirstMs, 8); // v303
   const mem = new Map();
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v315' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v316' });
   log.record(rows[0]);
   assert.match(perfRowsText(log.read()), /dedo en pantalla — · dedo→handler 0 ms · handler→DOM 0 ms · DOM→paint 8 ms · handler→paint 8 ms/);
   assert.match(perfRowsText(log.read()), />25 ms: 0 · >34 ms: 0 · peor 18 ms · 59 Hz/);
@@ -848,8 +848,8 @@ test('v294: navegación no captura tecleados ni segmentados salientes', () => {
 });
 
 test('v294: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
 });
 
 });

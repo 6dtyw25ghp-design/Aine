@@ -1249,12 +1249,13 @@ test('4 accesibilidad: foco devuelto, errores asociados, gesto con alternativa',
 test('5 código: migraciones fuera del modelo y presupuestos medidos', async () => {
   assert.ok(existsSync(new URL(plano ? '../migrations.js' : '../js/migrations.js',
     import.meta.url)), 'migrations.js existe');
-  const modelLines = read('model.js').split('\n').length;
+  const modelLines = ['model.js','model-dinero.js','model-turnos.js','model-pagos.js']
+    .reduce((n, f) => n + read(f).split('\n').length, 0); // v316 Fase 4c: fachada + 3 submódulos
   // v248: presupuesto 2200 -> 2500; v256: -> 2600; v257: -> 2700; v299/v300: -> 2950; v301: -> 3300 (marcas por campo/renombres junto a merge/stamp). La fusión por entrada P0
   // (paidPeriods/skippedPeriods/scheduled/bote y ajustes por entrada)
   // vive en model.js junto a mergeStates; extraerla a otro módulo
   // tocaría grafo de imports, ASSETS y dist sin ganar seguridad.
-  assert.ok(modelLines < 3450, // v302: A1/A2/M2 junto a merge/stamp
+  assert.ok(modelLines < 3550, // v316: +cabeceras/imports de la división
      `model.js ${modelLines} líneas`);
   const mig = await import(plano ? '../migrations.js' : '../js/migrations.js');
   assert.equal(typeof mig.importLegacy, 'function');
@@ -1885,7 +1886,7 @@ function isSafeContext(expr, line) {
 test('v196 · lint esc(): ningún campo de usuario/importado sale en crudo en plantillas', () => {
   const offenders = [];
   for (const file of servedJs()) {
-    if (['model.js', 'migrations.js', 'sync.js', 'crypto.js', 'holidays.js',
+    if (['model.js', 'model-dinero.js', 'model-turnos.js', 'model-pagos.js', 'migrations.js', 'sync.js', 'crypto.js', 'holidays.js',
       'home-model.js', 'import-csv.js', 'store.js', 'storage-adapter.js',
       'dispatch.js', 'diagnostics.js', 'constants.js', 'boot.js', 'theme-boot.js',
       'ledger-observe.js', 'ledger-sync-observer.js', 'ledger-rollout.js',
@@ -1979,8 +1980,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2685,9 +2686,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -2731,9 +2732,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });
@@ -3344,7 +3345,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v315/); // v272: manuales al día
+  assert.match(doc, /aine-v316/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -3872,9 +3873,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v315'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v315'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v315$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
 });
 
 });

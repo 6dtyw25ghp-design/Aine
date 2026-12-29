@@ -1,6 +1,6 @@
 {
-  "version": "aine-v315",
-  "hash": "50b633de560206f1",
+  "version": "aine-v316",
+  "hash": "9057d96f08907f14",
   "files": [
     "actions.js",
     "app.js",
@@ -25,6 +25,9 @@
     "manifest-light.webmanifest",
     "manifest.webmanifest",
     "migrations.js",
+    "model-dinero.js",
+    "model-pagos.js",
+    "model-turnos.js",
     "model.js",
     "motion.js",
     "nav-cache.js",
