@@ -3,13 +3,18 @@
 // comportamiento. Importa utilidades del modelo y el modelo re-exporta
 // importLegacy/importBackup/buildState: el ciclo es solo de funciones
 // que se llaman en tiempo de ejecución, nunca al cargar el módulo.
-import { ENTRY_TOMBSTONE_COLLECTIONS, HOLIDAY_REGIONS, LIMITS,
-  MAX_CATEGORY_RENAMES, MAX_ENTRY_STAMPS, MAX_ENTRY_TOMBSTONES,
-  MAX_ROW_FIELD_STAMPS, PROFILE, SCHEMA_VERSION, bankAccount,
-  emptyState, isDateStr, isLastDayRecurring, isPeriodStr, isTimeStr,
-  normalizeBudgets, normalizeCategories, normalizeEveryMonths,
-  normalizeText, numericValue, parseEUR, pruneRowFieldStamps, recurringDueDate, roundHalfAway,
-  prevPeriod, signedCents, todayStr, uid } from './model.js';
+// v316 (Fase 4c): importa de los submódulos, no de la fachada, para
+// que cargar cualquier módulo primero no ejecute la fachada antes que
+// dinero (los mutadores envueltos necesitan atomicMutator ya creado).
+import { ENTRY_TOMBSTONE_COLLECTIONS, LIMITS, MAX_CATEGORY_RENAMES,
+  MAX_ENTRY_STAMPS, MAX_ENTRY_TOMBSTONES, MAX_ROW_FIELD_STAMPS, PROFILE,
+  SCHEMA_VERSION, bankAccount, emptyState, isDateStr, isTimeStr,
+  normalizeBudgets, normalizeCategories, normalizeText, numericValue,
+  parseEUR, pruneRowFieldStamps, roundHalfAway, signedCents, todayStr,
+  uid } from './model-dinero.js';
+import { isLastDayRecurring, isPeriodStr, normalizeEveryMonths,
+  prevPeriod, recurringDueDate } from './model-pagos.js';
+import { HOLIDAY_REGIONS } from './holidays.js';
 
 const clampCents = v => Math.min(LIMITS.MAX_CENTS, Math.max(-LIMITS.MAX_CENTS, roundHalfAway(v)));
 const centsOf = row => {
