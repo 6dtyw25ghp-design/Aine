@@ -11,7 +11,7 @@ import { createViewFinanzas } from '../view-finanzas.js';
 import { createViewHoy } from '../view-hoy.js';
 import { homeModel } from '../home-model.js';
 import { icon } from '../util.js';
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const ios = read('ios.css');
@@ -199,6 +199,6 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
 });

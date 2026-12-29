@@ -9,7 +9,7 @@ import * as M from '../model.js';
 import { createViewAjustes } from '../view-ajustes.js';
 import { createViewFinanzas } from '../view-finanzas.js';
 import { createViewHoy } from '../view-hoy.js';
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const ios = read('ios.css');
@@ -138,6 +138,6 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
 });

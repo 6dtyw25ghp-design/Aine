@@ -48,7 +48,7 @@ export function createViewFinanzas(ctx) {
   // enseñaba como pendiente un pago fijo en meses anteriores a su primer mes.
   const allPaymentsForMonth = period => M.allPaymentsForMonth(getState(), period, today());
   let lastFoldBodies = {};
-  function renderFinanzas() {
+  function buildFinanzas() {
     const ms = M.monthSummary(getState(), getFinMonth(), today());
     const rawFilter = getFinFilter ? getFinFilter() : { accountId: '', category: '', range: 'mes', pendingOnly: false };
     // Filtro huérfano (cuenta/categoría borrada): se ignora al pintar, no
@@ -134,7 +134,7 @@ export function createViewFinanzas(ctx) {
     // v258 (Adri): hero del mes. Balance manda; Entra/Sale/Bote en
     // tiles de 2 columnas con importes acotados por ancho (CSS).
     const mes = `
-    <section class="card fin-hero" aria-label="Resumen del mes">
+    <section class="card fin-hero compact" aria-label="Resumen del mes">
       <p class="fin-hero-kicker">Balance de ${monthLabel}</p>
       <div class="fin-hero-amount selectable ${ms.queda < 0 ? 'neg' : ''}">${M.fmtEUR(ms.queda)}</div>
       <div class="fin-tiles">
@@ -175,13 +175,8 @@ export function createViewFinanzas(ctx) {
         <div class="fin-tile"><span class="fin-tile-label">% neto registrado</span><span class="fin-tile-value ${finYear.savedPct !== null && finYear.savedPct < 0 ? 'neg' : 'pos'}">${pctText === null ? '—' : pctText}</span></div>
       </div>
       ${pctText === null ? '<p class="muted small mt-8">% neto registrado: aún no calculable sin ingresos y gastos registrados (neto ÷ ingresos registrados).</p>' : '<p class="muted small mt-8">% neto registrado = neto ÷ ingresos registrados; no es el ahorro en cuentas.</p>'}
-      ${incBlock(incYear)}
       ${finYear.avgMonths ? `
       <p class="muted small mt-8">Media mensual (${finYear.avgMonths} ${finYear.avgMonths === 1 ? 'mes' : 'meses'} desde ${capFirst(monthName(finYear.firstDataPeriod))}): ingresos ${M.fmtEUR(finYear.avgIncomeCents)} · gastos ${M.fmtEUR(finYear.avgExpenseCents)} · neto ${M.fmtEUR(finYear.avgNetCents)}.</p>` : '<p class="muted small mt-8">Media mensual: aún sin datos este año.</p>'}
-      <details class="fold" data-lazy-fin="ingresos-mes"><summary>De dónde entra en ${monthLabel}<span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body" data-lazy-body></div></details>
-      <details class="fold" data-lazy-fin="mes-a-mes"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body" data-lazy-body></div></details>
     </section>
 `;
     const chartRows = monthlyTotals(getState(), 6, getFinMonth(), today());
@@ -213,9 +208,8 @@ export function createViewFinanzas(ctx) {
       <p class="fin-chart-value selectable">${chartLabel(chartSel)}: ingresos ${M.fmtEUR(chartSel.entra)} · gastos ${M.fmtEUR(chartSel.sale)} · balance ${M.fmtEUR(chartSel.queda)}</p>
       <table class="visually-hidden"><caption>Ingresos y gastos por mes</caption>
       ${chartRows.map(r=>`<tr><th>${chartLabel(r)}</th><td>Ingresos ${M.fmtEUR(r.entra)}</td><td>Gastos ${M.fmtEUR(r.sale)}</td></tr>`).join('')}</table>`;
-    const chart = `<details class="fold fin-chart-fold" data-lazy-fin="chart" aria-label="Ingresos y gastos de los últimos 6 meses">
-      <summary>Ingresos y gastos · 6 meses<span class="chev" aria-hidden="true">›</span></summary>
-      <div class="fold-body" data-lazy-body></div></details>`;
+    const chart = `<h2 class="section-title">Ingresos y gastos · 6 meses</h2>
+    <section class="card fin-chart-card" aria-label="Ingresos y gastos de los últimos 6 meses">${chartBody}</section>`;
     // v213 (Adri): banner «Puedes gastar» en lugar de «Entre todas tus
     // cuentas»; las filas de cuentas quedan debajo para ajustarlas.
     // v219 B: el banner sube arriba, tras las acciones rápidas y
@@ -224,7 +218,7 @@ export function createViewFinanzas(ctx) {
     // v249 (P1-9): «Puedes gastar» y los saldos son cifras de hoy; bajo la
     // cabecera de otro mes se ocultan (queda el ancla para el scroll).
     const cuentas = !isCurrent ? '<span class="section-anchor" id="fin-cuentas"></span>' : `
-    <section class="card section-anchor spend-banner" id="fin-cuentas" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar)}">
+    <section class="card section-anchor spend-banner compact" id="fin-cuentas" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar)}">
       <button type="button" class="spend-breakdown-btn" data-action="spend-breakdown" aria-label="Puedes gastar ${M.fmtEUR(fc.puedesGastar).replace('€','euros')}. Ver desglose">
       <span class="spend-kicker">Puedes gastar</span>
       <span class="big fin selectable">${M.fmtEUR(fc.puedesGastar)}</span></button>
@@ -356,16 +350,68 @@ export function createViewFinanzas(ctx) {
         <button class="btn secondary small-btn" data-action="add-scheduled">+ Fecha exacta</button>
       </div>
     </section>`;
+
+    const ingresosDetalle = `
+    <h2 class="section-title">Ingresos por tipo · ${finYear.year}</h2>
+    <section class="card fin-summary" aria-label="Ingresos por tipo">
+      ${incBlock(incYear)}
+      <details class="fold" data-lazy-fin="ingresos-mes"><summary>De dónde entra en ${monthLabel}<span class="chev" aria-hidden="true">›</span></summary>
+      <div class="fold-body" data-lazy-body></div></details>
+      <details class="fold" data-lazy-fin="mes-a-mes"><summary>Mes a mes<span class="chev" aria-hidden="true">›</span></summary>
+      <div class="fold-body" data-lazy-body></div></details>
+    </section>`;
+    const yearCatRows = ['gasto','ingreso'].flatMap(kind => {
+      const byCat = new Map();
+      for (let m = 1; m <= 12; m++) {
+        const period = `${finYear.year}-${String(m).padStart(2,'0')}`;
+        for (const r of categorySummaryRows(period, kind)) {
+          const key = M.normalizeText(r.category);
+          const row = byCat.get(key) || { category:r.category, kind, totalCents:0, count:0 };
+          row.totalCents += r.totalCents; row.count += r.count || 0; byCat.set(key,row);
+        }
+      }
+      return [...byCat.values()].sort((a,b)=>b.totalCents-a.totalCents);
+    });
+    const yearCatSection = kind => {
+      const rows = yearCatRows.filter(r=>r.kind===kind);
+      const total = rows.reduce((sum,r)=>sum+r.totalCents,0);
+      const max = Math.max(1,...rows.map(r=>r.totalCents));
+      return `<div class="pay-group-title">${kind==='gasto'?'Gasto':'Ingreso'}</div>${rows.length ? rows.map(r=>`
+        <div class="row cat-row"><span class="grow"><span class="title lg">${esc(r.category)}</span>
+        <span class="detail lg">${r.count} ${r.count===1?'movimiento':'movimientos'}${total?` · ${Math.round(r.totalCents/total*100)} %`:''}</span>
+        <span class="cat-bar" aria-hidden="true"><i data-w="${Math.round(r.totalCents/max*100)}"></i></span></span>
+        <span class="amount">${fmtSignedEUR(r.totalCents, kind==='ingreso'?'+':'−')}</span></div>`).join('')
+        : '<div class="fold-empty center">Sin movimientos este año.</div>'}`;
+    };
+    const categoriasAno = `
+    <h2 class="section-title">Categorías del año · ${finYear.year}</h2>
+    <section class="card list-card" aria-label="Categorías del año">${yearCatSection('gasto')}${yearCatSection('ingreso')}</section>`;
+    const informesLink = `
+    <button class="card informes-link" data-action="push-view" data-v="informes" aria-label="Abrir Informes">
+      <span class="grow"><span class="title lg">Informes</span><span class="detail lg">Resumen anual, gráfico e ingresos por tipo</span></span>
+      <span class="chev" aria-hidden="true">›</span></button>`;
     lastFoldBodies = {
       'ingresos-mes': incBlock(incMes),
       'mes-a-mes': finYear.months.map(m => `<div class="fin-month-row"><div class="fin-flow"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue ${m.netCents < 0 ? 'neg' : m.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(m.netCents)}</span></div><p class="muted small">Ingresos ${fmtSignedEUR(m.incomeCents, '+')} · Gastos ${fmtSignedEUR(m.expenseCents, '−')}</p></div>`).join(''),
       chart: chartBody, categorias: categoriasBody,
     };
+    return { mes, acciones, cuentas, ingresos, ingresosDetalle, chart, categoriasAno,
+      categorias, movimientos, pagos, informesLink, isCurrent };
+  }
+  function renderFinanzas() {
+    const p = buildFinanzas();
     return `
     ${header('Finanzas')}
-    ${monthNav('fin-', getFinMonth(), isCurrent)}
-    ${mes}${acciones}${cuentas}${ingresos}${pagos}${chart}<div class="fin-layout"><div>${categorias}</div><div>${movimientos}</div></div>`;
+    ${monthNav('fin-', getFinMonth(), p.isCurrent)}
+    ${p.mes}${p.cuentas}${p.acciones}${p.movimientos}${p.pagos}${p.categorias}${p.informesLink}`;
+  }
+  function renderInformes() {
+    const p = buildFinanzas();
+    return `
+    <header class="top sub-top"><button class="back-btn" data-action="pop-view" aria-label="Volver a Finanzas">${icon('chevL')}Finanzas</button><h1>Informes</h1></header>
+    ${monthNav('fin-', getFinMonth(), p.isCurrent)}
+    ${p.ingresos}${p.chart}${p.ingresosDetalle}${p.categoriasAno}`;
   }
   function renderFinanzasFold(kind) { return lastFoldBodies[kind] || ''; }
-  return { paymentRow, allPaymentsForMonth, renderFinanzas, renderFinanzasFold };
+  return { paymentRow, allPaymentsForMonth, renderFinanzas, renderInformes, renderFinanzasFold };
 }

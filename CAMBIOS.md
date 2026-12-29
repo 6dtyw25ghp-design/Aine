@@ -1,5 +1,23 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v313
+
+## Fase 3: Finanzas operativa e Informes
+
+Hecho:
+- Finanzas en el orden aprobado por Adri: balance del mes
+  compacto, Puedes gastar y saldos compactos tocables,
+  movimientos, pagos, categorías e Informes al final.
+- Nueva subpantalla Informes con push/atrás iOS: resumen
+  anual, gráfico de 6 meses, ingresos por tipo/desglose y
+  categorías del año. Cifras y cálculos intactos.
+- Sin tocar formato, sincronización, cifrado, SQL ni barra.
+  Fases 4–5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 # Cambios · aine-v312
 
 ## Fase 2: cifras y textos
@@ -130,15 +148,3 @@ Hecho:
 Parcial:
 - Veredicto iPhone de Adri pendiente; verde de Actions y
   Pages sirviendo v306 se verifican tras publicar.
-
-# Cambios · aine-v305
-
-## Márgenes CI con fuentes anchas
-
-Hecho:
-- Rejilla de acciones rápidas con columna ancha para
-  «Transferencia» y guarda anti-desborde horizontal en estrecho,
-  tras los rojos E2E de GitHub Actions con fuentes Linux.
-
-Parcial:
-- Veredicto iPhone y verde completo de Actions pendientes.

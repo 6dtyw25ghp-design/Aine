@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('v310 · versión aine-v312', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
+test('v310 · versión aine-v313', () => {
+  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
 });
 
 test('v310 · transition espera asentamiento dentro del lock antes de leer', () => {

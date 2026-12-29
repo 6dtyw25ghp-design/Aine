@@ -15,12 +15,12 @@ test('v266-1 · foco visible y summaries ≥44 en claro y oscuro', () => {
 
 test('v266-2 · plegables anuncian estado y segmentados aria-pressed', () => {
   const fin = src('view-finanzas.js'), hoy = src('view-hoy.js');
-  assert.match(fin, /fin-chart-fold/);
+  assert.match(fin, /fin-chart-card/);
   assert.match(fin, /aria-pressed="\$\{getFinCatKind\(\) === 'gasto'\}"/);
   assert.match(hoy, /<details class="week-fold" id="week-details"/);
 });
 
 test('v266-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

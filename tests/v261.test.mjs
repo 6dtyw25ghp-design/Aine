@@ -44,7 +44,7 @@ const hoyHtml = (st, sync = {}) => createViewHoy({
   swipeRow: x => x, syncAlertState: () => sync.alert || {},
   syncStatusText: () => sync.text || '',
 }).renderHoy();
-const finHtml = st => createViewFinanzas({ getState: () => st,
+const finHtml = st => { const v = createViewFinanzas({ getState: () => st,
   header: t => `<header><h1>${t}</h1></header>`,
   categorySummaryRows: (p, k) => M.categorySummary(st, p, k).filter(x => x.totalCents > 0),
   freqLabel: () => 'Cada mes', today: () => TODAY, fmtSignedEUR,
@@ -52,7 +52,7 @@ const finHtml = st => createViewFinanzas({ getState: () => st,
   monthNav: () => '<nav>Mes</nav>',
   getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: i => i, getFinShow: () => 120, getFinFiltersOpen: () => false,
-  getChartSel: () => null }).renderFinanzas();
+  getChartSel: () => null  }); return v.renderFinanzas() + v.renderInformes() + ['ingresos-mes','mes-a-mes','categorias'].map(k=>v.renderFinanzasFold(k)).join(''); };
 const addHtml = st => {
   let html = '';
   createSheetsMisc({ getState: () => st, openSheet: h => { html = h; },
@@ -148,12 +148,11 @@ test('v261-8 · Finanzas sin duplicado: fuera Trabajo y descanso, gráfico y cat
   assert.doesNotMatch(html, /Trabajo y descanso|Bolsa de días libres|Bolsa de horas/);
   for (const label of ['Resumen financiero', 'Pagos', 'Movimientos', 'Puedes gastar'])
     assert.ok(html.includes(label), label);
-  assert.match(html, /<details class="fold fin-chart-fold"[^>]*>[\s\S]*?<summary>Ingresos y gastos · 6 meses/);
-  assert.doesNotMatch(html, /<details class="fold fin-chart-fold"[^>]*\bopen\b/, 'gráfico plegado por defecto');
+  assert.match(html, /Ingresos y gastos · 6 meses[\s\S]*?fin-chart-card/);
   assert.match(html, /<details class="fold fin-cat-fold"[^>]*id="fin-categorias"[^>]*>[\s\S]*?<summary>Por categoría/);
   assert.doesNotMatch(html, /<details class="fold fin-cat-fold"[^>]*\bopen\b/, 'categorías plegadas por defecto');
-  const marks = ['fin-hero', 'quick-actions', 'fin-cuentas', 'Resumen financiero',
-    'id="fin-pagos"', 'fin-chart-fold', 'id="fin-categorias"', 'id="fin-movimientos"'];
+  const marks = ['fin-hero', 'fin-cuentas', 'quick-actions', 'id="fin-movimientos"',
+    'id="fin-pagos"', 'id="fin-categorias"', 'data-v="informes"', 'Resumen financiero', 'fin-chart-card'];
   const at = marks.map(m => html.indexOf(m));
   assert.ok(at.every(i => i >= 0), `faltan: ${marks.filter((_, i) => at[i] < 0)}`);
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
@@ -170,7 +169,7 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
 });
 
 test('v261-10 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

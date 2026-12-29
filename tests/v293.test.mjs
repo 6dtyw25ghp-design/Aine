@@ -41,8 +41,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {
@@ -52,6 +52,6 @@ test('v293: vistas retenidas y plegables pesados perezosos', () => {
   assert.match(nav, /invalidateIfDirty/);
   assert.match(read('perf.js'), /installFrameProbe/);
   assert.match(read('view-finanzas.js'), /data-lazy-fin="categorias"/);
-  assert.match(read('view-finanzas.js'), /data-lazy-fin="chart"/);
+  assert.match(read('view-finanzas.js'), /fin-chart-card/);
   assert.match(read('view-calendario.js'), /data-lazy-year/);
 });

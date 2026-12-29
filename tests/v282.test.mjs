@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as M from '../model.js';
 import { createViewHoy } from '../view-hoy.js';
 import { createViewFinanzas } from '../view-finanzas.js';
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const seed = () => { const st = M.emptyState(); st.onboarded = true;

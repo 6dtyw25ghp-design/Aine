@@ -1055,7 +1055,6 @@ table.visually-hidden{table-layout:fixed;max-width:1px;white-space:normal}
   .home-layout>[data-home-section="hero"],.home-layout>[data-home-section="tiles"],.home-layout>[data-home-section="coming"]{grid-column:1}
   .home-layout>[data-home-section="month"],.home-layout>[data-home-section="work"],.home-layout>[data-home-section="soft"]{grid-column:2}
   .home-layout.work-elevated>[data-home-section="work"]{grid-row:3}
-  .fin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}
 }
 @media (orientation:landscape){
   #compact-bar{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}

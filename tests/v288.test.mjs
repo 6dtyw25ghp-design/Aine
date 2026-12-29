@@ -98,7 +98,7 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
 });
 
 test('v288 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

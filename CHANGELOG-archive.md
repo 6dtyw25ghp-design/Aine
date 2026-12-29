@@ -1,3 +1,13 @@
+## aine-v305 · Márgenes CI con fuentes anchas
+
+Hecho:
+- Rejilla de acciones rápidas con columna ancha para
+  «Transferencia» y guarda anti-desborde horizontal en estrecho,
+  tras los rojos E2E de GitHub Actions con fuentes Linux.
+
+Parcial:
+- Veredicto iPhone y verde completo de Actions pendientes.
+
 ## aine-v304 · Resúmenes solo con lo ocurrido y workflows copiados
 
 Hecho:

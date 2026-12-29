@@ -49,10 +49,10 @@ test('v259-2 · barrido: hero, Puedes gastar y tile ancho también acotados', ()
   const css = src('ios.css');
   assert.match(css, /\.fin-tile-wide \.fin-tile-value\{[^}]*cqw/);
   const hero = [...css.matchAll(/\.fin-hero-amount\{([^}]*)\}/g)].at(-1)[1];
-  assert.match(hero, /min\(3rem,11vw\)/);
+  assert.match(hero, /min\(2\.25rem,9vw\)/); // v313 compacto
   assert.doesNotMatch(hero, /overflow:hidden/);
-  const spend = [...css.matchAll(/\.spend-banner \.big\.fin\{([^}]*)\}/g)].at(-1)[1];
-  assert.match(spend, /min\(2\.75rem,11vw\)/);
+  const spend = [...css.matchAll(/\.spend-banner\.compact \.big\.fin\{([^}]*)\}/g)].at(-1)[1];
+  assert.match(spend, /min\(2rem,8\.5vw\)/); // v313 compacto
 });
 
 const VAC_2027 = [['2027-01-04', '2027-01-10'], ['2027-02-08', '2027-02-14'],
@@ -98,7 +98,7 @@ test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', 
 });
 
 test('v259-5 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

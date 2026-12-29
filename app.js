@@ -304,7 +304,7 @@ const pickCtx = names => /** @type {import('./types.js').AppCtx} */ (
 const LATE_NAMES = ['pendingItems', 'dayType', 'renderHoy', 'prepareDayCells', 'renderYearSummary',
   'onboardingCard', 'openSetup', 'dayCell', 'overdueOn', 'monthNav',
   'renderCalendario', 'miniLine', 'weekBars', 'openMonthJump',
-  'paymentRow', 'allPaymentsForMonth', 'renderFinanzas', 'renderFinanzasFold', 'renderAjustes',
+  'paymentRow', 'allPaymentsForMonth', 'renderFinanzas', 'renderInformes', 'renderFinanzasFold', 'renderAjustes',
   'openHoraAdjust', 'openBoteSheet', 'openShiftSheet', 'openCloseDay',
   'openDaySheet', 'openContextMenu', 'openDayContext', 'openTransferSheet',
   'openAddAccount', 'openMovementContext', 'deleteMovement',
@@ -330,7 +330,7 @@ for (const name of LATE_NAMES)
       'las constantes se importan de constants.js, no pasan por late().');
 const {
   pendingItems, renderHoy, prepareDayCells, renderYearSummary, openSetup, renderCalendario,
-  openMonthJump, renderFinanzas, renderFinanzasFold, renderAjustes, openHoraAdjust,
+  openMonthJump, renderFinanzas, renderInformes, renderFinanzasFold, renderAjustes, openHoraAdjust,
   openBoteSheet, openShiftSheet, openCloseDay, openDaySheet,
   openDayContext, openContextMenu, openTransferSheet, openAddAccount, openMovementContext,
   deleteMovement, openMovementSheet, openRecurringSheet,
@@ -358,7 +358,7 @@ let lastPageKey = '';
 const pageHTMLFor = (tab, sub = null) => {
   if (tab === 'hoy') return renderHoy();
   if (tab === 'calendario') return renderCalendario();
-  if (tab === 'finanzas') return renderFinanzas();
+  if (tab === 'finanzas') return sub === 'informes' ? renderInformes() : renderFinanzas();
   const prevSub = ui.subView;
   if (prevSub !== sub) setUI({ subView: sub });
   try { return renderAjustes(); }
@@ -414,10 +414,10 @@ function renderInner() {
   const outgoing = pushAnim ? detachOutgoingPage() : null;
   if (ui.tab !== 'finanzas') setUI({ pushBack: null });
   const cb = $('#compact-bar');
-  const SUB_TITLES = { dinero: 'Dinero', turnos: 'Turnos y bote', apariencia: 'Apariencia', datos: 'Datos y copia', cuenta: 'Cuenta y sincronización', avanzado: 'Avanzado' };
+  const SUB_TITLES = { dinero: 'Dinero', turnos: 'Turnos y bote', apariencia: 'Apariencia', datos: 'Datos y copia', cuenta: 'Cuenta y sincronización', avanzado: 'Avanzado', informes: 'Informes' };
   const compactKey = `${ui.tab}:${ui.subView || ''}`;
   if (cb && cb.dataset.key !== compactKey) { cb.dataset.key = compactKey; cb.innerHTML = ui.subView
-    ? `<button type="button" class="cb-back" data-action="pop-view" aria-label="Volver a Ajustes">${icon('chevL')}Ajustes</button><span class="cb-title">${esc(SUB_TITLES[ui.subView] || 'Ajustes')}</span><span class="cb-spacer"></span>`
+    ? `<button type="button" class="cb-back" data-action="pop-view" aria-label="Volver a ${ui.tab === 'finanzas' ? 'Finanzas' : 'Ajustes'}">${icon('chevL')}${ui.tab === 'finanzas' ? 'Finanzas' : 'Ajustes'}</button><span class="cb-title">${esc(SUB_TITLES[ui.subView] || 'Ajustes')}</span><span class="cb-spacer"></span>`
     : `<button type="button" class="cb-title" aria-label="${TAB_TITLES[ui.tab]}. Volver arriba">${TAB_TITLES[ui.tab]}</button>${
     ui.tab === 'ajustes' ? '' : `<button class="icon-btn" data-action="search" aria-label="Buscar">${icon('search')}</button>`}`; }
   const cachedPage = navigationOnly ? navCache.take(incomingKey) : null;

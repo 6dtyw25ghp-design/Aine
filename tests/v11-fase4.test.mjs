@@ -68,15 +68,14 @@ function fin(st) {
     monthNav: () => '<div class="month-nav"></div>',
     getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
     swipeRow: (inner, actions) => `<div class="swipe"><div class="actions" aria-hidden="true">${actions.replace(/<button/g, '<button tabindex="-1" aria-hidden="true"')}</div><div class="content">${inner}</div></div>`,
-    getFinShow: () => 120 }); return v.renderFinanzas() + v.renderFinanzasFold('categorias');
+    getFinShow: () => 120 }); return v.renderFinanzas() + (v.renderInformes?.() || '') + v.renderFinanzasFold('categorias');
 }
 
 test('4.1 Finanzas: una página, orden mes→cuentas→pagos→categorías→movimientos (v258)', () => {
   const html = fin(seed());
   assert.doesNotMatch(html, /fin-view|Vista de finanzas/);
   // v258: hero del mes, acciones, cuentas.
-  order(html, ['Balance de', 'Puedes gastar', 'id="fin-pagos"', 'Por categoría',
-    'id="fin-movimientos"']);
+  order(html, ['Balance de', 'Puedes gastar', 'id="fin-movimientos"', 'id="fin-pagos"', 'Por categoría']);
   assert.match(html, /data-action="fin-filters" aria-expanded="false"/);
   assert.match(html, /Gestionar categorías/);
   assert.match(html, /id="new-category"/);

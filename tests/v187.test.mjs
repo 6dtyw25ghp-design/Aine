@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as M from '../model.js';
 import { createViewHoy } from '../view-hoy.js';
 import { createViewFinanzas } from '../view-finanzas.js';
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const header=(t,o={})=>`<header><p>${o.dateLine||''}</p><h1>${t}</h1></header>`;
 function seed(){const st=M.emptyState();st.onboarded=true;

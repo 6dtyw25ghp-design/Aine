@@ -97,7 +97,7 @@ export function createNavCache(ctx) {
     else setTimeout(stripIds, 120);
     return node;
   };
-  const MAX_KEEPALIVE = 10; // memoria acotada: 4 pestañas + 6 subpantallas
+  const MAX_KEEPALIVE = 11; // memoria acotada: 4 pestañas + 7 subpantallas
   const trim = () => { while (cache.size > MAX_KEEPALIVE) {
     const k = cache.keys().next().value; cache.get(k)?.remove(); cache.delete(k); } };
   const take = key => {
@@ -140,6 +140,7 @@ export function createNavCache(ctx) {
         if (tab !== ui.tab) targets.push([tab, null]);
       for (const sub of ['dinero', 'turnos', 'apariencia', 'datos', 'cuenta', 'avanzado'])
         targets.push(['ajustes', sub]);
+      targets.push(['finanzas', 'informes']);
       const next = targets.find(([tab, sub]) => !cache.has(keyFor(tab,sub)));
       if (!next) return;
       try {
@@ -235,7 +236,7 @@ function makePage(html, full = false) {
     const tabEl=/** @type {any} */(e.target).closest?.('[data-tab]');
     if (tabEl && tabEl.dataset.tab !== 'anadir') prefetch(tabEl.dataset.tab,null);
     const act=/** @type {any} */(e.target).closest?.('[data-action="push-view"],[data-action="goto"]');
-    if (act?.dataset.view) prefetch('ajustes',act.dataset.view);
+    if (act?.dataset.v) prefetch(act.dataset.v === 'informes' ? 'finanzas' : 'ajustes',act.dataset.v);
     if (act?.dataset.tab) prefetch(act.dataset.tab,null);
   }, {capture:true,passive:true});
   return { keyFor, take, put, markDirty, invalidateIfDirty, prefetch, ensureHost, refreshSignature,

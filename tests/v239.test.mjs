@@ -23,7 +23,7 @@ test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
 });
 
 test('v239 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

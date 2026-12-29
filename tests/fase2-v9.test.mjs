@@ -15,7 +15,7 @@ const { createViewHoy } = await imp('view-hoy.js');
 const { createViewFinanzas } = await imp('view-finanzas.js');
 const { createViewCalendario } = await imp('view-calendario.js');
 const { createViewAjustes } = await imp('view-ajustes.js');
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const TODAY = '2026-12-11';
 function seed() {
@@ -175,8 +175,7 @@ test('2.2 Finanzas: una página con sobre integrado (Fase 4)', () => {
   noUndefined(html);
   assert.doesNotMatch(html, /data-action="fin-view"/);
   // v258: hero del mes primero; «Puedes gastar» tras acciones.
-  order(html, ['Balance de', 'Puedes gastar', 'id="fin-pagos"',
-    'Por categoría', 'id="fin-movimientos"']);
+  order(html, ['Balance de', 'Puedes gastar', 'id="fin-movimientos"', 'id="fin-pagos"', 'Por categoría']);
   assert.doesNotMatch(html, />Queda</);
   assert.doesNotMatch(html, /Sobres del mes|envelope-card/);
   assert.equal(count(html, '<summary>Por categoría'), 1); // v261 plegable

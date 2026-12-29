@@ -28,6 +28,6 @@ test('v291: cambiar de día desliza en su dirección; scrim encadenado fijo', ()
 });
 
 test('v291: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v312'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v313'/);
 });

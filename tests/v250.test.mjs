@@ -12,7 +12,7 @@ const { createViewAjustes } = await import('../view-ajustes.js');
 const { createSheetsDinero } = await import('../sheets-dinero.js');
 const { createActions } = await import('../actions.js');
 const syncUi = await import('../sync-ui.js');
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const TODAY = '2026-12-22';
 const header = (t, o = {}) => `<header>${o.dateLine ? `<p>${o.dateLine}</p>` : ''}<h1>${t}</h1></header>`;
@@ -126,7 +126,7 @@ test('v250 P2-16 · degradado bajo la barra sin cambiar su forma ni opacarla', (
 
 test('v250 P2-17 · Finanzas no repite el mes en cabecera y selector', () => {
   const st = seed();
-  const html = finanzasHtml(st, calendario(st).monthNav);
+  const html = finanzasHtml(st, calendario(st).monthNav).split('<h1>Informes</h1>')[0];
   assert.equal((html.match(/>Diciembre de 2026/g) || []).length, 1, html.slice(0, 400));
 });
 

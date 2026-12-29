@@ -1,13 +1,20 @@
-# Pruebas manuales de Áine (estado aine-v312)
+# Pruebas manuales de Áine (estado aine-v313)
 
 Checklist para probar a mano lo que los tests automatizados no pueden
 certificar. Marcar solo lo probado de verdad en el aparato indicado:
 que la suite Node, tsc o el E2E en Chromium estén en verde **no**
 marca ninguna casilla de iPhone, VoiceOver ni WebKit.
 
+## v313 · Fase 3 Finanzas e Informes (pendiente veredicto iPhone)
+
+- [ ] Finanzas: balance compacto, Puedes gastar/saldos, movimientos,
+      pagos, categorías e Informes al final; texto grande sin cortes.
+- [ ] Informes entra con push iOS y vuelve con botón y gesto atrás;
+      resumen anual, gráfico, ingresos por tipo y categorías del año.
+
 ## v311 · Fase 1 gráfico (pendiente veredicto iPhone de Adri)
 
-- [ ] Finanzas → Ingresos y gastos · 6 meses: el mes actual suma
+- [ ] Finanzas → Informes → Ingresos y gastos · 6 meses: el mes actual suma
       lo ocurrido después del día 15 y no suma movimientos futuros.
 - [ ] Al ver un mes pasado, el gráfico termina en ese mes y sus
       cifras están completas.

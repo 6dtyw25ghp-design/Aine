@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const M = await import('../model.js');
 const { createViewFinanzas } = await import('../view-finanzas.js');
-const withFolds = v => v.renderFinanzas() + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
+const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const TODAY = '2026-12-26';
 const fmtSignedEUR = (c, s) => c ? `${s}${M.fmtEUR(Math.abs(c))}` : M.fmtEUR(0);
@@ -48,9 +48,9 @@ test('v258-1 · Ir a un mes de Finanzas: año + rejilla, sin input month nativo'
 
 test('v258-2 · orden: hero, acciones, cuentas, año, pagos, gráfico, categorías, movimientos (v261 sin trabajo)', () => {
   const html = finHtml(seed());
-  const marks = ['fin-hero', 'quick-actions', 'fin-cuentas', 'Resumen financiero',
-    'id="fin-pagos"', 'Ingresos y gastos · 6 meses',
-    'id="fin-categorias"', 'id="fin-movimientos"'];
+  const marks = ['fin-hero', 'fin-cuentas', 'quick-actions', 'id="fin-movimientos"',
+    'id="fin-pagos"', 'id="fin-categorias"', 'data-v="informes"', 'Resumen financiero',
+    'Ingresos y gastos · 6 meses'];
   const at = marks.map(m => html.indexOf(m));
   assert.ok(at.every(i => i >= 0), `faltan marcas: ${marks.filter((_, i) => at[i] < 0)}`);
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
@@ -58,7 +58,7 @@ test('v258-2 · orden: hero, acciones, cuentas, año, pagos, gráfico, categorí
 
 test('v258-3 · hero del mes: balance grande y tiles Entra/Sale/Bote sin perder detalle', () => {
   const html = finHtml(seed());
-  assert.match(html, /class="card fin-hero"/);
+  assert.match(html, /class="card fin-hero compact"/);
   assert.match(html, /Balance de diciembre/);
   assert.match(html, /fin-hero-amount/);
   assert.match(html, /fin-tiles/);
@@ -98,7 +98,7 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
 });
 
 test('v258-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

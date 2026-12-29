@@ -336,7 +336,7 @@ test('[texto] paridad barra+Finanzas: pista real, sin Hoy en Finanzas, tarjeta d
   assert.match(css, /\.month-nav\.standalone \.title\{font-size:var\(--fs-base\);font-weight:600\}/);
   assert.match(css, /\.month-nav \.nav-btn\{width:44px;height:44px/);
   // Tarjeta del mes sin barras Entra/Sale, con detalle y prevision de bote
-  const fin = app.slice(app.indexOf('function renderFinanzas'), app.indexOf('function renderHoy'));
+  const fin = app.slice(app.indexOf('function buildFinanzas'), app.indexOf('function renderHoy'));
   assert.doesNotMatch(fin, /flow-bar/);
   assert.match(fin, /Balance de \$\{monthLabel\}/); // v258 hero
   assert.match(fin, /M\.monthEntraDetail\(getState\(\), getFinMonth\(\), today\(\)\)\.text/);

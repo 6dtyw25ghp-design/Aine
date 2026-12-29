@@ -96,10 +96,10 @@ test('v219 B: Hoy franja compacta sin acción duplicada y Patrimonio compacto', 
 
 test('v219 B/v258: Finanzas hero→acciones→cuentas y tarjeta Pagos con título alineado', () => {
   const fin = read('view-finanzas.js');
-  const ret = fin.slice(fin.lastIndexOf('return `'));
-  assert.ok(ret.indexOf('${mes}') < ret.indexOf('${acciones}') && ret.indexOf('${acciones}') < ret.indexOf('${cuentas}'),
+  const ret = fin.slice(fin.indexOf('function renderFinanzas'), fin.indexOf('function renderInformes'));
+  assert.ok(ret.indexOf('${p.mes}') < ret.indexOf('${p.cuentas}') && ret.indexOf('${p.cuentas}') < ret.indexOf('${p.acciones}'),
     'hero del mes, acciones y después Puedes gastar (v258)');
-  assert.ok(ret.indexOf('${cuentas}') < ret.indexOf('${pagos}'),
+  assert.ok(ret.indexOf('${p.cuentas}') < ret.indexOf('${p.pagos}'),
     'Puedes gastar antes que Pagos');
   assert.match(fin, /<h2 class="fin-card-title pay-card-title">Pagos<\/h2>/);
   // Título, grupos y resumen de vencidos comparten el mismo margen

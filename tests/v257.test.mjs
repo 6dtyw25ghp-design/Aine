@@ -36,7 +36,7 @@ function seed() {
   st.hora.push({ id: 'h1', date: '2026-12-08', minutes: -60, note: 'Debe una hora' });
   return st;
 }
-const finHtml = st => createViewFinanzas({ getState: () => st,
+const finHtml = st => { const v = createViewFinanzas({ getState: () => st,
   header: t => `<header><h1>${t}</h1></header>`,
   categorySummaryRows: (p, k) => M.categorySummary(st, p, k).filter(x => x.totalCents > 0),
   freqLabel: () => 'Cada mes', today: () => TODAY, fmtSignedEUR,
@@ -44,7 +44,7 @@ const finHtml = st => createViewFinanzas({ getState: () => st,
   getFinCatKind: () => 'gasto', monthNav: () => '',
   getFinFilter: () => ({ accountId: '', category: '', range: 'mes', pendingOnly: false }),
   swipeRow: i => i, getFinShow: () => 120, getFinFiltersOpen: () => false,
-  getChartSel: () => null }).renderFinanzas();
+  getChartSel: () => null  }); return v.renderFinanzas() + v.renderInformes() + ['ingresos-mes','mes-a-mes','categorias'].map(k=>v.renderFinanzasFold(k)).join(''); };
 
 test('v257-1 · año financiero: gastos y neto registrados sin transferencias', () => {
   const y = M.financialYearSummary(seed(), 2026, TODAY);
@@ -131,7 +131,7 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
 test('v257-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v312'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v312'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v312$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v313'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v313'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v313$/m);
 });

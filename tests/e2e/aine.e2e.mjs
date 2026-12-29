@@ -1869,6 +1869,9 @@ export const scenarios = [
 
       // Finanzas: gráfico con forma (v195) y tabla oculta contenida (v185/v188).
       await page.click('#tab-finanzas'); await page.waitForTimeout(400);
+      await page.locator('.informes-link').scrollIntoViewIfNeeded();
+      await page.locator('.informes-link').click(); await page.waitForTimeout(500);
+      assert.match(await page.locator('.active-page h1').innerText(), /Informes/);
       const outBar = await cs(page, '.fin-chart-bar.out', ['clipPath', 'backgroundImage']);
       if (outBar) {
         assert.notEqual(outBar.clipPath, 'none', 'gastos con punta (forma)');
@@ -2039,6 +2042,8 @@ export const scenarios = [
     const { ctx, page, errors } = await newPage(browser, baseURL, { width: 320 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '23px'; });
     await page.click('#tab-finanzas'); await page.waitForTimeout(400);
+    await page.locator('.informes-link').scrollIntoViewIfNeeded();
+    await page.locator('.informes-link').click(); await page.waitForTimeout(500);
     const geo = await page.evaluate(() => {
       const labels = [...document.querySelectorAll('.fin-chart-col button')]
         .map(b => { const r = document.createRange(); r.selectNodeContents(b);
