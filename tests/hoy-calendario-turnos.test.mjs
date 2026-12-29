@@ -301,7 +301,7 @@ test('2.5 barra opaca sin cristal, padding y etiquetas legibles', () => {
   // v234 (Adri: se transparentaba): opaco total sin desenfoque;
   // antes bar-bg .94+ con backdrop blur.
   assert.match(css, /#tabbar\{[^}]*background:rgb\(36,36,40\)/);
-  assert.match(readProject('ios.css'), /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal YouTube
+  assert.match(readProject('styles.css').split('/* ── Fase 4d · capa iOS')[1], /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal YouTube
   // Padding inferior del contenido ≥ barra (70) + margen (12) + safe-area.
   assert.match(css, /--tabbar-h:56px/); assert.match(css, /#app\{[^}]*calc\(var\(--tabbar-h\) \+ 24px/);
   // Etiquetas: color propio legible en ambos temas (no el dim genérico).
@@ -462,7 +462,7 @@ __describe('origen tests/v175.test.mjs', async () => {
 const test = __imp9;
 const assert = __imp3;
 const readFileSync = __imp10;
-const css=readFileSync(new URL('../ios.css',import.meta.url),'utf8')+readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../styles.css',import.meta.url),'utf8').split('/* ── Fase 4d · capa iOS')[1]+readFileSync(new URL('../styles.css',import.meta.url),'utf8');
 test('Dynamic Type: sin font-size px literal salvo suelos (inputs 16, accesibilidad 12)',()=>{
  // v194: max(12px,…) es suelo de accesibilidad, no tamaño fijo: por
  // encima manda el rem/vw y Dynamic Type sigue escalando. v219 A5:
@@ -937,8 +937,8 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 
 test('v193/v194 · versión vigente en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -961,7 +961,7 @@ const icon = __imp20;
 const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const styles = read('styles.css');
 const TODAY = '2026-12-11';
 const header = (title, opts = {}) =>
@@ -1147,8 +1147,8 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -1170,7 +1170,7 @@ const readFileSync = __imp10;
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
 test('euros del calendario: todo importe acotado por ancho, con margen', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
   assert.match(ios, /\.day \.meta\.amt-lines\{[^}]*font-size:max\(12px/); // v302letter-spacing:-\.06em\}/); // v223
   // La tarjeta cede aire lateral para ensanchar la celda.
@@ -1192,7 +1192,7 @@ const readFileSync = __imp10;
 // forma y vista Semana; sin subnav nueva.
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const styles = read('styles.css');
 const css = ios + '\n' + styles;
 
@@ -1411,9 +1411,9 @@ test('v220 · turno que termina 3:00 de madrugada: cerrar ayer desde las 3', () 
 });
 
 test('v220 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1488,15 +1488,15 @@ test('v230 libre futuro = libre previsto; libre pasado, libre a secas', () => {
 test('v230 superficies: semana, hoja del día y editor nombran el libre previsto', () => {
   assert.match(read('view-calendario.js'), /Libre previsto/);
   assert.match(read('sheets-dia.js'), /Libre previsto/);
-  const css = read('ios.css') + read('styles.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1] + read('styles.css');
   assert.match(css, /\.day\.libre-previsto/);
   assert.match(css, /\.day \.meta\.schedule/);
 });
 
 test('v230 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1530,7 +1530,7 @@ function weekHtml(st) {
 }
 
 test('v254-1 · fecha/hora nativas acotadas dentro de la hoja', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*display:block;[^}]*width:100%;[^}]*min-width:0;[^}]*max-width:100%;[^}]*font-size:max\(12px,min\(1rem,4\.6vw\)\)/);
   assert.match(css, /\.sheet \.grid2>\.field\{min-width:0\}/);
 });
@@ -1543,11 +1543,11 @@ test('v254-2 · Semana: «Toca para marcar» solo en días sin marcar', () => {
   assert.doesNotMatch(libre, /Toca para marcar/);
   const sinMarcar = html.split('data-date="2026-12-22"')[1].split('</button>')[0];
   assert.match(sinMarcar, /Toca para marcar el día/);
-  assert.match(src('ios.css'), /\.week-day-row \.title,\.week-day-row \.detail\{display:block\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.week-day-row \.title,\.week-day-row \.detail\{display:block\}/);
 });
 
 test('v254-3 · Movimientos: el nombre usa todo el ancho de la fila', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.movement-main\{display:grid;grid-template-columns:32px minmax\(0,1fr\) auto;/);
   assert.match(css, /\.movement-main \.title\{grid-column:2\/4;grid-row:1;/);
   assert.match(css, /\.movement-main \.detail\{grid-column:2\/4;grid-row:2;/);
@@ -1555,7 +1555,7 @@ test('v254-3 · Movimientos: el nombre usa todo el ancho de la fila', () => {
 });
 
 test('v254-4 · separadores visibles, aire de Copiar semana (v255: encima, al final) y Buscar sin corte', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /--hairline:rgba\(255,255,255,\.24\)/);
   assert.match(css, /--hairline:rgba\(60,60,67,\.32\)/);
   // v255: el botón pasó al final de la lista; el aire de 12px va encima.
@@ -1564,9 +1564,9 @@ test('v254-4 · separadores visibles, aire de Copiar semana (v255: encima, al fi
 });
 
 test('v254 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1625,7 +1625,7 @@ test('v255-1 · Hoy: «Puedes gastar» destacada sin quitar total ni cuentas', (
   // v261: «Puedes gastar» ya no es fila destacada bajo Banco, es la
   // cifra héroe de Mi dinero, acotada por ancho y sin cortar el €.
   assert.match(hero, /home-spend-amount/);
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.home-spend-amount\{[^}]*white-space:nowrap/);
 });
 
@@ -1638,7 +1638,7 @@ test('v255-2 · Semana: «Vencido» debajo del texto, detalle a todo ancho', () 
   // no como columna lateral que roba ancho al detalle.
   assert.match(html, /class="detail lg">[^<]*<\/span>\s*<span class="pill bad week-overdue-pill">Vencido<\/span><\/span>/);
   assert.doesNotMatch(html, /<\/span>\s*<span class="pill bad">Vencido<\/span>\s*<span class="chev"/);
-  assert.match(src('ios.css'), /\.week-overdue-pill\{display:inline-flex;margin-top:6px\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.week-overdue-pill\{display:inline-flex;margin-top:6px\}/);
 });
 
 test('v255-3 · Semana: «Copiar esta semana» al final de la lista', () => {
@@ -1648,7 +1648,7 @@ test('v255-3 · Semana: «Copiar esta semana» al final de la lista', () => {
   const copy = html.indexOf('data-action="copy-week"');
   assert.ok(card >= 0 && foot > card && copy > foot,
     'copiar va tras la tarjeta/lista de la semana');
-  assert.match(src('ios.css'), /\[data-action="copy-week"\]\{margin-top:12px\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\[data-action="copy-week"\]\{margin-top:12px\}/);
 });
 
 test('v255-4 · workflows preparados: despliegue exige E2E y están al día', () => {
@@ -1666,16 +1666,16 @@ test('v255-4 · workflows preparados: despliegue exige E2E y están al día', ()
 });
 
 test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // Safari pinta el time nativo con el borde derecho cuadrado si no se
   // quita la apariencia nativa; radio explícito igual que .field input.
   assert.match(css, /\.sheet input\[type="date"\],\.sheet input\[type="time"\]\{[^}]*-webkit-appearance:none;appearance:none;[^}]*border-radius:14px/);
 });
 
 test('v255 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1721,7 +1721,7 @@ test('v259-1 · tiles Entra/Sale: importe acotado por el tile (cqw), sin overflo
   const html = finHtml(seed());
   assert.ok(html.includes('+2.046,35'), 'entra de la captura');
   assert.ok(html.includes('−1.360,18'), 'sale de la captura');
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.fin-tile\{[^}]*container-type:inline-size/);
   const value = [...css.matchAll(/\.fin-tile-value\{([^}]*)\}/g)].map(m => m[1]).find(r => r.includes('cqw') && r.includes('min-width')); // regla v259
   assert.match(value, /cqw/, 'tamaño relativo al ancho del tile, no solo vw/rem');
@@ -1731,7 +1731,7 @@ test('v259-1 · tiles Entra/Sale: importe acotado por el tile (cqw), sin overflo
 });
 
 test('v259-2 · barrido: hero, Puedes gastar y tile ancho también acotados', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.fin-tile-wide \.fin-tile-value\{[^}]*cqw/);
   const hero = [...css.matchAll(/\.fin-hero-amount\{([^}]*)\}/g)].at(-1)[1];
   assert.match(hero, /min\(2\.25rem,9vw\)/); // v313 compacto
@@ -1783,9 +1783,9 @@ test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', 
 });
 
 test('v259-5 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1917,7 +1917,7 @@ test('v260-4 · mes en cifras en tiles con importe acotado por tile (cqw)', () =
   assert.ok(html.includes(M.fmtEUR(1234567 + 5000)), 'bote del mes entero');
   assert.match(html, /Media por día con bote/);
   assert.ok(html.indexOf('cal-bolsas') < html.indexOf('El mes en cifras'));
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.fin-tile\{[^}]*container-type:inline-size/, 'tiles con container (v259)');
 });
 
@@ -1949,7 +1949,7 @@ test('v260-6 · semana en filas: copiar al final, vencido y sin Hoy duplicado', 
 });
 
 test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con forma', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v260'));
   assert.ok(block.length > 200, 'bloque CSS v260');
   assert.match(block, /\.cal \.day[^{]*\{[^}]*height:(6[4-9]|7\d)px/, 'celdas más altas');
@@ -1962,9 +1962,9 @@ test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con form
 });
 
 test('v260-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1993,15 +1993,15 @@ test('v265-2 · Hoy: mes sin datos lo dice sin botones duplicados', () => {
 });
 
 test('v265-3 · vacíos con mismo lenguaje visual', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v265'));
   assert.match(block, /\.empty\{[^}]*text-align:center/);
   assert.match(block, /\.search-suggest\{[^}]*min-height:44px/);
 });
 
 test('v265-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -2019,20 +2019,20 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('v268-1 · detalle futuro sin «· Pendiente» redundante', () => {
   const hoy = src('view-hoy.js');
   assert.match(hoy, /state === 'Pendiente'\) return rel/);
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(css.slice(css.indexOf('v262'), css.indexOf('v263')),
     /detail\{[^}]*text-overflow:ellipsis/);
 });
 
 test('v268-2 · tira semanal a 320 con celdas ≥44', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v268'));
   assert.match(block, /#app \.home-week\{margin-inline:-6px;padding-inline:0\}/);
 });
 
 test('v268-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -2100,7 +2100,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const TODAY = '2026-12-26';
 
 test('v284 Hoy · la fecha nace bajo la sombra del borde y la barra compacta no la tapa al volver arriba', () => {
-  const ios = src('ios.css'), css = src('styles.css'), app = src('render-restore.js');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1], css = src('styles.css'), app = src('render-restore.js');
   // Aire bajo el área segura: 14px dejaba la fecha pegada a la
   // sombra/degradado del borde superior (isla/estado) en iPhone.
   assert.match(ios, /#app\{[^}]*padding:calc\(env\(safe-area-inset-top\) \+ 22px\)/,
@@ -2182,7 +2182,7 @@ test('v284 año · meses futuros honestos y año visto distinto', () => {
 });
 
 test('v284 año · importes del resumen mensual acotados por ancho', () => {
-  const ios = src('ios.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /\.year-month-amount\{[^}]*font-size:max\(12px,min\(1\.0625rem,5\.2vw\)\)[^}]*white-space:nowrap/,
     '€ entero a texto grande en 320');
 });
@@ -2202,7 +2202,7 @@ const fileURLToPath = __imp23;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const css = read('styles.css'), ios = read('ios.css');
+const css = read('styles.css'), ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const regla = (src, sel) => { const m = src.match(new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`)); return m ? m[1] : ''; };
 
 test('v97 · la pestañita es más baja que el relleno superior de la casilla: no puede tocar el contenido', () => {

@@ -1,3 +1,27 @@
+## aine-v317 · Fase 4d: CSS unido por secciones
+
+Hecho:
+- Con OK de Adri, `styles.css` e `ios.css` se unen en una sola
+  hoja por secciones y sin reordenar la cascada: base en
+  `@layer aine`, plegables sin capa y capa iOS sin `@layer` al
+  final, el orden exacto en que cargaban las dos hojas. No se
+  entrelazan ni deduplican reglas entre secciones: en los
+  selectores repetidos cambiaría qué declaración gana.
+- `index.html` enlaza solo `styles.css`; `ios.css` queda como
+  stub vacío fuera de ASSETS y `dist/`, pendiente de borrado
+  remoto. Reachability lo fija en NO_RUNTIME. Barra intacta:
+  mismas reglas, mismo cristal, mismo orden.
+- Capturas antes/después a 390 px, raíz 23 px (texto grande),
+  claro y oscuro, 4 pestañas: idénticas píxel a píxel en
+  Chromium. Sin cambio visual pretendido; cifras, formato,
+  sincronización, cifrado y SQL intactos.
+- Fase 5 no empezada: espera OK de Adri para la propuesta.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar. El borrado remoto del stub `ios.css` queda para
+  una tanda de borrados con su tarjeta.
+
 ## aine-v316 · Fase 4c: model.js dividido con fachada
 
 Hecho:
@@ -137,18 +161,4 @@ Hecho:
 
 Parcial:
 - Veredicto iPhone pendiente; CI/Pages se verifican tras
-  publicar.
-
-## aine-v309 · Calendario siempre con relleno
-
-Hecho:
-- Decisión de Adri: el calendario se ve con relleno por defecto y
-  la opción «Puntos» desaparece de Ajustes → Apariencia.
-- Una preferencia local guardada en «puntos» se migra a «relleno»
-  al arrancar y al guardar preferencias; sin tocar datos, cifras,
-  sincronización ni cifrado. Finde marcado sin atenuar y formas de
-  leyenda se conservan.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
   publicar.

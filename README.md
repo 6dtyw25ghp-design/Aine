@@ -16,19 +16,17 @@ pide fresco con `getState()`).
 
 ## Qué hay en el repo
 
-- Raíz: el código fuente de la app (`index.html`, `styles.css`,
-  `ios.css`, módulos de runtime, `sw.js`, manifiesto e iconos); en
-  producción Pages sirve solo `dist/` (ver «Publicar»), y la raíz
-  queda como rollback. Más `schema.sql` y
-  [`SUPABASE.md`](SUPABASE.md) (contrato de la tabla `aine_data`, RLS,
+- Raíz: el código fuente de la app (`index.html`, `styles.css`
+  —base en `@layer aine` y capa iOS sin capa al final, unidas en
+  v317 sin reordenar la cascada; `ios.css` es stub vacío—, módulos
+  de runtime, `sw.js`, manifiesto e iconos); en producción Pages sirve solo `dist/` (ver «Publicar») y la raíz queda como rollback.
+  Más `schema.sql` y [`SUPABASE.md`](SUPABASE.md) (contrato de `aine_data`, RLS,
   claves y endurecimiento; el SQL se pega en el SQL Editor de Supabase).
-- `tests/` — suite Node sin dependencias y herramientas (`seed.mjs`,
-  `sources.mjs`, `count-tests.mjs`, `check-cache-version.mjs`,
-  `bench.mjs`); la suite E2E con Playwright vive en `tests/e2e/`.
+- `tests/` — suite Node sin dependencias y herramientas (`seed.mjs`, `sources.mjs`,
+  `count-tests.mjs`, `check-cache-version.mjs`, `bench.mjs`); E2E en `tests/e2e/`.
 - `experimental/` — ledger por tombstones **no activo**: ningún módulo
   de runtime lo importa y moverlo ahí no lo activa (ver su README).
-  Desde aine-v314 (Fase 4a) también viven ahí los seis módulos de
-  observación del ledger, retirados del runtime con OK de Adri.
+  Desde aine-v314 (Fase 4a) también viven ahí los seis módulos de observación del ledger, retirados del runtime con OK de Adri.
 - `docs/` — diseño del ledger (`tombstone-ledger-*.md`,
   `ledger-*.md`), propuestas y la copia documentada del workflow
   de Pages (`pages-workflow.yml`).

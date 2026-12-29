@@ -14,6 +14,8 @@ const read = f => readFileSync(join(root, f), 'utf8');
 export const NO_RUNTIME = {
   // Solo tipos JSDoc para checkJs: sin código en runtime, se queda.
   'types.js': 'solo-tipos',
+  // v317 Fase 4d: stub vacío tras unir el CSS en styles.css.
+  'ios.css': 'stub-4d-pendiente-borrado',
 };
 
 const EXCLUDED_DIRS = new Set(['node_modules', 'dist', 'tests',

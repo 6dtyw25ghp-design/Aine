@@ -32,7 +32,7 @@ const vm = __imp8;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const css = read('styles.css'), ios = read('ios.css');
+const css = read('styles.css'), ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 
 const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
 const fuentes = readdirSync(root).filter(f => f.endsWith('.js')).map(read).join('\n') + '\n' + read('index.html');
@@ -258,8 +258,9 @@ const readFileSync = __imp3;
 //    blanco (theme/background #000 y meta apple coincidiendo).
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-const styles = read('styles.css');
-const ios = read('ios.css');
+// v317 Fase 4d: una hoja, dos secciones; se comparan como antes.
+const styles = read('styles.css').split('/* ── Fase 4d · capa iOS')[0];
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const html = read('index.html');
 const sw = read('sw.js');
 const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -377,8 +378,8 @@ test('v197 · manifest: screenshots reales, orientation y arranque #000', () => 
 });
 
 test('v197 · versión aine-v197 en constants y caché del SW', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(sw, /const CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(sw, /const CACHE = 'aine-v317'/);
 });
 
 });
@@ -478,7 +479,7 @@ test('H2/H3/H4: las hojas rebuscan la fila y no tragan texto inválido', () => {
 test('H8/H9: etiquetas acotadas por ancho (gráfico y Transferencia)', () => {
   assert.match(read('styles.css'),
     /\.fin-chart-col button\{[^}]*font-size:max\(12px,min\(var\(--fs-xs\),3\.9vw\)\)/);
-  assert.match(read('ios.css'),
+  assert.match(read('styles.css').split('/* ── Fase 4d · capa iOS')[1],
     /\.quick-actions button\{[^}]*font-size:clamp\(12px,3\.9vw,1rem\)/); // v219: suelo 12px
 });
 
@@ -489,7 +490,7 @@ test('H10: en CI, E2E sin navegador es rojo, no verde', () => {
 });
 
 test('H21 (Adri, iPhone texto grande): la barra no recorta iconos ni etiquetas', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const bar = ios.match(/#tabbar\{left:max\(20px,[^}]*\}/)?.[0] || ''; // v235 Material todo ancho
   // overflow-x:clip + overflow-y:visible: en Safari esa combinación
   // puede computar el eje Y como recorte y cortar iconos/etiquetas por
@@ -527,7 +528,7 @@ const readFileSync = __imp3;
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
 test('la página llena siempre el viewport (Ajustes corto incluido)', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // Sin esto, el documento de Ajustes mide menos que la pantalla y
   // Safari recorta el área de referencia del fixed inferior.
   assert.match(ios, /html,body\{min-height:100dvh;background:var\(--bg\)\}/);
@@ -535,7 +536,7 @@ test('la página llena siempre el viewport (Ajustes corto incluido)', () => {
 });
 
 test('la barra se ancla al alto real del viewport, igual en toda pestaña', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // Anclaje por arriba con 100dvh (alto visible real, safe-area
   // incluido en standalone) menos el mismo hueco de siempre, y la
   // barra se sube su propio alto con translateY(-100%): su borde
@@ -557,7 +558,7 @@ test('euros del calendario: importe de 3 cifras acotado por ancho de celda', () 
   // en vez de encoger la letra bajo el suelo.
   const hoy = read('view-hoy.js');
   assert.match(hoy, /meta amt amt-lines/); // v302: partido en líneas >=12px
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /\.day \.meta\.amt-lines\{[^}]*font-size:max\(12px/); // v302 suelo 12
   assert.match(ios, /\.day \.meta\.amt\{font-size:max\(12px,min\(\.75rem,3\.2vw\)\)/);
 });
@@ -610,7 +611,7 @@ const readFileSync = __imp3;
 // sigue siendo el único sitio de alta.
 
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const ios = src('ios.css');
+const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 
 test('v209: el detalle vencido envuelve en su columna, nunca bajo Apuntar', () => {
   // Sin nowrap: a texto grande la columna se estrecha (importe y botón
@@ -662,8 +663,8 @@ test('v209: barra (V3 v218) y cifra sin barrita se conservan; versión', () => {
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar\{background:rgba\(15,15,15,\.48\)/ /* v231 cristal */);
   assert.match(ios, /html:not\(\[data-theme="light"\]\) #tabbar \.pill-bg\{background:rgba\(255,255,255,\.20\)/);
   assert.doesNotMatch(src('view-hoy.js'), /spend-bar|barrita/);
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -715,7 +716,7 @@ test('v211/v242: sin nombres visibles (YouTube); nombre accesible intacto', () =
 });
 
 test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
-  const ios = src('ios.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /#tabbar \.tab\{[^}]*flex-direction:column[^}]*min-height:52px/);
   assert.match(ios, /#tabbar \.tab \.ico\{width:32px;height:32px/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.8\}/);
@@ -733,8 +734,8 @@ test('v211/v242: iconos 28px, barra flotante 64px sin nombres', () => {
 });
 
 test('v211: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -753,7 +754,7 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v212: la barra sube 6px, igual en toda pestaña', () => {
-  const ios = src('ios.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const supports = ios.match(/@supports \(height:100dvh\)\{[^}]*#tabbar\{[^}]*\}[^}]*\}/)?.[0] || '';
   assert.match(supports, /top:100dvh/);
   assert.match(supports, /bottom:auto/);
@@ -764,7 +765,7 @@ test('v212: la barra sube 6px, igual en toda pestaña', () => {
 });
 
 test('v212: altura, iconos y colores sin cambio', () => {
-  const ios = src('ios.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /#tabbar\{left:max\(20px,[^}]*min-height:52px/);
   assert.match(ios, /#tabbar \.tabs\{min-height:52px;height:52px;padding:0 4px\}/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.8\}/);
@@ -773,8 +774,8 @@ test('v212: altura, iconos y colores sin cambio', () => {
 });
 
 test('v212: versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -865,7 +866,7 @@ const buildSeed = __imp19;
 // prompt no se aplican: chocarían con esa barra. El resto seguro sí.
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const css = read('ios.css') + '\n' + read('styles.css');
+const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1] + '\n' + read('styles.css');
 
 test('v217 S4: calendarWeek agrupa lunes-domingo sin inventar cifras', () => {
   const st = buildSeed(M, '2026-12-20'); // domingo
@@ -1000,7 +1001,7 @@ test('v217 guardas Adri: barra sin nombres, Patrimonio en Hoy, trisquel sin fond
   assert.match(hoy, /Mi dinero/); // v220
   assert.doesNotMatch(hoy, /spend-kicker">Puedes gastar/);
   assert.match(css, /background-color:rgba\(15,15,15,\.48\)/ /* v233: reposo más opaco, antes .78 */);
-  assert.match(read('constants.js'), /aine-v316/);
+  assert.match(read('constants.js'), /aine-v317/);
 });
 
 });
@@ -1016,7 +1017,7 @@ const readFileSync = __imp3;
 // (círculo relleno de acento con el trisquel). Sin nombres visibles,
 // iconos 30px, barra 64px subida y lente contenida intactos.
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const gestures = read('gestures.js');
 
 function lum([r, g, b]) {
@@ -1053,8 +1054,8 @@ test('v218: sin nombres, iconos 30px, barra 64px subida y lente intactos; versi�
   assert.match(ios, /#tabbar\{[^}]*min-height:52px/);
   assert.match(ios, /bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)/);
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px/);
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -1073,8 +1074,8 @@ test('v222 timers inyectables sin unref en producción',async()=>{
  await a.write('a'); const p=a.write('b'); cb(); assert.equal(await p,'indexedDB'); assert.equal(vals.get('aine-data-v1'),'b');
 });
 test('v222 pastilla vencidos en Mi dinero',()=>{const s=read('view-hoy.js'); assert.match(s,/overdue-pill/); assert.match(s,/hm\.coming\.overdueCount/); assert.match(s,/aria-label=.*vencidos/);});
-test('v222 roles tipográficos y presupuesto/barra estrechos',()=>{const s=read('ios.css'); for(const x of ['--fs-note:12px','--fs-row:15px','--fs-list-amount:16px','--fs-hero-amount:20px','.home-budget{flex-direction:column','#tabbar{left:8px;right:8px']) assert.ok(s.includes(x),x);});
-test('v222 importe hoja protagonista',()=>{const s=read('ios.css'); assert.match(s,/movement-sheet \.amount-display\.compact \.amt[^{]*\{font-size:var\(--fs-movement-amount\)/); assert.match(s,/--fs-movement-amount:max\(12px,min\(56px,14\.4vw\)\)/);}); // v270: acotado por ancho, no rem
+test('v222 roles tipográficos y presupuesto/barra estrechos',()=>{const s=read('styles.css').split('/* ── Fase 4d · capa iOS')[1]; for(const x of ['--fs-note:12px','--fs-row:15px','--fs-list-amount:16px','--fs-hero-amount:20px','.home-budget{flex-direction:column','#tabbar{left:8px;right:8px']) assert.ok(s.includes(x),x);});
+test('v222 importe hoja protagonista',()=>{const s=read('styles.css').split('/* ── Fase 4d · capa iOS')[1]; assert.match(s,/movement-sheet \.amount-display\.compact \.amt[^{]*\{font-size:var\(--fs-movement-amount\)/); assert.match(s,/--fs-movement-amount:max\(12px,min\(56px,14\.4vw\)\)/);}); // v270: acotado por ancho, no rem
 test('v222 baseline incremental y parse perezoso',async()=>{const M=await import('../model.js'); assert.equal(typeof M.updateStampBaseline,'function'); assert.doesNotMatch(read('store.js'),/lastSavedState = JSON\.parse\(serialized\)/);});
 test('v222/v228 CI preparada y Pages fallan con cancelados',()=>{assert.match(read('docs/ci-workflow.yml'),/cancelled/); assert.match(read('.github/workflows/pages.yml'),/cancelled/);});
 
@@ -1095,7 +1096,7 @@ test('v231 barra: DOM persistente y muelle con velocidad, solo transform', () =>
   const g = read('gestures.js');
   assert.match(g, /dataset\.built/); // no se recrea en cada render
   assert.match(g, /requestAnimationFrame/);
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const v231 = css.slice(css.indexOf('v231'));
   assert.match(v231, /#tabbar/);
   assert.doesNotMatch(v231, /transition:[^;}]*\b(width|height|top|left)\b/);
@@ -1108,9 +1109,9 @@ test('v231 barra: DOM persistente y muelle con velocidad, solo transform', () =>
 });
 
 test('v231 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1140,7 +1141,7 @@ test('v232 barra: sin layout ni DOM por evento; cristal fuera hasta asentar', ()
   // v234: sin clase .moving ni cristal que apagar; muelle WAAPI.
   assert.doesNotMatch(g, /classList\.add\('moving'\)/);
   assert.match(g, /\.animate\(frames/);
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const v232 = css.slice(css.indexOf('v232'));
   assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal único siempre
   assert.doesNotMatch(v232, /transition:[^;}]*\b(width|height|top|left|box-shadow|background)\b/);
@@ -1158,9 +1159,9 @@ test('v232 iconos de barra rediseñados, trisquel intacto', () => {
 });
 
 test('v232 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1184,7 +1185,7 @@ const alphas = s => [...s.matchAll(/rgba\(\d+,\d+,\d+,(\.?\d+)\)/g)]
   .map(m => Number(m[1]));
 
 test('v233 barra: ya no hay dos materiales; opaca siempre (v234)', () => {
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /#tabbar\{[^}]*backdrop-filter:blur\(18px\) saturate\(160%\)/); // v243 cristal YouTube único
   assert.doesNotMatch(css, /#tabbar\.moving/);
   const dark = css.match(/html:not\(\[data-theme="light"\]\) #tabbar\{([^}]*)\}/);
@@ -1196,7 +1197,7 @@ test('v233 barra: ya no hay dos materiales; opaca siempre (v234)', () => {
 });
 
 test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => {
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const light = css.match(/html\[data-theme="light"\] #tabbar\{([^}]*)\}/);
   assert.ok(light, 'reposo claro');
   assert.ok(alphas(light[1].match(/background:[^;]+/)[0]).every(a => a === .55), `cristal claro .55 v245 (${light[1]})`);
@@ -1205,9 +1206,9 @@ test('v233 barra: claro opaco también; compacta opaca al plegar (v234)', () => 
 });
 
 test('v233 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1234,7 +1235,7 @@ const tabbarRules = css => [...css.matchAll(/([^{}]*#tabbar[^{}]*)\{([^}]*)\}/g)
   .map(m => ({ sel: m[1].trim(), body: m[2] }));
 
 test('v234/v243 barra: un solo material de cristal en todo estado', () => {
-  for (const file of ['styles.css', 'ios.css']) {
+  for (const file of ['styles.css']) {
     const css = read(file);
     for (const { sel, body } of tabbarRules(css)) {
       if (!/prefers-reduced-transparency/.test(sel) && /backdrop-filter/.test(body))
@@ -1254,7 +1255,7 @@ test('v234/v243 barra: un solo material de cristal en todo estado', () => {
   }
   // La cápsula también sólida: sobre barra opaca no debe leerse el
   // contenido a través de ella al viajar.
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const v234 = ios.slice(ios.indexOf('v234'));
   assert.ok(v234.length > 0, 'bloque v234 en ios.css');
   for (const { sel, body } of tabbarRules(v234))
@@ -1293,9 +1294,9 @@ test('v234 muelle: keyframes WAAPI en compositor, interrumpible, antes del rende
 });
 
 test('v234 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1317,7 +1318,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // componente. El indicador sigue viajando con muelle WAAPI en el
 // compositor y con el dedo (fluidez v234 intacta), sin cristal.
 test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const v235 = ios; // v235 editó las reglas en su sitio, sin duplicar selectores
   assert.ok(v235.length > 0, 'bloque v235 en ios.css');
   assert.match(v235, /#tabbar\{left:max\(20px,[^}]*border-radius:26px/);
@@ -1340,9 +1341,9 @@ test('v235 barra Material 3: todo ancho, 80px, indicador 64×32, etiquetas', () 
 });
 
 test('v235 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1363,7 +1364,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // slider.horizontal.3, con .fill en la activa; trisquel intacto).
 // Material opaco sin cristal y muelle WAAPI de v234/v235 intactos.
 test('v236 barra flotante Material con iconos iOS', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // Flotante: separada de laterales y de abajo, cápsula redondeada.
   assert.match(ios, /#tabbar\{left:max\(20px,env\(safe-area-inset-left\)\);right:max\(20px,env\(safe-area-inset-right\)\)/);
   assert.match(ios, /#tabbar\{[^}]*border-radius:26px/);
@@ -1392,9 +1393,9 @@ test('v236 barra flotante Material con iconos iOS', () => {
 });
 
 test('v236 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1421,7 +1422,7 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
     "finanzas: { label: 'Finanzas', ico: 'card' }",
     "ajustes: { label: 'Ajustes', ico: 'sliders' }",
   ]) assert.ok(g.includes(line), line);
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(ios, /ico-stack/);
   // Mismo grosor activa que en reposo (1.8): ni 1.7 ni 1.4.
   assert.match(ios, /#tabbar \.tab \.svg-ico\{width:26px;height:26px;stroke-width:1\.8\}/);
@@ -1435,9 +1436,9 @@ test('v237 iconos de barra fijos: solo indicador y color', () => {
 });
 
 test('v237 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1457,7 +1458,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // silver en indicador, icono activo y ripple, oscuro y claro.
 // Iconos fijos de v237 intactos: ni .fill ni cambio de grosor.
 test('v238/v239 círculo al trisquel y barra silver, sin azul ni rojo', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // Círculo del trisquel: silver, trisquel oscuro siempre.
   assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb\(255,255,255\)/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.ico,#tabbar \.tab\.add\.focused \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
@@ -1476,9 +1477,9 @@ test('v238/v239 círculo al trisquel y barra silver, sin azul ni rojo', () => {
 });
 
 test('v238 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1495,7 +1496,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // y ripple. El trisquel va oscuro sobre silver para contraste
 // (blanco sobre silver no se leería); forma intacta.
 test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /#tabbar \.tab\.add>\.ico\{width:28px;height:28px;margin:0;border-radius:50%;background:transparent;color:rgb\(255,255,255\)/);
   assert.match(ios, /#tabbar \.tab\.add\.active \.ico,#tabbar \.tab\.add\.focused \.ico\{transform:none;color:rgb\(255,255,255\)\}/);
   assert.match(ios, /#tabbar \.pill-bg\{top:6px;height:40px;background:rgba\(255,255,255,\.20\)/);
@@ -1510,9 +1511,9 @@ test('v239 barra silver, círculo trisquel silver, sin rojo', () => {
 });
 
 test('v239 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1560,9 +1561,9 @@ test('v240 la geometría mide los centros de los botones', () => {
 });
 
 test('v240 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1581,7 +1582,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Añadir conservando el círculo silver con el trisquel oscuro.
 // Los nombres siguen en aria-label.
 test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
-  const css = read('ios.css'), g = read('gestures.js');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1], g = read('gestures.js');
   assert.doesNotMatch(g, /class="tab-label"/);
   assert.match(g, /Pulsación larga: bote de hoy/); // v261: Añadir lo anuncia
   assert.doesNotMatch(g, /rip\.className = 'ripple'/);
@@ -1595,9 +1596,9 @@ test('v242 barra YouTube flotante sin nombres, trisquel silver', () => {
 });
 
 test('v242 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1617,7 +1618,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Añadir como círculo de trazo con el trisquel dentro. Cinco
 // pestañas nuestras: la pastilla se estrecha a su segmento.
 test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
-  const css = read('ios.css'), g = read('gestures.js');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1], g = read('gestures.js');
   assert.match(css, /#tabbar\{left:max\(20px,env\(safe-area-inset-left\)\);right:max\(20px,env\(safe-area-inset-right\)\)[^}]*min-height:52px;border-radius:26px[^}]*background:rgba\(15,15,15,\.48\)[^}]*backdrop-filter:blur\(18px\) saturate\(160%\)[^}]*border:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.16\)/);
   assert.match(css, /#tabbar \.tabs\{min-height:52px;height:52px;padding:0 4px\}/);
   assert.match(css, /#tabbar \.tab\{[^}]*color:rgb\(255,255,255\)[^}]*min-height:52px/);
@@ -1634,9 +1635,9 @@ test('v243 barra YouTube exacta: cristal, medidas e iconos', () => {
 });
 
 test('v243 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1654,7 +1655,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // ~42px del borde de pantalla, que escalado a 390–402pt son ~32px.
 // El cristal deja ver el contenido: alfa .55 en oscuro (antes .78).
 test('v244 barra YouTube: 32px sobre el borde y cristal translúcido', () => {
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /#tabbar\{[^}]*bottom:max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)[^}]*background:rgba\(15,15,15,\.48\)[^}]*backdrop-filter:blur\(18px\) saturate\(160%\)/);
   assert.match(css, /@supports \(height:100dvh\)\{#tabbar\{top:100dvh;bottom:auto;transform:translateY\(calc\(-100% - max\(32px,calc\(env\(safe-area-inset-bottom\) - 2px\)\)\)\) translateZ\(0\)\}\}/);
   assert.match(css, /html\[data-theme="light"\] #tabbar\{background:rgba\(248,248,248,\.55\)/);
@@ -1663,9 +1664,9 @@ test('v244 barra YouTube: 32px sobre el borde y cristal translúcido', () => {
 });
 
 test('v244 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1686,7 +1687,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // cápsula obliga a Safari a repintar el cristal cada frame y el
 // muelle (k=340) tardaba ~0,45s en asentarse.
 test('v245 barra YouTube: cápsula baja, pastilla ancha, cristal ligero', () => {
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /#tabbar\{left:max\(20px[^}]*min-height:52px;border-radius:26px[^}]*background:rgba\(15,15,15,\.48\)[^}]*backdrop-filter:blur\(18px\) saturate\(160%\)/);
   assert.match(css, /#tabbar \.tabs\{min-height:52px;height:52px/);
   assert.match(css, /#tabbar \.tab\{[^}]*min-height:52px/);
@@ -1703,9 +1704,9 @@ test('v245 barra YouTube: cápsula baja, pastilla ancha, cristal ligero', () => 
 });
 
 test('v245 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1724,7 +1725,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // pastilla y color). Fuera la casa maciza de YouTube (v243) y los
 // puntos del calendario. Trisquel intacto en su círculo.
 test('v246 iconos de barra como iOS (SF en contorno), trisquel intacto', () => {
-  const g = read('gestures.js'), u = read('util.js'), css = read('ios.css');
+  const g = read('gestures.js'), u = read('util.js'), css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   for (const line of [
     "hoy: { label: 'Hoy', ico: 'home' }",
     "calendario: { label: 'Calendario', ico: 'calendar' }",
@@ -1753,9 +1754,9 @@ test('v246 iconos de barra como iOS (SF en contorno), trisquel intacto', () => {
 });
 
 test('v246 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1770,7 +1771,7 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v266-1 · foco visible y summaries ≥44 en claro y oscuro', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v266'));
   assert.match(block, /:focus-visible\{[^}]*outline:2px solid var\(--accent\)/);
   assert.match(block, /summary\{[^}]*min-height:44px/);
@@ -1785,8 +1786,8 @@ test('v266-2 · plegables anuncian estado y segmentados aria-pressed', () => {
 });
 
 test('v266-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1802,14 +1803,14 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v267-1 · tokens compartidos y ritmo único', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v267'));
   assert.match(block, /html\{[^}]*--card:var\(--surface\)[^}]*--radius-card:20px/); // v298 --page-pad muerto fuera);
   assert.match(block, /#app \.card\{[^}]*border-radius:var\(--radius-card\)/);
 });
 
 test('v267-2 · cifras tabulares y decimales héroe un pelo menores', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v267'));
   assert.match(block, /\.amount,\.fin-tile-value,\.fvalue\{[^}]*font-variant-numeric:tabular-nums/);
   assert.match(block, /\.hero-cents\{[^}]*font-size:\.62em/);
@@ -1819,7 +1820,7 @@ test('v267-2 · cifras tabulares y decimales héroe un pelo menores', () => {
 });
 
 test('v267-3 · color con significado, trazo único y micro-respuesta', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v267'));
   assert.match(block, /#app \.pos\{color:var\(--ok\)\}/);
   assert.match(block, /#app \.neg\{color:var\(--danger\)\}/);
@@ -1830,8 +1831,8 @@ test('v267-3 · color con significado, trazo único y micro-respuesta', () => {
 });
 
 test('v267-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -1845,24 +1846,24 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v275-1 · teclado: la escala de tecla anima (ios.css no recorta la lista)', () => {
-  assert.match(src('ios.css'), /\.keypad button\{[^}]*transition:transform \.16s var\(--spring-soft\),background \.2s/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.keypad button\{[^}]*transition:transform \.16s var\(--spring-soft\),background \.2s/);
 });
 
 test('v275-2 · .btn se hunde en 90ms, no en 200', () => {
-  assert.match(src('ios.css'), /\.btn:active\{transition-duration:\.09s/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.btn:active\{transition-duration:\.09s/);
 });
 
 test('v275-3 · filas: misma lista de transición al pulsar y al soltar', () => {
-  assert.match(src('ios.css'), /\.menu-item,\.set-row,\.row\{transition:transform \.18s var\(--ease-out\),background-color \.16s ease-out\}/); // v276 en base
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.menu-item,\.set-row,\.row\{transition:transform \.18s var\(--ease-out\),background-color \.16s ease-out\}/); // v276 en base
 });
 
 test('v275-4 · día del calendario: feedback .96, no .9 borroso', () => {
-  assert.match(src('ios.css'), /\.day:active\{opacity:\.72\}/); // v298 press iOS
-  assert.doesNotMatch(src('ios.css'), /\.day:active\{transform:scale\(\.9\)\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.day:active\{opacity:\.72\}/); // v298 press iOS
+  assert.doesNotMatch(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.day:active\{transform:scale\(\.9\)\}/);
 });
 
 test('v275-5 · pulsación larga Añadir: la escala gana a la regla del icono', () => {
-  assert.match(src('ios.css'), /#tabbar \.tab\.add-pressing \.ico\{transform:scale\(\.92\);transition:transform \.16s var\(--ease-out\)\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /#tabbar \.tab\.add-pressing \.ico\{transform:scale\(\.92\);transition:transform \.16s var\(--ease-out\)\}/);
 });
 
 test('v275-6 · hoja sin opacity (solo translate) y entradas sin fill retenido', () => {
@@ -1874,17 +1875,17 @@ test('v275-6 · hoja sin opacity (solo translate) y entradas sin fill retenido',
 });
 
 test('v275-7 · oscurecido de hoja: solo el scrim, #app no anima opacity', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(css, /body\.sheet-(medium|tall) #app\{opacity/);
   assert.doesNotMatch(css, /#app\{[^}]*transition:opacity/);
 });
 
 test('v275-8 · cristal de la barra: v292 lo apaga solo en movimiento, fondo opaco mismo tono', () => {
-  assert.match(src('ios.css'), /body\.nav-animating #tabbar,body\.sheet-open #tabbar,body\.fold-animating #tabbar\{background:rgba\(15,15,15,\.94\);-webkit-backdrop-filter:none;backdrop-filter:none\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /body\.nav-animating #tabbar,body\.sheet-open #tabbar,body\.fold-animating #tabbar\{background:rgba\(15,15,15,\.94\);-webkit-backdrop-filter:none;backdrop-filter:none\}/);
 });
 
 test('v275-9 · menú contextual: blur ligero y fuera con reduced-transparency', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.context-menu\{[^}]*backdrop-filter:blur\(8px\) saturate\(1\.1\)/);
   assert.match(css, /prefers-reduced-transparency:reduce\)\{[\s\S]*?\.context-menu\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
 });
@@ -1894,7 +1895,7 @@ test('v275-10 · plegable: sin doble animación rise+altura', () => {
 });
 
 test('v275-11 · pastilla sin capa permanente; will-change solo arrastrando', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /#tabbar \.pill-bg\{[^}]*will-change:auto/);
   assert.match(css, /#tabbar\.dragging \.pill-bg\{[^}]*will-change:transform/);
 });
@@ -1947,7 +1948,7 @@ test('v276-1 · push/pop sin opacity de página entera; dim separado', () => {
 });
 
 test('v276-2 · entrante y clon opacos a pantalla completa con misma geometría', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /body\.nav-animating #app\{padding:0/);
   assert.match(css, /\.page\.push-in[^{]*\{[^}]*min-height:100dvh/);
   assert.match(css, /\.push-out-inner\{[^}]*max-width:672px/);
@@ -1969,7 +1970,7 @@ test('v276-5 · total de Mi dinero destacado con etiqueta e importe', () => {
   const v = src('view-hoy.js');
   assert.match(v, /home-total-label">Total</);
   assert.match(v, /home-total-value[^>]*>\$\{M\.fmtEUR\(total\)\}/);
-  assert.match(src('ios.css'), /\.home-total-value\{[^}]*font-variant-numeric:tabular-nums/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.home-total-value\{[^}]*font-variant-numeric:tabular-nums/);
 });
 
 test('v276-6 · E2E cristal: regex escapada', () => {
@@ -1977,11 +1978,11 @@ test('v276-6 · E2E cristal: regex escapada', () => {
 });
 
 test('v276: segmentado no parte «Oscuro/Sistema» con texto grande', () => {
-  assert.match(src('ios.css'), /\.segmented button\{[^}]*white-space:nowrap/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.segmented button\{[^}]*white-space:nowrap/);
 });
 
 test('v276: sin fantasmas en contexto/press/plegable/toast/filas', () => {
-  const css = src('styles.css'), ios = src('ios.css');
+  const css = src('styles.css'), ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(css, /@keyframes context-(in|out)\{[^}]*opacity/);
   assert.doesNotMatch(ios, /\.btn:active[^{]*\{[^}]*opacity/);
   assert.match(ios, /\.menu-item,\.set-row,\.row\{transition:/);
@@ -2000,7 +2001,7 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v277 · segmentado real (.segmented) sin partir Oscuro/Sistema a texto grande', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /\.segmented button\{[^}]*white-space:nowrap/);
   assert.match(css, /\.set-seg-inline \.segmented:has\(>button:nth-of-type\(3\)\)\{width:min\(248px,68vw\)/);
   assert.doesNotMatch(css, /\.seg button\{white-space:nowrap/);
@@ -2028,7 +2029,7 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v285 borde superior · banda fija opaca del color de la página en standalone', () => {
-  const index = src('index.html'), ios = src('ios.css');
+  const index = src('index.html'), ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(index, /<div id="top-edge" aria-hidden="true"><\/div>\s*<div id="compact-bar">/,
     'la banda va antes de la barra compacta');
   // v288: sin gate standalone (la marca única era frágil y Adri
@@ -2063,7 +2064,7 @@ test('v285 borde superior · barra de estado sin black-translucent en ningún te
 });
 
 test('v285 Hoy · fecha con contraste pleno y compacta sin sombra en reposo', () => {
-  const ios = src('ios.css'), css = src('styles.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1], css = src('styles.css');
   // La fecha deja el gris atenuado (--dim) por el token de
   // contraste: en la captura salía a ~154/255 sobre negro.
   assert.match(ios, /header\.top \.date-line\{[^}]*color:var\(--contrast-dim\)/,
@@ -2095,7 +2096,7 @@ const fileURLToPath = __imp7;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const css = read('styles.css'), ios = read('ios.css');
+const css = read('styles.css'), ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 
 const toks = b => Object.fromEntries([...b.matchAll(/(--[a-z0-9-]+):([^;]+);/g)].map(m => [m[1], m[2].trim()]));
 const after = css.split(':root{')[1];
@@ -2198,7 +2199,7 @@ const createViewAjustes = __imp22;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const ios = read('ios.css'), css = read('styles.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1], css = read('styles.css');
 const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
 globalThis.navigator ??= {};
@@ -2221,8 +2222,11 @@ test('v89 · con sesión el estado de sync sale una vez y sin píldora', () => {
   assert.match(h, /class="set-detail" aria-live="polite" data-sync-text>Sincronizado/);
   // v261: Hoy puede llevar píldora discreta solo si hay algo que decir;
   // sincronizado no la pinta (verificado en v261-5). Ajustes sigue sin ella.
-  for (const f of ['app.js', 'sync-ui.js', 'view-ajustes.js', 'types.js', 'styles.css'])
+  for (const f of ['app.js', 'sync-ui.js', 'view-ajustes.js', 'types.js'])
     assert.doesNotMatch(read(f), /syncPill|sync-pill|sync-line/, f);
+  // v317: la píldora de Hoy vive en la sección iOS de styles.css.
+  assert.doesNotMatch(read('styles.css').split('/* ── Fase 4d · capa iOS')[0],
+    /syncPill|sync-pill|sync-line/, 'base styles.css');
 });
 
 test('v89 · Opciones avanzadas: las dos acciones de borrado son filas rojas, no botones', () => {
@@ -2308,7 +2312,7 @@ const fileURLToPath = __imp7;
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
 const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
-const ios = strip(read('ios.css'));
+const ios = strip(read('styles.css').split('/* ── Fase 4d · capa iOS')[1]);
 
 test('[texto] v90 · la barra de desplazamiento queda oculta en las dos sintaxis', () => {
   assert.match(ios, /\*\{scrollbar-width:none\}/);
@@ -2350,7 +2354,7 @@ const fileURLToPath = __imp7;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const css = read('styles.css'), ios = read('ios.css');
+const css = read('styles.css'), ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const M = await import('../model.js');
 
 const toks = b => Object.fromEntries([...b.matchAll(/(--[a-z0-9-]+):([^;]+);/g)].map(m => [m[1], m[2].trim()]));
@@ -2531,9 +2535,43 @@ test('[texto] v96 · la pestaña «Añadir» usa el trisquel (la etiqueta y el i
 });
 
 test('[texto] v96 · el trisquel se pinta a 26 px en su círculo con 1,4 de trazo (v218 S1: trisquel en círculo)', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /#tabbar \.tab\.add \.svg-ico\{width:18px;height:18px;stroke-width:1\.6/); // v218 S1: 26px dentro del círculo de 44px
   assert.match(read('styles.css'), /#tabbar \.tab\.add \.ico\{width:35px;height:35px/);
 });
 
+});
+
+
+// ── Fase 4d (v317): una sola hoja, secciones y cascada intactas ──
+__describe('fase 4d css unido', () => {
+const test = __imp1;
+const assert = __imp2;
+const readFileSync = __imp3;
+const join = __imp5;
+const dirname = __imp6;
+const fileURLToPath = __imp7;
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => readFileSync(join(root, f), 'utf8');
+
+test('v317 · Fase 4d: styles.css une base e iOS por secciones sin reordenar la cascada', () => {
+  const index = read('index.html');
+  const sw = read('sw.js');
+  const css = read('styles.css');
+  const iosStub = read('ios.css');
+  assert.deepEqual(
+    [...index.matchAll(/rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]),
+    ['styles.css'], 'una sola hoja enlazada');
+  assert.doesNotMatch(sw, /'ios\.css'/, 'ios.css fuera de ASSETS');
+  const layerAt = css.indexOf('@layer aine{');
+  const foldAt = css.indexOf('/* v225: plegables fluidos');
+  const iosAt = css.indexOf('/* ── Fase 4d · capa iOS');
+  const tabbarAt = css.indexOf('#tabbar{', iosAt);
+  assert.ok(layerAt >= 0 && foldAt > layerAt && iosAt > foldAt && tabbarAt > iosAt,
+    'base en @layer, plegables y después capa iOS sin capa, en el orden histórico');
+  assert.match(css.slice(iosAt), /backdrop-filter:blur\(18px\)/,
+    'la barra conserva su cristal en la sección iOS');
+  assert.doesNotMatch(iosStub, /[{}]/, 'ios.css queda como stub sin reglas, pendiente de borrado');
+  assert.match(read('scripts/reachability.mjs'), /'ios\.css': 'stub-4d-pendiente-borrado'/);
+});
 });

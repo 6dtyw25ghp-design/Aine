@@ -34,7 +34,9 @@ export const app = uiNames
   .map(name => jsSources.find(source => source.name === name).text)
   .join('\n');
 
-export const css = readProject(cssPath);
+// v317 Fase 4d: css sigue siendo la sección base de styles.css
+// (antes todo el archivo); la capa iOS va tras el banner Fase 4d.
+export const css = readProject(cssPath).split('/* ── Fase 4d · capa iOS')[0];
 export const html = readProject('index.html');
 export const sw = readProject('sw.js');
 export const boot = readProject('boot.js');

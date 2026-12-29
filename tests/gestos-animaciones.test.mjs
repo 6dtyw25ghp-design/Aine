@@ -359,7 +359,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 // (tests/v225), sin volver a las cascadas de página.
 test('v224->v225 plegables fluidos, sin cascadas', () => {
   assert.match(read('util.js'), /animateFolds/);
-  const css = read('styles.css') + read('ios.css');
+  const css = read('styles.css') + read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /summary \.chev\{transition:transform/);
 });
 test('v224/v291 cambiar de día: desliza en dirección, sin morph de altura', () => {
@@ -367,7 +367,7 @@ test('v224/v291 cambiar de día: desliza en dirección, sin morph de altura', ()
   assert.doesNotMatch(sheets, /day-slide/);
   assert.doesNotMatch(sheets, /prevSheetH/);
   const css = read('styles.css');
-  assert.match(read('ios.css'), /@keyframes day-in-next/); // v291
+  assert.match(read('styles.css').split('/* ── Fase 4d · capa iOS')[1], /@keyframes day-in-next/); // v291
   // Scrim fijo al cambiar de día: sin parpadeo.
   assert.match(css, /\.scrim\.static\{animation:none\}/);
   assert.match(sheets, /scrim\$\{slide \|\| chained \? ' static'/); // v291
@@ -375,7 +375,7 @@ test('v224/v291 cambiar de día: desliza en dirección, sin morph de altura', ()
   assert.match(css, /\.sheet\.day-swap\{animation:none\}/);
 });
 test('v224 sin entradas escalonadas de página, tarjetas, mes ni barras', () => {
-  const css = read('styles.css') + read('ios.css');
+  const css = read('styles.css') + read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(css, /\.page\.enter \.card\{animation/);
   assert.doesNotMatch(css, /\.page\.tab-in-(right|left)\{animation/);
   assert.doesNotMatch(css, /\.page\.month-in-(right|left)[^{]*\{animation/);
@@ -383,13 +383,13 @@ test('v224 sin entradas escalonadas de página, tarjetas, mes ni barras', () => 
   assert.doesNotMatch(css, /\.bar\{animation:bar-grow/);
 });
 test('v224 la app tras la hoja ya no se escala entera', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(ios, /body\.sheet-tall #app\{transform:scale/);
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
-test('v224 versión aine-v316 (actualizada en v225)', () => {
-  assert.match(read('constants.js'), /aine-v316/);
-  assert.match(read('sw.js'), /aine-v316/);
+test('v224 versión aine-v317 (actualizada en v225)', () => {
+  assert.match(read('constants.js'), /aine-v317/);
+  assert.match(read('sw.js'), /aine-v317/);
 });
 
 });
@@ -410,7 +410,7 @@ test('v225 plegables cierran/abren fluidos e interrumpibles', () => {
   assert.match(util, /aria-expanded/);
   assert.match(read('app.js'), /animateFolds\(pageAtRender/);
   assert.match(read('sheets.js'), /animateFolds\(sheetEl,/); // v303 hooks de sonda
-  const css = read('styles.css') + read('ios.css');
+  const css = read('styles.css') + read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // v234: la barra inferior ya no tiene cristal que apagar (material
   // opaco sin backdrop); la compacta sí se apaga al plegar.
   assert.doesNotMatch(css, /#compact-bar[^{]*\{[^}]*backdrop-filter/);
@@ -418,7 +418,7 @@ test('v225 plegables cierran/abren fluidos e interrumpibles', () => {
   assert.match(css, /details\.fold-closing>summary \.chev\.chev\{transform:rotate\(0deg\)\}/);
 });
 test('v225 ninguna animación anima layout/pintura cara', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const pill = ios.match(/#tabbar \.pill-bg\{[^}]+\}/)[0];
   assert.doesNotMatch(pill, /transition:[^}]*\b(width|height|top|box-shadow|background)/);
   assert.match(ios, /#tabbar\.dragging \.pill-bg\{[^}]*transition:none/ /* v245: sin transición, solo transform */);
@@ -431,9 +431,9 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v316', () => {
-  assert.match(read('constants.js'), /aine-v316/);
-  assert.match(read('sw.js'), /aine-v316/);
+test('v225 versión aine-v317', () => {
+  assert.match(read('constants.js'), /aine-v317/);
+  assert.match(read('sw.js'), /aine-v317/);
 });
 
 });
@@ -449,7 +449,7 @@ const readFileSync = __imp14;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v264-1 · CSS común de hojas: tokens, filas y guardar visible', () => {
-  const css = src('ios.css');
+  const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const block = css.slice(css.indexOf('v264'));
   assert.ok(block.length > 200, 'bloque v264');
   assert.match(block, /body \.sheet\{[^}]*--sheet-radius:28px/);
@@ -467,8 +467,8 @@ test('v264-2 · cada hoja de apuntar tiene un solo guardar principal', () => {
 });
 
 test('v264-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -600,7 +600,7 @@ test('v280 datos · ajuste de bolsa futuro no suma hoy y semana no cuenta trabaj
 
 // ---------- GESTOS ----------
 test('v280 gestos · borde volver: pan-y, un solo puntero y click suprimido', () => {
-  const g = src('gestures.js'), app = src('app.js'), css = src('ios.css') + src('styles.css');
+  const g = src('gestures.js'), app = src('app.js'), css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1] + src('styles.css');
   assert.match(css, /#app\{[^}]*touch-action:pan-y/, 'el borde recibe el gesto horizontal');
   assert.match(g, /edgePointerId/, 'un solo puntero manda en el borde');
   assert.match(app, /isClickSuppressed\(\) && target\.closest\('\[data-action\]'\)/,
@@ -747,14 +747,14 @@ test('v290: el gesto atrás entrega posición y velocidad al pop (sin salto)', (
 });
 
 test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no encoge)', () => {
-  const css = read('styles.css') + read('ios.css');
+  const css = read('styles.css') + read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.doesNotMatch(css, /^button:active\{transform:scale/m);
   assert.match(css, /\.segmented button:active\{transform:none/);
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -788,18 +788,18 @@ test('v292: hoja entra con WAAPI tras montar, no con CSS que corre durante el mo
 });
 
 test('v292: sin backdrop-filter de la barra mientras algo se mueve', () => {
-  const css = read('ios.css');
+  const css = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(css, /body\.nav-animating #tabbar[^{]*\{[^}]*backdrop-filter:none/);
   assert.match(css, /body\.sheet-open #tabbar/);
 });
 
 test('v292: segmentado no desborda sobre la opción vecina', () => {
-  assert.match(read('ios.css'), /\.segmented button\{[^}]*overflow:hidden[^}]*text-overflow:ellipsis/);
+  assert.match(read('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.segmented button\{[^}]*overflow:hidden[^}]*text-overflow:ellipsis/);
 });
 
 test('v292: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -826,7 +826,7 @@ test('v294: Fluidez separa dedo, handler y primer frame; >25 y Hz', async () => 
   assert.equal(rows[0].tapToFirstMs, 8); // v303
   const mem = new Map();
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v316' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v317' });
   log.record(rows[0]);
   assert.match(perfRowsText(log.read()), /dedo en pantalla — · dedo→handler 0 ms · handler→DOM 0 ms · DOM→paint 8 ms · handler→paint 8 ms/);
   assert.match(perfRowsText(log.read()), />25 ms: 0 · >34 ms: 0 · peor 18 ms · 59 Hz/);
@@ -848,8 +848,8 @@ test('v294: navegación no captura tecleados ni segmentados salientes', () => {
 });
 
 test('v294: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });

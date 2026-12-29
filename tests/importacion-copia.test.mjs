@@ -93,8 +93,8 @@ test('v216 F1 · hojas no cierran si dispatch falla (guardia v208)', () => {
 });
 
 test('v216 · versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -131,7 +131,7 @@ function cvRules(css) {
 }
 
 test('v306 · content-visibility solo en duplicados inertes, no en contenido principal', () => {
-  for (const sheet of ['styles.css', 'ios.css']) {
+  for (const sheet of ['styles.css']) {
     for (const rule of cvRules(read(sheet))) {
       assert.match(rule.selector, /^\.cal-panel\.side$|^#app \.cal-panel\.side$/,
         `${sheet}: «${rule.selector}» salta contenido principal en WebKit ` +
@@ -139,7 +139,7 @@ test('v306 · content-visibility solo en duplicados inertes, no en contenido pri
     }
   }
   // El panel lateral sigue saltándose: es el duplicado aria-hidden+inert.
-  assert.ok(cvRules(read('ios.css')).some(r => r.selector.includes('.cal-panel.side')),
+  assert.ok(cvRules(read('styles.css').split('/* ── Fase 4d · capa iOS')[1]).some(r => r.selector.includes('.cal-panel.side')),
     'cal-panel.side conserva content-visibility:auto');
   assert.match(read('view-calendario.js'),
     /cal-panel\$\{side \? ` side \$\{side\}` : ' current'\}"\$\{side \? ' aria-hidden="true" inert'/,

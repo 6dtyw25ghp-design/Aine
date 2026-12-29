@@ -133,26 +133,26 @@ const readFileSync = __imp6;
 // Añadir visibles, objetivos ≥44 y barra que no se corrompe tras la
 // pulsación larga ni se pasa de pestaña por velocidad.
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const block = () => { const css = src('ios.css'); return css.slice(css.indexOf('v270')); };
+const block = () => { const css = src('styles.css').split('/* ── Fase 4d · capa iOS')[1]; return css.slice(css.indexOf('v270')); };
 
 test('v270-1 · hoja de dinero: campos no encogen e importe acotado por ancho', () => {
   const b = block();
   assert.match(b, /\.movement-sheet \.sheet-scroll>\*\{flex:none\}/);
-  assert.match(src('ios.css'), /--fs-movement-amount:max\(12px,min\(56px,14\.4vw\)\)/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /--fs-movement-amount:max\(12px,min\(56px,14\.4vw\)\)/);
   assert.match(b, /\.movement-fields \.sheet-row select[^{]*\{min-height:44px\}/);
 });
 
 test('v270-2 · búsqueda título/detalle en bloque y tiles Añadir visibles', () => {
   const b = block();
   assert.match(b, /#q-results \.title,#q-results \.detail\{display:block\}/);
-  assert.match(src('ios.css'), /\.add-tile\{[^}]*background:var\(--surface2\);box-shadow:inset 0 0 0 1px var\(--hairline\)/);
-  assert.match(src('ios.css'), /\.add-tile-label\{font-weight:650;font-size:max\(12px,min\(1\.02rem,4\.2vw\)\);white-space:nowrap\}/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.add-tile\{[^}]*background:var\(--surface2\);box-shadow:inset 0 0 0 1px var\(--hairline\)/);
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.add-tile-label\{font-weight:650;font-size:max\(12px,min\(1\.02rem,4\.2vw\)\);white-space:nowrap\}/);
 });
 
 test('v270-3 · objetivos ≥44: cabecera Mi dinero, rápidos y gráfico', () => {
   const b = block();
-  assert.match(src('ios.css'), /\.patrimonio-head\{[^}]*min-height:44px/);
-  assert.doesNotMatch(src('ios.css'), /quick-amounts button\{min-height:40px\}/); // manda el 44 de styles.css
+  assert.match(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /\.patrimonio-head\{[^}]*min-height:44px/);
+  assert.doesNotMatch(src('styles.css').split('/* ── Fase 4d · capa iOS')[1], /quick-amounts button\{min-height:40px\}/); // manda el 44 de styles.css
   assert.match(b, /fin-chart-month[^{]*::after\{[^}]*inset:0 -10px/);
 });
 
@@ -177,8 +177,8 @@ test('v270-6 · gráfico Finanzas: activo visual y aria-controls en filtros', ()
 });
 
 test('v270-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -277,9 +277,9 @@ test('v313 navegación push Informes y atrás Finanzas',()=>{
  assert.match(nav,/\['finanzas', 'informes'\]/);
 });
 test('v313 versión',()=>{
- assert.match(src('constants.js'),/VERSION = 'aine-v316'/);
- assert.match(src('sw.js'),/CACHE = 'aine-v316'/);
- assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v316$/m);
+ assert.match(src('constants.js'),/VERSION = 'aine-v317'/);
+ assert.match(src('sw.js'),/CACHE = 'aine-v317'/);
+ assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v317$/m);
 });
 
 });
@@ -391,7 +391,7 @@ test('[texto] v98 · el botón «Apuntar con otro importe» sigue en la vista pa
 });
 
 test('[texto] v98 · la fila tranquila va en una línea, sin envolver, y no toca la de Hoy (.home-coming-row.calm)', () => {
-  const ios = read('ios.css'), bloque = ios.slice(ios.indexOf('/* v98 ·'), ios.indexOf('/* v100 ·'));
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1], bloque = ios.slice(ios.indexOf('/* v98 ·'), ios.indexOf('/* v100 ·'));
   assert.match(bloque, /\.pay-row\.pay-calm\{flex-wrap:nowrap;align-items:center\}/);
   assert.match(bloque, /\.pay-row\.pay-calm \.pay-main\{flex:1 1 0;min-width:0\}/);
   assert.doesNotMatch(bloque, /home-coming-row/);

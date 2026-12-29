@@ -33,7 +33,7 @@ test('[texto] barra flotante sin sombra cuadrada y cápsula solo tras el icono',
   const bar = css.slice(css.indexOf('#tabbar{'), css.indexOf('/* ---------- Calendario'));
   // v234 (Adri: se transparentaba): material opaco sin cristal,
   // sin sombra cuadrada. Antes desenfoque intencional v9 2.5.
-  assert.match(readProject('ios.css'), /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal YouTube
+  assert.match(readProject('styles.css').split('/* ── Fase 4d · capa iOS')[1], /#tabbar\{[^}]*backdrop-filter:blur\(18px\)/); // v243 cristal YouTube
   assert.match(bar, /background:rgb\(36,36,40\)/);
   assert.match(css, /#tabbar \.pill-bg\{[^}]*top:11px;height:32px/); // v197: regla fusionada fuera del corte
   assert.match(bar, /#tabbar \.tab \.svg-ico\{width:22px;height:22px/);

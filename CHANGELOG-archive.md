@@ -1,3 +1,17 @@
+## aine-v309 · Calendario siempre con relleno
+
+Hecho:
+- Decisión de Adri: el calendario se ve con relleno por defecto y
+  la opción «Puntos» desaparece de Ajustes → Apariencia.
+- Una preferencia local guardada en «puntos» se migra a «relleno»
+  al arrancar y al guardar preferencias; sin tocar datos, cifras,
+  sincronización ni cifrado. Finde marcado sin atenuar y formas de
+  leyenda se conservan.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 ## aine-v308 · Aviso de copia estrecho sin desborde
 
 Hecho:

@@ -1281,7 +1281,7 @@ const readFileSync = __imp3;
 const M = __imp4;
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const misc = read('sheets-misc.js');
 const dia = read('sheets-dia.js');
 const dinero = read('sheets-dinero.js');
@@ -1980,8 +1980,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2686,9 +2686,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -2732,9 +2732,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -3345,7 +3345,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v316/); // v272: manuales al día
+  assert.match(doc, /aine-v317/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -3766,7 +3766,7 @@ const readFileSync = __imp3;
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v287 · banda superior siempre opaca y hit-testeable', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const band = ios.match(/(?:^|\n)#top-edge\{([^}]*)\}/); // v288: sin gate standalone
   assert.ok(band, 'banda siempre presente');
   assert.match(band[1], /position:fixed;top:0;left:0;right:0/);
@@ -3781,7 +3781,7 @@ test('v287 · banda superior siempre opaca y hit-testeable', () => {
 });
 
 test('v287 · html y body comparten fondo opaco de página', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /html,body\{[^}]*background:var\(--bg\)/);
 });
 
@@ -3842,7 +3842,7 @@ test('v289 título · movimiento reducido: cambio seco, sin fundido', () => {
 });
 
 test('v289 título · CSS sin transición temporal en la compacta', () => {
-  const ios = src('ios.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   // v293: sin variables CSS por frame (invalidaban el subárbol);
   // opacity/transform directos con dedupe en render-restore.js.
   assert.doesNotMatch(ios, /--compact-p|--large-p/);
@@ -3873,9 +3873,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });

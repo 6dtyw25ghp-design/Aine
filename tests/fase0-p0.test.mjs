@@ -9,7 +9,7 @@ const plano = existsSync(new URL('app.js', root));
 const base = plano ? '../' : '../js/';
 const read = rel => readFileSync(new URL(rel, root), 'utf8');
 const appSrc = read(plano ? 'app.js' : 'js/app.js');
-const css = read(plano ? 'styles.css' : 'css/styles.css');
+const css = read(plano ? 'styles.css' : 'css/styles.css').split('/* ── Fase 4d · capa iOS')[0]; // v317: sección base
 const M = await import(base + 'model.js');
 const { hasData, decideSync } = await import(base + 'sync.js');
 const NBSP = '\u00A0';

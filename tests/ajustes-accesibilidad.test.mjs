@@ -33,7 +33,7 @@ const createViewHoy = __imp7;
 const withFolds = v => v.renderFinanzas() + (v.renderInformes?.() || '') + ['ingresos-mes','mes-a-mes','chart','categorias'].map(k => v.renderFinanzasFold(k)).join(''); // v293: plegables perezosos, como al abrirlos
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const styles = read('styles.css');
 const TODAY = '2026-12-11';
 const header = (title, opts = {}) =>
@@ -159,8 +159,8 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 });
@@ -183,7 +183,7 @@ const readFileSync = __imp3;
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('v288 borde · banda siempre pintada, sin gate standalone', () => {
-  const ios = src('ios.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   const band = ios.match(/(?:^|\n)#top-edge\{([^}]*)\}/);
   assert.ok(band, 'banda incondicional presente');
   assert.match(band[1],
@@ -215,7 +215,7 @@ test('v288 borde · banda siempre pintada, sin gate standalone', () => {
 });
 
 test('v288 borde · compacta del color literal de la página', () => {
-  const ios = src('ios.css'), css = src('styles.css');
+  const ios = src('styles.css').split('/* ── Fase 4d · capa iOS')[1], css = src('styles.css');
   assert.match(ios, /#compact-bar\{background:#000;border-bottom-color:var\(--hairline\);/,
     'compacta oscura = fondo de página, con su hairline');
   assert.match(ios,
@@ -267,9 +267,9 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
 });
 
 test('v288 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v316'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v316$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v317'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v317$/m);
 });
 
 });
@@ -319,8 +319,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v316'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v316'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v317'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v317'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {
@@ -392,7 +392,7 @@ test('[texto] v309 · la migración es solo preferencia local: store/chrome fuer
 });
 
 test('[texto] v309 · relleno conserva finde marcado sin atenuar y formas de leyenda/celda', () => {
-  const ios = read('ios.css');
+  const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
   assert.match(ios, /html\[data-cal="relleno"\] #app \.day\.weekend:not\(\.today\)\{box-shadow:inset 0 0 0 1px var\(--hairline\)\}/);
   for (const shape of ['mark-libre', 'mark-vacaciones', 'mark-baja', 'mark-festivo', 'mark-trabajado', 'mark-previsto'])
     assert.match(ios, new RegExp(`\\.${shape}\\{`));
@@ -544,7 +544,7 @@ const createViewAjustes = __imp5;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const ios = read('ios.css'), css = read('styles.css'), actions = read('actions.js');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1], css = read('styles.css'), actions = read('actions.js');
 
 globalThis.navigator ??= {};
 if (!('vibrate' in globalThis.navigator)) globalThis.navigator.vibrate = () => {};

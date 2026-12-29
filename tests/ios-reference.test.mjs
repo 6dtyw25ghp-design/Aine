@@ -11,7 +11,7 @@ const misc = read('sheets-misc.js');
 const dinero = read('sheets-dinero.js');
 const dia = read('sheets-dia.js');
 const util = read('util.js');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 const app = read('app.js');
 
 test('[texto] referencia iOS: Hoy sin barrita ni gráfico bajo el importe', () => {

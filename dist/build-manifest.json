@@ -1,6 +1,6 @@
 {
-  "version": "aine-v316",
-  "hash": "9057d96f08907f14",
+  "version": "aine-v317",
+  "hash": "f173ae4a827b5f37",
   "files": [
     "actions.js",
     "app.js",
@@ -20,7 +20,6 @@
     "icon-maskable-512.png",
     "import-csv.js",
     "index.html",
-    "ios.css",
     "keypad.js",
     "manifest-light.webmanifest",
     "manifest.webmanifest",

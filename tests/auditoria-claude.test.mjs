@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
-const ios = read('ios.css');
+const ios = read('styles.css').split('/* ── Fase 4d · capa iOS')[1];
 
 test('auditoría · v95–v100 se ejecutan desde tests/ y la raíz no duplica contenido', () => {
   // Fase 4b: ya no hay archivos por versión; casos agrupados por
