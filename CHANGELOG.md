@@ -1,3 +1,18 @@
+## aine-v320 · Auditoría UI: texto grande
+
+Hecho:
+- Fuera de Safari, la fuente grande del navegador ya escala la app
+  (`font-size:100%`); en iPhone manda Dynamic Type como antes.
+- Tokens de nota/fila/importe de lista escalan con texto grande con
+  tope, en vez de quedarse en px fijos.
+- Título de la hoja de día sin elipsis a texto grande: su regla gana
+  la cascada y los botones Anterior/Siguiente se acotan por ancho.
+- Sin cambio de datos, sincronización, cifrado, SQL ni barra.
+
+Parcial:
+- `aria-current` durante el arrastre de la barra queda para OK de
+  Adri por tocar la barra, aunque no cambie nada visible.
+- Veredicto iPhone pendiente.
 ## aine-v319 · Auditoría: IndexedDB, espejo y rescate
 
 Hecho:
@@ -146,24 +161,6 @@ Hecho:
   categorías del año. Cifras y cálculos intactos.
 - Sin tocar formato, sincronización, cifrado, SQL ni barra.
   Fases 4–5 no empezadas: esperan OK de Adri.
-
-Parcial:
-- Veredicto iPhone pendiente; Actions/Pages se verifican tras
-  publicar.
-## aine-v312 · Fase 2: cifras y textos
-
-Hecho:
-- Media mensual desde el primer mes del año con datos; los
-  intermedios vacíos cuentan y sin datos no hay media inventada.
-- Pago fijo con vencimiento anterior al alta: «Anterior al alta,
-  no cuenta», sin cambiar el cálculo ni la previsión.
-- Total bajo Pagos corregido: suma todos los pagos con fecha
-  exacta sin apuntar, incluidos vencidos y futuros.
-- Tocar «Puedes gastar» en Hoy o Finanzas abre su desglose con
-  datos de forecast(): saldo que cuenta menos cada pago reservado
-  con fecha, igual al resultado. Hoy conserva acceso Mi dinero.
-- Sin tocar formato, sincronización, cifrado, SQL ni barra.
-  Fases 3–5 no empezadas: esperan OK de Adri.
 
 Parcial:
 - Veredicto iPhone pendiente; Actions/Pages se verifican tras

@@ -159,8 +159,8 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v319'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v319'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v320'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v320'/);
 });
 
 });
@@ -267,9 +267,9 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
 });
 
 test('v288 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v319'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v319'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v319$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v320'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v320'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v320$/m);
 });
 
 });
@@ -319,8 +319,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v319'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v319'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v320'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v320'/);
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {
@@ -667,4 +667,13 @@ __imp1('v318 · toast de error/Deshacer no inert tras hoja y foco no cae en keep
   const rr = fs.readFileSync(new URL('../render-restore.js', import.meta.url), 'utf8');
   __imp2.match(rr, /active-page/);
   __imp2.match(rr, /nav-keepalive/);
+});
+
+__imp1('v320 · texto grande: fuente navegador, tokens y título día sin elipsis', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  __imp2.match(css, /html\{[^}]*font-size:100%/);
+  __imp2.doesNotMatch(css, /--fs-(note|row|list-amount):\d+px/);
+  __imp2.match(css, /\.sheet-head\.day-nav-head h2\{[^}]*4vw/);
+  __imp2.match(css, /\.day-nav-head \.sheet-nav-btn\{font-size:max\(12px,min\(\.9375rem,4vw\)\)/);
 });

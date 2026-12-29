@@ -1,3 +1,22 @@
+## aine-v312 · Fase 2: cifras y textos
+
+Hecho:
+- Media mensual desde el primer mes del año con datos; los
+  intermedios vacíos cuentan y sin datos no hay media inventada.
+- Pago fijo con vencimiento anterior al alta: «Anterior al alta,
+  no cuenta», sin cambiar el cálculo ni la previsión.
+- Total bajo Pagos corregido: suma todos los pagos con fecha
+  exacta sin apuntar, incluidos vencidos y futuros.
+- Tocar «Puedes gastar» en Hoy o Finanzas abre su desglose con
+  datos de forecast(): saldo que cuenta menos cada pago reservado
+  con fecha, igual al resultado. Hoy conserva acceso Mi dinero.
+- Sin tocar formato, sincronización, cifrado, SQL ni barra.
+  Fases 3–5 no empezadas: esperan OK de Adri.
+
+Parcial:
+- Veredicto iPhone pendiente; Actions/Pages se verifican tras
+  publicar.
+
 ## aine-v311 · Fase 1: gráfico con mes y corte separados
 
 Hecho:
