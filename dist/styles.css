@@ -750,7 +750,12 @@ button:active{opacity:.72;transition-duration:.12s;transition-timing-function:ea
 /* Páginas y tarjetas: sin doble transform */
 /* Hojas, menús y scrim: entrada iOS, cierre rápido sin cola muerta */
 .sheet.chained{}
-.sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;touch-action:none}
+/* Menú contextual: con texto grande la lista no cabe y Cancelar
+   quedaba fuera sin poder desplazar (touch-action:none). La lista
+   desplaza dentro y Cancelar queda fijo abajo, siempre alcanzable. */
+.sheet.context{background:transparent;border:0;box-shadow:none;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;margin-inline:auto;width:min(672px,100%);max-width:100%;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y}
+.sheet.context .context-menu{overflow-y:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet.context .context-cancel{flex:none}
 .sheet.closing{pointer-events:none}
 .sheet.context.closing{pointer-events:none}
 .scrim{position:fixed;inset:0;background:var(--scrim-dark);z-index:var(--z-scrim);left:0;right:0;width:auto;max-width:100%}
@@ -1346,10 +1351,10 @@ p,.muted,.set-hint,.set-foot,.set-detail,.row .detail,.history-line,.budget-line
 .csv-amt.in{color:var(--ok)}
 .csv-cat{grid-column:2 / 4;grid-row:2;justify-self:start;max-width:100%;min-height:44px;
   padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);
-  font:inherit;font-size:var(--fs-sm)}
+  font:inherit;font-size:max(16px,1rem)}
 .csv-pay{grid-column:2 / 4;grid-row:3;justify-self:start;max-width:100%;min-height:44px;
   padding:4px 10px;border:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--accent);
-  font:inherit;font-size:var(--fs-sm);font-weight:600;text-overflow:ellipsis}
+  font:inherit;font-size:max(16px,1rem);font-weight:600;text-overflow:ellipsis}
 .csv-row.off .csv-note,.csv-row.off .csv-amt{color:var(--dim)}
 .csv-keep{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding:12px;
   border-radius:var(--radius-sm);background:var(--surface2)}
@@ -2560,3 +2565,6 @@ details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout p
 .informes-link .grow{flex:1;min-width:0}.informes-link .title,.informes-link .detail{display:block}
 .fin-chart-card{padding:16px}
 @media (max-width:360px){.fin-hero.compact,.spend-banner.compact{padding-inline:12px}}
+
+/* Validación: campo marcado hasta que se corrige (markInvalid). */
+[aria-invalid="true"],input[aria-invalid="true"]:focus-visible,select[aria-invalid="true"]:focus-visible,textarea[aria-invalid="true"]:focus-visible{outline:2px solid var(--danger);outline-offset:1px}

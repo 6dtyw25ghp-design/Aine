@@ -344,6 +344,10 @@ function fakeLocalStorage(limit = Infinity) {
 // IndexedDB mínima con la superficie que usa store.js.
 function fakeIndexedDB({ abortWrites = false } = {}) {
   const data = new Map();
+  // IndexedDB real serializa las transacciones readwrite con ámbito
+  // solapado en orden de creación, también entre conexiones/pestañas.
+  let rwActive = false;
+  const rwQueue = [];
   const req = value => {
     const r = { result: value, error: null, onsuccess: null, onerror: null };
     queueMicrotask(() => r.onsuccess?.());
@@ -355,15 +359,15 @@ function fakeIndexedDB({ abortWrites = false } = {}) {
     transaction: (_name, mode) => {
       const writes = new Map(), deletes = new Set();
       const read = k => deletes.has(k) ? undefined : writes.has(k) ? writes.get(k) : data.get(k);
-      const store = {
-        get: k => req(read(k)),
-        put: (v, k) => { writes.set(k, v); deletes.delete(k); return req(k); },
-        delete: k => { writes.delete(k); deletes.add(k); return req(undefined); },
-        getAllKeys: () => req([...new Set([...data.keys(), ...writes.keys()])]
-          .filter(k => !deletes.has(k))),
-      };
+      // Como IndexedDB real: la transacción sigue viva mientras un
+      // onsuccess encole más peticiones; completa al quedarse sin
+      // ninguna pendiente (antes completaba en el primer microtask).
+      let pending = 0, finished = false, active = mode !== 'readwrite';
+      const jobs = [];
       const tx = { objectStore: () => store, oncomplete: null, onerror: null, onabort: null };
-      queueMicrotask(() => {
+      const maybeFinish = () => queueMicrotask(() => {
+        if (finished || !active || pending > 0) return;
+        finished = true;
         if (mode === 'readwrite' && abortWrites) tx.onabort?.();
         else {
           if (mode === 'readwrite') {
@@ -372,7 +376,32 @@ function fakeIndexedDB({ abortWrites = false } = {}) {
           }
           tx.oncomplete?.();
         }
+        if (mode === 'readwrite') { rwActive = false; rwQueue.shift()?.(); }
       });
+      // La petición se ejecuta (y lee) cuando su transacción está
+      // activa, no al crearla: una readwrite encolada ve lo que la
+      // anterior confirmó.
+      const txReq = run => {
+        pending++;
+        const r = { result: undefined, error: null, onsuccess: null, onerror: null };
+        const job = () => queueMicrotask(() => {
+          pending--; r.result = run(); r.onsuccess?.(); maybeFinish();
+        });
+        if (active) job(); else jobs.push(job);
+        return r;
+      };
+      const store = {
+        get: k => txReq(() => read(k)),
+        put: (v, k) => txReq(() => { writes.set(k, v); deletes.delete(k); return k; }),
+        delete: k => txReq(() => { writes.delete(k); deletes.add(k); return undefined; }),
+        getAllKeys: () => txReq(() => [...new Set([...data.keys(), ...writes.keys()])]
+          .filter(k => !deletes.has(k))),
+      };
+      if (mode === 'readwrite') {
+        const start = () => { rwActive = true; active = true;
+          jobs.splice(0).forEach(job => job()); maybeFinish(); };
+        if (rwActive) rwQueue.push(start); else start();
+      } else maybeFinish();
       return tx;
     },
     close() {},
@@ -451,6 +480,29 @@ test('1.2 copias automáticas en IndexedDB: rotan 3 y migran las de localStorage
   assert.deepEqual(rows.map(r => r.text), ['nueva-2', 'nueva-1', 'vieja-1']);
   assert.ok(rows.every(r => typeof r.at === 'string' && r.at));
   assert.equal(store.autoBackupInfo().backend, 'indexedDB');
+});
+
+test('v325 auditoría · rotación IndexedDB entre pestañas no borra la previa de la otra', async () => {
+  globalThis.localStorage = fakeLocalStorage();
+  globalThis.indexedDB = fakeIndexedDB();
+  indexedDB.data.set('slots', [{ at: '2026-12-01T00:00:00.000Z', text: 'base' }]);
+  const { createStore } = await import('../store.js?fase1-idb-pestanas');
+  const mk = () => createStore({ onLocalChange() {}, notify() {},
+    getTab: () => 'hoy', getCalView: () => 'mes' });
+  const tabA = mk(), tabB = mk(); // dos pestañas: cada una con su autoCache
+  await tabA.initAutoBackups(); await tabB.initAutoBackups();
+  await tabB.saveAutoBackup('previa-de-b');
+  // A sigue con la caché vieja ([base]): rotar desde ahí borraba la de B.
+  await tabA.saveAutoBackup('nueva-de-a');
+  assert.deepEqual((await tabA.getAutoBackups()).map(r => r.text),
+    ['nueva-de-a', 'previa-de-b', 'base']);
+  // Y a la vez: la rotación de una no pisa la de la otra.
+  await Promise.all([tabA.saveAutoBackup('a-la-vez-a'),
+    tabB.saveAutoBackup('a-la-vez-b')]);
+  const texts = (await tabB.getAutoBackups()).map(r => r.text);
+  assert.ok(texts.includes('a-la-vez-a') && texts.includes('a-la-vez-b'),
+    JSON.stringify(texts));
+  assert.equal(texts.length, 3);
 });
 
 test('1.2 migración combina copias locales e IndexedDB por fecha y deduplica', async () => {
@@ -710,6 +762,89 @@ test('v321 · transferencia atómica: borrar contra editar nota no crea dinero',
     'provisional es la pareja válida, no la descuadrada');
   assert.ok(r.state.movements.every(m => m.link?.type === 'transfer'),
     'provisional conserva el enlace para decidir');
+});
+
+test('fusión atómica bote/pago: borrar o desapuntar contra editar no descuadra', () => {
+  const clone = x => structuredClone(x);
+  const branch = (base, at, edit) => { const st = clone(base); edit(st);
+    M.stampStateChanges(base, st, at); return st; };
+  const merge = (a, b) => M.mergeStates(clone(a), clone(b), 5000, { baseAt: 1500 });
+
+  // Bote: fila + patas son una unidad, como la pareja de transferencia.
+  const boteBase = baseState();
+  M.upsertBote(boteBase, { date: '2026-12-01', amountCents: 5000,
+    status: 'cobrado', note: 'orig', method: 'efectivo' });
+  M.stampStateChanges(baseState(), boteBase, 1000);
+  const boteDeleted = branch(boteBase, 2000, st => M.deleteBote(st, '2026-12-01'));
+  // Editar solo la nota (campo propio en la fusión) no toca las patas.
+  const boteNote = branch(boteBase, 3000, st => { st.bote[0].note = 'nueva'; });
+  for (const [local, cloud, kept] of [[boteDeleted, boteNote, 0],
+      [boteNote, boteDeleted, 5000]]) {
+    const r = merge(local, cloud);
+    assert.equal(r.conflicts.length, 1, 'bote a medias = conflicto explícito');
+    assert.equal(r.conflicts[0].c, 'bote');
+    assert.equal(M.totalBalance(r.state, '2026-12-10'), kept,
+      'provisional local íntegro o ausente, nunca histórico sin saldo');
+    assert.equal(M.monthSummary(r.state, '2026-12', '2026-12-10').entra, kept);
+    if (kept) assert.equal(r.state.bote[0].historical, false);
+  }
+  // Editar el importe reconstruye las patas con ids que el borrado
+  // concurrente no conoce: no puede quedar un ingreso suelto.
+  const boteAmount = branch(boteBase, 2000, st => M.moveBote(st, '2026-12-01',
+    { date: '2026-12-01', amountCents: 7000, status: 'cobrado',
+      note: 'orig', method: 'efectivo' }));
+  const boteDeletedLate = branch(boteBase, 3000,
+    st => M.deleteBote(st, '2026-12-01'));
+  for (const [local, cloud, kept] of [[boteAmount, boteDeletedLate, 7000],
+      [boteDeletedLate, boteAmount, 0]]) {
+    const r = merge(local, cloud);
+    assert.equal(r.conflicts.length, 1, 'pata sin bote = conflicto explícito');
+    assert.equal(r.conflicts[0].c, 'bote');
+    assert.equal(M.totalBalance(r.state, '2026-12-10'), kept);
+    assert.equal(r.state.movements.length, kept ? 1 : 0,
+      'provisional local íntegro o ausente, sin ingreso suelto');
+    if (kept) assert.equal(r.state.movements[0].link?.type, 'bote');
+  }
+
+  // Pago apuntado: entrada (paidPeriods/paidMovementId) + movimiento
+  // son una unidad. Desapuntar contra editar la nota del movimiento
+  // no puede dejar el gasto vivo y el pago pendiente a la vez
+  // («Puedes gastar» lo descontaba dos veces).
+  for (const kind of ['recurring', 'scheduled']) {
+    const payBase = baseState();
+    payBase.accounts[1].openingCents = 100000;
+    if (kind === 'recurring') {
+      payBase.recurring.push({ id: 'rec1', name: 'Coche', amountCents: 10000,
+        accountId: 'banco', category: 'Casa', kind: 'gasto', day: 5,
+        everyMonths: 1, createdAt: '2026-12-01', endDate: '2026-12-31',
+        paidPeriods: {} });
+      M.payRecurring(payBase, 'rec1', '2026-12');
+    } else {
+      payBase.scheduled.push({ id: 'sch1', name: 'Taller', amountCents: 10000,
+        accountId: 'banco', category: 'Casa', kind: 'gasto',
+        date: '2026-12-05', paidMovementId: null });
+      M.payScheduled(payBase, 'sch1');
+    }
+    M.stampStateChanges(baseState(), payBase, 1000);
+    const unpaid = branch(payBase, 2000, st => kind === 'recurring'
+      ? M.unpayRecurring(st, 'rec1', '2026-12') : M.unpayScheduled(st, 'sch1'));
+    const payNote = branch(payBase, 3000,
+      st => { st.movements[0].note = 'nota nueva'; });
+    for (const [local, cloud, paid] of [[unpaid, payNote, false],
+        [payNote, unpaid, true]]) {
+      const r = merge(local, cloud);
+      assert.equal(r.conflicts.length, 1, `${kind} a medias = conflicto`);
+      assert.equal(r.conflicts[0].c, kind);
+      const row = r.state[kind][0];
+      assert.equal(kind === 'recurring'
+        ? !!row.paidPeriods?.['2026-12'] : !!row.paidMovementId, paid,
+        'provisional local: apuntado entero o desapuntado entero');
+      assert.equal(r.state.movements.length, paid ? 1 : 0);
+      if (paid) assert.equal(r.state.movements[0].note, 'nota nueva');
+      assert.equal(M.forecast(r.state, '2026-12-01').puedesGastar, 90000,
+        'Puedes gastar descuenta el pago una sola vez');
+    }
+  }
 });
 
 test('3.2 guardar sella updatedAt, crea tombstones y la copia los conserva', () => {
@@ -1289,7 +1424,7 @@ test('5 código: migraciones fuera del modelo y presupuestos medidos', async () 
   // (paidPeriods/skippedPeriods/scheduled/bote y ajustes por entrada)
   // vive en model.js junto a mergeStates; extraerla a otro módulo
   // tocaría grafo de imports, ASSETS y dist sin ganar seguridad.
-  assert.ok(modelLines < 3550, // v316: +cabeceras/imports de la división
+  assert.ok(modelLines < 3600, // v316: +cabeceras/imports; fusión atómica bote/pago: 3550 -> 3600
      `model.js ${modelLines} líneas`);
   const mig = await import(plano ? '../migrations.js' : '../js/migrations.js');
   assert.equal(typeof mig.importLegacy, 'function');
@@ -2014,8 +2149,8 @@ test('v196 · vistas con datos hostiles: el payload nunca sale sin escapar', asy
 });
 
 test('v196 · versión aine-v196 y módulos nuevos en ASSETS + modulepreload', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
   for (const mod of ['ui-state.js', 'render-restore.js']) {
     assert.ok(servedJs().includes(mod), `${mod} en ASSETS de sw.js`);
     assert.match(read('index.html'),
@@ -2743,9 +2878,9 @@ test('v226/v253 C3: SUPABASE.md documenta producción; C2 pendiente y C5 activad
 });
 
 test('v226 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -2789,9 +2924,9 @@ test('v247 el alta pide redirect_to a la página actual', async () => {
 });
 
 test('v247 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -3486,6 +3621,47 @@ test('v325 auditoría · logout en otra pestaña y login en esta conserva la int
   assert.match(made.sheets.at(-1).html, /Desbloquear/);
 });
 
+test('v325 auditoría · intención E2E vieja con nube movida desde la base pide decisión', async () => {
+  const pass = 'frase de prueba larga';
+  const recovery = 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ';
+  const local = stateWith('local');
+  const envelope = await encryptState(clone(local), pass, recovery);
+  const { createPassphraseVerifier } = await import('../crypto.js');
+  // Activación quedó pendiente y, mientras, otro aparato subió datos
+  // nuevos en claro: la nube se movió desde la base conocida. Antes
+  // se fusionaba y se cifraba en silencio, ganando la intención vieja.
+  const made = makeSync({
+    meta: { userId: 'u1', e2e: true, pendingEncryptUpload: true,
+      pendingE2ERecovery: envelope.rec,
+      pendingE2EVerifier: await createPassphraseVerifier(pass),
+      lastSyncedAt: CLOUD_MS - 86400000, dirty: true, localUpdatedAt: 5 },
+    cloudData: stateWith('cloud'), local,
+  });
+  await made.ui.runSync('manual');
+  const unlock = bindLast(made.sheets);
+  unlock.querySelector('#e2e-secret').value = pass;
+  unlock.querySelector('#e2e-unlock-go').onclick();
+  for (let i = 0; i < 100 &&
+    !/¿Qué datos mandan\?/.test(made.sheets.at(-1)?.html || ''); i++)
+    await sleep(50);
+  assert.match(made.sheets.at(-1).html, /¿Qué datos mandan\?/,
+    'hoja de decisión, no fusión+cifrado en silencio');
+  assert.match(made.sheets.at(-1).html, /cifrado quedó pendiente/);
+  assert.deepEqual(made.writes(), [], 'nada sube antes de decidir');
+  assert.equal(made.ui.syncMeta().pendingEncryptUpload, true);
+  // Elegir la nube conserva sus datos y solo entonces se aplica el
+  // formato pendiente sobre ellos.
+  const sheet = bindLast(made.sheets);
+  await sheet.querySelector('#sync-choose-cloud').onclick();
+  for (let i = 0; i < 100 && !made.writes().length; i++) await sleep(50);
+  assert.equal(made.writes().length, 1);
+  assert.ok(isEncryptedData(made.writes()[0].body.data));
+  assert.deepEqual(made.writes()[0].body.data.rec, envelope.rec);
+  assert.equal((await decryptState(made.writes()[0].body.data, pass))
+    .movements[0].id, 'cloud', 'manda la nube elegida, cifrada después');
+  assert.equal(made.ui.syncMeta().pendingEncryptUpload, false);
+});
+
 test('v325 auditoría · importar marca la decisión antes de sustituir el estado', () => {
   const misc = __imp3(new URL('../sheets-misc.js', import.meta.url), 'utf8');
   const begin = misc.indexOf("markImportedState?.('begin')");
@@ -3666,7 +3842,7 @@ test('v251 P3-28 · PRUEBAS-MANUALES fiel al estado actual', () => {
   assert.match(doc, /adopta la última|la última guardada manda|manda la última/);
   assert.match(doc, /VoiceOver/);
   assert.match(doc, /WebKit/);
-  assert.match(doc, /aine-v325/); // v272: manuales al día
+  assert.match(doc, /aine-v326/); // v272: manuales al día
 });
 
 test('v251 P3-29 · TypeScript unificado y despliegue tras E2E en docs/', () => {
@@ -4194,9 +4370,9 @@ test('v289 título · app sincroniza al scroll y al repintar', () => {
 });
 
 test('v289 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });

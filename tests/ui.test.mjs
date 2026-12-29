@@ -130,7 +130,7 @@ test('[texto] auditoría interfaz: foco, historial y gestos cancelados', () => {
   assert.match(app, /sheetHistoryOpen/);
   assert.match(app, /function chainSheet/);
   assert.doesNotMatch(app, /setTimeout\(fn, 285\)/);
-  assert.match(app, /!sheet\.contains\(ae\) \|\| ae\.tabIndex < 0/); // trampa si el foco escapó
+  assert.match(app, /!sheet\.contains\(ae\) && ae !== toastBtn/); // trampa si el foco escapó (toast dentro)
   assert.match(app, /e\.type === 'pointercancel'\) dx = baseDx/); // swipe cancelado vuelve
   assert.match(app, /e\.type !== 'touchcancel'/); // swipe de mes cancelado no cambia de mes
   assert.match(app, /addEventListener\('resize'/); // cápsula/pastillas al rotar

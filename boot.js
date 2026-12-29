@@ -70,7 +70,7 @@
   var showRescue = function () {
     var app = document.getElementById('app');
     if (!app || app.innerHTML) return;
-    app.innerHTML = '<section class="boot-card">'
+    app.innerHTML = '<section class="boot-card" data-rescue="1">'
       + '<h2>Áine no ha podido arrancar</h2>'
       + '<p>Tus datos guardados no se han tocado. Exporta el texto crudo tal cual está en este aparato o recarga.</p>'
       + '<button id="boot-export" class="boot-btn">Exportar datos crudos</button> '

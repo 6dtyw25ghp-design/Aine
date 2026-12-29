@@ -1,7 +1,30 @@
 // Hojas del día. Factory: estado fresco con getState(), nunca capturado.
 import * as M from './model.js';
-import { $, esc, fmtDate, capFirst, icon } from './util.js';
+import { $, esc, fmtDate, capFirst, icon, markInvalid } from './util.js';
 import { TYPE_LABEL, isPlannedOff, typeLabelFor } from './constants.js';
+
+// Inicio=fin no es un turno de 24 h (el modelo lo cuenta 0) y un
+// descanso mayor que el turno deja la bolsa en negativo fantasma.
+// Turno ya validaba el descanso pero contaba inicio=fin como 1440;
+// Cerrar el día no validaba ninguno de los dos.
+/** @param {{start?:string,end?:string,start2?:string,end2?:string,shiftMode?:string,breakMinutes?:number}} [o] */
+export function shiftTimeProblem({ start, end, start2, end2, shiftMode, breakMinutes } = {}) {
+  const partido = shiftMode === 'partido';
+  if (start && end && start === end) return 'equal';
+  if (partido && start2 && end2 && start2 === end2) return 'equal';
+  const gross = M.shiftMinutes({ start, end, start2, end2, shiftMode, breakMinutes: 0 });
+  if ((Number(breakMinutes) || 0) > gross) return 'break';
+  return null;
+}
+const timeProblemToast = (toast, sheet, problem, ids) => {
+  if (problem === 'equal') {
+    toast('Inicio y fin son la misma hora: revisa el turno, no es un turno de 24 h.', null, { kind: 'error' });
+    markInvalid($(`#${$(`#${ids.start}`, sheet)?.value === $(`#${ids.end}`, sheet)?.value ? ids.end : ids.end2}`, sheet));
+  } else {
+    toast('El descanso es mayor que el turno: revisa las horas.', null, { kind: 'error' });
+    markInvalid($(`#${ids.break}`, sheet));
+  }
+};
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsDia(ctx) {
@@ -73,8 +96,8 @@ export function createSheetsDia(ctx) {
         const date = $('#h-date', sheet).value;
         // Mandan los minutos ya redondeados (v199): 0,0001 h no guarda un 0.
         const minutes = Number.isFinite(v) ? Math.round(v * 60) : NaN;
-        if (!minutes || Math.abs(minutes) > 744 * 60) { toast('Importe de horas no válido.', null, { kind: 'error' }); return; }
-        if (!M.isDateStr(date)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
+        if (!minutes || Math.abs(minutes) > 744 * 60) { toast('Importe de horas no válido.', null, { kind: 'error' }); markInvalid(amount); return; }
+        if (!M.isDateStr(date)) { toast('Fecha no válida.', null, { kind: 'error' }); markInvalid($('#h-date', sheet)); return; }
         // La fila se rebusca por id (v199): si el estado se reasignó con
         // la hoja abierta, escribir en la capturada no guardaba nada.
         if (existing && !getState().hora.some(h => h.id === existing.id)) {
@@ -124,14 +147,14 @@ export function createSheetsDia(ctx) {
         const d = $('#b-date', sheet).value;
         // Pendiente puede ir sin importe: aún no sabes cuánto te darán.
         const cents = amount.cents() ?? (pending ? 0 : null);
-        if (!M.isDateStr(d) || cents === null || cents < 0 || (!pending && cents <= 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(d) || cents === null || cents < 0 || (!pending && cents <= 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); markInvalid(!M.isDateStr(d) ? $('#b-date', sheet) : $('#b-display', sheet)?.parentElement); return; }
         // v283: también sin bote de origen — cambiar la fecha a un día
         // con bote lo sobrescribía en silencio (saldo incluido).
         if (getState().bote.some(b => b.date === d) && !(existing && d === date)) {
           toast('Ese día ya tiene bote: edítalo o bórralo antes de apuntar este.', null, { kind: 'error' }); return;
         }
         const cashCents = method === 'mixto' ? M.parseEUR($('#b-cash', sheet).value) : null;
-        if (method === 'mixto' && (cashCents === null || cashCents < 0 || cashCents > cents)) { toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return; }
+        if (method === 'mixto' && (cashCents === null || cashCents < 0 || cashCents > cents)) { toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); markInvalid($('#b-cash', sheet)); return; }
         dispatch({ msg: 'Bote apuntado.', mutate: () => {
           const data = { date: d, amountCents: cents, status: pending ? 'pendiente' : 'cobrado',
             method, cashCents, note: $('#b-note', sheet).value.trim() };
@@ -207,7 +230,7 @@ export function createSheetsDia(ctx) {
       });
       $('#s-save', sheet).onclick = () => {
         const d = $('#s-date', sheet).value;
-        if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); markInvalid($('#s-date', sheet)); return; }
         const withTime = type === 'trabajado' || type === 'previsto';
         if (getState().bote.some(b => b.date === d) && type !== 'trabajado') {
           toast('Ese día tiene bote y queda como trabajado: elige Trabajado o borra el bote antes.', null, { kind: 'error' }); return;
@@ -219,16 +242,12 @@ export function createSheetsDia(ctx) {
           toast('Este día tiene bote: su marca de trabajado no se puede mover.', null, { kind: 'error' }); return;
         }
         const breakMinutes = Math.min(720, Math.max(0, parseInt($('#s-break', sheet).value, 10) || 0));
-        if (withTime && breakMinutes > 0) {
-          const mins = (a, b) => { const [ah, am] = String(a || '').split(':').map(Number);
-            const [bh, bm] = String(b || '').split(':').map(Number);
-            if (![ah, am, bh, bm].every(Number.isFinite)) return 0;
-            const d = (bh * 60 + bm) - (ah * 60 + am); return d > 0 ? d : d + 1440; };
-          const tramo = mins($('#s-start', sheet).value, $('#s-end', sheet).value) +
-            (shiftMode === 'partido' ? mins($('#s-start2', sheet).value, $('#s-end2', sheet).value) : 0);
-          if (breakMinutes > tramo) {
-            toast('El descanso es mayor que el turno: revisa las horas.', null, { kind: 'error' }); return;
-          }
+        if (withTime) {
+          const problem = shiftTimeProblem({ start: $('#s-start', sheet).value,
+            end: $('#s-end', sheet).value, start2: $('#s-start2', sheet).value,
+            end2: $('#s-end2', sheet).value, shiftMode, breakMinutes });
+          if (problem) { timeProblemToast(toast, sheet, problem,
+            { start: 's-start', end: 's-end', end2: 's-end2', break: 's-break' }); return; }
         }
         dispatch({ msg: 'Día apuntado.', mutate: () => {
           getState().shifts = getState().shifts.filter(s => s.date !== d && s.date !== date);
@@ -346,18 +365,26 @@ export function createSheetsDia(ctx) {
       });
       $('#c-save', sheet).onclick = () => {
         const d = $('#c-date', sheet).value;
-        if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(d)) { toast('Fecha no válida.', null, { kind: 'error' }); markInvalid($('#c-date', sheet)); return; }
         const bote = amount.entered() ? amount.cents() : null;
         const expenseRaw = $('#c-expense', sheet).value.trim();
         const expense = M.parseEUR(expenseRaw);
         // Texto tecleado que no es un importe válido no se traga (v199):
         // antes «abc» o «-5» cerraban el día ignorando el gasto.
         if (expenseRaw && (expense === null || expense < 0)) {
-          toast('Revisa el gasto del día: pon un importe o déjalo vacío.', null, { kind: 'error' }); return;
+          toast('Revisa el gasto del día: pon un importe o déjalo vacío.', null, { kind: 'error' }); markInvalid($('#c-expense', sheet)); return;
         }
         const cashCents = method === 'mixto' && bote !== null ? M.parseEUR($('#c-cash', sheet).value) : null;
         if (method === 'mixto' && bote !== null && bote > 0 && (cashCents === null || cashCents < 0 || cashCents > bote)) {
-          toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); return;
+          toast('Revisa cuánto va en efectivo.', null, { kind: 'error' }); markInvalid($('#c-cash', sheet)); return;
+        }
+        if (worked) {
+          const problem = shiftTimeProblem({ start: $('#c-start', sheet).value,
+            end: $('#c-end', sheet).value, start2: $('#c-start2', sheet).value,
+            end2: $('#c-end2', sheet).value, shiftMode,
+            breakMinutes: parseInt($('#c-break', sheet).value, 10) || 0 });
+          if (problem) { timeProblemToast(toast, sheet, problem,
+            { start: 'c-start', end: 'c-end', end2: 'c-end2', break: 'c-break' }); return; }
         }
         if (!worked && bote > 0) { toast('Con bote, el día queda como trabajado: activa «¿Has trabajado?» o quita el bote.', null, { kind: 'error' }); return; }
         if (!worked && getState().bote.some(b => b.date === d)) {

@@ -1629,8 +1629,8 @@ test('v204/v205/v253: C2 sin activar, C5 activado; C3 ya en schema.sql', () => {
   // cerrado tras la variable, copia documentada en docs/.
   assert.ok(read('.github/workflows/pages.yml').includes('AINE_PAGES_ACTIONS'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
 });
 
 });
@@ -1713,8 +1713,8 @@ test('v205/v253: C2 sin activar, C5 activado, C3 activado; versión aine-v301', 
     assert.ok(!read(f).includes('bloque-c'), `${f} no importa la propuesta`);
   assert.ok(read('schema.sql').includes('force row level security'));
   assert.ok(read('docs/pages-workflow.yml').includes('AINE_PAGES_ACTIONS'));
-  assert.match(read('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v325'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v326'/);
 });
 
 });
@@ -1937,9 +1937,9 @@ test('v214 · Finanzas: «Puedes gastar» sustituye a «Entre todas tus cuentas�
 });
 
 test('v214 · versión y caché aine-v214', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -2027,9 +2027,9 @@ test('v215 · CSS nativo y texto grande: importes acotados por ancho', () => {
 });
 
 test('v215 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -2369,9 +2369,9 @@ test('v249 P1-12 · fecha efectiva: comparación y ajuste de cuenta usan el día
 });
 
 test('v249 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -2781,9 +2781,9 @@ test('v256-3 · Finanzas pinta apartado Ingresos con mes, año y totales', () =>
   assert.match(html, /pendiente de cobrar/);
 });
 test('v256-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -2924,9 +2924,9 @@ test('v257-7 · Finanzas pinta resumen completo con progreso accesible', () => {
   assert.ok(html.includes(M.fmtEUR(149500 - 32735)), 'neto del mes');
 });
 test('v257-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -3034,9 +3034,9 @@ test('v258-6 · CSS v258: tiles acotados y rejilla de meses a ancho completo', (
 });
 
 test('v258-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -3215,9 +3215,9 @@ test('v261-9 · CSS v261: tiles cqw, rejilla Añadir y respuesta del botón cent
 });
 
 test('v261-10 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -3332,8 +3332,8 @@ test('v271-6 · vacUsedCount no cuenta vacaciones con bote (como la bolsa)', () 
 });
 
 test('v271-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -3497,8 +3497,8 @@ test('v273-8 · reimport del CSV propio conserva cuenta, categoría y transferen
 });
 
 test('v273-9 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v325'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v325$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v326'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v326$/m);
 });
 
 });
@@ -4018,7 +4018,7 @@ test('v298 movimiento iOS sin Pixel/Material',()=>{
 test('v298 pestañas iOS sin escala/fade Material',()=>{
  assert.doesNotMatch(read('app.js'),/scale\(\.92\).*delay:90|tab-switching/);
 });
-test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v325/);assert.match(read('sw.js'),/aine-v325/);});
+test('v298 versión',()=>{assert.match(read('constants.js'),/aine-v326/);assert.match(read('sw.js'),/aine-v326/);});
 test('v298 import bote gasto no se convierte en ingreso ni pisa bote',()=>{
  const st=M.emptyState();
  const item={include:true,status:'new',date:'2026-12-20',kind:'gasto',amountCents:5000,accountId:'efectivo',category:'Bote',note:'',csvType:'bote'};
@@ -4074,14 +4074,19 @@ test('v300 · borrar pago contra editar su movimiento: dinero suelto', () => {
   assert.equal(r.state.movements[0].link, null);
 });
 
-test('v300 · desapuntar contra editar movimiento: dinero suelto', () => {
+test('v300 · desapuntar contra editar movimiento: conflicto atómico', () => {
+  // Antes quedaba el gasto suelto y el pago pendiente a la vez
+  // («Puedes gastar» lo descontaba dos veces); ahora, como la
+  // transferencia v321, es conflicto y el provisional es lo local
+  // íntegro: desapuntado entero, sin movimiento.
   const b = base();
   const a = device(b, 2000, st => M.unpayRecurring(st, 'r1', '2026-12'));
   const c = device(b, 3000, st => { st.movements[0].note = 'editado'; });
   const r = M.mergeStates(clone(a), clone(c), 10000, { baseAt: 1500 });
+  assert.equal(r.conflicts.length, 1);
+  assert.equal(r.conflicts[0].c, 'recurring');
   assert.equal(r.state.recurring[0].paidPeriods['2026-12'], undefined);
-  assert.equal(r.state.movements.length, 1);
-  assert.equal(r.state.movements[0].link, null);
+  assert.equal(r.state.movements.length, 0);
 });
 
 test('v300 · ancla borrada no resucita desde aparato viejo', () => {
@@ -4398,6 +4403,36 @@ test('M2 · mover bote contra edición en fecha vieja: conflicto sin duplicar', 
   assert.ok(merged.conflicts.some(c => c.c === 'bote'), JSON.stringify(merged.conflicts));
   assert.equal(merged.state.bote.length, 1);
   assert.equal(M.boteInRange(merged.state, '2026-12-01', '2026-12-31').totalCents, 5000);
+});
+
+test('v325 auditoría · mover turno contra edición en fecha vieja: conflicto sin duplicar', () => {
+  const shift = (date, start, at) => ({ id: 'shift-1', date, type: 'trabajado',
+    start, end: '17:00', shiftMode: 'seguido', start2: null, end2: null,
+    breakMinutes: 0, note: '', updatedAt: at });
+  // Local mueve 01→02 (tombstone de la fecha vieja a las 300); la nube
+  // edita el turno en la fecha vieja después (400): antes quedaban
+  // los dos turnos, uno por fecha, con el mismo id.
+  const local = base();
+  local.shifts.push(shift('2026-12-02', '09:00', 300));
+  local.tombstones = [{ c: 'shifts', id: '2026-12-01', at: 300 }];
+  const cloud = base();
+  cloud.shifts.push(shift('2026-12-01', '10:00', 400));
+  const merged = M.mergeStates(local, cloud, 1000, { baseAt: 50 });
+  assert.ok(merged.conflicts.some(c => c.c === 'shifts'),
+    JSON.stringify(merged.conflicts));
+  assert.deepEqual(merged.state.shifts.map(x => x.date), ['2026-12-02'],
+    'provisional solo lo local: no duplica');
+  // Al revés (la nube mueve, local edita la fecha vieja después):
+  // mismo conflicto y provisional solo lo local.
+  const local2 = base();
+  local2.shifts.push(shift('2026-12-01', '10:00', 400));
+  const cloud2 = base();
+  cloud2.shifts.push(shift('2026-12-02', '09:00', 300));
+  cloud2.tombstones = [{ c: 'shifts', id: '2026-12-01', at: 300 }];
+  const merged2 = M.mergeStates(local2, cloud2, 1000, { baseAt: 50 });
+  assert.ok(merged2.conflicts.some(c => c.c === 'shifts'),
+    JSON.stringify(merged2.conflicts));
+  assert.deepEqual(merged2.state.shifts.map(x => x.date), ['2026-12-01']);
 });
 
 test('M1 · canónico sin Efectivo y con huérfano: no inventa ni remapea', () => {

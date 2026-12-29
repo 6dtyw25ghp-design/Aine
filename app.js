@@ -352,7 +352,8 @@ const showRescue = createShowRescue({ exportRawText, safeGet, STORE_KEY, LEGACY_
 function render() { if (document.querySelector('.sheet:not(.closing)')) return; // guardar no repinta antes de cerrar
   // Clickjacking (v203 B5): boot.js ya pintó el aviso de marco.
   if (/** @type {import('./types.js').AineWindow} */ (window).__aineFramed) return;
-  try { renderInner(); /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
+  try { renderInner(); document.querySelector('#app > [data-rescue]')?.remove();
+    /** @type {import('./types.js').AineWindow} */ (window).__aineBooted = true; clearTimeout(/** @type {import('./types.js').AineWindow} */ (window).__aineBootTimer); }
   catch (err) { console.error(err); recordError(err, 'render'); showRescue(err); }
 }
 let lastPageKey = '';
@@ -628,13 +629,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') {
     const sheet = $('.sheet');
     if (!sheet) return;
-    const focusables = [.../** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (sheet.querySelectorAll('button,input,select,textarea,summary,[tabindex]'))]
-      .filter(el => !el.disabled && el.tabIndex >= 0 &&
-        (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null));
+    const toastBtn = /** @type {(HTMLElement & {disabled?: boolean})|null} */ (document.querySelector('#toast-root button')); // en el ciclo Tab
+    const focusables = [.../** @type {NodeListOf<HTMLElement & {disabled?: boolean}>} */ (sheet.querySelectorAll('button,input,select,textarea,summary,[tabindex]')), ...(toastBtn ? [toastBtn] : [])]
+      .filter(el => !el.disabled && el.tabIndex >= 0 && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null));
     if (!focusables.length) return;
     const first = focusables[0], last = focusables[focusables.length - 1];
     const ae = /** @type {HTMLElement|null} */ (document.activeElement);
-    if (!sheet.contains(ae) || ae.tabIndex < 0) {
+    if ((!sheet.contains(ae) && ae !== toastBtn) || ae.tabIndex < 0) {
       e.preventDefault(); (e.shiftKey ? last : first).focus();
     } else if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
@@ -796,18 +797,26 @@ document.addEventListener('visibilitychange', () => {
 });
 if (!framed && corrupt.raw) toast('Tus datos guardados están dañados y no se ha sobrescrito nada: revisa el aviso en Hoy o en Ajustes.', null, { kind: 'error', duration: 8000 });
 if (!framed && 'serviceWorker' in navigator) {
-  let swUpdating = false, swReloaded = false;
+  let swUpdating = false, swReloaded = false, lastOfferAt = 0;
+  // Con hoja abierta hay tecleado: ni ofrecer ni recargar tirándolo.
+  let pendingSwWorker = null, swRetryTimer = 0;
+  const sheetOpenForSw = () => !!document.querySelector('.sheet:not(.closing)');
+  const scheduleSwRetry = () => { if (!swRetryTimer) swRetryTimer = setTimeout(() => { swRetryTimer = 0; if (pendingSwWorker) offerUpdate(pendingSwWorker); }, 4000); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (swUpdating && !swReloaded) { swReloaded = true; location.reload(); }
+    if (!swUpdating || swReloaded) return;
+    if (!sheetOpenForSw()) { swReloaded = true; location.reload(); return; }
+    const wait = setInterval(() => { if (sheetOpenForSw() || swReloaded) return;
+      clearInterval(wait); swReloaded = true; location.reload(); }, 1000);
   });
-  let lastOfferAt = 0;
   const offerUpdate = worker => {
     if (!worker) return;
-    lastOfferAt = Date.now();
-    toast('Nueva versión de Áine lista.', () => {
-      swUpdating = true;
-      worker.postMessage({ type: 'SKIP_WAITING' });
-      return false;
+    if (sheetOpenForSw()) { pendingSwWorker = worker; scheduleSwRetry(); return; }
+    pendingSwWorker = null; lastOfferAt = Date.now(); toast('Nueva versión de Áine lista.', () => {
+      if (sheetOpenForSw()) { pendingSwWorker = worker; scheduleSwRetry();
+        setTimeout(() => toast('Actualización lista: te la ofrezco al cerrar esta hoja, sin perder lo tecleado.',
+          null, { kind: 'info', duration: 6000, keepUndo: true, noRender: true }), 50);
+        return false; }
+      swUpdating = true; worker.postMessage({ type: 'SKIP_WAITING' }); return false;
     }, { kind: 'info', actionLabel: 'Actualizar', duration: 30000, keepUndo: true, noRender: true });
   };
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {

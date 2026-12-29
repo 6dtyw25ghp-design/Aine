@@ -148,7 +148,14 @@ export function createSheetsMisc(ctx) {
             else if (b.dataset.go === 'day') { setCalMonth(b.dataset.date.slice(0, 7)); setTab('calendario'); render(); openDaySheet(b.dataset.date); }
             // v249 (P1-6): las categorías viven en Finanzas (#fin-categorias),
             // no en Ajustes raíz; se abre con el tipo de la categoría tocada.
-            else if (b.dataset.go === 'categoria') { setCatKind(b.dataset.kind); setTab('finanzas', 'fin-categorias'); render(); }
+            else if (b.dataset.go === 'categoria') { setCatKind(b.dataset.kind); setTab('finanzas', 'fin-categorias'); render();
+              // Sin hoja destino: el foco va a Categorías al terminar
+              // de cerrar Buscar (chainSheet ejecuta lo devuelto);
+              // antes volvía al botón Buscar y Tab empezaba de cero.
+              return () => { const target = /** @type {HTMLElement|null} */ (document.querySelector(
+                  '#app > .page.active-page #fin-categorias > summary')
+                  || document.querySelector('#fin-categorias > summary'));
+                target?.focus({ preventScroll: true }); }; }
           });
         });
       };

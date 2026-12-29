@@ -2145,24 +2145,30 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
   // edición en la fecha vieja. Sin tombstone que lo resuelva es
   // conflicto explícito y provisionalmente queda solo lo local (con
   // sus patas): conservar ambas filas duplicaba importe/estadísticas.
-  const movedBoteConflicts = [];
-  {
-    const cloudById = new Map((C.bote || []).map(b => [String(b.id), b]));
-    for (const l of L.bote || []) {
+  // v325: igual con turnos (identidad por fecha al fusionar, id al
+  // mover): mover un turno contra editarlo en la fecha vieja tras el
+  // movimiento dejaba dos turnos con el mismo id, uno por fecha.
+  const movedConflicts = { bote: [], shifts: [] };
+  for (const c of ['bote', 'shifts']) {
+    const cloudById = new Map((C[c] || []).filter(r => r?.id != null)
+      .map(r => [String(r.id), r]));
+    for (const l of L[c] || []) {
+      if (l?.id == null) continue;
       const cl = cloudById.get(String(l.id));
       if (!cl || cl.date === l.date) continue;
       const resolved = row => {
-        const keys = ['bote:' + row.date, 'bote:' + row.id];
+        const keys = [c + ':' + row.date, c + ':' + row.id];
         return keys.some(k => tombMeta.has(k) &&
           (!rowMeta.has(row) || cmpStamp(tombMeta.get(k), rowMeta.get(row)) >= 0));
       };
       if (resolved(l) || resolved(cl)) continue;
-      movedBoteConflicts.push({ id: String(l.id), local: l, cloud: cl });
-      conflicts.push({ c: 'bote', id: String(l.id), local: l, cloud: cl });
+      movedConflicts[c].push({ id: String(l.id), local: l, cloud: cl });
+      conflicts.push({ c, id: String(l.id), local: l, cloud: cl });
     }
   }
-  const movedCloudDates = new Set(movedBoteConflicts.map(x => x.cloud.date));
-  const movedCloudLegIds = new Set(movedBoteConflicts.flatMap(x =>
+  const movedCloudDates = { bote: new Set(movedConflicts.bote.map(x => x.cloud.date)),
+    shifts: new Set(movedConflicts.shifts.map(x => x.cloud.date)) };
+  const movedCloudLegIds = new Set(movedConflicts.bote.flatMap(x =>
     [...(x.cloud.movementIds || []), ...(x.cloud.movementId ? [x.cloud.movementId] : [])]
       .map(String)));
   for (const c of MERGE_COLLECTIONS) {
@@ -2195,7 +2201,7 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
         }
       } else if (cl) { winner = cl; fromCloud = true; } else winner = l;
       if (!winner) continue;
-      if (c === 'bote' && !l && movedCloudDates.has(key)) continue; // M2 provisional local
+      if (!l && movedCloudDates[c]?.has(key)) continue; // M2 provisional local
       // Borrado posterior (o fila legada sin marca frente a tombstone):
       // la fila no resucita. Edición posterior al borrado: se queda.
       const tombKey = tomb.has(c + ':' + key) ? c + ':' + key
@@ -2528,13 +2534,87 @@ export function mergeStates(local, cloud, now = Date.now(), { baseAt = 0 } = {})
       }
     }
   }
+  // Bote (fila + patas) y pago apuntado (entrada + movimiento) también
+  // son unidades atómicas, como la transferencia: borrar el bote contra
+  // editar su nota resucitaba un histórico sin saldo; editar su importe
+  // (patas nuevas que el borrado no conoce) contra borrarlo dejaba un
+  // ingreso suelto; y desapuntar un pago contra editar la nota de su
+  // movimiento lo descontaba dos veces en «Puedes gastar». Unidad a
+  // medias con un lado válido: conflicto y provisional local íntegro (o
+  // el lado válido si lo local ya venía a medias); si ya está en
+  // conflicto, manda ese provisional. Borrar un pago sí suelta el dinero
+  // a propósito (deletePayment, v300): sin fila no hay pendiente doble.
+  {
+    const sameMoney = (a, b) => a.amountCents === b.amountCents && a.kind === b.kind && String(a.accountId) === String(b.accountId);
+    const boteUnit = (S, date) => { const row = (S.bote || []).find(b => b?.date === date) || null;
+      const refIds = new Set([...(row?.movementIds || []), ...(row?.movementId ? [row.movementId] : [])].map(String));
+      const ids = new Set((S.bote || []).map(b => String(b.id)));
+      const legs = (S.movements || []).filter(m => refIds.has(String(m.id)) || (m?.link?.type === 'bote' &&
+        (row ? String(m.link.id) === String(row.id) : m.date === date && !ids.has(String(m.link.id)))));
+      return { row, legs, refIds }; };
+    // Patas no referenciadas con las referenciadas sumando el importe
+    // están superadas (núcleo perdedor): las poda el bloque siguiente.
+    const validBote = ({ row, legs, refIds }) => { if (!row) return !legs.length;
+      const ref = legs.filter(m => refIds.has(String(m.id)));
+      if (row.status === 'pendiente' || !(row.amountCents > 0)) return !legs.length;
+      if (!ref.length) return !!(row.historical || row.incomeOff) && !legs.length;
+      return ref.length === refIds.size && ref.every(m => m.kind === 'ingreso' && m.date === row.date) &&
+        ref.reduce((sum, m) => sum + m.amountCents, 0) === row.amountCents; };
+    const dates = new Set(); for (const S of [L, C, out]) {
+      for (const b of S.bote || []) if (b?.date) dates.add(b.date);
+      for (const m of S.movements || []) if (m?.link?.type === 'bote' && m.date) dates.add(m.date); }
+    for (const date of dates) { const lU = boteUnit(L, date), cU = boteUnit(C, date), oU = boteUnit(out, date);
+      if (validBote(oU) || (!validBote(lU) && !validBote(cU)) || conflicts.some(x => x.c === 'bote' &&
+        [date, lU.row?.id, cU.row?.id].some(id => id != null && String(x.id) === String(id)))) continue;
+      conflicts.push({ c: 'bote', id: date, local: lU.row, cloud: cU.row });
+      const prov = validBote(lU) ? lU : cU;
+      const legIds = new Set([...lU.legs, ...cU.legs, ...oU.legs].map(m => String(m.id)));
+      out.bote = (out.bote || []).filter(b => b?.date !== date);
+      if (prov.row) out.bote.push(cloneJSON(prov.row));
+      out.movements = (out.movements || []).filter(m => !legIds.has(String(m.id)));
+      for (const leg of prov.legs) out.movements.push(cloneJSON(leg)); }
+    const payUnit = (S, type, id, period) => { const row = (S[type] || []).find(r => String(r.id) === String(id)) || null;
+      const mid = row ? (type === 'recurring' ? row.paidPeriods?.[period] : row.paidMovementId) : null;
+      const legs = (S.movements || []).filter(m => (mid && String(m.id) === String(mid)) ||
+        (m?.link?.type === type && String(m.link.id) === String(id) &&
+          (type !== 'recurring' || (m.link.period || null) === period)));
+      return { row, mid: mid || null, legs }; };
+    const validPay = ({ row, mid, legs }) => { if (!row) return true; if (!mid) return !legs.length;
+      const main = legs.find(m => String(m.id) === String(mid));
+      return !!main && legs.every(m => m === main || sameMoney(main, m)); };
+    const payKeys = new Map(); for (const S of [L, C, out]) {
+      for (const r of S.recurring || []) for (const per of Object.keys(r.paidPeriods || {}))
+        payKeys.set(`recurring:${r.id}:${per}`, ['recurring', r.id, per]);
+      for (const p of S.scheduled || []) if (p.paidMovementId) payKeys.set(`scheduled:${p.id}:`, ['scheduled', p.id, null]);
+      for (const m of S.movements || []) {
+        if (m?.link?.type === 'recurring' && m.link.period)
+          payKeys.set(`recurring:${m.link.id}:${m.link.period}`, ['recurring', m.link.id, m.link.period]);
+        if (m?.link?.type === 'scheduled') payKeys.set(`scheduled:${m.link.id}:`, ['scheduled', m.link.id, null]); } }
+    for (const [type, id, period] of payKeys.values()) {
+      const lU = payUnit(L, type, id, period), cU = payUnit(C, type, id, period), oU = payUnit(out, type, id, period);
+      if (validPay(oU) || (!validPay(lU) && !validPay(cU)) ||
+          conflicts.some(x => x.c === type && String(x.id) === String(id))) continue;
+      conflicts.push({ c: type, id: String(id), local: lU.row, cloud: cU.row });
+      const prov = validPay(lU) ? lU : cU;
+      const legIds = new Set([...lU.legs, ...cU.legs, ...oU.legs].map(m => String(m.id)));
+      out.movements = (out.movements || []).filter(m => !legIds.has(String(m.id)));
+      for (const leg of prov.legs) out.movements.push(cloneJSON(leg));
+      // Solo la entrada sigue al provisional; el resto de la fila no.
+      if (!prov.row) { out[type] = (out[type] || []).filter(r => String(r.id) !== String(id)); continue; }
+      let row = (out[type] || []).find(r => String(r.id) === String(id));
+      if (!row) { row = cloneJSON(prov.row); out[type].push(row); }
+      if (type === 'recurring') { row.paidPeriods = { ...(row.paidPeriods || {}) };
+        if (prov.mid) row.paidPeriods[period] = prov.mid; else delete row.paidPeriods[period];
+      } else row.paidMovementId = prov.mid; }
+  }
   // Movimientos enlazados que la fila ganadora ya no referencia:
   // solo se poda el duplicado demostrado (mismo propietario/periodo
   // o fecha de bote y mismo dinero que el referenciado, p. ej. el
-  // mismo pago apuntado en dos aparatos). Si el propietario o la
-  // entrada se borraron y el movimiento sigue vivo (editado después),
-  // el dinero queda suelto sin enlace, como deletePayment en local:
-  // podarlo entero haría desaparecer dinero.
+  // mismo pago apuntado en dos aparatos). Si el propietario se borró
+  // (deletePayment) y el movimiento sigue vivo, el dinero queda
+  // suelto sin enlace: podarlo entero haría desaparecer dinero. El
+  // bote borrado y el pago desapuntado ya no llegan aquí a medias:
+  // son conflicto atómico en el bloque anterior.
   {
     const keep = new Set();
     for (const b of out.bote || []) {

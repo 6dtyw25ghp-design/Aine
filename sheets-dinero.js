@@ -1,6 +1,6 @@
 // Hojas de dinero. Factory: estado fresco con getState(), nunca capturado.
 import * as M from './model.js';
-import { $, esc, fmtDate, announce, parseIntStrict } from './util.js';
+import { $, esc, fmtDate, announce, parseIntStrict, markInvalid } from './util.js';
 
 /** @param {import('./types.js').AppCtx} ctx contexto inyectado desde app.js (solo lo que esta factory usa) */
 export function createSheetsDinero(ctx) {
@@ -48,8 +48,8 @@ export function createSheetsDinero(ctx) {
         const from = $('#t-from', sheet).value, to = $('#t-to', sheet).value;
         const cents = amount.cents();
         const date = $('#t-date', sheet).value;
-        if (from === to) { toast('Elige dos cuentas distintas.', null, { kind: 'error' }); return; }
-        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
+        if (from === to) { toast('Elige dos cuentas distintas.', null, { kind: 'error' }); markInvalid($('#t-to', sheet)); return; }
+        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); markInvalid(!M.isDateStr(date) ? $('#t-date', sheet) : $('#t-display', sheet)?.parentElement); return; }
         const nameOf = id => getState().accounts.find(a => a.id === id)?.name || '';
         dispatch({ msg: 'Transferencia hecha.', mutate: () => {
           const linkId = M.uid();
@@ -86,11 +86,11 @@ export function createSheetsDinero(ctx) {
         const name = $('#ac-name', sheet).value.trim();
         const amountRaw = $('#ac-amount', sheet).value.trim();
         const cents = M.parseEUR(amountRaw);
-        if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); return; }
+        if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); markInvalid($('#ac-name', sheet)); return; }
         // Saldo tecleado ilegible no se convierte en «sin fijar» (v199).
-        if (amountRaw && cents === null) { toast('Revisa el saldo de hoy o déjalo vacío.', null, { kind: 'error' }); return; }
+        if (amountRaw && cents === null) { toast('Revisa el saldo de hoy o déjalo vacío.', null, { kind: 'error' }); markInvalid($('#ac-amount', sheet)); return; }
         if (getState().accounts.some(a => M.normalizeText(a.name) === M.normalizeText(name))) {
-          toast('Ya tienes una cuenta con ese nombre.', null, { kind: 'error' }); return;
+          toast('Ya tienes una cuenta con ese nombre.', null, { kind: 'error' }); markInvalid($('#ac-name', sheet)); return;
         }
         dispatch({ msg: 'Cuenta añadida.', mutate: () => getState().accounts.push({
           id: M.uid(), name, type,
@@ -220,7 +220,7 @@ export function createSheetsDinero(ctx) {
       $('#m-save', sheet).onclick = () => {
         const cents = amount.cents();
         const date = $('#m-date', sheet).value;
-        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(date) || !(cents > 0)) { toast('Revisa la fecha y el importe.', null, { kind: 'error' }); markInvalid(!M.isDateStr(date) ? $('#m-date', sheet) : $('#m-display', sheet)?.parentElement); return; }
         const linkType = existing?.link?.type;
         if (linkType && kind !== existing.kind) {
           toast('Ese movimiento está enlazado a un pago o transferencia: no puede cambiar de gasto a ingreso.', null, { kind: 'error' }); return;
@@ -306,10 +306,10 @@ export function createSheetsDinero(ctx) {
         const cents = amount.cents();
         const day = parseIntStrict($('#r-day', sheet).value); // v206: «5abc»/0/32 ya no se clampa en silencio
         const anchor = $('#r-anchor', sheet).value;
-        if (!(cents > 0) || !$('#r-name', sheet).value.trim() || (!lastDay && !(day >= 1 && day <= 31))) { toast('Revisa el nombre, el importe y el día del mes.', null, { kind: 'error' }); return; }
-        if (!M.isPeriodStr(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); return; }
+        if (!(cents > 0) || !$('#r-name', sheet).value.trim() || (!lastDay && !(day >= 1 && day <= 31))) { toast('Revisa el nombre, el importe y el día del mes.', null, { kind: 'error' }); markInvalid(!$('#r-name', sheet).value.trim() ? $('#r-name', sheet) : !(cents > 0) ? $('#r-display', sheet)?.parentElement : $('#r-day', sheet)); return; }
+        if (!M.isPeriodStr(anchor)) { toast('Revisa el primer mes.', null, { kind: 'error' }); markInvalid($('#r-anchor', sheet)); return; }
         const endDate = $('#r-end', sheet).value || null;
-        if (endDate && endDate.slice(0, 7) < anchor) { toast('El último pago es anterior al primer mes: revisa las fechas.', null, { kind: 'error' }); return; }
+        if (endDate && endDate.slice(0, 7) < anchor) { toast('El último pago es anterior al primer mes: revisa las fechas.', null, { kind: 'error' }); markInvalid($('#r-end', sheet)); return; }
         // Cambiar gasto↔ingreso con meses apuntados dejaba esos movimientos
         // del tipo contrario y al recargar se desapuntaban solos: el pago
         // volvía a pendiente y se podía apuntar dos veces.
@@ -414,7 +414,7 @@ export function createSheetsDinero(ctx) {
         { initialCents: pay.amountCents, source: pay.kind || 'gasto' });
       $('#pay-confirm', sheet).onclick = () => {
         const cents = amount.cents();
-        if (!(cents > 0)) { toast('Importe no válido.', null, { kind: 'error' }); return; }
+        if (!(cents > 0)) { toast('Importe no válido.', null, { kind: 'error' }); markInvalid($('#pay-display', sheet)?.parentElement); return; }
         const exitClone = capturePayRowExit(type, id, period);
         try {
           const dispatchOk = dispatch({ msg: 'Pago apuntado.', mutate: () => {
@@ -464,7 +464,7 @@ export function createSheetsDinero(ctx) {
       $('#p-save', sheet).onclick = () => {
         const cents = amount.cents();
         const date = $('#p-date', sheet).value;
-        if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.', null, { kind: 'error' }); return; }
+        if (!M.isDateStr(date) || !(cents > 0) || !$('#p-name', sheet).value.trim()) { toast('Revisa nombre, fecha e importe.', null, { kind: 'error' }); markInvalid(!$('#p-name', sheet).value.trim() ? $('#p-name', sheet) : !M.isDateStr(date) ? $('#p-date', sheet) : $('#p-display', sheet)?.parentElement); return; }
         if (existing?.paidMovementId && kind !== (existing.kind || 'gasto')) { toast('Ya está apuntado: desapúntalo antes de cambiarlo de gasto a ingreso.', null, { kind: 'error' }); return; }
         if (existing && !getState().scheduled.some(p => p.id === existing.id)) {
           toast('Ese pago ya no está: cierra y vuelve a abrirlo.', null, { kind: 'error' }); return;
@@ -529,13 +529,13 @@ export function createSheetsDinero(ctx) {
       // contar» se aplican juntos; vacío = no ajustar el saldo.
       $('#a-save', sheet).onclick = () => {
         const name = $('#a-name', sheet).value.trim();
-        if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); return; }
+        if (!name) { toast('Ponle un nombre a la cuenta.', null, { kind: 'error' }); markInvalid($('#a-name', sheet)); return; }
         if (getState().accounts.some(x => x.id !== a.id && M.normalizeText(x.name) === M.normalizeText(name))) {
-          toast('Ya tienes otra cuenta con ese nombre.', null, { kind: 'error' }); return;
+          toast('Ya tienes otra cuenta con ese nombre.', null, { kind: 'error' }); markInvalid($('#a-name', sheet)); return;
         }
         const raw = $('#a-amount', sheet).value.trim();
         const cents = raw ? M.parseEUR(raw) : null;
-        if (raw && cents === null) { toast('Importe no válido.', null, { kind: 'error' }); return; }
+        if (raw && cents === null) { toast('Importe no válido.', null, { kind: 'error' }); markInvalid($('#a-amount', sheet)); return; }
         const saved = dispatch({ msg: cents === null ? 'Cuenta actualizada.' : `${name} ajustado.`, mutate: () => {
           const row = getState().accounts.find(x => x.id === a.id);
           if (!row) return;
@@ -566,7 +566,7 @@ export function createSheetsDinero(ctx) {
           { initialCents: currentBudget || 0, source: kind });
         $('#budget-save', sheet).onclick = () => {
           const cents = amount.cents();
-          if (!(cents > 0)) { toast('Pon un importe mayor que cero, o quita el sobre.', null, { kind: 'error' }); return; }
+          if (!(cents > 0)) { toast('Pon un importe mayor que cero, o quita el sobre.', null, { kind: 'error' }); markInvalid($('#budget-display', sheet)?.parentElement); return; }
           dispatch({ msg: 'Sobre guardado.', mutate: () => M.setBudget(getState(), kind, name, cents) }) !== false && closeSheet();
         };
         const clear = $('#budget-clear', sheet);
@@ -579,11 +579,11 @@ export function createSheetsDinero(ctx) {
         <button class="btn" id="cat-rename">Renombrar en todo</button>`, sheet => {
         $('#cat-rename', sheet).onclick = () => {
           const v = $('#cat-new', sheet).value.trim().slice(0, 80);
-          if (!v) { toast('Ponle un nombre.', null, { kind: 'error' }); return; }
-          if (v === '__proto__') { toast('Ese nombre de categoría no se puede usar.', null, { kind: 'error' }); return; }
+          if (!v) { toast('Ponle un nombre.', null, { kind: 'error' }); markInvalid($('#cat-new', sheet)); return; }
+          if (v === '__proto__') { toast('Ese nombre de categoría no se puede usar.', null, { kind: 'error' }); markInvalid($('#cat-new', sheet)); return; }
           if (M.normalizeText(v) !== M.normalizeText(name)
             && M.normalizeCategories(getState().categories)[kind].some(c => M.normalizeText(c) === M.normalizeText(v))) {
-            toast('Ya existe una categoría con ese nombre.', null, { kind: 'error' }); return;
+            toast('Ya existe una categoría con ese nombre.', null, { kind: 'error' }); markInvalid($('#cat-new', sheet)); return;
           }
           dispatch({ msg: 'Categoría renombrada.', mutate: () => renameCategoryEverywhere(kind, name, v) }) !== false && closeSheet();
         };

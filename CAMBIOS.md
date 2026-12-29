@@ -1,5 +1,28 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v326
+
+## Auditoría: fusión atómica, E2E, turnos, copias y UI
+
+Hecho:
+- Bote y pago apuntado fusionan como unidades atómicas: borrar o
+  desapuntar contra editar ya no crea ni destruye dinero; conflicto
+  explícito con provisional íntegro.
+- Intención E2E vieja contra nube movida abre hoja de decisión en
+  vez de aplicarse en silencio.
+- Turno movido de fecha contra edición en la fecha vieja ya no
+  duplica el día.
+- Rotación de copias automáticas entre pestañas en una transacción
+  IndexedDB; no borra la copia previa de otra pestaña.
+- Tanda UI: cabecera keepalive, menú contextual desplazable, foco
+  Buscar/categoría y toast, aviso de actualización sin tirar lo
+  tecleado, selects CSV sin zoom, validación accesible, rescate,
+  animación de hojas, descanso de turno y Calendario futuro.
+- Sin cambio de formato de datos, SQL ni barra.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v325
 
 ## Auditoría: importación, rec en meta, meta entre pestañas y bote
@@ -154,36 +177,3 @@ Parcial:
 - Si IndexedDB y espejo divergen sin marcas que decidan, quedan
   ambos conservados y hace falta decisión/manual para elegir.
 - Veredicto iPhone de Adri pendiente.
-
-# Cambios · aine-v318
-
-## Auditoría nocturna: defectos reales corregidos
-
-Hecho:
-- CSV de bote: un pendiente ya no degrada un cobrado mixto del
-  mismo total; pendiente a 0 entra sin bloquear el archivo; la
-  vista previa no suma pendiente/histórico como ingreso ni saldo;
-  cuentas con «;»/«=» conservan su pata ida y vuelta; cuenta no
-  resuelta o ambigua bloquea en vez de caer a la elegida; bote
-  histórico/sin patas se exporta como «Histórico» y reimporta sin
-  crear patas ni saldo. Cabecera «Cargo/Abono» en una columna se
-  adivina como importe con signo.
-- Calendario: «Bote del mes», media y barras semanales cortan a
-  hoy (futuros no cuentan, como Finanzas/Hoy). Editar un turno a
-  mano limpia la marca automática: borrar el bote ya no borra el
-  horario manual ni su bolsa. Descanso mayor que el turno se
-  rechaza al guardar. «€/día hasta…» etiqueta el horizonte real.
-- Accesibilidad: toast de error/«Deshacer» nunca inert tras una
-  hoja (se anuncia y se puede tocar); el foco al volver de una
-  subpantalla ignora gemelos en keep-alive inert.
-- Datos: el rescate de arranque crea el almacén `auto` y la DB
-  sube a versión 2, reparando perfiles con DB vacía sin almacén.
-  Código de recuperación acepta minúsculas. Errores permanentes
-  de nube (dañada/versión más nueva) ya no se reintentan en bucle.
-- Sin cambio de formato de datos, sincronización, cifrado, SQL ni
-  barra. Fase 5 captcha no activada ni implementada.
-
-Parcial:
-- Quedan defectos de auditoría más profundos por tandas
-  siguientes (sync entre pestañas, marcas IDB/espejo, fusión de
-  transferencia a medias) y el veredicto iPhone de Adri.

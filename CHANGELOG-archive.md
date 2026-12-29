@@ -1,3 +1,34 @@
+## aine-v318 · Auditoría nocturna: defectos reales corregidos
+
+Hecho:
+- CSV de bote: un pendiente ya no degrada un cobrado mixto del
+  mismo total; pendiente a 0 entra sin bloquear el archivo; la
+  vista previa no suma pendiente/histórico como ingreso ni saldo;
+  cuentas con «;»/«=» conservan su pata ida y vuelta; cuenta no
+  resuelta o ambigua bloquea en vez de caer a la elegida; bote
+  histórico/sin patas se exporta como «Histórico» y reimporta sin
+  crear patas ni saldo. Cabecera «Cargo/Abono» en una columna se
+  adivina como importe con signo.
+- Calendario: «Bote del mes», media y barras semanales cortan a
+  hoy (futuros no cuentan, como Finanzas/Hoy). Editar un turno a
+  mano limpia la marca automática: borrar el bote ya no borra el
+  horario manual ni su bolsa. Descanso mayor que el turno se
+  rechaza al guardar. «€/día hasta…» etiqueta el horizonte real.
+- Accesibilidad: toast de error/«Deshacer» nunca inert tras una
+  hoja (se anuncia y se puede tocar); el foco al volver de una
+  subpantalla ignora gemelos en keep-alive inert.
+- Datos: el rescate de arranque crea el almacén `auto` y la DB
+  sube a versión 2, reparando perfiles con DB vacía sin almacén.
+  Código de recuperación acepta minúsculas. Errores permanentes
+  de nube (dañada/versión más nueva) ya no se reintentan en bucle.
+- Sin cambio de formato de datos, sincronización, cifrado, SQL ni
+  barra. Fase 5 captcha no activada ni implementada.
+
+Parcial:
+- Quedan defectos de auditoría más profundos por tandas
+  siguientes (sync entre pestañas, marcas IDB/espejo, fusión de
+  transferencia a medias) y el veredicto iPhone de Adri.
+
 ## aine-v317 · Fase 4d: CSS unido por secciones
 
 Hecho:

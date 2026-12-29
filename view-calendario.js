@@ -51,6 +51,8 @@ export function createViewCalendario(ctx) {
         <span class="detail lg">${detail || (d.type ? '' : 'Toca para marcar el día')}</span>${d.overdue ? '<span class="pill bad week-overdue-pill">Vencido</span>' : ''}</span>
         <span class="chev" aria-hidden="true">›</span></button>`;
     }).join('');
+    const futureWeek = w.weekStart > today();
+    const currentWeek = !futureWeek && w.weekEnd >= today();
     return `<div class="month-nav week-nav">
         <button class="nav-btn" data-action="cal-week" data-d="-7" aria-label="Semana anterior">${icon('chevL')}</button>
         <span class="week-range" aria-live="polite">${range}</span>
@@ -58,8 +60,11 @@ export function createViewCalendario(ctx) {
       </div>${viewSwitch}
       <section class="card list-card week-card" aria-label="Semana del ${range}">${rows}
         <div class="week-foot">
-          <span>Horas trabajadas <strong>${hours(w.workedMinutes)}</strong>${w.contractMinutes ? ` de ${hours(w.contractMinutes)} de contrato (${w.diffMinutes >= 0 ? '+' : '−'}${hours(Math.abs(w.diffMinutes))})` : ''}${w.plannedMinutes ? ` · previstas ${hours(w.plannedMinutes)}` : ''}</span>
-          <span>Bote <strong>${M.fmtEUR(w.boteCents)}</strong>${w.botePending ? ` · ${w.botePending} pendiente${w.botePending === 1 ? '' : 's'}` : ''}</span>
+          ${futureWeek
+            ? `<span>Semana futura · horas previstas <strong>${hours(w.plannedMinutes)}</strong>${w.contractMinutes ? ` de ${hours(w.contractMinutes)} de contrato` : ''}</span>
+          <span>Bote: aún no ha llegado</span>`
+            : `<span>Horas trabajadas${currentWeek ? ' hasta hoy' : ''} <strong>${hours(w.workedMinutes)}</strong>${w.contractMinutes ? ` de ${hours(w.contractMinutes)} de contrato (${w.diffMinutes >= 0 ? '+' : '−'}${hours(Math.abs(w.diffMinutes))})` : ''}${w.plannedMinutes ? ` · previstas ${hours(w.plannedMinutes)}` : ''}</span>
+          <span>Bote <strong>${M.fmtEUR(w.boteCents)}</strong>${w.botePending ? ` · ${w.botePending} pendiente${w.botePending === 1 ? '' : 's'}` : ''}</span>`}
         </div>
       </section>
       <button class="btn secondary small-btn" data-action="copy-week" data-base="${w.weekStart}">Copiar esta semana a la siguiente</button>`;
@@ -275,7 +280,7 @@ export function createViewCalendario(ctx) {
       <div class="fin-bag cal-bag">
         <div class="fin-flow"><span class="flabel">Bolsa de horas</span><span class="fvalue${bank < 0 ? ' neg' : ''}">${M.fmtHours(bank)}</span></div>
         <p class="muted small mt-8">${bank < 0 ? 'Debes tiempo a la empresa.' : bank > 0 ? 'Tiempo a tu favor.' : 'Estás a cero.'}
-        Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.${contract.contractMinutes ? `<br>Contrato semanal: ${M.fmtHours(contract.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(contract.contractMinutes).replace('+', '')} (${contract.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(contract.diffMinutes)).replace('+', '')}).` : ''}</p>
+        Saldo a ${fmtDate(today())} · jornada de referencia ${(getState().settings.workdayMinutes / 60).toString().replace('.', ',')} h/día.${contract.contractMinutes ? `<br>Contrato semanal${getCalMonth() !== today().slice(0, 7) ? ' (esta semana, no la del mes mostrado)' : ''}: ${M.fmtHours(contract.workedMinutes).replace('+', '')} trabajadas esta semana de ${M.fmtHours(contract.contractMinutes).replace('+', '')} (${contract.diffMinutes >= 0 ? '+' : '−'}${M.fmtHours(Math.abs(contract.diffMinutes)).replace('+', '')}).` : ''}</p>
       </div>
       <div class="btn-row mt-14">
         <button class="btn secondary small-btn" data-action="hora-adjust">Ajustar bolsa</button>
@@ -283,14 +288,20 @@ export function createViewCalendario(ctx) {
       </div>
     </section>`;
     const monthLibres = new Set(monthShifts.filter(s => s.type === 'libre').map(s => s.date)).size;
+    const monthLibresFuture = new Set(monthShifts
+      .filter(s => s.type === 'libre' && s.date > today()).map(s => s.date)).size;
     const monthAvg = monthBote.days ? Math.round(monthBote.totalCents / monthBote.days) : null;
-    const cifras = `<h2 class="section-title">El mes en cifras</h2>
-    <section class="card fin-summary cal-month-stats" aria-label="El mes en cifras">
+    // Futuro sin etiquetar: trabajados/bote cuentan solo hasta hoy
+    // (0 en un mes futuro) y los libres incluyen los previstos; sin
+    // decirlo, un mes que aún no ha llegado parecía un mes a cero.
+    const futureMonth = getCalMonth() > today().slice(0, 7);
+    const cifras = `<h2 class="section-title">El mes en cifras${futureMonth ? ' · mes futuro' : isCurrent ? ' · hasta hoy' : ''}</h2>
+    <section class="card fin-summary cal-month-stats" aria-label="El mes en cifras${futureMonth ? ', mes futuro' : isCurrent ? ', hasta hoy' : ''}">
       <div class="fin-tiles">
-        <div class="fin-tile"><span class="fin-tile-label">Trabajados</span><span class="fin-tile-value">${workedDays}</span><span class="fin-tile-detail">${dayWord(workedDays)} en el mes</span></div>
-        <div class="fin-tile"><span class="fin-tile-label">Libres</span><span class="fin-tile-value">${monthLibres}</span><span class="fin-tile-detail">${dayWord(monthLibres)} en el mes</span></div>
-        <div class="fin-tile"><span class="fin-tile-label">Bote del mes</span><span class="fin-tile-value pos">${M.fmtEUR(monthBote.totalCents)}</span><span class="fin-tile-detail">${monthBote.days ? `en ${dias(monthBote.days)}` : 'sin bote apuntado'}</span></div>
-        <div class="fin-tile"><span class="fin-tile-label">Media por día con bote</span><span class="fin-tile-value">${monthAvg === null ? '—' : M.fmtEUR(monthAvg)}</span><span class="fin-tile-detail">${monthAvg === null ? 'sin días con bote' : `${dias(monthBote.days)} con bote`}</span></div>
+        <div class="fin-tile"><span class="fin-tile-label">Trabajados</span><span class="fin-tile-value">${workedDays}</span><span class="fin-tile-detail">${futureMonth ? 'mes futuro, aún no ha llegado' : isCurrent ? `${dayWord(workedDays)} hasta hoy` : `${dayWord(workedDays)} en el mes`}</span></div>
+        <div class="fin-tile"><span class="fin-tile-label">Libres</span><span class="fin-tile-value">${monthLibres}</span><span class="fin-tile-detail">${futureMonth ? 'previstos en el mes' : monthLibresFuture ? `${monthLibres - monthLibresFuture} disfrutados · ${monthLibresFuture} previstos` : `${dayWord(monthLibres)} en el mes`}</span></div>
+        <div class="fin-tile"><span class="fin-tile-label">Bote del mes</span><span class="fin-tile-value pos">${M.fmtEUR(monthBote.totalCents)}</span><span class="fin-tile-detail">${futureMonth ? 'mes futuro, aún no ha llegado' : monthBote.days ? `en ${dias(monthBote.days)}${isCurrent ? ' · hasta hoy' : ''}` : `sin bote apuntado${isCurrent ? ' hasta hoy' : ''}`}</span></div>
+        <div class="fin-tile"><span class="fin-tile-label">Media por día con bote</span><span class="fin-tile-value">${monthAvg === null ? '—' : M.fmtEUR(monthAvg)}</span><span class="fin-tile-detail">${futureMonth ? 'aún no ha llegado' : monthAvg === null ? 'sin días con bote' : `${dias(monthBote.days)} con bote${isCurrent ? ' · hasta hoy' : ''}`}</span></div>
       </div>
     </section>`;
     const mondayOf = d => M.addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));

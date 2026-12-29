@@ -77,13 +77,15 @@ export function createErrorNoticeGate({ origin = '', now = () => Date.now() } = 
 
 // Pantalla de rescate si pintar falla: datos intactos, exportar crudo o recargar.
 export function createShowRescue({ exportRawText, safeGet, STORE_KEY, LEGACY_STORE_KEY, corrupt, today }) {
-  let rescueShown = false;
   return err => {
-  if (rescueShown) return;
-  rescueShown = true;
   const app = $('#app');
   if (!app) return;
-  app.innerHTML = `<section class="card alert-card mt-24"><h2>Áine ha tropezado</h2>
+  // Sin cerrojo permanente: solo se evita duplicar el rescate que
+  // sigue en pantalla. Si la app se recuperó y repintó, un fallo
+  // posterior vuelve a mostrarlo (antes rescueShown lo impedía
+  // para siempre y el rescate viejo quedaba junto a la página).
+  if (String(app.innerHTML || '').includes('data-rescue')) return;
+  app.innerHTML = `<section class="card alert-card mt-24" data-rescue="1"><h2>Áine ha tropezado</h2>
     <p class="muted">Algo ha fallado al pintar la pantalla. Tus datos guardados no se han tocado:
     exporta el texto crudo tal cual está en este aparato o recarga la app.</p>
     <div class="btn-row"><button class="btn" id="rescue-export">Exportar datos crudos</button>

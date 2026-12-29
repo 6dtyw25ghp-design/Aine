@@ -71,6 +71,16 @@ export function createSheets(ctx) {
   // gestos y montaba el formulario, y el primer frame pintado ya iba
   // a mitad de recorrido (lag/salto al abrir, vídeo de Adri). Ahora
   // el primer frame es el inicio exacto, solo transform/opacity.
+  // sheet-animating es de UNA hoja: la promesa de la anterior
+  // (encadenada/cerrada a mitad) resolvía después y apagaba la clase
+  // de la que seguía animando (will-change/blur a destiempo).
+  let animatingFor = null;
+  const setAnimating = el => { animatingFor = el;
+    document.body.classList.add('sheet-animating'); };
+  const clearAnimating = el => { if (animatingFor !== el) return;
+    animatingFor = null; document.body.classList.remove('sheet-animating'); };
+  const isCurrentSheet = el => !!el?.isConnected &&
+    $('.sheet', $('#sheet-root')) === el;
   function animateSheetIn(sheetEl, root, { chained, slide, context }) {
     if (reducedMotion() || slide || !sheetEl.animate) return;
     const scrim = $('.scrim', root);
@@ -78,12 +88,13 @@ export function createSheets(ctx) {
     const from = context ? 'translate3d(0,8px,0) scale(.95)'
       : chained ? 'translate3d(0,24px,0)' : 'translate3d(0,100%,0)';
     const to = context ? 'translate3d(0,0,0) scale(1)' : 'translate3d(0,0,0)';
-    document.body.classList.add('sheet-animating');
+    setAnimating(sheetEl);
     sheetEl.style.transform = from;
     if (scrim && !chained) scrim.style.opacity = '0';
     sheetEl.animate([{ transform: from, opacity: context || chained ? 0 : 1 }, { transform: to, opacity: 1 }],
       { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })
-      .finished.then(() => { sheetEl.style.transform = ''; document.body.classList.remove('sheet-animating'); }, () => document.body.classList.remove('sheet-animating'));
+      .finished.then(() => { sheetEl.style.transform = ''; clearAnimating(sheetEl); },
+        () => clearAnimating(sheetEl));
     if (scrim && !chained && scrim.animate)
       scrim.animate([{ opacity: 0 }, { opacity: 1 }],
         { duration: dur, easing: 'ease-out', fill: 'forwards' })
@@ -138,8 +149,12 @@ export function createSheets(ctx) {
     // (el fondo ya es inert; sin esto el foco caía al navegador y volvía).
     root.onkeydown = e => {
       if (e.key !== 'Tab') return;
+      // El toast va sobre la hoja y su botón (Deshacer/Actualizar)
+      // forma parte del ciclo: fuera, Tab nunca lo alcanzaba.
+      const toastBtn = document.querySelector('#toast-root button');
       const focusables = [...root.querySelectorAll(
-        'button:not([disabled]),input:not([disabled]),select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])')]
+        'button:not([disabled]),input:not([disabled]),select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])'),
+        ...(toastBtn ? [toastBtn] : [])]
         .filter(el => el.offsetParent !== null || el === document.activeElement);
       if (!focusables.length) return;
       const firstEl = focusables[0], lastEl = focusables[focusables.length - 1];
@@ -196,8 +211,10 @@ export function createSheets(ctx) {
     const first = opts.context ? $('.sheet .menu-item', root)
       : ($('.sheet .search-input', root) || $('.sheet-head h2', root) || $('.sheet button', root));
     setTimeout(() => {
-      // Si el usuario ya tocó un campo, no robarle el foco al título.
-      if (!sheetEl.contains(document.activeElement)) first?.focus({ preventScroll: true });
+      // Si el usuario ya tocó un campo, no robarle el foco al título;
+      // y si esta hoja ya fue encadenada por otra, no robar el suyo.
+      if (isCurrentSheet(sheetEl) && !sheetEl.contains(document.activeElement))
+        first?.focus({ preventScroll: true });
     }, 30);
     if (!sheetHistoryOpen) { history.pushState({ aineSheet: true }, ''); sheetHistoryOpen = true; }
     sheetCleanup = () => {
@@ -207,11 +224,14 @@ export function createSheets(ctx) {
       if (!back && returnDesc?.action) {
         const sel = Object.entries(returnDesc)
           .map(([k, v]) => `[data-${k}="${String(v).replace(/["\\]/g, '\\$&')}"]`).join('');
-        back = $('#app')?.querySelector(sel) || document.querySelector(sel);
+        back = $('#app')?.querySelector(`:scope > .page.active-page ${sel}`)
+          || [...document.querySelectorAll(sel)]
+            .find(el => !el.closest?.('.nav-keepalive')) || null;
       }
       if (!back && returnDesc?.tab) back = $(`#tabbar [data-tab="${returnDesc.tab}"]`);
-      if (!back && returnDesc?.id) back = document.getElementById(returnDesc.id);
-      if (!back && returnDesc) { back = $('header.top h1'); if (back) /** @type {HTMLElement} */ (back).tabIndex = -1; }
+      if (!back && returnDesc?.id) { const byId = document.getElementById(returnDesc.id);
+        back = byId && !byId.closest?.('.nav-keepalive') ? byId : null; }
+      if (!back && returnDesc) { back = $('#app > .page.active-page header.top h1') || $('header.top h1'); if (back) /** @type {HTMLElement} */ (back).tabIndex = -1; }
       (back || $('#tabbar .tab.active'))?.focus?.({ preventScroll: true });
     };
     /** @type {NodeListOf<HTMLElement>} */ (sheetEl.querySelectorAll('.btn')).forEach(b => b.addEventListener('click', ev => {
@@ -246,6 +266,10 @@ export function createSheets(ctx) {
         // Con el cuerpo desplazado manda el scroll interno; asa y
         // cabecera (fuera del scroll) siempre pueden cerrar.
         if (scrollEl.scrollTop > 0 && target.closest('.sheet-scroll')) return false;
+        // Menú contextual con texto grande: la lista desplaza dentro;
+        // con scroll interno manda él, no el arrastre de cierre.
+        const ctxMenu = target.closest('.context-menu');
+        if (ctxMenu && ctxMenu.scrollTop > 0) return false;
         // Interruptor interno (Fase 7.5): si el gesto de cuerpo falla en
         // iPhone, solo asa y cabecera cierran arrastrando.
         if (gesturesOff() && target.closest('.sheet-scroll')) return false;
@@ -299,6 +323,7 @@ export function createSheets(ctx) {
         if (type !== 'cancel' && vel > -0.35 && (dy + vel * 160 > Math.min(180, sheetEl.offsetHeight * .35) || (dy > 45 && vel > 0.55))) { // v291: proyección iOS
           // v283: en salida ya no es tocable (antes Guardar/Borrar del
           // pie respondían durante el flick de descarte).
+          setAnimating(sheetEl);
           sheetEl.classList.add('closing'); scrimEl?.classList.add('closing');
           sheetEl.style.animation = 'none';
           // Cierre rápido y smooth: continúa con la velocidad del dedo,
@@ -309,8 +334,8 @@ export function createSheets(ctx) {
              { transform: 'translate3d(0,105%,0)' }],
             { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
           if (sheetClosing) clearTimeout(sheetClosing);
-          sheetClosing = setTimeout(() => closeSheet(false, true), dur + 30); // si onfinish no llega, no queda retenida
-          anim.onfinish = () => closeSheet(false, true);
+          sheetClosing = setTimeout(() => { if (isCurrentSheet(sheetEl)) closeSheet(false, true); }, dur + 30); // si onfinish no llega, no queda retenida
+          anim.onfinish = () => { if (sheetEl.isConnected && isCurrentSheet(sheetEl)) closeSheet(false, true); };
           if (scrimEl) { scrimEl.style.transition = `opacity ${Math.max(120, dur - 30)}ms ease-out`; scrimEl.style.opacity = '0'; }
           return;
         }
@@ -414,7 +439,7 @@ export function createSheets(ctx) {
     sheetEl.addEventListener('click', () => setTimeout(() => syncPressed(sheetEl), 0));
   }
   let sheetClosing = null;
-  function closeSheet(fromPop = false, immediate = false, keepHistory = false, fast = false) {
+  function closeSheet(fromPop = false, immediate = false, keepHistory = false, fast = false, opts = {}) {
     if (fromPop) chainToken++; // atrás durante un encadenado: no reabrir
     const root = $('#sheet-root');
     if (!root.innerHTML) return;
@@ -422,21 +447,28 @@ export function createSheets(ctx) {
     if (sheetClosing) { clearTimeout(sheetClosing); sheetClosing = null; }
     const finish = () => {
       sheetClosing = null;
+      const closingEl = $('.sheet', root);
       root.innerHTML = '';
-      document.body.classList.remove('sheet-open', 'sheet-medium', 'sheet-tall', 'sheet-animating', 'sheet-dragging');
+      document.body.classList.remove('sheet-open', 'sheet-medium', 'sheet-tall', 'sheet-dragging');
+      clearAnimating(closingEl);
+      if (!animatingFor) document.body.classList.remove('sheet-animating');
       // El fondo sigue inerte durante toda la salida: un toque a mitad de
       // cierre no atraviesa la hoja que se va ni activa lo de detrás.
       for (const el of [$('#app'), $('#tabbar'), $('#compact-bar')]) if (el) el.inert = false;
       { const tr = $('#toast-root'); if (tr) tr.inert = false; }
       consumeDayRefresh(); render();
-      sheetCleanup?.(); sheetCleanup = null;
+      const cleanup = sheetCleanup; sheetCleanup = null;
+      // afterClose (p. ej. foco a Categorías desde Buscar) manda sobre
+      // devolver el foco al origen: si no, el cierre lo pisaba.
+      if (typeof opts.afterClose === 'function') opts.afterClose();
+      else cleanup?.();
     };
     if (fromPop) sheetHistoryOpen = false;
     else if (!keepHistory && sheetHistoryOpen) { sheetHistoryOpen = false; ignoreNextPop = true; history.back(); }
     const sheet = $('.sheet', root), scrim = $('.scrim', root);
     if (immediate || !sheet || reducedMotion()) { finish(); return; }
     const y0 = Math.max(0, currentTranslate(sheet).y); const o0 = scrim ? getComputedStyle(scrim).opacity : '1'; const cs0 = getComputedStyle(sheet);
-    document.body.classList.add('sheet-animating');
+    setAnimating(sheet);
     sheet.classList.add('closing'); scrim?.classList.add('closing');
     // Cierre rápido y smooth (Cerrar el día, Bote, Turno, Gasto…): parte de
     // la posición visual actual —interrumpir la entrada o la vuelta del
@@ -478,9 +510,11 @@ export function createSheets(ctx) {
     const my = ++chainToken;
     const beforeSheet = $('.sheet', $('#sheet-root'));
     nextSheetChained = true;
-    fn(); // encadenada inmediata, sin espera muerta
+    const afterClose = fn(); // encadenada inmediata, sin espera muerta
     nextSheetChained = false;
-    if ($('.sheet', $('#sheet-root')) === beforeSheet) closeSheet();
+    if ($('.sheet', $('#sheet-root')) === beforeSheet)
+      closeSheet(false, false, false, false,
+        { afterClose: typeof afterClose === 'function' ? afterClose : null });
     if (my !== chainToken) return;
     if (!$('#sheet-root').innerHTML && sheetHistoryOpen) {
       sheetHistoryOpen = false; history.back();

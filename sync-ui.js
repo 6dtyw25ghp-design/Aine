@@ -6,7 +6,7 @@ import { createSyncClient, decideSync, hasData, stateHash, passwordProblem, e2eC
 import { encryptState, unlockState, isEncryptedData, createE2ESession,
   encryptWithSession, generateRecoveryCode, generatePassphrase, passphraseStrength, passphraseBits, MIN_PASSPHRASE,
   createPassphraseVerifier, verifyPassphraseVerifier, recoverPassphraseFromRec } from './crypto.js';
-import { $, esc, announce, icon, sepCorto } from './util.js';
+import { $, esc, announce, icon, sepCorto, markInvalid } from './util.js';
 
 // Igual que en sheets-misc: tras descargar, un estado con problemas graves
 // no sobrescribe lo local. Solo se tolera un pago fijo apuntado fuera de
@@ -304,6 +304,24 @@ export function createSyncUI(ctx) {
           hasData(getState()) && !sameAsCloud && !pendingEncryptUpload &&
           Number(meta.lastSyncedAt) > 0)
         decision = 'conflict';
+      // v325: intención E2E vieja (activar/desactivar quedó pendiente)
+      // contra una nube que se movió desde la base conocida: aplicar
+      // el formato en silencio (bajar/fusionar y resubir en el formato
+      // de aquí) revertía sin preguntar lo que otro aparato hubiera
+      // hecho entretanto, también con el formato. Decide la persona
+      // en la hoja de abajo; el formato se aplica tras su elección.
+      // Si la nube ya va en el formato deseado (p. ej. la subida llegó
+      // y se perdió la respuesta) no hay intención que imponga nada:
+      // manda el flujo normal y la marca se consume al sellar.
+      const cloudMovedFromBase = Number(meta.lastSyncedAt) > 0 && !!cloudRaw &&
+        ((cloud?.updatedAt || 0) !== Number(meta.lastSyncedAt) ||
+         !!(cloudRaw.updatedAtRaw && meta.lastSyncedAtRaw &&
+            cloudRaw.updatedAtRaw !== meta.lastSyncedAtRaw));
+      const e2eIntentStale = pendingEncryptUpload && cloudMovedFromBase &&
+        !!cloud?.data && hasData(cloud.data) && hasData(getState()) &&
+        (e2eEnabled() !== isEncryptedData(cloudRaw.data) ||
+         (e2eEnabled() && isEncryptedData(cloudRaw.data) &&
+          !cloudRaw.data.rec && !!syncMeta().pendingE2ERecovery));
       // Subir/bajar reutilizables: la hoja de decisión sin base común
       // usa los mismos caminos, siempre con copia automática con sello
       // de lo que se va a pisar antes de tocar nada.
@@ -585,6 +603,9 @@ export function createSyncUI(ctx) {
       if (syncMeta().pendingImportDecision && cloud?.data && hasData(cloud.data) &&
           ['upload', 'conflict', 'download'].includes(decision))
         decision = 'needs-decision';
+      if (e2eIntentStale &&
+          ['upload', 'conflict', 'download', 'none'].includes(decision))
+        decision = 'needs-decision';
       // Fusión por registro (Fase 3.2): solo en conflictos con base
       // común. Si se fusiona sin conflictos, resumen sin hoja; si la
       // misma fila se editó en ambos sin desempate, hoja de decisión.
@@ -696,6 +717,8 @@ export function createSyncUI(ctx) {
           const sheetTitle = mergeLimitExceeded ? 'La fusión supera el límite seguro' : '¿Qué datos mandan?';
           const sheetMessage = mergeLimitExceeded
             ? 'La unión de ambos aparatos supera el máximo de 200.000 registros en una colección. No se combinarán automáticamente. Elige qué copia conservar.'
+            : e2eIntentStale
+            ? 'El cambio de cifrado quedó pendiente en este aparato y tu cuenta cambió desde la última sincronización: no se aplicará en silencio sobre datos que no habías visto. Elige qué datos conservar antes de aplicar ese cambio de formato.'
             : 'Este aparato y tu cuenta tienen datos distintos y todavía no hay una base común para saber cuál es la versión más reciente.';
           openSheet(`<h2>${sheetTitle}</h2><div class="sync-choice">
             <p class="muted sync-choice-message">${sheetMessage}</p>
@@ -730,6 +753,11 @@ export function createSyncUI(ctx) {
                 syncChoiceDismissedFor = '';
                 syncStatus = syncMeta().dirty ? 'pending' : 'idle';
                 closeSheetIfCurrent(sheet); render();
+                // v325: si al elegir la nube sigue pendiente el cambio
+                // de formato ya decidido, se completa sobre la copia
+                // elegida (la nube ya es la base: no vuelve a preguntar).
+                if (pendingEncryptUpload && (e2ePassphrase || !e2eEnabled()))
+                  scheduleSync(300);
               } catch (e) {
                 if (e?.code === 'AINE_SYNC_RACE') {
                   // La nube cambió mientras decidías: nada se pisó y se
@@ -876,7 +904,7 @@ export function createSyncUI(ctx) {
       $('#auth-recover', sheet)?.addEventListener('click', async () => {
         const email = $('#auth-email', sheet).value.trim();
         const err = $('#auth-error', sheet);
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Pon tu correo y toca de nuevo «He olvidado mi contraseña».'; return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Pon tu correo y toca de nuevo «He olvidado mi contraseña».'; markInvalid($('#auth-email', sheet)); return; }
         const btn = $('#auth-recover', sheet);
         btn.disabled = true; btn.textContent = 'Enviando…';
         try {
@@ -894,10 +922,10 @@ export function createSyncUI(ctx) {
         const email = $('#auth-email', sheet).value.trim();
         const pass = $('#auth-pass', sheet).value;
         const err = $('#auth-error', sheet);
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Pon un correo válido.'; return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Pon un correo válido.'; markInvalid($('#auth-email', sheet)); return; }
         // Mínimo 8 solo al crear: entrar con una antigua de 6 sigue valiendo.
-        if (signup && passwordProblem(pass)) { err.textContent = passwordProblem(pass); return; }
-        if (!pass) { err.textContent = 'Pon tu contraseña.'; return; }
+        if (signup && passwordProblem(pass)) { err.textContent = passwordProblem(pass); markInvalid($('#auth-pass', sheet)); return; }
+        if (!pass) { err.textContent = 'Pon tu contraseña.'; markInvalid($('#auth-pass', sheet)); return; }
         const btn = $('#auth-go', sheet);
         authBusy = true;
         btn.disabled = true; btn.textContent = signup ? 'Creando…' : 'Entrando…';
@@ -958,8 +986,8 @@ export function createSyncUI(ctx) {
       $('#np-go', sheet).onclick = async () => {
         const pass = $('#np-pass', sheet).value, pass2 = $('#np-pass2', sheet).value;
         const err = $('#np-error', sheet);
-        if (passwordProblem(pass)) { err.textContent = passwordProblem(pass); return; }
-        if (pass !== pass2) { err.textContent = 'Las dos contraseñas no coinciden.'; return; }
+        if (passwordProblem(pass)) { err.textContent = passwordProblem(pass); markInvalid($('#np-pass', sheet)); return; }
+        if (pass !== pass2) { err.textContent = 'Las dos contraseñas no coinciden.'; markInvalid($('#np-pass2', sheet)); return; }
         const btn = $('#np-go', sheet);
         btn.disabled = true; btn.textContent = 'Guardando…';
         try {
@@ -1050,7 +1078,7 @@ export function createSyncUI(ctx) {
       <button class="btn" id="e2e-unlock-go">Desbloquear y sincronizar</button>`, sheet => {
       $('#e2e-unlock-go', sheet).onclick = () => {
         const secret = $('#e2e-secret', sheet).value.trim();
-        if (!secret) { $('#e2e-error', sheet).textContent = 'Pon tu frase o tu código.'; return; }
+        if (!secret) { $('#e2e-error', sheet).textContent = 'Pon tu frase o tu código.'; markInvalid($('#e2e-secret', sheet)); return; }
         e2ePassphrase = secret; e2eSession = null; // frase/código nuevo: sesión vieja fuera
         closeSheetIfCurrent(sheet); render();
         runSync('auth');

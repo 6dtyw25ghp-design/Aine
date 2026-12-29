@@ -124,6 +124,26 @@ export const currentTranslate = el => {
 };
 export const scrollTopSmooth = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
 
+// Validación: el toast dice qué falla, pero sin marcar ni enfocar el
+// campo la persona (y VoiceOver) no sabe dónde corregirlo; si el
+// campo vive en un plegable cerrado (Cerrar el día → Más detalles)
+// ni siquiera se ve. Marca aria-invalid, abre ancestros <details>,
+// enfoca y se limpia al primer tecleo/cambio.
+export function markInvalid(el) {
+  if (!el) return null;
+  el.setAttribute?.('aria-invalid', 'true');
+  for (let d = el.closest?.('details'); d; d = d.parentElement?.closest?.('details'))
+    d.open = true;
+  const clear = () => el.removeAttribute?.('aria-invalid');
+  el.addEventListener?.('input', clear, { once: true });
+  el.addEventListener?.('change', clear, { once: true });
+  // Importe de teclado propio: el display no es enfocable de serie.
+  if (el.tabIndex === undefined || el.tabIndex < 0) el.tabIndex = -1;
+  el.focus?.({ preventScroll: false });
+  el.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'instant' : 'smooth' });
+  return el;
+}
+
 // v225 (Adri: «no es del todo fluida cuando cierras la pestaña,
 // revisa todas las animaciones»): el cierre instantáneo de v224
 // saltaba. Plegables fluidos de verdad: se anima solo la altura del

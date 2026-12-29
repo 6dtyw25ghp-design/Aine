@@ -4,8 +4,17 @@ import { $, esc, reducedMotion } from './util.js';
 export function createToast(ctx) {
   const { getState, setState, save, render, closeSheet, bumpChain, vibrate } = ctx;
   let undoStack = [];
+  // Si el foco estaba en el botón del toast y este caduca o es
+  // sustituido, no cae al body: va al botón nuevo o de vuelta a la
+  // hoja/pestaña (con hoja, Tab lo alcanza: ver trampa en app/sheets).
+  const refocusAfterToast = () => {
+    const target = $('#toast-root button') || $('.sheet .sheet-head h2') ||
+      $('.sheet button') || $('#tabbar .tab.active');
+    target?.focus?.({ preventScroll: true });
+  };
   function toast(msg, undo, opts = {}) {
     const root = $('#toast-root');
+    const hadFocus = !!root.contains?.(document.activeElement);
     const label = opts.actionLabel || 'Deshacer';
     // Un solo sistema: ✓ guardado, i aviso, ! algo que revisar. Nunca un
     // check verde sobre un error.
@@ -23,6 +32,7 @@ export function createToast(ctx) {
     root.inert = false;
     root.innerHTML = `<div class="toast ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="toast-check ${kind}" aria-hidden="true">${glyph}</span><span class="toast-msg">${esc(msg)}</span>${undo ? `<button id="toast-undo">${esc(label)}</button>` : ''}</div>`;
     const node = root.firstChild;
+    if (hadFocus) refocusAfterToast();
     let undoBusy = false; // v283: doble toque no deshace dos acciones
     if (undo) $('#toast-undo').onclick = () => {
       if (undoBusy) return; undoBusy = true;
@@ -50,10 +60,12 @@ export function createToast(ctx) {
       }
       setTimeout(() => {
         if (root.firstChild !== node) return;
+        const hadFocus = !!node.contains?.(document.activeElement);
         root.innerHTML = '';
+        if (hadFocus && !undoStack.length) refocusAfterToast();
         // v302 UI4: al caducar un toast ajeno a la pila (p. ej. el de
         // actualización con keepUndo) se repone «Deshacer».
-        if ((!undo || opts.keepUndo) && undoStack.length) showUndo();
+        if ((!undo || opts.keepUndo) && undoStack.length) { showUndo(); if (hadFocus) refocusAfterToast(); }
       }, reducedMotion() ? 0 : 250);
     };
     const arm = () => { startedAt = Date.now(); timer = setTimeout(expire, remaining); };

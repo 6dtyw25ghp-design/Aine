@@ -352,7 +352,6 @@ export function createStore(ctx) {
   };
   const idbPut = (key, value) => idbWrite(key, value, 'put');
   const primaryStorage = createStorageAdapter({ local: localStorage, idb: { get: idbGet, put: idbPut } });
-  const idbDelete = key => idbWrite(key, null, 'delete');
   const writeIdbSlots = async rows => {
     await idbPut('slots', rows);
     const back = await idbGet('slots');
@@ -532,20 +531,53 @@ export function createStore(ctx) {
     autoTail = run.catch(() => {});
     return run;
   };
+  // v325: rotar en UNA transacción de lectura-escritura sobre los
+  // huecos frescos de IndexedDB. Rotar desde autoCache (foto de esta
+  // pestaña al abrir) borraba la copia previa que otra pestaña había
+  // guardado entretanto; las transacciones readwrite sobre el mismo
+  // almacén se serializan entre pestañas, así que leer-rotar-escribir
+  // dentro de una no pisa la rotación ajena ni a la vez. oncomplete
+  // es la confirmación durable (releer después podría ver ya la
+  // rotación de otra pestaña y fingir un fallo).
+  const rotateIdbSlots = async (text, at) => {
+    const db = await idbOpen();
+    try {
+      return await new Promise((resolve, reject) => {
+        let tx, rows = null, existing = null;
+        try {
+          tx = db.transaction('auto', 'readwrite');
+          const store = tx.objectStore('auto');
+          const getReq = store.get('slots');
+          getReq.onerror = () => reject(getReq.error || new Error('IndexedDB falló'));
+          getReq.onsuccess = () => {
+            const stored = Array.isArray(getReq.result)
+              ? getReq.result.filter(r => r && typeof r.text === 'string').slice(0, 3) : [];
+            if (sameBackup(stored[0]?.text, text)) { existing = stored; return; }
+            rows = [{ at, text },
+              ...stored.filter(r => !sameBackup(r.text, text))].slice(0, 3);
+            const putReq = store.put(rows, 'slots');
+            putReq.onerror = () => reject(putReq.error || new Error('IndexedDB falló'));
+            store.delete('tmp'); // temporal de la rotación anterior a v325
+          };
+          tx.oncomplete = () => resolve(existing
+            ? { rows: existing, at: existing[0].at } : { rows, at });
+          tx.onerror = () => reject(tx.error || new Error('Transacción IndexedDB falló'));
+          tx.onabort = () => reject(tx.error || new Error('Transacción IndexedDB abortada'));
+        } catch (e) { reject(e); }
+      });
+    } finally { db.close?.(); }
+  };
   const saveAutoBackupNow = async text => {
     await initAutoBackups();
-    if (sameBackup(autoCache[0]?.text, text)) return { at: autoCache[0].at }; // misma: no rota
-    if (autoBackend !== 'indexedDB') return saveAutoBackupLocal(text);
+    if (autoBackend !== 'indexedDB') {
+      if (sameBackup(autoCache[0]?.text, text)) return { at: autoCache[0].at }; // misma: no rota
+      return saveAutoBackupLocal(text);
+    }
     const at = new Date().toISOString();
     try {
-      await idbPut('tmp', { at, text });
-      const tmp = await idbGet('tmp');
-      if (tmp?.text !== text) throw new Error('copia automática no confirmada');
-      const rows = [{ at, text }, ...autoCache].slice(0, 3);
-      await writeIdbSlots(rows);
-      autoCache = rows;
-      await idbDelete('tmp').catch(() => {});
-      return { at };
+      const rotated = await rotateIdbSlots(text, at);
+      autoCache = rotated.rows;
+      return { at: rotated.at };
     } catch (e) {
       // Fallback honesto: si IndexedDB falla al escribir, se intenta en
       // localStorage y queda el aviso; si tampoco cabe, quien llama aborta.
@@ -555,9 +587,20 @@ export function createStore(ctx) {
       return saveAutoBackupLocal(text);
     }
   };
+  // v325: la caché es de esta pestaña; otra puede haber rotado.
+  // Releer los huecos antes de listar/restaurar/medir para no
+  // enseñar ni restaurar por índice una foto vieja.
+  const refreshAutoCache = async () => {
+    if (autoBackend === 'localStorage') { autoCache = localAutoRows(); return; }
+    try {
+      const stored = await idbGet('slots');
+      if (Array.isArray(stored))
+        autoCache = stored.filter(r => r && typeof r.text === 'string').slice(0, 3);
+    } catch { /* se conserva la última foto conocida */ }
+  };
   const getAutoBackups = async () => {
     await initAutoBackups();
-    if (autoBackend === 'localStorage') autoCache = localAutoRows();
+    await refreshAutoCache();
     return autoCache.map(r => ({ ...r }));
   };
   const autoBackupInfo = () => ({ backend: autoBackend,
@@ -583,6 +626,7 @@ export function createStore(ctx) {
   };
   const storageUsage = async () => {
     await initAutoBackups();
+    await refreshAutoCache();
     let localChars = 0;
     try {
       for (let i = 0; i < localStorage.length; i++) {

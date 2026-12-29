@@ -57,14 +57,21 @@ export function captureRenderState({ activeElement: ae, app, scrollY, skipTyped 
       .filter(k => ae.dataset[k] !== undefined).map(k => [k, ae.dataset[k]])) : null;
   const focusTab = ae?.closest?.('#tabbar') ? ae.dataset.tab : null;
   const focusCompact = !!ae?.closest?.('#compact-bar');
+  // Qué control compacto era: restaurar el título en Buscar (o al
+  // revés) movía el foco y la vista sin que nadie lo pidiera.
+  const focusCompactKind = !focusCompact ? null
+    : ae.dataset?.action === 'search' ? 'search'
+    : ae.dataset?.action === 'pop-view' ? 'back' : 'title';
   const focusInputId = ae?.id && app?.contains(ae) ? ae.id : null;
   // Tecleados sin guardar sobreviven al repintado (no al importar).
   const typed = {};
   if (!skipTyped)
+    // Solo la página activa: el gemelo retenido en .nav-keepalive
+    // conserva ids hasta el idle y su valor viejo pisaba el tecleado.
     app?.querySelectorAll('input[id]:not([type="file"]),select[id],textarea[id]')
-      .forEach(el => { typed[el.id] = el.value; });
+      .forEach(el => { if (!el.closest?.('.nav-keepalive')) typed[el.id] = el.value; });
   return {
-    scrollY, focusKey, focusTab, focusCompact, focusInputId, typed,
+    scrollY, focusKey, focusTab, focusCompact, focusCompactKind, focusInputId, typed,
     activeWasBody: !ae || ae === ae.ownerDocument?.body || ae.tagName === 'BODY',
   };
 }
@@ -83,7 +90,7 @@ export function restoreTypedValues({ document: doc, app, typed }) {
   let restored = 0;
   for (const [id, value] of Object.entries(typed || {})) {
     const el = doc.getElementById(id);
-    if (el && app.contains(el)) { el.value = value; restored++; }
+    if (el && app.contains(el) && !el.closest?.('.nav-keepalive')) { el.value = value; restored++; }
   }
   return restored;
 }
@@ -101,8 +108,11 @@ export function restoreFocus({ document: doc, app, snapshot, hasSheet = false })
   if (focusTab)
     restored = doc.querySelector(`#tabbar [data-tab="${String(focusTab).replace(/["\\]/g, '\\$&')}"]`);
   else if (focusCompact)
-    restored = doc.querySelector('#compact-bar [data-action="search"]')
-      || doc.querySelector('#compact-bar .cb-title');
+    restored = snapshot.focusCompactKind === 'search'
+      ? doc.querySelector('#compact-bar [data-action="search"]')
+      : snapshot.focusCompactKind === 'back'
+        ? doc.querySelector('#compact-bar [data-action="pop-view"]')
+        : doc.querySelector('#compact-bar .cb-title');
   else if (focusInputId) restored = doc.getElementById(focusInputId);
   else if (focusKey) {
     // v318: solo la página activa; un gemelo en .nav-keepalive
@@ -112,7 +122,8 @@ export function restoreFocus({ document: doc, app, snapshot, hasSheet = false })
       [...(app.querySelectorAll?.(sel) || [])].find(el => !el.closest('.nav-keepalive')) || null;
   }
   if (!restored && (focusKey || focusInputId)) {
-    restored = doc.querySelector('header.top h1');
+    restored = app.querySelector?.(':scope > .page.active-page header.top h1')
+      || doc.querySelector('header.top h1');
     if (restored) restored.tabIndex = -1;
   }
   restored?.focus({ preventScroll: true });
@@ -145,7 +156,10 @@ export function scrollAfterPaint({ window: win, requestAnimationFrame: raf,
 export function scrollAfterRestore({ window: win, document: doc, snapshot,
   sameTab, pendingScroll, reducedMotion: isReduced }) {
   if (pendingScroll) {
-    const target = doc.getElementById(pendingScroll);
+    // El gemelo keepalive puede conservar el id hasta el idle.
+    const byId = doc.getElementById(pendingScroll);
+    const target = byId && !byId.closest?.('.nav-keepalive') ? byId
+      : doc.querySelector?.(`#app > .page.active-page #${pendingScroll}`);
     // v280: aterrizar en un plegable lo abre (y ancestros).
     for (let el = target; el; el = el.parentElement)
       if (el.tagName === 'DETAILS') el.open = true;
@@ -167,7 +181,14 @@ export function createCompactScroll() {
   let raf = 0, barEl = null, headEl = null, scrollingTimer = 0;
   const syncCompact = () => {
     if (!barEl?.isConnected) barEl = $('#compact-bar');
-    if (!headEl?.isConnected) headEl = document.querySelector('header.top');
+    // La cabecera anterior sigue conectada dentro de .nav-keepalive
+    // al cambiar de pestaña: cachearla por isConnected fundía la
+    // retenida y la activa se quedaba visible junto a la compacta
+    // (Buscar duplicado). Se rebusca la de la página activa.
+    if (!headEl?.isConnected || headEl.closest?.('.nav-keepalive') ||
+        !headEl.closest?.('.page.active-page'))
+      headEl = document.querySelector('#app > .page.active-page header.top')
+        || document.querySelector('header.top');
     syncCompactTitle({ bar: barEl, head: headEl,
       body: document.body, scrollY, reduced: reducedMotion() });
   };
