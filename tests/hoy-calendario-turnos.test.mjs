@@ -937,8 +937,8 @@ test('v193 · 6: sin «Bienvenido, Adri.» fijo y onboarding con 0 días de vaca
 
 test('v193/v194 · versión vigente en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v328'/);
 });
 
 });
@@ -1026,9 +1026,9 @@ test('v195 · Hoy: cálculo próximos 7 días sin vencidos (sin tile desde v220)
 
 test('v195 · Hoy: menos aire bajo el hero, «Cerrar el día» elevado y vencido con ancho', () => {
   const st = seed();
-  const real = M.todayStr();
-  st.shifts = [{ id: 's1', date: real, type: 'previsto', start: '00:00', end: '00:01' }];
-  st.scheduled = [{ id: 'v1', name: 'Taller', date: M.addDays(real, -14), amountCents: 12113, kind: 'gasto' }];
+  // v328: Hoy pinta en la fecha inyectada (TODAY), no en la real.
+  st.shifts = [{ id: 's1', date: TODAY, type: 'previsto', start: '00:00', end: '00:01' }];
+  st.scheduled = [{ id: 'v1', name: 'Taller', date: M.addDays(TODAY, -14), amountCents: 12113, kind: 'gasto' }];
   const html = hoyHtml(st);
   // v261: la franja del día va tras Mi dinero y antes de Este mes;
   // elevada, Cerrar el día queda alto y los vencidos nunca debajo.
@@ -1147,8 +1147,8 @@ test('v195 · Ajustes: ayudas de una línea y el resto tras ⓘ', () => {
 });
 
 test('v195 · versión en constants y sw (invariante)', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v328'/);
 });
 
 });
@@ -1411,9 +1411,9 @@ test('v220 · turno que termina 3:00 de madrugada: cerrar ayer desde las 3', () 
 });
 
 test('v220 · versión y caché aine-v230', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -1494,9 +1494,9 @@ test('v230 superficies: semana, hoja del día y editor nombran el libre previsto
 });
 
 test('v230 versión aine-v301', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(read('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v328'/);
+  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -1564,9 +1564,9 @@ test('v254-4 · separadores visibles, aire de Copiar semana (v255: encima, al fi
 });
 
 test('v254 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -1673,9 +1673,9 @@ test('v255-5 · Turno o día: Fin redondeado como Inicio (captura Adri)', () => 
 });
 
 test('v255 · versión y caché aine-v280', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -1783,9 +1783,9 @@ test('v259-4 · rango con finde y festivo cuenta días naturales; libre igual', 
 });
 
 test('v259-5 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -1962,9 +1962,9 @@ test('v260-7 · CSS: celdas altas, hoy azul, marcas por forma y leyenda con form
 });
 
 test('v260-8 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('sw.js'), /CACHE = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -2000,8 +2000,8 @@ test('v265-3 · vacíos con mismo lenguaje visual', () => {
 });
 
 test('v265-4 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -2031,8 +2031,8 @@ test('v268-2 · tira semanal a 320 con celdas ≥44', () => {
 });
 
 test('v268-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });

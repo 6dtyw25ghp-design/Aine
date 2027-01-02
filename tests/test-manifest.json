@@ -1,5 +1,5 @@
 {
-  "total": 1433,
+  "total": 1437,
   "names": [
     "0.1 constants.js: TYPE_LABEL y LEGEND importables, 6 tipos",
     "0.1 editor de turno: 6 tipos y previsto→libre/baja guarda el cambio",
@@ -1433,6 +1433,10 @@
     "vencidos de varios meses no se olvidan y crear no inventa vencido",
     "vencidos por fecha para el calendario: solo pasados sin apuntar",
     "vibración con ajuste visible (v303: tick iOS sin navigator.vibrate)",
-    "view-finanzas: pinta con getState fresco tras reasignar el estado entero"
+    "view-finanzas: pinta con getState fresco tras reasignar el estado entero",
+    "v328 ghost: el click al soltar no activa lo que la pantalla nueva deja bajo el dedo",
+    "v328 ghost: cancelar arrastrando y soltar tampoco deja click fantasma",
+    "v328 ghost: plegables, swipe de fila/calendario, borde y pulsación larga arman el mismo escudo",
+    "v328 push/pop: sin salto de scroll ni callbacks de animación superada"
   ]
 }

@@ -400,11 +400,22 @@ export const scenarios = [
     for (const width of [320, 375, 390, 430]) {
       const seed = seedState();
       const vacDate = today.slice(0, 8) + '15'; // v286: dentro del mes visible cualquier día
-      seed.shifts = seed.shifts.filter(sh => sh.date !== vacDate);
+      // v328: a principios de mes, -2/-5 caían en el mes anterior y
+      // las marcas no salían en el calendario visible.
+      // Libre pasado dentro del mes y no festivo (el festivo manda
+      // en la marca): hoy, ayer o anteayer, lo primero que encaje.
+      // Sin libre pasado válido (p. ej. 2 ene: ayer festivo), libre
+      // mañana: marca «libre previsto», también en la leyenda. Libre
+      // hoy no vale: la hoja de turno oculta «Repetir esta semana».
+      const libDate = [M.addDays(today, -1), M.addDays(today, -2), M.addDays(today, -3)]
+        .find(d => d >= today.slice(0, 8) + '01' && !M.holidayName(d, seed.settings))
+        || M.addDays(today, 1);
+      const bajaDate = today.slice(0, 8) + '12';
+      seed.shifts = seed.shifts.filter(sh => ![vacDate, libDate, bajaDate].includes(sh.date));
       seed.shifts.push(
-        { id: 'v10-lib', date: M.addDays(today, -2), type: 'libre' },
+        { id: 'v10-lib', date: libDate, type: 'libre' },
         { id: 'v10-vac', date: vacDate, type: 'vacaciones' },
-        { id: 'v10-baja', date: M.addDays(today, -5), type: 'baja' });
+        { id: 'v10-baja', date: bajaDate, type: 'baja' });
       seed.hora.push({ id: 'v10-hora', date: today, minutes: 36 * 60 + 30, note: 'extremo' });
       const { ctx, page, errors } = await newPage(browser, baseURL, { seed, width });
       // Barrido textos filtrados + recortes con ellipsis en Hoy.
@@ -436,6 +447,10 @@ export const scenarios = [
         return { marks, legend, cellW: cell?.getBoundingClientRect().width };
       });
       for (const [mark, lab] of [['mark-libre', 'Libre'], ['mark-vacaciones', 'Vacaciones'], ['mark-baja', 'Baja']])
+        if (mark === 'mark-libre' && !cal.marks.some(c => c.includes(mark)))
+          assert.ok(cal.marks.some(c => c.includes('mark-libre-prev')) && cal.legend.includes('Libre'),
+            `${width} falta Libre: ${JSON.stringify(cal)}`);
+        else
         assert.ok(cal.marks.some(c => c.includes(mark)) && cal.legend.includes(lab),
           `${width} falta ${lab}: ${JSON.stringify(cal)}`);
       if (width === 390) assert.ok(cal.cellW >= 44, `celda 390: ${cal.cellW}`);
@@ -455,6 +470,33 @@ export const scenarios = [
         `${width} chips tops ${chips.map(c => c.top)}`);
       assert.deepEqual(errors, []); await ctx.close();
     }
+  }],
+
+  ['v328 ghost: Datos y copia no pulsa solo CSV bote al soltar', async (browser, baseURL) => {
+    const { ctx, page, errors } = await newPage(browser, baseURL);
+    try {
+      await page.click('#tab-ajustes'); await page.waitForTimeout(450);
+      const c = await centerOf(page, '.active-page [data-action="push-view"][data-v="datos"]');
+      assert.ok(c, 'fila Datos y copia visible');
+      let download = false;
+      page.on('download', () => { download = true; });
+      await page.touchscreen.tap(c.x, c.y);
+      await page.waitForTimeout(700);
+      const text = await appText(page);
+      assert.match(text, /Datos y copia/);
+      assert.match(text, /CSV bote/);
+      assert.equal(download, false, 'el click al soltar no exporta CSV bote');
+      assert.equal(await sheetOpen(page), false, 'sin hoja encadenada por ghost click');
+      // Atrás con botón: vuelve al índice sin activar nada al soltar.
+      const back = await centerOf(page, '.active-page .back-btn');
+      if (back) {
+        await page.touchscreen.tap(back.x, back.y);
+        await page.waitForTimeout(700);
+        assert.match(await appText(page), /Cuenta y sincronización/);
+        assert.equal(await sheetOpen(page), false);
+      }
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
   }],
 
   ['hojas: cerrar tirando hacia abajo desde el cuerpo (+, encadenada y día)',

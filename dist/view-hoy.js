@@ -46,7 +46,15 @@ export function createViewHoy(ctx) {
     const remindAt = Number(prefs?.backupRemindAt || 0);
     const backupStale = getState().onboarded && !syncClient.session
       && (!lastExport || Date.now() - lastExport > 30 * 864e5) && Date.now() >= remindAt;
-    return homeModel(getState(), opts.now || new Date(), {
+    // La fecha efectiva inyectada manda: si difiere de la real
+    // (tests/vista previa), el modelo se calcula en esa fecha y no
+    // en el mes natural; en producción coinciden y manda la hora
+    // real (elevación de madrugada de «Cerrar el día»).
+    const realNow = new Date();
+    const injected = today();
+    const now = opts.now || (injected === M.effectiveToday(realNow, getState().settings?.dayCutoffHour || 0)
+      ? realNow : new Date(injected + 'T12:00:00'));
+    return homeModel(getState(), now, {
       corrupt, sync: syncAlertState ? syncAlertState() : {},
       backup: { stale: backupStale, lastExport }, holidayName,
       weekOpen: !!prefs.weekOpen });

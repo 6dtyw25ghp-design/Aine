@@ -6,6 +6,7 @@
 // calendario avisa con onSwipeMonth, sin capturar estado.
 import { $, esc, icon, currentTranslate, scrollTopSmooth, reducedMotion } from './util.js';
 import { TAB_ORDER } from './constants.js';
+import { armGhostClick } from './early-tap.js';
 
 // La lente al arrastrar crece a 1,24× en X: el borde visual crece
 // pw·0,12 por lado. Limitar la posición contando ese crecimiento para que
@@ -125,6 +126,7 @@ export function createGestures(ctx) {
   let lastPillIdx = null; // cápsula: desde dónde viene el muelle
   let lastPillX = null;   // posición exacta al soltar el arrastre
   let suppressClickUntil = 0; // tras un swipe, el click fantasma no abre nada
+  let navGen = 0; // v328: generación de animación de navegación viva
   // Velocidad suavizada (media exponencial): una sola muestra entre dos
   // eventos táctiles es ruido y hacía que el asentamiento diera un tirón.
   const tracker = () => {
@@ -520,7 +522,12 @@ export function createGestures(ctx) {
       if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
-      el.addEventListener(ev, e => { if (e.pointerId === pid) cancel(); }));
+      el.addEventListener(ev, e => {
+        // v328: la pulsación larga ya abrió el menú bajo el dedo; el
+        // click al soltar no debe activar una fila del menú.
+        if (fired && ev === 'pointerup') armGhostClick(document, e.clientX, e.clientY);
+        if (e.pointerId === pid) cancel();
+      }));
     el.addEventListener('click', e => { if (fired && Date.now() - fired < 600) { e.preventDefault(); e.stopPropagation(); } fired = 0; }, true);
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
@@ -609,6 +616,9 @@ export function createGestures(ctx) {
           content.querySelector('button')?.focus({ preventScroll: true });
         dx = open ? -width : 0;
         if (horizontal) {
+          // v328: sin captura el click puede caer en el botón revelado
+          // (Borrar/Editar), fuera de .content: escudo general.
+          if (e.clientX != null) armGhostClick(document, e.clientX, e.clientY);
           const swallow = ev => { ev.preventDefault(); ev.stopPropagation(); };
           content.addEventListener('click', swallow, { capture: true, once: true });
           setTimeout(() => content.removeEventListener('click', swallow, { capture: true }), 350);
@@ -738,6 +748,7 @@ export function createGestures(ctx) {
         horizontal = false;
         // El click que sigue al swipe no debe abrir el día bajo el dedo.
         suppressClickUntil = Date.now() + 450;
+        armGhostClick(document, t.clientX, t.clientY); // v328: caiga donde caiga
         const vel = trackVel.vel();
         const flick = Math.abs(vel) > .35 && Math.abs(dx) > 18 && Math.sign(vel) === Math.sign(dx);
         const projected = dx + vel * 160; // momento iOS al soltar
@@ -832,6 +843,7 @@ export function createGestures(ctx) {
         if (!active) return;
         paint();
         suppressClickUntil = Date.now() + 350;
+        armGhostClick(document, ev.clientX, ev.clientY); // v328
         const velocity = track.vel();
         if (ev.type !== 'pointercancel' && navPopDecision(dx, velocity, width)) {
           under?.wrap.remove();
@@ -849,7 +861,9 @@ export function createGestures(ctx) {
             under.dim.style.opacity = String(NAV_DIM);
           }
           const u = under;
-          setTimeout(() => { page.style.transition = ''; page.style.transform = '';
+          const gen = ++navGen;
+          setTimeout(() => { if (gen !== navGen) return; // superada por otra navegación
+            page.style.transition = ''; page.style.transform = '';
             page.classList.remove('edge-drag'); u?.wrap.remove();
             if (!document.querySelector('.push-out'))
               document.body.classList.remove('nav-animating'); }, dur + 20);
@@ -862,12 +876,16 @@ export function createGestures(ctx) {
   }
   // Push/pop iOS opacos; v290 guarda la foto anterior para el gesto.
   function clearPushGhost() {
+    navGen++; // callbacks de la animación anterior ya no mandan
     document.querySelectorAll('.push-out').forEach(el => el.remove());
     document.body.classList.remove('nav-animating');
   }
   function animatePush(page, layer, kind, opts = {}) {
+    const gen = ++navGen;
     document.querySelectorAll('.push-out').forEach(el => { if (el !== layer.wrap) el.remove(); });
     page.getAnimations?.().forEach(a => a.cancel());
+    layer.wrap.getAnimations?.().forEach(a => a.cancel());
+    layer.dim.getAnimations?.().forEach(a => a.cancel());
     const { wrap, dim } = layer;
     // Tras un push, el nodo raíz queda retenido (detached) para que el
     // gesto atrás lo enseñe ya pintado; tras un pop se suelta.
@@ -893,16 +911,23 @@ export function createGestures(ctx) {
     if (kind === 'pop') { dim.remove(); page.append(dim); dim.style.position = 'absolute'; }
     dim.style.opacity = String(dimFrom);
     const animOpts = { duration: dur, easing: NAV_EASE, fill: 'forwards' };
-    page.animate([
-      { transform:`translate3d(${pageFrom}px,0,0)` },
-      { transform:'translate3d(0,0,0)' }], animOpts);
-    const out = wrap.animate([
-      { transform:`translate3d(${wrapFrom}px,0,0)` },
-      { transform:`translate3d(${wrapTo}px,0,0)` }], animOpts);
-    dim.animate([{ opacity: dimFrom }, { opacity: dimTo }], animOpts);
+    const anims = [
+      page.animate([
+        { transform:`translate3d(${pageFrom}px,0,0)` },
+        { transform:'translate3d(0,0,0)' }], animOpts),
+      wrap.animate([
+        { transform:`translate3d(${wrapFrom}px,0,0)` },
+        { transform:`translate3d(${wrapTo}px,0,0)` }], animOpts),
+      dim.animate([{ opacity: dimFrom }, { opacity: dimTo }], animOpts)];
+    const out = anims[1];
+    // v328: el reloj arranca en el primer frame pintado, no mientras
+    // el resto del render síncrono aún ocupa el hilo (si no, la
+    // animación nace ya avanzada y se ve el salto inicial).
+    anims.forEach(a => a.pause());
+    requestAnimationFrame(() => { if (gen === navGen) anims.forEach(a => a.play()); });
     let doneFlag = false;
     const done = () => {
-      if (doneFlag) return; doneFlag = true;
+      if (doneFlag || gen !== navGen) return; doneFlag = true;
       opts.onDone?.(layer.page); wrap.remove(); dim.remove();
       page.style.transform = '';
       page.classList.remove('push-in', 'pop-in');

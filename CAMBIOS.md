@@ -1,5 +1,30 @@
 <!-- Generado desde CHANGELOG.md con `node scripts/build.mjs --cambios`: no editar a mano. -->
 
+# Cambios · aine-v328
+
+## Ghost click al navegar y push/pop sin saltos
+
+Hecho:
+- La navegación actúa en pointerdown y el click sintético al soltar
+  caía sobre la fila que la pantalla nueva dejaba bajo el dedo
+  («Datos y copia» pulsaba solo «CSV bote»). Escudo compartido que
+  consume ese click caiga donde caiga cerca del dedo; un toque
+  nuevo lo desarma y teclado/VoiceOver no se toca.
+- Mismo escudo en el resto de actores en pointerdown/gesto:
+  plegables, swipe de fila (el click podía caer en Borrar/Editar
+  revelado), swipe de calendario, gesto de borde y pulsación larga.
+  Barra y hojas ya tenían el suyo.
+- Push/pop sin saltos: el scroll anterior ya no se restaura un
+  frame en la pantalla entrante, una animación superada por otra
+  navegación ya no pisa la viva y el reloj de push/pop y hojas
+  arranca en el primer frame pintado, no durante el render.
+- Hoy usa la fecha efectiva inyectada en el modelo (los tests de
+  media de bote caducaban al cambiar de mes).
+- Sin cambio de datos, sync, cifrado, SQL ni barra.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 # Cambios · aine-v327
 
 ## Auditoría: zoom Safari y contraste
@@ -153,21 +178,3 @@ Hecho:
 
 Parcial:
 - Veredicto iPhone de Adri pendiente.
-
-# Cambios · aine-v320
-
-## Auditoría UI: texto grande
-
-Hecho:
-- Fuera de Safari, la fuente grande del navegador ya escala la app
-  (`font-size:100%`); en iPhone manda Dynamic Type como antes.
-- Tokens de nota/fila/importe de lista escalan con texto grande con
-  tope, en vez de quedarse en px fijos.
-- Título de la hoja de día sin elipsis a texto grande: su regla gana
-  la cascada y los botones Anterior/Siguiente se acotan por ancho.
-- Sin cambio de datos, sincronización, cifrado, SQL ni barra.
-
-Parcial:
-- `aria-current` durante el arrastre de la barra queda para OK de
-  Adri por tocar la barra, aunque no cambie nada visible.
-- Veredicto iPhone pendiente.

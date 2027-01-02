@@ -25,7 +25,34 @@ export const isEarlyAction = action => EARLY_ACTIONS.has(action);
 
 const DRAG_CANCEL_PX = 14;
 const LONG_PRESS_MS = 550;
-const SUPPRESS_CLICK_MS = 700;
+
+// Escudo anti-ghost-click compartido (v328). Quien actúa en
+// pointerdown (o durante el gesto) cambia la pantalla bajo el dedo;
+// al soltar, el navegador despacha el click sintético de ese mismo
+// dedo sobre lo que haya quedado debajo —p. ej. push a «Datos y
+// copia» y el click caía en «CSV bote»—. Se consume solo ese primer
+// click, en captura, si llega pronto y cerca del punto de suelta,
+// caiga sobre el elemento que caiga. Un pointerdown nuevo desarma
+// el escudo: un toque legítimo posterior nunca se lo come.
+// Teclado/VoiceOver (detail 0) intacto.
+let ghost = null, ghostDoc = null;
+export function armGhostClick(doc, x, y) {
+  if (!doc?.addEventListener || x == null || y == null) return;
+  if (ghostDoc !== doc) {
+    ghostDoc = doc;
+    doc.addEventListener('pointerdown', () => { ghost = null; }, true);
+    doc.addEventListener('click', e => {
+      if (!ghost || e.detail === 0) return;
+      const g = ghost; ghost = null;
+      if (Date.now() > g.until) return;
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 56) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+    }, true);
+  }
+  ghost = { x, y, until: Date.now() + 400 }; // el click llega a <50 ms
+}
 
 /** Elemento que actúa en pointerdown, o null si debe esperar al click. */
 export function earlyTargetFor(target) {
@@ -51,21 +78,21 @@ export function earlyTargetFor(target) {
 export function installEarlyTap(doc, opts) {
   const { activate, onPress } = opts;
   let pending = null; // {pointerId, x, y, revert, timer, el, cancelled}
-  let suppressUntil = 0, suppressEl = null;
 
   const cleanup = () => {
     if (pending?.timer) clearTimeout(pending.timer);
     pending?.el?.classList?.remove('early-pressed');
     pending = null;
   };
+  // Cancelar revierte, pero pending se queda hasta soltar: el click
+  // sintético posterior también hay que consumirlo (v328), caiga
+  // sobre la pantalla revertida o sobre lo que quede bajo el dedo.
   const cancel = () => {
     if (!pending || pending.cancelled) return;
     pending.cancelled = true;
-    const revert = pending.revert;
-    cleanup();
-    suppressUntil = 0; // la reversión puede necesitar su propio click
-    try { revert?.(); } catch { /* revertir nunca rompe el gesto */ }
-    suppressUntil = Date.now() + SUPPRESS_CLICK_MS;
+    if (pending.timer) clearTimeout(pending.timer);
+    pending.el?.classList?.remove('early-pressed');
+    try { pending.revert?.(); } catch { /* revertir nunca rompe el gesto */ }
   };
 
   doc.addEventListener('pointerdown', e => {
@@ -79,8 +106,6 @@ export function installEarlyTap(doc, opts) {
     let revert;
     try { revert = activate(el, e); } catch { revert = false; }
     if (revert === false) { el.classList?.remove('early-pressed'); return; }
-    suppressEl = el;
-    suppressUntil = Date.now() + SUPPRESS_CLICK_MS;
     pending = { pointerId: e.pointerId, x: e.clientX, y: e.clientY,
       revert: typeof revert === 'function' ? revert : null,
       el, cancelled: false,
@@ -88,32 +113,23 @@ export function installEarlyTap(doc, opts) {
   }, { capture: true, passive: true });
 
   doc.addEventListener('pointermove', e => {
-    if (!pending || e.pointerId !== pending.pointerId) return;
+    if (!pending || pending.cancelled || e.pointerId !== pending.pointerId) return;
     if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > DRAG_CANCEL_PX)
       cancel(); // arrastrar fuera o empezar scroll: como iOS, no cuenta
   }, { capture: true, passive: true });
 
   doc.addEventListener('pointerup', e => {
     if (!pending || e.pointerId !== pending.pointerId) return;
-    cleanup(); // soltó dentro: la acción se queda; el click se suprime
-    suppressUntil = Date.now() + SUPPRESS_CLICK_MS;
+    cleanup(); // soltó: la acción (o su reversión) se queda
+    armGhostClick(doc, e.clientX, e.clientY); // y su click no activa nada más
   }, { capture: true, passive: true });
 
   doc.addEventListener('pointercancel', e => {
-    if (pending && e.pointerId === pending.pointerId) cancel();
+    if (!pending || e.pointerId !== pending.pointerId) return;
+    cancel();
+    cleanup();
+    armGhostClick(doc, e.clientX, e.clientY);
   }, { capture: true, passive: true });
-
-  doc.addEventListener('click', e => {
-    if (e.detail === 0) return; // teclado / VoiceOver: intacto
-    if (Date.now() > suppressUntil) return;
-    const el = earlyTargetFor(e.target);
-    if (!el || (suppressEl && el !== suppressEl &&
-        el.dataset?.action !== suppressEl.dataset?.action)) return;
-    suppressUntil = 0; suppressEl = null;
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation?.();
-  }, true);
 
   return { cancelPending: cancel };
 }

@@ -511,7 +511,7 @@ function renderInner() {
     if (was !== undefined && was !== sw.classList.contains('on') && !reducedMotion())
       sw.classList.add(sw.classList.contains('on') ? 'switch-flip-on' : 'switch-flip-off'); });
   scrollAfterRestore({ window, document, snapshot,
-    sameTab: prevTabForScroll === tabIdx, pendingScroll: ui.pendingScroll,
+    sameTab: prevTabForScroll === tabIdx && !navigationOnly, pendingScroll: ui.pendingScroll,
     reducedMotion });
   syncCompact(); // v289: en este frame
   if (ui.pendingScroll) setUI({ pendingScroll: null });

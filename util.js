@@ -3,6 +3,8 @@
 // de comportamiento; los imports relativos funcionan igual en la raíz
 // (aine-plano) y en js/ (argent-pwa).
 
+import { armGhostClick } from './early-tap.js';
+
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -244,10 +246,9 @@ export function animateFolds(root, onToggle, onBeforeOpen, hooks = {}) {
     let early = null, suppressClickUntil = 0;
     const cancelEarly = () => {
       if (!early || early.cancelled) return;
-      early.cancelled = true;
+      early.cancelled = true; // se queda hasta soltar: escudo v328
       clearTimeout(early.timer);
       summary.classList.remove('early-pressed');
-      early = null;
       suppressClickUntil = Date.now() + 700;
       toggle(); // revertir: vuelve a como estaba antes de apoyar
     };
@@ -263,16 +264,19 @@ export function animateFolds(root, onToggle, onBeforeOpen, hooks = {}) {
         cancelled: false, timer: setTimeout(cancelEarly, 550) };
     });
     summary.addEventListener('pointermove', e => {
-      if (!early || e.pointerId !== early.pointerId) return;
+      if (!early || early.cancelled || e.pointerId !== early.pointerId) return;
       if (Math.hypot(e.clientX - early.x, e.clientY - early.y) > 14) cancelEarly();
     });
     const endEarly = e => {
       if (!early || e.pointerId !== early.pointerId) return;
-      if (e.type === 'pointercancel') { cancelEarly(); return; }
+      if (e.type === 'pointercancel') cancelEarly();
       clearTimeout(early.timer);
       summary.classList.remove('early-pressed');
       early = null;
       suppressClickUntil = Date.now() + 700;
+      // v328: abrir/cerrar mueve lo de debajo; el click al soltar no
+      // debe activar lo que quede bajo el dedo, sea lo que sea.
+      armGhostClick(document, e.clientX, e.clientY);
     };
     summary.addEventListener('pointerup', endEarly);
     summary.addEventListener('pointercancel', endEarly);

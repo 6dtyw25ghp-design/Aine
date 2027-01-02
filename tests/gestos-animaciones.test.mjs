@@ -387,9 +387,9 @@ test('v224 la app tras la hoja ya no se escala entera', () => {
   assert.doesNotMatch(ios, /body\.sheet-tall #app\{transform:scale/);
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
-test('v224 versión aine-v327 (actualizada en v225)', () => {
-  assert.match(read('constants.js'), /aine-v327/);
-  assert.match(read('sw.js'), /aine-v327/);
+test('v224 versión aine-v328 (actualizada en v225)', () => {
+  assert.match(read('constants.js'), /aine-v328/);
+  assert.match(read('sw.js'), /aine-v328/);
 });
 
 });
@@ -431,9 +431,9 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.match(sheets, /calc\(100% \+ /);
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
-test('v225 versión aine-v327', () => {
-  assert.match(read('constants.js'), /aine-v327/);
-  assert.match(read('sw.js'), /aine-v327/);
+test('v225 versión aine-v328', () => {
+  assert.match(read('constants.js'), /aine-v328/);
+  assert.match(read('sw.js'), /aine-v328/);
 });
 
 });
@@ -467,8 +467,8 @@ test('v264-2 · cada hoja de apuntar tiene un solo guardar principal', () => {
 });
 
 test('v264-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v327$/m);
+  assert.match(src('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v328$/m);
 });
 
 });
@@ -753,8 +753,8 @@ test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no en
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v328'/);
 });
 
 });
@@ -798,8 +798,8 @@ test('v292: segmentado no desborda sobre la opción vecina', () => {
 });
 
 test('v292: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v328'/);
 });
 
 });
@@ -826,7 +826,7 @@ test('v294: Fluidez separa dedo, handler y primer frame; >25 y Hz', async () => 
   assert.equal(rows[0].tapToFirstMs, 8); // v303
   const mem = new Map();
   const log = createPerfLog({ storage: { getItem: k => mem.get(k) || null,
-    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v327' });
+    setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, version: 'aine-v328' });
   log.record(rows[0]);
   assert.match(perfRowsText(log.read()), /dedo en pantalla — · dedo→handler 0 ms · handler→DOM 0 ms · DOM→paint 8 ms · handler→paint 8 ms/);
   assert.match(perfRowsText(log.read()), />25 ms: 0 · >34 ms: 0 · peor 18 ms · 59 Hz/);
@@ -848,8 +848,103 @@ test('v294: navegación no captura tecleados ni segmentados salientes', () => {
 });
 
 test('v294: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v327'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v327'/);
+  assert.match(read('constants.js'), /VERSION = 'aine-v328'/);
+  assert.match(read('sw.js'), /CACHE = 'aine-v328'/);
+});
+
+});
+
+// ── Origen: v328 ghost click + animaciones push/pop ──
+__describe('origen v328', async () => {
+const test = __imp1;
+const assert = __imp2;
+const read = f => __imp14(new URL('../' + f, import.meta.url), 'utf8');
+// v328 (Adri): Ajustes > Datos y copia actuaba en pointerdown y el
+// click sintético al soltar caía sobre «CSV bote», la fila que la
+// subpantalla recién abierta dejaba bajo el dedo. La supresión solo
+// cubría clicks sobre otra acción temprana, no sobre cualquier
+// elemento nuevo bajo el dedo.
+test('v328 ghost: el click al soltar no activa lo que la pantalla nueva deja bajo el dedo', async () => {
+  const { installEarlyTap } = await import('../early-tap.js');
+  const listeners = {};
+  const doc = { addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); } };
+  const fire = (type, e) => (listeners[type] || []).forEach(fn => fn(e));
+  let activated = 0;
+  const mkEl = action => {
+    const el = { dataset: { action }, disabled: false,
+      classList: { add() {}, remove() {} },
+      closest: sel => sel.includes('data-action') ? el : null };
+    return el;
+  };
+  const datos = mkEl('push-view');       // fila tocada en el índice
+  const csvBote = mkEl('export-csv-bote'); // fila nueva bajo el dedo
+  installEarlyTap(doc, { activate: () => { activated++; return null; }, onPress: () => {} });
+  const ev = (target, x, y, extra = {}) => ({ target, pointerId: 1, pointerType: 'touch',
+    isPrimary: true, button: 0, clientX: x, clientY: y, detail: 1,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...extra });
+  fire('pointerdown', ev(datos, 200, 300));
+  assert.equal(activated, 1, 'push actúa al apoyar');
+  fire('pointerup', ev(csvBote, 200, 300));
+  let prevented = false;
+  fire('click', ev(csvBote, 200, 300, { preventDefault: () => { prevented = true; } }));
+  assert.equal(prevented, true, 'el click fantasma sobre CSV bote se consume');
+  // Un toque legítimo posterior (nuevo pointerdown) no se lo come el escudo.
+  fire('pointerdown', ev(csvBote, 200, 300));
+  fire('pointerup', ev(csvBote, 200, 300));
+  let prevented2 = false;
+  fire('click', ev(csvBote, 200, 300, { preventDefault: () => { prevented2 = true; } }));
+  assert.equal(prevented2, false, 'toque nuevo sobre CSV bote sí actúa');
+  // Teclado/VoiceOver intacto.
+  let preventedKb = false;
+  fire('click', ev(csvBote, 0, 0, { detail: 0, preventDefault: () => { preventedKb = true; } }));
+  assert.equal(preventedKb, false);
+});
+
+test('v328 ghost: cancelar arrastrando y soltar tampoco deja click fantasma', async () => {
+  const { installEarlyTap } = await import('../early-tap.js');
+  const listeners = {};
+  const doc = { addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); } };
+  const fire = (type, e) => (listeners[type] || []).forEach(fn => fn(e));
+  let reverted = 0;
+  const el = { dataset: { action: 'push-view' }, disabled: false,
+    classList: { add() {}, remove() {} },
+    closest: sel => sel.includes('data-action') ? el : null };
+  const otro = { dataset: { action: 'export' }, disabled: false,
+    classList: { add() {}, remove() {} },
+    closest: sel => sel.includes('data-action') ? otro : null };
+  installEarlyTap(doc, { activate: () => () => { reverted++; }, onPress: () => {} });
+  const ev = (target, x, y, extra = {}) => ({ target, pointerId: 1, pointerType: 'touch',
+    isPrimary: true, button: 0, clientX: x, clientY: y, detail: 1,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...extra });
+  fire('pointerdown', ev(el, 200, 300));
+  fire('pointermove', ev(el, 200, 340)); // arrastra: revierte
+  assert.equal(reverted, 1);
+  fire('pointerup', ev(otro, 200, 340));
+  let prevented = false;
+  fire('click', ev(otro, 200, 340, { preventDefault: () => { prevented = true; } }));
+  assert.equal(prevented, true, 'tras revertir, el click no activa lo de debajo');
+});
+
+test('v328 ghost: plegables, swipe de fila/calendario, borde y pulsación larga arman el mismo escudo', () => {
+  assert.match(read('util.js'), /armGhostClick/, 'plegable en pointerdown');
+  const g = read('gestures.js');
+  assert.ok((g.match(/armGhostClick\(/g) || []).length >= 3,
+    'swipe fila + calendario/borde/pulsación larga');
+});
+
+// v328 animaciones push/pop (Adri: entrar en subpantalla y echar
+// para atrás sin saltos): el scroll de la pantalla anterior no se
+// restaura un frame en la entrante, una animación superada no pisa
+// la siguiente y el reloj WAAPI arranca en el primer frame pintado.
+test('v328 push/pop: sin salto de scroll ni callbacks de animación superada', () => {
+  const app = read('app.js');
+  assert.match(app, /sameTab: prevTabForScroll === tabIdx && !navigationOnly/,
+    'push/pop no restaura el scroll anterior en la entrante');
+  const g = read('gestures.js');
+  assert.match(g, /navGen/, 'generación de navegación');
+  assert.match(g, /gen !== navGen/, 'done/timeout superado no toca la animación viva');
+  assert.match(g, /\.pause\(\)/, 'WAAPI pausada hasta el primer frame');
+  assert.match(read('sheets.js'), /\.pause\(\)/, 'hoja: reloj desde el primer frame');
 });
 
 });

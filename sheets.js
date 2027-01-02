@@ -91,14 +91,20 @@ export function createSheets(ctx) {
     setAnimating(sheetEl);
     sheetEl.style.transform = from;
     if (scrim && !chained) scrim.style.opacity = '0';
-    sheetEl.animate([{ transform: from, opacity: context || chained ? 0 : 1 }, { transform: to, opacity: 1 }],
-      { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })
-      .finished.then(() => { sheetEl.style.transform = ''; clearAnimating(sheetEl); },
+    const anims = [sheetEl.animate([{ transform: from, opacity: context || chained ? 0 : 1 }, { transform: to, opacity: 1 }],
+      { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })];
+    anims[0].finished.then(() => { sheetEl.style.transform = ''; clearAnimating(sheetEl); },
         () => clearAnimating(sheetEl));
-    if (scrim && !chained && scrim.animate)
-      scrim.animate([{ opacity: 0 }, { opacity: 1 }],
-        { duration: dur, easing: 'ease-out', fill: 'forwards' })
-        .finished.then(() => { scrim.style.opacity = ''; }, () => {});
+    if (scrim && !chained && scrim.animate) {
+      const scrimAnim = scrim.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: dur, easing: 'ease-out', fill: 'forwards' });
+      anims.push(scrimAnim);
+      scrimAnim.finished.then(() => { scrim.style.opacity = ''; }, () => {});
+    }
+    // v328: reloj desde el primer frame pintado (montaje síncrono
+    // posterior no se come el arranque de la hoja).
+    anims.forEach(a => a.pause());
+    requestAnimationFrame(() => { if (sheetEl.isConnected) anims.forEach(a => a.play()); });
   }
   function openSheet(html, onMount, opts = {}) {
     markSheetChangedForActivePointers();
