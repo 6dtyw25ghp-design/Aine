@@ -20,6 +20,7 @@ Hecho:
 
 Parcial:
 - Veredicto iPhone de Adri pendiente.
+- Despliegue Pages relanzado: el primer run no sirvió v328.
 
 ## aine-v327 · Auditoría: zoom Safari y contraste
 
