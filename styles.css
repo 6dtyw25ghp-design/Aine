@@ -2576,3 +2576,13 @@ details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout p
 
 /* v331: en día libre, cerrar el día no es la acción principal. */
 .work-strip .work-actions button.primary.quiet{background:var(--surface2);color:var(--accent)}
+
+/* v335: fila de meta de ahorro (Hoy y Finanzas). */
+.account-row[data-action="goal"]{display:flex;width:100%;align-items:center;gap:12px;text-align:left}
+.account-row[data-action="goal"] .grow{flex:1;min-width:0}
+.account-row[data-action="goal"]>span:last-child{white-space:nowrap}
+.account-row[data-action="goal"] .envelope-track{display:block;width:100%;margin-top:6px}
+
+/* v336: la nota del día no queda pegada al borde y el nombre de la región no se corta. */
+@media (max-width:380px){.work-elevated-note,.work-closed-note{padding-inline:12px}}
+#app [data-action="holiday-region"],#app [data-action="holiday-region"] *{white-space:normal;overflow:visible;line-height:1.2}

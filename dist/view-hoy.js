@@ -152,7 +152,8 @@ export function createViewHoy(ctx) {
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${tiles}
       <p class="home-total-line" aria-hidden="true"${total===hm.hero.puedesGastar?' hidden':''}><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>
-      ${stateLine}</section>`;
+      ${stateLine}${(g => !g ? '' : `<button type="button" class="account-row" data-action="goal" data-id="${esc(g.id)}" aria-label="Meta ${esc(g.name)}: ${M.fmtEUR(g.saved)} de ${M.fmtEUR(g.targetCents)}"><span class="grow">${esc(g.name)}<span class="envelope-track" aria-hidden="true"><i data-w="${Math.floor(g.saved * 100 / g.targetCents)}"></i></span></span><span>${M.fmtEUR(g.saved)}</span></button>`)(
+        (hm.hero.goals || []).filter(g => g.saved < g.targetCents).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))[0])}</section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
   // «Vence hoy» ya dice cuándo; el resto sigue «cuándo · estado».

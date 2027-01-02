@@ -22,7 +22,7 @@
  * @property {string|null} [nextPayDate]
  * @property {number} [weeklyContractMinutes]
  * @property {number} [freeDaysTarget] objetivo días libres (defecto 95)
- * @property {Array<{id:string,name:string,targetCents:number,savedCents:number,pct:number,since:string}>} [goals] metas de ahorro (v332)
+ * @property {Array<object>} [goals] metas de ahorro (v332)
  */
 
 /**

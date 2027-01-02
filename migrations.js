@@ -641,7 +641,8 @@ export function buildState(src) {
     const cents = v => Math.max(-LIMITS.MAX_CENTS, Math.min(LIMITS.MAX_CENTS, Math.round(Number(v) || 0)));
     return g && typeof g.id === 'string' && typeof g.name === 'string' && cents(g.targetCents) > 0 && isDateStr(g.since)
       ? [{ id: g.id.slice(0, 80), name: g.name.trim().slice(0, 80), targetCents: cents(g.targetCents),
-        savedCents: cents(g.savedCents), pct: Math.max(0, Math.min(100, Math.round(Number(g.pct) || 0))), since: g.since }]
+        savedCents: cents(g.savedCents), pct: Math.max(0, Math.min(100, Math.round(Number(g.pct) || 0))), since: g.since,
+        ...(isDateStr(g.due) ? { due: g.due } : {}) }]
       : [];
   });
   st.settings = {

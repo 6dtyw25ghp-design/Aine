@@ -231,7 +231,7 @@ export function createViewFinanzas(ctx) {
     </section>
 `;
     const metas = !isCurrent ? '' : `<section class="card" aria-label="Metas de ahorro"><h2>Metas de ahorro</h2>${fc.goals.map(g => { const p = Math.floor(g.saved * 100 / g.targetCents); return `
-      <button type="button" class="account-row" data-action="goal" data-id="${esc(g.id)}"><span class="grow">${esc(g.name)}<br><small class="muted">${M.fmtEUR(g.saved)} de ${M.fmtEUR(g.targetCents)}${g.pct ? ` · ${g.pct} % del bote` : ''}</small><span class="envelope-track" aria-hidden="true"><i data-w="${p}"></i></span></span><span>${p} %</span></button>`; }).join('')}
+      <button type="button" class="account-row" data-action="goal" data-id="${esc(g.id)}"><span class="grow">${esc(g.name)}<br><small class="muted">${M.fmtEUR(g.saved)} de ${M.fmtEUR(g.targetCents)}${g.pct ? ` · ${g.pct} % del bote` : ''}${!g.due ? '' : g.saved >= g.targetCents ? ' · conseguida' : g.perMonth ? ` · ${M.fmtEUR(g.perMonth)}/mes hasta el ${g.due.split('-').reverse().join('/')}` : ' · plazo vencido'}</small><span class="envelope-track" aria-hidden="true"><i data-w="${p}"></i></span></span><span>${p} %</span></button>`; }).join('')}
       <button type="button" class="add-account" data-action="goal">+ Nueva meta</button></section>`;
     const acciones = `
     <div class="quick-actions">

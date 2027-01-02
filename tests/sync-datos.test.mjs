@@ -1425,7 +1425,8 @@ test('5 código: migraciones fuera del modelo y presupuestos medidos', async () 
   // (paidPeriods/skippedPeriods/scheduled/bote y ajustes por entrada)
   // vive en model.js junto a mergeStates; extraerla a otro módulo
   // tocaría grafo de imports, ASSETS y dist sin ganar seguridad.
-  assert.ok(modelLines < 3600, // v316: +cabeceras/imports; fusión atómica bote/pago: 3550 -> 3600
+  assert.ok(modelLines < 3620, // v334: fusión de metas por entrada
+     // v316: +cabeceras/imports; fusión atómica bote/pago: 3550 -> 3600
      `model.js ${modelLines} líneas`);
   const mig = await import(plano ? '../migrations.js' : '../js/migrations.js');
   assert.equal(typeof mig.importLegacy, 'function');

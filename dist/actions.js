@@ -116,6 +116,7 @@ export function createActions(ctx) {
       <p class="muted small">Hasta el ${fmtDate(horizon, { day:'numeric', month:'long' })}. Solo pagos ya apuntados o previstos en ese horizonte; sin nómina futura.</p>
       <div class="totals-line"><span>Saldo que cuenta</span><strong>${M.fmtEUR(f.spendable)}</strong></div>
       ${rows || '<p class="muted small">Sin pagos reservados en el horizonte.</p>'}
+      ${f.goalsCents ? `<div class="totals-line"><span>Apartado en metas</span><strong>−${M.fmtEUR(f.goalsCents)}</strong></div>` : ''}
       <div class="totals-line"><span>Puedes gastar</span><strong>${M.fmtEUR(f.puedesGastar)}</strong></div>
       ${f.excludedCents ? `<p class="muted small">Fuera de esta cifra: ${M.fmtEUR(f.excludedCents)} en cuentas excluidas.</p>` : ''}`);
   },
@@ -397,30 +398,33 @@ export function createActions(ctx) {
   goal: el => {
     const g = M.forecast(getState(), today()).goals.find(x => x.id === el.dataset.id);
     const eur = c => (c / 100).toFixed(2).replace('.', ',');
-    const field = (id, label, value, mode) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" inputmode="${mode}" autocomplete="off" value="${esc(value)}"></div>`;
+    const field = (id, label, value, mode, type = 'text') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" inputmode="${mode}" autocomplete="off" value="${esc(value)}"></div>`;
     openSheet(`<h2>${g ? 'Meta de ahorro' : 'Nueva meta'}</h2>
       ${field('goal-name', 'Nombre', g?.name || '', 'text')}
       ${field('goal-target', 'Objetivo (€)', g ? eur(g.targetCents) : '', 'decimal')}
       ${field('goal-pct', 'Apartar de cada bote (%)', g?.pct || '', 'numeric')}
+      ${field('goal-due', 'Fecha límite (opcional)', g?.due || '', 'text', 'date')}
       ${g ? `<p class="muted">Apartado: ${M.fmtEUR(g.saved)}</p>${field('goal-amount', 'Importe a mano (€)', '', 'decimal')}
         <button type="button" class="btn secondary" data-goal="1">Apartar</button>
         <button type="button" class="btn secondary" data-goal="-1">Retirar</button>` : ''}
       <button type="button" class="btn" data-goal="0">Guardar</button>
       ${g ? '<button type="button" class="btn danger" data-goal="delete">Borrar meta</button>' : ''}`, () => {
-      document.querySelectorAll('#sheet-root [data-goal]').forEach(el => { const button = /** @type {HTMLElement} */ (el); button.onclick = () => {
+      document.querySelectorAll('#sheet-root [data-goal]').forEach((/** @type {HTMLElement} */ button) => { button.onclick = () => {
         const op = button.dataset.goal;
         const others = () => (getState().settings.goals || []).filter(x => x.id !== g?.id);
         let next = null;
         if (op !== 'delete') {
           const name = $('#goal-name').value.trim().slice(0, 80);
           const targetCents = M.parseEUR($('#goal-target').value);
-          const pct = Math.max(0, Math.min(100, Math.round(Number($('#goal-pct').value) || 0)));
+          const pct = Math.max(0, Math.min(100, Math.round(Number($('#goal-pct').value.replace(',', '.').replace('%', '')) || 0)));
           const amount = Number(op) ? M.parseEUR($('#goal-amount').value) : 0;
           if (!name || !(targetCents > 0)) { toast('Pon un nombre y un objetivo.', null, { kind: 'error' }); return; }
           if (Number(op) && !(amount > 0)) { toast('Pon un importe.', null, { kind: 'error' }); return; }
-          next = { id: g?.id || M.uid(), name, targetCents, savedCents: 0, pct, since: g?.since || today() };
+          if (op === '-1' && amount > (g?.saved || 0)) { toast(`Solo hay ${M.fmtEUR(g.saved)} apartado.`, null, { kind: 'error' }); return; }
+          next = { id: g?.id || M.uid(), name, targetCents, pct, since: g?.since || today(),
+            ...($('#goal-due').value ? { due: $('#goal-due').value } : {}) };
           const total = Math.max(0, Math.min(targetCents, (g?.saved || 0) + Number(op) * amount));
-          next.savedCents = total - M.goalShare(getState(), next, today());
+          /** @type {any} */ (next).savedCents = total - M.goalShare(getState(), next, today());
         }
         const list = getState().settings.goals || [];
         const goals = !next ? others() : g ? list.map(x => x.id === g.id ? next : x) : [...list, next];

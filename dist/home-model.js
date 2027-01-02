@@ -205,7 +205,8 @@ export function homeModel(st, now = new Date(), opts = {}) {
   const excluded = M.excludedFromSpendable(st);
   const heroState = setup ? 'setup' : f.puedesGastar<0 ? 'negative' : f.puedesGastar===0 ? 'zero' : 'ok';
   const causes = heroState==='negative'
-    ? [...(f.pending||[]), ...(f.programmedPending||[])].sort((a,b)=>b.amountCents-a.amountCents).slice(0,2)
+    ? [...(f.pending||[]), ...(f.programmedPending||[]),
+        ...(f.goalsCents ? [{name:'Apartado en metas',date:today,amountCents:f.goalsCents}] : [])].sort((a,b)=>b.amountCents-a.amountCents).slice(0,2)
         .map(p=>({name:p.name,date:p.date,amountCents:p.amountCents}))
     : [];
   if (heroState==='negative' && f.spendable<=0 && causes.length<2)
@@ -227,7 +228,7 @@ export function homeModel(st, now = new Date(), opts = {}) {
 
   return {
     today, calendarToday, period, cutoff, setup, alert, sections,
-    hero: { state:heroState, puedesGastar:f.puedesGastar, perDay:f.perDay,
+    hero: { state:heroState, goals:f.goals, puedesGastar:f.puedesGastar, perDay:f.perDay,
       horizonDate:f.horizonDate, horizonMode:f.horizonMode, nextPayDate:f.nextPayDate,
       horizonExtra:f.horizonExtra, horizonPendingCents:f.horizonPendingCents,
       forecast:f, causes, liberator },
