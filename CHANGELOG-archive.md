@@ -16,6 +16,24 @@ Hecho:
 Parcial:
 - Veredicto iPhone de Adri pendiente.
 
+## aine-v322 · Riesgo 2: el logout no borra la intención E2E
+
+Hecho:
+- Cerrar sesión ya solo limpia la memoria (frase, sesión E2E y sobre
+  en memoria): la intención pendiente de activar/desactivar el
+  cifrado, el sobre de recuperación y el verificador persisten en
+  metadatos locales con su dueño sellado.
+- Volver a entrar tras activar ya no muestra el falso «tu nube ha
+  dejado de estar cifrada» ni deja el código guardado sin efecto;
+  tras desactivar, la desactivación ya no se revierte sola.
+- Borrar la nube o la cuenta con éxito sí retira la intención; si el
+  borrado falla, se conserva. Cambiar de cuenta sigue limpiándola.
+- Sin cambio de formato de datos, SQL ni barra. El material que
+  persiste es el mismo cifrado que ya persistía al recargar.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 ## aine-v320 · Auditoría UI: texto grande
 
 Hecho:

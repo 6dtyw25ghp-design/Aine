@@ -69,7 +69,7 @@ test('[texto] referencia iOS: push desde Ajustes con paralaje y swipe de borde',
   assert.match(gestures, /push-out/);
   assert.match(gestures, /NAV_PARALLAX = 0\.30/); // v298: paralaje iOS 30 % del ancho
   assert.match(gestures, /bindEdgeBack/);
-  assert.match(ios, /\.page\.push-in,\.page\.edge-drag\{[^}]*box-shadow:-16px 0 40px/); // v276 opaca
+  assert.match(ios, /\.page\.push-in,\.page\.edge-drag\{[^}]*z-index:2/); // v276 opaca
 });
 
 test('[texto] barra inferior: cápsula completa sin sombras y arrastre con el dedo', () => {

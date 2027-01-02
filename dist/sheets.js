@@ -93,18 +93,20 @@ export function createSheets(ctx) {
     if (scrim && !chained) scrim.style.opacity = '0';
     const anims = [sheetEl.animate([{ transform: from, opacity: context || chained ? 0 : 1 }, { transform: to, opacity: 1 }],
       { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })];
-    anims[0].finished.then(() => { sheetEl.style.transform = ''; clearAnimating(sheetEl); },
+    // v330: cancelar al terminar; con fill:forwards la animación pisaba
+    // el transform en línea y la hoja no seguía al dedo al arrastrarla.
+    anims[0].finished.then(() => { sheetEl.style.transform = ''; anims[0].cancel?.(); clearAnimating(sheetEl); },
         () => clearAnimating(sheetEl));
     if (scrim && !chained && scrim.animate) {
       const scrimAnim = scrim.animate([{ opacity: 0 }, { opacity: 1 }],
         { duration: dur, easing: 'ease-out', fill: 'forwards' });
       anims.push(scrimAnim);
-      scrimAnim.finished.then(() => { scrim.style.opacity = ''; }, () => {});
+      scrimAnim.finished.then(() => { scrim.style.opacity = ''; scrimAnim.cancel?.(); }, () => {});
     }
     // v328: reloj desde el primer frame pintado (montaje síncrono
     // posterior no se come el arranque de la hoja).
     anims.forEach(a => a.pause());
-    requestAnimationFrame(() => { if (sheetEl.isConnected) anims.forEach(a => a.play()); });
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (sheetEl.isConnected) anims.forEach(a => a.play()); }));
   }
   function openSheet(html, onMount, opts = {}) {
     markSheetChangedForActivePointers();
@@ -296,7 +298,7 @@ export function createSheets(ctx) {
           // horizontal: se abandona y manda scroll/otro gesto.
           if (my > 8 && my > Math.abs(mx)) {
             captured = true;
-            sheetEl.style.transition = 'none'; document.body.classList.add('sheet-dragging'); sheetEl.style.animation = 'none'; const sc0 = $('.scrim', root); if (sc0) sc0.style.animation = 'none';
+            sheetEl.style.transition = 'none'; sheetEl.getAnimations?.().forEach(a => a.cancel()); document.body.classList.add('sheet-dragging'); sheetEl.style.animation = 'none'; const sc0 = $('.scrim', root); if (sc0) sc0.style.animation = 'none';
           } else if (my < -8 || Math.abs(mx) > 12) {
             dragAbandoned = true; return false;
           } else return false;

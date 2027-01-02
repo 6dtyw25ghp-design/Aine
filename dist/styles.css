@@ -1657,7 +1657,9 @@ html:not([data-cal="relleno"]) #app .day.previsto{color:var(--text);box-shadow:n
    paralaje −30% (clon visual .push-out). Solo transform/opacity. */
 body.nav-animating #app{padding:0}
 .page.push-in,.page.pop-in,.page.edge-drag{position:relative;min-height:100dvh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));will-change:transform}
-.page.push-in,.page.edge-drag{z-index:2;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
+.page.push-in,.page.edge-drag{z-index:2}
+/* v330: sombra como franja degradada; un box-shadow de 40px en una página alta cuesta mucho de pintar. */
+.page.push-in::before,.page.edge-drag::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:20px;background:linear-gradient(to left,rgba(0,0,0,.35),transparent);pointer-events:none}
 .page.pop-in{z-index:1}
 .push-out{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;background:var(--bg);will-change:transform}
 .push-out.pop-out{z-index:3;box-shadow:-16px 0 40px rgba(0,0,0,.5)}
@@ -2515,6 +2517,7 @@ body.scrolling #tabbar{background:rgba(15,15,15,.94);-webkit-backdrop-filter:non
 html[data-theme="light"] body.scrolling #tabbar{background:rgba(248,248,248,.94)}
 body.sheet-dragging .context-menu,body.sheet-animating .context-menu{background:rgba(44,44,46,.97);-webkit-backdrop-filter:none;backdrop-filter:none}
 body.sheet-animating .sheet,body.sheet-dragging .sheet{will-change:transform}
+body.sheet-animating .scrim,body.sheet-dragging .scrim{will-change:opacity}
 
 /* v294: vistas precalentadas montadas fuera de pantalla (layout ya hecho, inertes) */
 /* v294: resaltado al tocar inmediato, como iOS (sin fundido de entrada) */

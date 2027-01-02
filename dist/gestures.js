@@ -819,28 +819,46 @@ export function createGestures(ctx) {
           under.dim.style.opacity = String(NAV_DIM * (1 - p));
         }
       };
+      // v330: la vista anterior se monta al apoyar (casi invisible, debajo),
+      // así el primer frame del arrastre no paga su layout y pintado.
+      let ended = false;
+      requestAnimationFrame(() => {
+        if (ended || under || !navSnapshot || document.querySelector('.edge-under')) return;
+        under = buildUnder(navSnapshot);
+        under.wrap.style.opacity = '.01'; under.wrap.style.zIndex = '0';
+        document.body.append(under.wrap);
+      });
+      // v330: ya en horizontal, el scroll nativo no puede robar el gesto.
+      const block = ev => { if (active && ev.cancelable) ev.preventDefault(); };
+      const stop = () => {
+        ended = true; edgePointerId = null;
+        removeEventListener('pointermove', move); removeEventListener('pointerup', end);
+        removeEventListener('pointercancel', end); removeEventListener('touchmove', block);
+        if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
+      };
       const move = ev => {
         if (ev.pointerId !== e.pointerId) return;
+        const dy = Math.abs(ev.clientY - e.clientY);
+        // v330: si es un scroll vertical, el gesto se descarta del todo.
+        if (!active && dy > 12 && dy > ev.clientX - e.clientX) { stop(); under?.wrap.remove(); return; }
         track.move(ev.clientX, ev.clientY);
         dx = Math.min(width, Math.max(0, ev.clientX - e.clientX));
         if (!active && dx > 8 && dx > Math.abs(ev.clientY - e.clientY)) {
           active = true;
           page.classList.add('edge-drag'); document.body.classList.add('nav-animating');
           page.style.transition = 'none';
-          if (navSnapshot && !document.querySelector('.edge-under')) {
+          if (!under && navSnapshot && !document.querySelector('.edge-under')) {
             under = buildUnder(navSnapshot);
             document.body.append(under.wrap);
           }
+          if (under) { under.wrap.style.opacity = ''; under.wrap.style.zIndex = ''; }
         }
         if (active && !edgeRaf) edgeRaf = requestAnimationFrame(paint);
       };
       const end = ev => {
         if (ev.pointerId !== e.pointerId) return;
-        edgePointerId = null;
-        removeEventListener('pointermove', move); removeEventListener('pointerup', end);
-        removeEventListener('pointercancel', end);
-        if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
-        if (!active) return;
+        stop();
+        if (!active) { under?.wrap.remove(); return; }
         paint();
         suppressClickUntil = Date.now() + 350;
         armGhostClick(document, ev.clientX, ev.clientY); // v328
@@ -869,6 +887,7 @@ export function createGestures(ctx) {
               document.body.classList.remove('nav-animating'); }, dur + 20);
         }
       };
+      addEventListener('touchmove', block, { passive: false });
       addEventListener('pointermove', move, { passive: true });
       addEventListener('pointerup', end, { passive: true });
       addEventListener('pointercancel', end, { passive: true });
@@ -924,17 +943,19 @@ export function createGestures(ctx) {
     // el resto del render síncrono aún ocupa el hilo (si no, la
     // animación nace ya avanzada y se ve el salto inicial).
     anims.forEach(a => a.pause());
-    requestAnimationFrame(() => { if (gen === navGen) anims.forEach(a => a.play()); });
+    // v330: doble rAF, el primer frame (el caro) se pinta antes de arrancar.
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (gen === navGen) anims.forEach(a => a.play()); }));
     let doneFlag = false;
     const done = () => {
       if (doneFlag || gen !== navGen) return; doneFlag = true;
       opts.onDone?.(layer.page); wrap.remove(); dim.remove();
       page.style.transform = '';
+      anims.forEach(a => a.cancel?.()); // v330: fill:forwards no debe quedarse vivo
       page.classList.remove('push-in', 'pop-in');
       if (!document.querySelector('.push-out'))
         document.body.classList.remove('nav-animating');
     };
-    out.finished.then(done, done); setTimeout(done, dur + 60);
+    out.finished.then(done, done); setTimeout(done, dur + 100);
   }
   const resetOpenSwipe = () => { openSwipeWrap = null; };
   const isClickSuppressed = () => Date.now() < suppressClickUntil;
