@@ -1,3 +1,16 @@
+## aine-v329 · Despliegue Pages: CAMBIOS y etiqueta anual
+
+Hecho:
+- El relanzamiento de v328 editó CHANGELOG sin regenerar CAMBIOS y
+  el job build de Pages falló; CAMBIOS regenerado desde CHANGELOG.
+- Etiqueta del gráfico anual a 320 px ya no se recorta con las
+  métricas de fuente de CI (Ene quedaba cortado 2 px): la etiqueta
+  usa su ancho natural centrada en su columna.
+- Sin cambio de datos, sync, cifrado, SQL ni barra.
+
+Parcial:
+- Veredicto iPhone de Adri pendiente.
+
 ## aine-v328 · Ghost click al navegar y push/pop sin saltos
 
 Hecho:
@@ -144,20 +157,3 @@ Hecho:
 Parcial:
 - Veredicto iPhone de Adri pendiente.
 
-## aine-v321 · Riesgos 1 y 4: transferencia atómica y sync sin atasco
-
-Hecho:
-- Una transferencia se fusiona como unidad atómica: borrar la pareja
-  en un aparato y editar la nota de una pata en otro, o tocar el
-  importe de una sola pata contra la nota de la otra, ya no deja una
-  pata suelta que cree o destruya dinero. Es conflicto explícito y el
-  provisional conserva la pareja válida o su ausencia.
-- Hash distinto con base común y sin dirty ya no queda atascado en
-  «sin resolver»: se fusiona por registro y, si hay conflicto real,
-  decide la persona.
-- Copia importada pendiente con la nube vacía hace la primera subida
-  y consume la marca, en vez de redecidir cada 300 ms sin subir.
-- Sin cambio de formato de datos, cifrado, SQL ni barra.
-
-Parcial:
-- Veredicto iPhone de Adri pendiente.

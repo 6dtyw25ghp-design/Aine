@@ -1218,7 +1218,7 @@ html[data-theme="light"] #app .day.previsto.today{box-shadow:inset 0 0 0 2px var
 
 /* Gráfico anual de 12 meses: caben etiquetas completas sin scroll desde 320. */
 
-.bars:not(.weeks) .bar-col .lab{font-size:max(12px,min(.75rem,3.4vw));letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.bars:not(.weeks) .bar-col .lab{font-size:max(12px,min(.75rem,3.4vw));letter-spacing:-.04em;width:max-content;max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap}
 
 /* v84: pantallas de 320 px */
 @media (max-width:340px){
