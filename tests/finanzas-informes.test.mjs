@@ -1,3 +1,4 @@
+import { rx } from './version.mjs';
 // Fase 4b (OK de Adri): tests agrupados por función (finanzas-informes),
 // antes repartidos en archivos por versión. Cada bloque conserva su
 // ámbito e imports; nombres y conteo de casos fijados en
@@ -177,8 +178,8 @@ test('v270-6 · gráfico Finanzas: activo visual y aria-controls en filtros', ()
 });
 
 test('v270-7 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v330$/m);
+  assert.match(src('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(src('CAMBIOS.md'), rx(/^# Cambios · __V__$/m));
 });
 
 });
@@ -277,9 +278,9 @@ test('v313 navegación push Informes y atrás Finanzas',()=>{
  assert.match(nav,/\['finanzas', 'informes'\]/);
 });
 test('v313 versión',()=>{
- assert.match(src('constants.js'),/VERSION = 'aine-v330'/);
- assert.match(src('sw.js'),/CACHE = 'aine-v330'/);
- assert.match(src('CAMBIOS.md'),/^# Cambios · aine-v330$/m);
+ assert.match(src('constants.js'),rx(/VERSION = '__V__'/));
+ assert.match(src('sw.js'),rx(/CACHE = '__V__'/));
+ assert.match(src('CAMBIOS.md'),rx(/^# Cambios · __V__$/m));
 });
 
 });

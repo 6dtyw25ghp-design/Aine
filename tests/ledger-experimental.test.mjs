@@ -1,3 +1,4 @@
+import { rx } from './version.mjs';
 // Fase 4b (OK de Adri): tests agrupados por función (ledger-experimental),
 // antes repartidos en archivos por versión. Cada bloque conserva su
 // ámbito e imports; nombres y conteo de casos fijados en
@@ -174,9 +175,9 @@ test('v198 · 4: docs del ledger en docs/, CHANGELOG archivado, README corto', (
 });
 
 test('v198 · versión y caché aine-v198', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(read('sw.js'), /const CACHE = 'aine-v330'/);
-  assert.match(read('CAMBIOS.md'), /^# Cambios · aine-v330$/m);
+  assert.match(read('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(read('sw.js'), rx(/const CACHE = '__V__'/));
+  assert.match(read('CAMBIOS.md'), rx(/^# Cambios · __V__$/m));
 });
 
 });

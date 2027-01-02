@@ -75,7 +75,7 @@ test('reachability: módulos puros sin side effects al importar', () => {
     for (const m of ${JSON.stringify(pure)}) await import('./' + m);
     const facade = await import('./model.js');
     const keys = Object.keys(facade);
-    if (keys.length !== 135) throw new Error('exports fachada: ' + keys.length);
+    if (keys.length !== 136) throw new Error('exports fachada: ' + keys.length);
     if (keys.some(k => /Impl$/.test(k) || k === 'atomicMutator'))
       throw new Error('la fachada filtra internos');
     console.log('pure-ok');`;

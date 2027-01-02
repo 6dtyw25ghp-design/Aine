@@ -637,7 +637,15 @@ export function buildState(src) {
     }
   }
   const vacMode = normalizeText(s.vacationCountMode ?? s.vacation_count_mode);
+  const goals = (Array.isArray(s.goals) ? s.goals : []).slice(0, 20).flatMap(g => {
+    const cents = v => Math.max(-LIMITS.MAX_CENTS, Math.min(LIMITS.MAX_CENTS, Math.round(Number(v) || 0)));
+    return g && typeof g.id === 'string' && typeof g.name === 'string' && cents(g.targetCents) > 0 && isDateStr(g.since)
+      ? [{ id: g.id.slice(0, 80), name: g.name.trim().slice(0, 80), targetCents: cents(g.targetCents),
+        savedCents: cents(g.savedCents), pct: Math.max(0, Math.min(100, Math.round(Number(g.pct) || 0))), since: g.since }]
+      : [];
+  });
   st.settings = {
+    ...(goals.length ? { goals } : {}),
     workdayMinutes: Math.min(LIMITS.MAX_WORKDAY_MINUTES, Math.max(1, intOr(s.workdayMinutes ?? s.workday_minutes ?? s.refMinutesPerDay ?? s.ref_minutes_per_day, PROFILE.workdayMinutes))),
     vacationDays: Math.min(LIMITS.MAX_VACATION_DAYS, Math.max(0, intOr(s.vacationDays ?? s.vacation_days ?? s.vacationDaysYear, PROFILE.vacationDays))),
     vacationCountMode: ['laborables', 'laborable', 'habiles', 'working'].includes(vacMode) ? 'laborables' : 'naturales',

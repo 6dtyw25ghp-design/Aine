@@ -1,3 +1,4 @@
+import { rx } from './version.mjs';
 // Fase 4b (OK de Adri): tests agrupados por función (importacion-copia),
 // antes repartidos en archivos por versión. Cada bloque conserva su
 // ámbito e imports; nombres y conteo de casos fijados en
@@ -93,8 +94,8 @@ test('v216 F1 · hojas no cierran si dispatch falla (guardia v208)', () => {
 });
 
 test('v216 · versión', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v330'/);
+  assert.match(src('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(src('sw.js'), rx(/CACHE = '__V__'/));
 });
 
 });

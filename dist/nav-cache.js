@@ -7,7 +7,7 @@
 import { $ } from './util.js';
 import { workElevation } from './home-model.js';
 export function createNavCache(ctx) {
-  const { getUI, getPrefs, getState, corrupt, today, syncStatusText,
+  const { getUI, getPrefs, getState, corrupt, today, syncStatusText, syncAlertState,
     sessionEmail, pageHTMLFor, renderYearSummary,
     renderFinanzasFold, recordError, applyGeometry, animateFolds, labelGroups,
     bindSwipes, bindCalendarSwipe, bindLongPress, openDayContext,
@@ -113,7 +113,13 @@ export function createNavCache(ctx) {
     // de sync no entra en la firma: se refresca al sacar la página.
     node.querySelectorAll('[data-ka-id],[data-sync-text]').forEach(el => {
       if (el.dataset.kaId) { el.id = el.dataset.kaId; delete el.dataset.kaId; }
-      if (el.hasAttribute('data-sync-text')) el.textContent = syncStatusText();
+      if (!el.hasAttribute('data-sync-text')) return;
+      el.textContent = syncStatusText();
+      // v331: la píldora de una vista retenida no debe sobrevivir a la sincronización.
+      if (!el.classList.contains('sync-pill')) return;
+      const status = syncAlertState?.().status;
+      if (status && !['syncing','pending','offline','error'].includes(status)) el.remove();
+      else el.classList.toggle('busy', status === 'syncing');
     });
     return clean(node);
   };

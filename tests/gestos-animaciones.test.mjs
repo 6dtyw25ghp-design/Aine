@@ -1,3 +1,4 @@
+import { rx } from './version.mjs';
 // Fase 4b (OK de Adri): tests agrupados por función (gestos-animaciones),
 // antes repartidos en archivos por versión. Cada bloque conserva su
 // ámbito e imports; nombres y conteo de casos fijados en
@@ -388,8 +389,8 @@ test('v224 la app tras la hoja ya no se escala entera', () => {
   assert.doesNotMatch(ios, /#app\{[^}]*transition:opacity \.35s[^}]*transform \.45s/);
 });
 test('v224 versión aine-v330 (actualizada en v225)', () => {
-  assert.match(read('constants.js'), /aine-v330/);
-  assert.match(read('sw.js'), /aine-v330/);
+  assert.match(read('constants.js'), rx(/__V__/));
+  assert.match(read('sw.js'), rx(/__V__/));
 });
 
 });
@@ -432,8 +433,8 @@ test('v225 hoja cierra bajando entera, sin cola muerta', () => {
   assert.doesNotMatch(sheets, /nav-sheet'\) \? 350/);
 });
 test('v225 versión aine-v330', () => {
-  assert.match(read('constants.js'), /aine-v330/);
-  assert.match(read('sw.js'), /aine-v330/);
+  assert.match(read('constants.js'), rx(/__V__/));
+  assert.match(read('sw.js'), rx(/__V__/));
 });
 
 });
@@ -467,8 +468,8 @@ test('v264-2 · cada hoja de apuntar tiene un solo guardar principal', () => {
 });
 
 test('v264-3 · versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v330$/m);
+  assert.match(src('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(src('CAMBIOS.md'), rx(/^# Cambios · __V__$/m));
 });
 
 });
@@ -753,8 +754,8 @@ test('v290: sin escala al pulsar filas/segmentados/pestañas (iOS resalta, no en
 });
 
 test('v290: versión publicada', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v330'/);
+  assert.match(read('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(read('sw.js'), rx(/CACHE = '__V__'/));
 });
 
 });
@@ -798,8 +799,8 @@ test('v292: segmentado no desborda sobre la opción vecina', () => {
 });
 
 test('v292: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v330'/);
+  assert.match(read('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(read('sw.js'), rx(/CACHE = '__V__'/));
 });
 
 });
@@ -848,8 +849,8 @@ test('v294: navegación no captura tecleados ni segmentados salientes', () => {
 });
 
 test('v294: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v330'/);
+  assert.match(read('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(read('sw.js'), rx(/CACHE = '__V__'/));
 });
 
 });

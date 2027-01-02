@@ -151,7 +151,7 @@ export function createViewHoy(ctx) {
       <span class="spend-amount patrimonio-amount home-spend-amount selectable${hm.hero.puedesGastar<0?' neg':''}" aria-hidden="true">${(() => { const t = M.fmtEUR(hm.hero.puedesGastar); const i = t.lastIndexOf(','); return i > 0 ? `${t.slice(0, i)}<span class="hero-cents">${t.slice(i)}</span>` : t; })()}</span></button>
       ${hm.coming.overdueCount?`<button class="overdue-pill" data-action="goto" data-tab="finanzas" data-scroll="fin-pagos" aria-label="${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'}, ${M.fmtEUR(hm.coming.overdueCents).replace('€','euros')}. Ver vencidos">${icon('clock')}<span>${hm.coming.overdueCount} ${hm.coming.overdueCount===1?'vencido':'vencidos'} · ${M.fmtEUR(hm.coming.overdueCents)}</span>${icon('chevR')}</button>`:''}
       ${tiles}
-      <p class="home-total-line" aria-hidden="true"><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>
+      <p class="home-total-line" aria-hidden="true"${total===hm.hero.puedesGastar?' hidden':''}><span class="home-total-label">Total</span><span class="home-total-value selectable${total<0?' neg':''}">${M.fmtEUR(total)}</span></p>
       ${stateLine}</section>`;
   }
   // Sin redundancia: «Venció hace 7 días» ya dice que está vencido y
@@ -270,7 +270,7 @@ export function createViewHoy(ctx) {
       <div class="work-main">
         <div class="work-line"><strong>${label}</strong><span class="muted selectable">${esc(bote)}</span></div>
         <div class="work-actions">
-          <button class="primary" data-action="${w.closed?'open-day':'close-day'}" data-date="${esc(w.date)}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
+          <button class="primary${sh?.type==='libre'&&!w.closed&&w.date===hm.today?' quiet':''}" data-action="${w.closed?'open-day':'close-day'}" data-date="${esc(w.date)}">${icon('bolt')}${w.closed?'Abrir el día':'Cerrar el día'}</button>
         </div>
       </div>
       ${context}
@@ -307,7 +307,7 @@ export function createViewHoy(ctx) {
     // o sin cuenta no ocupa sitio. Los avisos graves ya van en alert.
     const sync = syncAlertState ? syncAlertState() : {};
     const syncPill = syncClient.session && ['syncing','pending','offline','error'].includes(sync.status)
-      ? `<p class="sync-pill" role="status" data-sync-text>${esc(syncStatusText ? syncStatusText() : '')}</p>` : '';
+      ? `<p class="sync-pill${sync.status==='syncing'?' busy':''}" role="status" data-sync-text>${esc(syncStatusText ? syncStatusText() : '')}</p>` : '';
     const parts = { alert:alertHtml(hm),
       header:header('Hoy',{dateLine,hoy:true}) + syncPill,
       hero:heroHtml(hm), coming:comingHtml(hm),

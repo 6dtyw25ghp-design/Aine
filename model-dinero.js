@@ -1065,6 +1065,14 @@ export function spendHorizon(st, today = todayStr()) {
   const date = (y === 9999 && m === 12) ? monthEnd : addDays(monthEnd, 7);
   return { mode: 'month', monthEnd, nextPayDate: null, date };
 }
+// v332: metas de ahorro. savedCents es el ajuste a mano (puede ser negativo);
+// a él se suma el porcentaje del bote cobrado desde que existe la meta.
+export function goalShare(st, g, today) {
+  let bote = 0;
+  for (const b of st.bote) if (b.date >= g.since && b.date <= today && b.status !== 'pendiente' && !b.incomeOff) bote += b.amountCents;
+  return Math.floor(bote * g.pct / 100);
+}
+
 export function forecast(st, today = todayStr(), pendingList = null) {
   const total = totalBalance(st, today);
   const horizon = spendHorizon(st, today);
@@ -1114,7 +1122,10 @@ export function forecast(st, today = todayStr(), pendingList = null) {
   const pendingIncomeCents = monthPending.filter(p => p.kind === 'ingreso')
     .reduce((s, p) => s + p.amountCents, 0);
   const spendable = spendableBalance(st, today);
-  const puedesGastar = spendable - horizonPendingCents;
+  const goals = (st.settings.goals || []).map(g => ({ ...g,
+    saved: Math.max(0, Math.min(g.targetCents, g.savedCents + goalShare(st, g, today))) }));
+  const goalsCents = goals.reduce((n, g) => n + g.saved, 0);
+  const puedesGastar = spendable - horizonPendingCents - goalsCents;
     // Se reparte hasta la MISMA fecha que se muestra (incluida), en los dos
   // modos: dividir solo hasta fin de mes inflaba el €/día.
   const daysLeft = Math.max(1, Math.round((new Date(horizon.date + 'T12:00:00').getTime() -
@@ -1135,7 +1146,7 @@ export function forecast(st, today = todayStr(), pendingList = null) {
     .reduce((s, b) => s + b.amountCents, 0);
   const reservedPayments = [...pending, ...programmedPending]
     .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'es'));
-  return { total, spendable, excludedCents: total - spendable, pending, pendingCents, reservedPayments,
+  return { goals, goalsCents, total, spendable, excludedCents: total - spendable, pending, pendingCents, reservedPayments,
     pendingIncomeCents, pendingBoteCents, puedesGastar,
     programmedPending, programmedPendingCents, programmedMonthCents,
     perDay: Math.trunc(puedesGastar / daysLeft), daysLeft, projectedBote,

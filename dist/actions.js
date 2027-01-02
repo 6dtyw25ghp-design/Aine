@@ -394,6 +394,40 @@ export function createActions(ctx) {
         getState().categories[kind].push(v);
       }, after: () => { const input = $('#new-category'); if (input) input.value = ''; } });
   },
+  goal: el => {
+    const g = M.forecast(getState(), today()).goals.find(x => x.id === el.dataset.id);
+    const eur = c => (c / 100).toFixed(2).replace('.', ',');
+    const field = (id, label, value, mode) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" inputmode="${mode}" autocomplete="off" value="${esc(value)}"></div>`;
+    openSheet(`<h2>${g ? 'Meta de ahorro' : 'Nueva meta'}</h2>
+      ${field('goal-name', 'Nombre', g?.name || '', 'text')}
+      ${field('goal-target', 'Objetivo (€)', g ? eur(g.targetCents) : '', 'decimal')}
+      ${field('goal-pct', 'Apartar de cada bote (%)', g?.pct || '', 'numeric')}
+      ${g ? `<p class="muted">Apartado: ${M.fmtEUR(g.saved)}</p>${field('goal-amount', 'Importe a mano (€)', '', 'decimal')}
+        <button type="button" class="btn secondary" data-goal="1">Apartar</button>
+        <button type="button" class="btn secondary" data-goal="-1">Retirar</button>` : ''}
+      <button type="button" class="btn" data-goal="0">Guardar</button>
+      ${g ? '<button type="button" class="btn danger" data-goal="delete">Borrar meta</button>' : ''}`, () => {
+      document.querySelectorAll('#sheet-root [data-goal]').forEach(el => { const button = /** @type {HTMLElement} */ (el); button.onclick = () => {
+        const op = button.dataset.goal;
+        const others = () => (getState().settings.goals || []).filter(x => x.id !== g?.id);
+        let next = null;
+        if (op !== 'delete') {
+          const name = $('#goal-name').value.trim().slice(0, 80);
+          const targetCents = M.parseEUR($('#goal-target').value);
+          const pct = Math.max(0, Math.min(100, Math.round(Number($('#goal-pct').value) || 0)));
+          const amount = Number(op) ? M.parseEUR($('#goal-amount').value) : 0;
+          if (!name || !(targetCents > 0)) { toast('Pon un nombre y un objetivo.', null, { kind: 'error' }); return; }
+          if (Number(op) && !(amount > 0)) { toast('Pon un importe.', null, { kind: 'error' }); return; }
+          next = { id: g?.id || M.uid(), name, targetCents, savedCents: 0, pct, since: g?.since || today() };
+          const total = Math.max(0, Math.min(targetCents, (g?.saved || 0) + Number(op) * amount));
+          next.savedCents = total - M.goalShare(getState(), next, today());
+        }
+        const list = getState().settings.goals || [];
+        const goals = !next ? others() : g ? list.map(x => x.id === g.id ? next : x) : [...list, next];
+        if (dispatch({ msg: next ? 'Meta guardada.' : 'Meta borrada.', mutate: () => { getState().settings.goals = goals; } })) closeSheet();
+      }; });
+    });
+  },
   'del-category': el => openDeleteCategory(el.dataset.kind || nav.finCatKind, el.dataset.c),
   };
   function handleChange(e) {

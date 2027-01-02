@@ -230,6 +230,9 @@ export function createViewFinanzas(ctx) {
       <button class="add-account" data-action="add-account">+ Otra cuenta</button></div>
     </section>
 `;
+    const metas = !isCurrent ? '' : `<section class="card" aria-label="Metas de ahorro"><h2>Metas de ahorro</h2>${fc.goals.map(g => { const p = Math.floor(g.saved * 100 / g.targetCents); return `
+      <button type="button" class="account-row" data-action="goal" data-id="${esc(g.id)}"><span class="grow">${esc(g.name)}<br><small class="muted">${M.fmtEUR(g.saved)} de ${M.fmtEUR(g.targetCents)}${g.pct ? ` · ${g.pct} % del bote` : ''}</small><span class="envelope-track" aria-hidden="true"><i data-w="${p}"></i></span></span><span>${p} %</span></button>`; }).join('')}
+      <button type="button" class="add-account" data-action="goal">+ Nueva meta</button></section>`;
     const acciones = `
     <div class="quick-actions">
       <button data-action="quick-gasto">${icon('arrowUpRight')}Gasto</button>
@@ -395,7 +398,7 @@ export function createViewFinanzas(ctx) {
       'mes-a-mes': finYear.months.map(m => `<div class="fin-month-row"><div class="fin-flow"><span class="flabel">${capFirst(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(new Date(m.period + '-15T12:00:00')))}</span><span class="fvalue ${m.netCents < 0 ? 'neg' : m.netCents > 0 ? 'pos' : ''}">${M.fmtEUR(m.netCents)}</span></div><p class="muted small">Ingresos ${fmtSignedEUR(m.incomeCents, '+')} · Gastos ${fmtSignedEUR(m.expenseCents, '−')}</p></div>`).join(''),
       chart: chartBody, categorias: categoriasBody,
     };
-    return { mes, acciones, cuentas, ingresos, ingresosDetalle, chart, categoriasAno,
+    return { metas, mes, acciones, cuentas, ingresos, ingresosDetalle, chart, categoriasAno,
       categorias, movimientos, pagos, informesLink, isCurrent };
   }
   function renderFinanzas() {
@@ -403,7 +406,7 @@ export function createViewFinanzas(ctx) {
     return `
     ${header('Finanzas')}
     ${monthNav('fin-', getFinMonth(), p.isCurrent)}
-    ${p.mes}${p.cuentas}${p.acciones}${p.movimientos}${p.pagos}${p.categorias}${p.informesLink}`;
+    ${p.mes}${p.cuentas}${p.acciones}${p.movimientos}${p.pagos}${p.metas}${p.categorias}${p.informesLink}`;
   }
   function renderInformes() {
     const p = buildFinanzas();

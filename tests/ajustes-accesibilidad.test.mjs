@@ -1,3 +1,4 @@
+import { rx } from './version.mjs';
 // Fase 4b (OK de Adri): tests agrupados por función (ajustes-accesibilidad),
 // antes repartidos en archivos por versión. Cada bloque conserva su
 // ámbito e imports; nombres y conteo de casos fijados en
@@ -159,8 +160,8 @@ test('v194 · 6: hay test e2e de nombres accesibles en elementos visibles', () =
 
 test('v194 · versión aine-v194 en constants y sw', () => {
   // v195 (fase 3) sustituye a la v194 de la fase 2.
-  assert.match(read('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v330'/);
+  assert.match(read('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(read('sw.js'), rx(/CACHE = '__V__'/));
 });
 
 });
@@ -267,9 +268,9 @@ test('v288 diagnóstico · borde superior en el grupo Diagnóstico', () => {
 });
 
 test('v288 versión aine-v301', () => {
-  assert.match(src('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(src('sw.js'), /CACHE = 'aine-v330'/);
-  assert.match(src('CAMBIOS.md'), /^# Cambios · aine-v330$/m);
+  assert.match(src('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(src('sw.js'), rx(/CACHE = '__V__'/));
+  assert.match(src('CAMBIOS.md'), rx(/^# Cambios · __V__$/m));
 });
 
 });
@@ -319,8 +320,8 @@ test('v293: render de sync se difiere durante animación y compacto no usa varia
 });
 
 test('v293: versión', () => {
-  assert.match(read('constants.js'), /VERSION = 'aine-v330'/);
-  assert.match(read('sw.js'), /CACHE = 'aine-v330'/);
+  assert.match(read('constants.js'), rx(/VERSION = '__V__'/));
+  assert.match(read('sw.js'), rx(/CACHE = '__V__'/));
 });
 
 test('v293: vistas retenidas y plegables pesados perezosos', () => {

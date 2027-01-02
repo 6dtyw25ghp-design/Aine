@@ -16,6 +16,52 @@ Hecho:
 Parcial:
 - Veredicto iPhone de Adri pendiente.
 
+## aine-v324 · Riesgo 5: `rec` retirado ya se detecta
+
+Hecho:
+- Cada subida cifrada lleva dentro del cifrado la marca `e2eRec`
+  (1 si el sobre debe llevar código de recuperación, 0 si no),
+  como ya viajaba `syncSeq`. Retirar `rec` del sobre ya no pasa en
+  silencio: la siguiente sync abre «Falta tu código de
+  recuperación» antes de subir o bajar nada.
+- Con copia local de `rec` (sesión/sobre/pendiente) se ofrece
+  restaurarlo tal cual y resubir; sin copia, seguir sin código
+  queda registrado para ese sobre exacto y la próxima subida marca
+  `e2eRec:0`, sin resucitar un código dado por perdido.
+- Sobre viejo sin marca: compatible. Con `rec`, la próxima subida
+  adopta la marca; sin `rec`, aviso suave una vez por sobre (no se
+  puede distinguir de una retirada anterior a v324) sin bloquear.
+- Sin cambio de formato de datos locales, SQL ni barra; la marca
+  viaja solo dentro del sobre cifrado.
+
+Parcial:
+- Sustituir `rec` por otro válido no se detecta con la marca
+  booleana; haría falta su huella dentro del cifrado.
+- Veredicto iPhone de Adri pendiente.
+
+## aine-v323 · Riesgo 3: sesión y meta entre pestañas
+
+Hecho:
+- `setMeta` fusiona sobre lo guardado ahora conservando el diff
+  local no persistido: dos pestañas ya no se pisan claves ajenas ni
+  resucitan/borran la intención E2E, el sello de sync o el dueño.
+- Antes de operar, la sesión guardada manda: logout o cambio de
+  cuenta en otra pestaña cancela la operación nacida bajo la cuenta
+  anterior (nunca subir datos de B a la nube de A); el token rotado
+  de la misma cuenta se adopta en silencio.
+- `signOut` de una pestaña vieja ya no borra la sesión nueva de
+  otra cuenta.
+- Evento `storage` de sesión/meta: la pestaña adopta lo guardado,
+  cancela lo en vuelo si cambió el usuario y actualiza estado; un
+  evento solo de meta no programa sync (sin ping-pong).
+- Sin cambio de formato de datos, SQL ni barra.
+
+Parcial:
+- La misma clave de meta escrita a la vez en dos pestañas sigue
+  siendo «último escritor gana» (sin lock no hay más); las claves
+  ajenas ya sobreviven.
+- Veredicto iPhone de Adri pendiente.
+
 ## aine-v322 · Riesgo 2: el logout no borra la intención E2E
 
 Hecho:

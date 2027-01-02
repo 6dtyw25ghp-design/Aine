@@ -340,7 +340,7 @@ const {
   exportBackup, exportCSV, exportRawText, importFromFile, importCsvFromFile, restoreAutoBackup,
 } = extracted;
 navCache = createNavCache({ getUI: () => ui, getPrefs: () => prefs,
-  getState: () => state, corrupt, today, syncStatusText,
+  getState: () => state, corrupt, today, syncStatusText, syncAlertState,
   sessionEmail: () => syncClient.session?.user?.email || '',
   pageHTMLFor: (tab, sub) => pageHTMLFor(tab, sub), applyGeometry,
   animateFolds, labelGroups, bindSwipes, bindCalendarSwipe, bindLongPress,

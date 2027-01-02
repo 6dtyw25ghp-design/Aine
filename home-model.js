@@ -21,9 +21,13 @@ export function spendEvolution(st, today, f = M.forecast(st, today)) {
   // último no sería forecast.puedesGastar.
   const pending = [...(f.pending || []), ...(f.programmedPending || [])]
     .sort((a,b)=>a.date.localeCompare(b.date));
-  if (!pending.length) return [];
+  if (!pending.length && !f.goalsCents) return [];
   let cents = f.spendable;
   /** @type {any[]} */ const steps = [{ date: today, cents, deltaCents: 0, label: 'Hoy', today: true }];
+  if (f.goalsCents) {
+    cents -= f.goalsCents;
+    steps.push({ date: today, cents, deltaCents: -f.goalsCents, label: 'Apartado en metas', amountCents: f.goalsCents });
+  }
   for (const p of pending) {
     cents -= p.amountCents;
     steps.push({ date: p.date, cents, deltaCents: -p.amountCents,

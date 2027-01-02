@@ -2493,7 +2493,8 @@ body.compact-in header.top{pointer-events:none}
 .switch-flip-on::after{animation:switch-flip-on 250ms var(--spring-soft)}
 .switch-flip-off::after{animation:switch-flip-off 250ms var(--spring-soft)}
 @keyframes activity-spin{to{transform:rotate(360deg)}}
-.sync-pill::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--dim);animation:activity-spin .8s linear infinite}
+.home-total-line[hidden]{display:none}
+.sync-pill.busy::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--dim);animation:activity-spin .8s linear infinite}
 @media (prefers-reduced-motion:reduce){.sync-pill::before{animation:none}}
 .cb-back{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:600;min-height:44px}
 .cb-spacer{width:76px;flex:none}
@@ -2572,3 +2573,6 @@ details.fold-animating>.fold-anim{display:block;overflow:hidden;contain:layout p
 
 /* Validación: campo marcado hasta que se corrige (markInvalid). */
 [aria-invalid="true"],input[aria-invalid="true"]:focus-visible,select[aria-invalid="true"]:focus-visible,textarea[aria-invalid="true"]:focus-visible{outline:2px solid var(--danger);outline-offset:1px}
+
+/* v331: en día libre, cerrar el día no es la acción principal. */
+.work-strip .work-actions button.primary.quiet{background:var(--surface2);color:var(--accent)}

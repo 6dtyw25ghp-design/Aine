@@ -346,7 +346,7 @@ export function createViewAjustes(ctx) {
     ${indexGroup('La app', `
       ${indexRow('apariencia', 'palette', 'orange', 'Apariencia', 'Tema y calendario')}
       ${indexRow('avanzado', 'sliders', 'gray', 'Avanzado', 'Opciones técnicas de la app')}`)}
-    <p class="ajustes-version">Áine ${VERSION}</p>
+    <p class="ajustes-version">Áine · versión ${VERSION.replace('aine-v','')}</p>
     </div>`;
   }
   return { renderAjustes };
